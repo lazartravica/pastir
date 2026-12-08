@@ -1,3 +1,4 @@
+import { PASTIR_OFFERS } from "./pastir.ts";
 import type { AgentCatalogEntry, AgentCatalogRow } from "../../shared/agent-catalog.ts";
 import { inferDeviceKind, type SecuritySummary } from "../../shared/access.ts";
 import type { HealthAuth, PairedDevice, RelayStatus } from "../../shared/protocol.ts";
@@ -264,8 +265,10 @@ export interface SetupLeft {
 }
 
 export function setupLeft(facts: SetupFacts): SetupLeft {
-  const parts = [facts.workspace, true, facts.phone, facts.alerts];
-  return { done: parts.filter(Boolean).length, total: parts.length, at: !facts.workspace ? "agent" : !facts.phone || !facts.alerts ? "phone" : null };
+  // no phone to connect in Pastir: the step is the alerts alone
+  const phone = PASTIR_OFFERS.pairing ? facts.phone : true;
+  const parts = [facts.workspace, true, ...(PASTIR_OFFERS.pairing ? [phone] : []), facts.alerts];
+  return { done: parts.filter(Boolean).length, total: parts.length, at: !facts.workspace ? "agent" : !phone || !facts.alerts ? "phone" : null };
 }
 
 /**

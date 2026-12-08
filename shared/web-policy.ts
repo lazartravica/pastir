@@ -1,7 +1,8 @@
 import { RENDER_PATH } from "./render-host.ts";
 
 export const DEFAULT_ACCOUNT_SERVICE = "https://account.pastir.invalid";
-export const accountServiceOff = (value: string): boolean => value.trim().toLowerCase() === "off";
+/** Pastir has no account service: every caller treats it as switched off, whatever PASTIR_ACCOUNT_SERVICE_URL says. */
+export const accountServiceOff = (_value: string): boolean => true;
 
 /** The hosted shell's Pages `_headers` (scripts/shell-build.ts) caches by the same rules. */
 export const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";

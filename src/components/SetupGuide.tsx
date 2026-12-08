@@ -1,3 +1,4 @@
+import { PASTIR_OFFERS } from "../lib/pastir.ts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type ReactNode } from "react";
 import { ArrowRight, Bell, BellRing, Check, ChevronLeft, Circle, CircleCheck, Copy, ExternalLink as ExternalLinkIcon, TriangleAlert, Folder, Gauge, Globe, Info, KeyRound, LoaderCircle, Network, Play, RefreshCw, RotateCw, Smartphone, Wifi, X } from "lucide-react";
 
@@ -163,7 +164,7 @@ export function SetupGuide(props: SetupGuideProps) {
     headHanded.current = true;
   }, [view, hidden, surface]);
 
-  const notice = <TelemetryNotice inline enabled={!hidden} onOpen={props.onOpenTelemetry} />;
+  const notice = PASTIR_OFFERS.usageCounts && <TelemetryNotice inline enabled={!hidden} onOpen={props.onOpenTelemetry} />;
   let body: ReactNode;
   if (view === "agents" && catalog !== null) body = <Steps page={page} setPage={setPage} onEnableAlerts={props.onEnableAlerts} notifications={props.notifications} settingsOpen={props.settingsOpen} pushOn={props.pushOn} sharedSettingsKnown={props.sharedSettingsKnown} catalog={catalog} ready={ready} machineId={machineId} onClose={onClose} onInstalled={agentInstalled} onLookAgain={loadCatalog} onOpenTerminal={props.onOpenTerminal} onOpened={props.onOpened} onOpenSettings={props.onOpenSettings} auth={props.auth} security={props.security} opensAll={props.opensAll} onStarting={props.onStarting} onPaired={props.onPaired} usageOn={turnsUsageOn(props.state)} phoneFirst={!phoneClosed && phoneBoxOpensFirst(props.state, isLoopbackHost(window.location.hostname))} onPhoneClosed={() => setPhoneClosed(true)} notice={notice} firstFocus={firstFocus} />;
   else body = <CheckStep onClose={onClose} notice={notice} firstFocus={firstFocus}>{view === "failed" ? <CheckFailed error={catalogError} onLookAgain={loadCatalog} /> : <Checking known={known} catalog={catalog} />}</CheckStep>;
@@ -409,11 +410,11 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
           {errorLine}
           {notice}
         </div>
-        <aside className="setup-side setup-side-phone" aria-labelledby="setup-phone-label">
+        {PASTIR_OFFERS.pairing && <aside className="setup-side setup-side-phone" aria-labelledby="setup-phone-label">
           <span className="setup-label" id="setup-phone-label">{t("On your phone")}</span>
           {phoneName !== null && <p className="setup-paired"><CircleCheck aria-hidden="true" />{t("{name} is connected.", { name: phoneName })}</p>}
           <PhonePanel auth={auth} security={security} opensAll={opensAll} onOpenSettings={() => onOpenSettings("environments")} onPaired={onPaired} onPhonePaired={setPairedNow} />
-        </aside>
+        </aside>}
       </div>
       <footer className="modal-footer setup-foot">
         <button type="button" className="btn btn-ghost setup-later" title={t("Reopen it in Settings → Agents.")} onClick={onClose}>{t("Set up later")}</button>
@@ -438,8 +439,8 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
           <ul className="setup-list setup-summary">
             <li className="setup-item is-done"><CircleCheck role="img" aria-label={t("Done")} /><span className="setup-summary-row"><span className="setup-summary-name">{t("Agent")}</span><span>{version === null ? chosen.name : `${chosen.name} ${version}`}</span></span></li>
             <li className="setup-item is-done"><CircleCheck role="img" aria-label={t("Done")} /><span className="setup-summary-row"><span className="setup-summary-name">{t("Theme")}</span><span>{themeSummary}</span></span></li>
-            <li className={phoneName !== null ? "setup-item is-done" : "setup-item"}>{phoneName !== null ? <CircleCheck role="img" aria-label={t("Done")} /> : <Circle role="img" aria-label={t("Not yet")} />}<span className="setup-summary-row"><span className="setup-summary-name">{t("Phone")}</span>
-              {phoneName !== null ? <span>{phoneName}</span> : <span>{t("Later")} <button type="button" className="setup-link" disabled={locked} onClick={() => setPage("phone")}>{t("Connect now")}</button></span>}</span></li>
+            {PASTIR_OFFERS.pairing && <li className={phoneName !== null ? "setup-item is-done" : "setup-item"}>{phoneName !== null ? <CircleCheck role="img" aria-label={t("Done")} /> : <Circle role="img" aria-label={t("Not yet")} />}<span className="setup-summary-row"><span className="setup-summary-name">{t("Phone")}</span>
+              {phoneName !== null ? <span>{phoneName}</span> : <span>{t("Later")} <button type="button" className="setup-link" disabled={locked} onClick={() => setPage("phone")}>{t("Connect now")}</button></span>}</span></li>}
             <li className={alertsSummary === null ? "setup-item" : "setup-item is-done"}>{alertsSummary === null ? <Circle role="img" aria-label={t("Not yet")} /> : <CircleCheck role="img" aria-label={t("Done")} />}<span className="setup-summary-row"><span className="setup-summary-name">{t("Alerts")}</span><span>{alertsSummary ?? (alertsDone === "checking" ? (uncheckable ? t("Couldn't check alerts.") : t("Checking…")) : alertsDone === "unavailable" ? t("This address can't get alerts.") : t("Alerts off"))}</span></span></li>
           </ul>
           {usageNote}
@@ -503,11 +504,11 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
             <>
               <p className="setup-muted">{t("Install one to begin.")}</p>
               {/* with nothing installed there is no Done yet: the phone can be connected from here meanwhile */}
-              <span className="setup-label" id="setup-phone-label">{t("On your phone")}</span>
+              {PASTIR_OFFERS.pairing && <><span className="setup-label" id="setup-phone-label">{t("On your phone")}</span>
               <div className="setup-actions">
                 <button type="button" className="btn" aria-expanded={phone !== null} onClick={() => setPhone(phone === null ? "tap" : null)}><Smartphone aria-hidden="true" />{t("Connect your phone")}</button>
               </div>
-              {phone !== null && <PhoneBox opening={phone} auth={auth} security={security} opensAll={opensAll} onOpenSettings={() => { setPhone(null); onOpenSettings("environments"); }} onPaired={onPaired} onPhonePaired={setPairedNow} onWithdraw={() => setPhone(null)} />}
+              {phone !== null && <PhoneBox opening={phone} auth={auth} security={security} opensAll={opensAll} onOpenSettings={() => { setPhone(null); onOpenSettings("environments"); }} onPaired={onPaired} onPhonePaired={setPairedNow} onWithdraw={() => setPhone(null)} />}</>}
             </>
           )}
         </aside>
@@ -532,7 +533,7 @@ function StepList({ page, agent }: { page: GuidePage; agent: boolean }) {
   const pages: readonly GuidePage[] = agent ? [...STEPS, "done"] : STEPS;
   const at = Math.max(0, pages.indexOf(page));
   const done = (step: GuidePage, index: number): boolean => index < at && (step !== "agent" || agent);
-  const labels: Record<GuidePage, string> = { agent: t("Agent"), theme: t("Theme"), phone: t("Phone and alerts"), done: t("Done") };
+  const labels: Record<GuidePage, string> = { agent: t("Agent"), theme: t("Theme"), phone: PASTIR_OFFERS.pairing ? t("Phone and alerts") : t("Alerts"), done: t("Done") };
   return (
     <div className="setup-steps-bar">
       <ol className="setup-steps" aria-label={t("Steps")}>

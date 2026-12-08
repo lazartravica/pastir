@@ -1,5 +1,6 @@
+import { PASTIR_OFFERS } from "../lib/pastir.ts";
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { Box, Globe, History, MessagesSquare, Puzzle, SquareTerminal, Star } from "lucide-react";
+import { Box, Globe, History, Puzzle, SquareTerminal } from "lucide-react";
 
 import { useT } from "../lib/i18n.ts";
 import { awaitRestart, restartState, subscribeRestart } from "../lib/runtimeSwitch.ts";
@@ -149,13 +150,12 @@ export function AboutPage({ updates, herdrVersion, herdrRuntime, herdrRuntimeFac
   const t = useT();
   const searching = useContext(SettingsQuery).length > 0;
   const joined = <>
-    <PreviewAppUpdate />
-    <UpdateControls updates={updates} bridgesFollow={bridgesFollow} />
+    {PASTIR_OFFERS.selfUpdate && <><PreviewAppUpdate /><UpdateControls updates={updates} bridgesFollow={bridgesFollow} /></>}
     {/* herdr's own version and update: on herdr-core there is no herdr TUI here, and Terminals names the core */}
     {herdrRuntime !== "herdr-core" && <HerdrUpdateControls enabled herdrVersion={herdrVersion} showVersion={(herdrRuntimeFacts?.serving ?? herdrRuntime) === null} />}
     <PluginsGroup />
     <TerminalCommandRow />
-    <TelemetryControls />
+    {PASTIR_OFFERS.usageCounts && <TelemetryControls />}
   </>;
   return (
     <SettingsBare.Provider value={true}>
@@ -165,15 +165,9 @@ export function AboutPage({ updates, herdrVersion, herdrRuntime, herdrRuntimeFac
         <DeviceTimingRow />
         <div className="settings-row">
           <div className="settings-row-text">
-            <span className="settings-label-line"><Globe className="settings-row-icon" aria-hidden="true" /><ExternalLink kind="link" className="settings-link" href="https://pastir.invalid/">pastir.invalid</ExternalLink></span>
+            <span className="settings-label-line"><Globe className="settings-row-icon" aria-hidden="true" />{t("Pastir is a fork of Ovis (MIT), without its relay, accounts, pairing and usage counts.")}</span>
           </div>
-          <ExternalLink kind="link" className="btn" href="https://github.com/lazartravica/pastir"><Star aria-hidden="true" />{t("Star on GitHub")}</ExternalLink>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row-text">
-            <span className="settings-label-line"><MessagesSquare className="settings-row-icon" aria-hidden="true" />{t("Questions and chat")}</span>
-          </div>
-          <ExternalLink kind="link" className="btn" href="https://pastir.invalid/discord">{t("Join Discord")}</ExternalLink>
+          <ExternalLink kind="link" className="btn" href="https://github.com/lazartravica/pastir">{t("Source")}</ExternalLink>
         </div>
       </SettingsGroup>
     </SettingsBare.Provider>

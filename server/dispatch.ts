@@ -260,6 +260,13 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     setRequestRoute("window-pc-refusal");
     return windowPcOnly();
   }
+  // Pastir has no relay, no account and no pairing by code or QR: the routes are not there, and the page reads a 404
+  // from /api/relay as a server that never had one (src/lib/useRelay.ts)
+  if (pathname === "/api/relay" || pathname.startsWith("/api/relay/") || pathname.startsWith("/api/account/")
+    || pathname === "/api/devices/pair" || pathname.startsWith("/api/devices/pair/") || pathname.startsWith("/api/machines/relay")) {
+    setRequestRoute("removed");
+    return jsonResponse({ error: { code: "not_found", message: `unknown endpoint ${pathname}` } }, 404);
+  }
   if (["/api/account/approval", "/api/account/lock", "/api/account/unlock"].includes(pathname)) {
     return jsonResponse({ error: { code: "not_found", message: `unknown endpoint ${pathname}` } }, 404);
   }

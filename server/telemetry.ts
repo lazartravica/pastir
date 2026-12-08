@@ -290,7 +290,12 @@ interface Saved {
 
 type Env = Record<string, string | undefined>;
 
+const PASTIR_NO_TELEMETRY = true;
+
 export function telemetryBlocked(env: Env): boolean {
+  // Pastir sends no usage counts and keeps none: there is nowhere to send them (the endpoints below name a host that
+  // cannot resolve). What follows is upstream's rule, kept so its switches still read as "off".
+  if (PASTIR_NO_TELEMETRY) return true;
   const own = env["PASTIR_TELEMETRY"]?.trim().toLowerCase();
   if (own && ["0", "false", "off", "no"].includes(own)) return true;
   const dnt = env["DO_NOT_TRACK"]?.trim();

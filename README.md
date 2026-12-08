@@ -5,102 +5,41 @@
 <h1 align="center">Pastir</h1>
 
 <p align="center">
-  <strong>Your coding agents, on desktop, phone and browser.</strong>
-  <br>
-  Chat with Claude Code, Codex and other agents running on your computer, and answer them with a tap.
+  <strong>Your coding agents and terminals, on every machine you keep in herdr.</strong>
 </p>
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-666666?labelColor=333333" alt="MIT license"></a>
-  <a href="https://github.com/lazartravica/pastir/releases/latest"><img src="https://img.shields.io/github/v/release/lazartravica/pastir?label=release&labelColor=333333&color=666666" alt="Latest release"></a>
-  <a href="https://github.com/lazartravica/pastir/stargazers"><img src="https://img.shields.io/github/stars/lazartravica/pastir?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
-  <a href="https://github.com/herdrdev/herdr"><img src="https://img.shields.io/badge/herdr-0.9.0%2B-666666?labelColor=333333" alt="herdr 0.9.0+"></a>
-</p>
+Pastir (a shepherd, in Serbian) is a fork of [Ovis](https://github.com/ovis-sh/ovis) by devswha, MIT
+licensed like it ([LICENSE](LICENSE)). It is the same app: a browser and desktop UI over
+[herdr](https://github.com/herdrdev/herdr), with chat and terminal views of the agents running in its
+panes. See [docs/pastir.md](docs/pastir.md) for what the fork changes and how it is kept up with Ovis.
 
-<p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
-  <br>
-  <a href="https://pastir.invalid/">website</a> ·
-  <a href="#install">install</a> ·
-  <a href="https://pastir.invalid/demo/">demo</a> ·
-  <a href="docs/guide.md">docs</a> ·
-  <a href="https://pastir.invalid/discord">discord</a>
-</p>
+## What is different
 
-<p align="center">
-  <a href="https://pastir.invalid/demo/"><img src="docs/media/readme/desktop-and-phone.webp" width="830" alt="Pastir in a desktop browser and on a phone. The desktop shows a sidebar of workspaces and agents beside a Claude Code conversation read as a chat. The phone shows a Codex pane asking Allow command? for git push origin feat/export-guard, with Yes, Yes and don't ask again for git push, and No as the choices."></a>
-</p>
+- **No cloud relay, no account, no pairing by code or QR.** A server is reached over your own network
+  or through your own reverse proxy. The code is still there, switched off in one place each.
+- **No usage counts, and it does not update itself.** Nothing is sent anywhere and no release feed is read.
+- **It serves under a path.** Behind a proxy that sends `X-Forwarded-Prefix: /pastir` (or with
+  `PASTIR_BASE_PATH`), the page, its manifest, service worker, API and websocket all live under that path.
+- **herdr's keys work from the start**: your prefix and bindings from herdr's `config.toml`, direct
+  ones (`alt+right`) included.
+- **Machines come from herdr.** What `herdr machine list` knows shows up in the sidebar; Connect once
+  and it reconnects by itself whenever the machine is online. This part is Ovis's own.
 
-Pastir runs on the computer where your agents work, and your phone or any browser connects to it. It is built on [herdr](https://github.com/herdrdev/herdr) and can show the same live terminals as herdr and the [Herdr app](https://herdr.dev/download/), so they work side by side. [How they fit together →](docs/guide.md#how-pastir-fits-with-herdr)
+## Run it
 
-## Install
-
-**Desktop app:** [Mac](https://pastir.invalid/Pastir-mac-arm64.dmg) ([Intel](https://pastir.invalid/Pastir-mac-x64.dmg)) · [Windows](https://pastir.invalid/Pastir-win-x64.exe) · [Linux](https://pastir.invalid/Pastir-linux-x64.deb) ([all builds](docs/guide.md#the-desktop-app)). It needs nothing else, and its terminals are its own: to see the ones you already have in herdr or the Herdr app, install with the command below instead.
-
-**With herdr or the Herdr app:** one command sets Pastir up beside it. On Linux or macOS:
-
-```bash
-curl -fsSL https://pastir.invalid/install.sh | sh
+```sh
+mise install            # bun 1.4.4
+bun install
+bun run build
+PASTIR_TOKEN=... bun run start     # http://127.0.0.1:7317
 ```
 
-On Windows, in PowerShell:
+`scripts/pastir-release.sh` builds the self-contained Linux bundle (`remote-bundles/`): one compiled
+server with the client, PTY host and herdr beside it. Run `pastir-server serve` from it with `HOST`,
+`PORT`, `PASTIR_TOKEN` and `PASTIR_STATE_DIR`. Keep `remote-bundles/` beside the binary: it is what the
+server installs on each machine it connects to over ssh, and Pastir downloads none.
 
-```powershell
-irm https://pastir.invalid/install.ps1 | iex
-```
+The desktop app is `app/electron` (`bun run dist` there).
 
-**On your phone:** the iPhone app is on the [App Store](https://apps.apple.com/app/id6824664162) and the Android app is on [Google Play](https://play.google.com/store/apps/details?id=sh.pastir.app) (or as a signed [GitHub APK / Obtainium](docs/guide.md#android-apk-without-google-play)). It opens on **Connect a PC**. [Phone setup →](docs/guide.md#on-your-phone)
-
-<a href="https://apps.apple.com/app/id6824664162"><img src="pastir-site/assets/app-store/badge-en.svg" alt="Download on the App Store" height="48"></a> <a href="https://play.google.com/store/apps/details?id=sh.pastir.app"><img src="pastir-site/assets/google-play/badge-en.svg" alt="Get it on Google Play" height="48"></a>
-
-## Your PCs, anywhere
-
-Sign in to your Pastir account with GitHub, Google or Apple (your first sign-in makes it), and the computers in it show up on your other devices: the desktop app on Mac, Windows or Linux, the iPhone and Android apps, and any browser at [app.pastir.invalid](https://app.pastir.invalid). The apps connect directly when they share a Wi-Fi or Tailscale with the computer; otherwise, and in a browser, they go through the Pastir relay, end-to-end encrypted, with nothing to set up on your network. [How accounts work →](docs/guide.md#through-an-account)
-
-- **Add a computer.** On it, open **Settings → PCs & devices → Add a connection → Pastir relay**, sign in and choose **Add this PC to my account** (it turns the relay on too).
-- **Add a phone or another device.** Sign in to the same account on it and open the computer. Nothing to approve: the sign-in lets it in. **Settings → PCs & devices → Manage account → Devices → Disconnect** takes a lost device out of every computer.
-- **Without an account.** Tailscale, your Wi-Fi or SSH work too: the **Tailscale** or **SSH** tab of **Connect a PC** on the phone, or **Add a connection → Tailscale** or **SSH** on the desktop. The Android app reaches a computer over SSH by itself, and can install Pastir there. [Remote PCs →](docs/remote-pcs.md)
-
-## Features
-
-- **Agents as a chat.** Claude Code, Codex and [more](docs/guide.md#supported-agents), with a turn's commands and edits folded into one line.
-- **Answers with a tap.** Approvals and questions arrive as cards.
-- **Push alerts.** Even with the app closed.
-- **The real terminal, one click away.** With a key bar on phones.
-- **New agents from anywhere.** In a folder you pick, from the desktop or the phone.
-- **Every workspace in one list.** Your other PCs too, over the relay or SSH.
-- **A browser of your choice.** Give Claude Code, Codex or GitHub Copilot a browser tool (Chrome DevTools MCP or Playwright MCP) in **Settings → Browser**, and have the desktop app open links in the browser you pick.
-
-[All features →](docs/guide.md#features)
-
-<details>
-<summary>Watch it in motion (a 25-second clip)</summary>
-<p align="center">
-  <a href="https://pastir.invalid/demo/"><img src="docs/media/readme/hero.webp" alt="Screen recording of Pastir on the demo: in a desktop browser, a follow-up is sent to Claude Code and its turn streams in step by step; then the desktop and a phone side by side, where Codex asks Allow command? for git push origin feat/export-guard, Yes is tapped on the phone and the card closes on both screens; then a click on the release tab opens a shell pane as a live terminal running git log and bun test."></a>
-  <br>
-  <sub>Recorded on the <a href="https://pastir.invalid/demo/">demo</a>, which runs in your browser.</sub>
-</p>
-</details>
-
-**Limits:** your computer has to be on and reachable (the Pastir relay, Tailscale, a VPN or an SSH tunnel). Chat is complete for Claude Code and thinner for other agents; the real terminal always works. On Windows, the one-line install starts on herdr until you switch to the Herdr app's terminals in **Settings → Runtime**.
-
-**Privacy:** sessions stay on your computer, and no account is needed. The relay is end-to-end encrypted ([trust model](docs/relay.md#trust-model)). Anonymous usage counts are on by default; **Settings → About** or `PASTIR_TELEMETRY=0` turns them off ([what is sent](docs/guide.md#anonymous-usage-counts)).
-
-## Documentation
-
-- **[User guide](docs/guide.md):** [quick start](docs/guide.md#quick-start) · [supported agents](docs/guide.md#supported-agents) · [phone](docs/guide.md#on-your-phone) · [remote PCs](docs/remote-pcs.md) · [terminal screen (`pastir tui`)](docs/tui.md) · [configuration](docs/guide.md#configuration) · [FAQ](docs/guide.md#faq)
-- **[INSTALL.md](INSTALL.md):** every way to install, step by step.
-- **[Set up a PC with a coding agent](docs/agent-setup.md):** one sentence to paste, and the [skill](skills/pastir-setup/SKILL.md) the agent follows to install Pastir and add the PC to your account.
-- **[Demo](https://pastir.invalid/demo/)** · **[Changelog](CHANGELOG.md)**
-
-## Contributing
-
-[CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the checks, with [development](docs/development.md), [DESIGN.md](DESIGN.md) and [SECURITY.md](SECURITY.md). Coding agents install Pastir for someone with [INSTALL.md](INSTALL.md), set up a PC and add it to an account with the [pastir-setup skill](skills/pastir-setup/SKILL.md), and follow [AGENTS.md](AGENTS.md) and the [review rules](.github/REVIEW.md) for changes.
-
-## Thanks
-
-Built on [herdr](https://github.com/herdrdev/herdr), with inspiration from [chatmux](https://github.com/devswha/chatmux), and powered by [libghostty](https://github.com/ghostty-org/ghostty), [React](https://react.dev), [Bun](https://bun.sh) and [Lucide](https://lucide.dev). Thanks to everyone who has contributed, including [@Yoonwoo-Ha](https://github.com/Yoonwoo-Ha), and to [@sanguneo](https://github.com/sanguneo), who helped design the icon and the website.
-
-## License
-
-[MIT](LICENSE). Copyright © 2026 devswha.
+The rest of the documentation in `docs/` is Ovis's, renamed; where it describes the relay, accounts,
+pairing or updates, it describes what is switched off here.

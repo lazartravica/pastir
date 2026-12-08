@@ -1,3 +1,4 @@
+import { PASTIR_OFFERS } from "../lib/pastir.ts";
 import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type MutableRefObject, type ReactNode, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, RefreshCw, Smartphone, X } from "lucide-react";
@@ -267,7 +268,7 @@ export function ConnectPhoneDialog({ asked = null, plan: givenPlan, tailscale: g
         )}
         <div className="modal-body connect-phone-body">
           {waiting && <p className="settings-hint" role="status" data-testid="connect-pending">{t("Loading…")}</p>}
-          {tab === null && !waiting && <LocalWay pairUrl={pairUrl} readOnly={readOnly} local={local} phone={phone} platform={platform} onAccess={setFresh} />}
+          {PASTIR_OFFERS.pairing && tab === null && !waiting && <LocalWay pairUrl={pairUrl} readOnly={readOnly} local={local} phone={phone} platform={platform} onAccess={setFresh} />}
           {opened.current.has("tailscale") && tabs.includes("tailscale") && (
             <div className="connect-tab" data-tab-panel="tailscale" hidden={tab !== "tailscale"}>
               {tailnetStep !== null && <div className="connect-tailscale-step" data-tailscale={tailnetStep.kind}><TailscaleStep step={tailnetStep} platform={platform} onAccess={setFresh} /></div>}
@@ -1681,6 +1682,8 @@ let latestPairRequest = 0;
  * was copied there.
  */
 export function CodeRoute({ pairUrl, startAtOnce, shared, phone = false, compact = false }: { pairUrl: string | null; startAtOnce: boolean; shared?: MutableRefObject<SharedCode>; phone?: boolean; compact?: boolean }) {
+  // Pastir: nobody is let in by a code
+  if (!PASTIR_OFFERS.pairing) return null;
   const t = useT();
   /** this view asked for a code: its press, or its opening with one (`startAtOnce`) */
   const wanted = useRef(false);

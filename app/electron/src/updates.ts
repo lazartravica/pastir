@@ -82,6 +82,8 @@ export function channelSwitch(plan: UpdatePlan, options: { version: string; plat
 export function updatePlan(options: { packaged: boolean; env: Env; platform: string; builtWithFeed: boolean; channel?: UpdateChannel; linuxPackage?: string | null; execPath?: string; writable?: (folder: string) => boolean }): UpdatePlan {
   const { env } = options;
   const channel = options.channel ?? "stable";
+  // Pastir has no release feed: a newer build is installed by hand
+  if (PASTIR_NO_UPDATE_FEED) return { enabled: false, reason: "this build has no update feed" };
   if (["0", "false", "off", "no"].includes(env["PASTIR_UPDATES"]?.trim().toLowerCase() ?? "")) return { enabled: false, reason: "turned off with PASTIR_UPDATES" };
   if (!options.packaged) return { enabled: false, reason: "a development run" };
   // without app-update.yml electron-updater finds an update but fails to download it. Asked first:
@@ -289,3 +291,6 @@ export function writeUpdateNotices(path: string, notices: UpdateNotices): void {
 export function updateNotice(version: string, said: UpdateNotices): { notify: boolean; line: boolean } {
   return { notify: said.notified !== version, line: said.closed !== version };
 }
+
+/** Pastir has no update feed (docs/pastir.md). */
+const PASTIR_NO_UPDATE_FEED = true;

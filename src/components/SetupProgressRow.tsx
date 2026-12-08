@@ -1,3 +1,4 @@
+import { PASTIR_OFFERS } from "../lib/pastir.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, FolderPlus, Palette, Smartphone, X } from "lucide-react";
 import { browserStorage as storage, hideSetupRow, SETUP_ROW_KEY, setupRowState } from "../lib/firstHints.ts";
@@ -42,7 +43,7 @@ export function SetupProgressRow({ facts, actions }: { facts: SetupFacts; action
     part("workspace", t("Open a workspace"), FolderPlus, facts.workspace, actions.workspace),
     // the guide's theme step is done by its default theme
     part("theme", t("Choose a theme"), Palette, true, () => {}),
-    part("phone", t("Connect your phone"), Smartphone, facts.phone, actions.phone),
+    ...(PASTIR_OFFERS.pairing ? [part("phone", t("Connect your phone"), Smartphone, facts.phone, actions.phone)] : []),
     part("alerts", t("Turn on alerts"), Bell, facts.alerts, actions.alerts),
   ];
   return (

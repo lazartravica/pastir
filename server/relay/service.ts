@@ -548,7 +548,9 @@ export class RelayService {
     // "revoke all" ends what the owner had invited too, not only the devices already let in
     this.stopRevokeAll?.();
     this.stopRevokeAll = services.devices.onRevokeAll(() => this.approvals.closeWindow());
-    this.blocked = services.serveOnly ? "serve_only" : null;
+    // Pastir has no relay: a state file an Ovis left behind never starts one
+    this.blocked = "serve_only";
+    if (PASTIR_NO_RELAY) return;
     try {
       let saved: unknown;
       try { saved = JSON.parse(readFileSync(join(this.options.stateDir, "relay", "state.json"), "utf8")); }
@@ -572,7 +574,7 @@ export class RelayService {
     const services = this.services;
     if (!services || this.shuttingDown) throw new Error("Relay service is not available.");
     if (this.resetting) throw new Error("Relay identity reset is in progress.");
-    if (services.serveOnly) { this.blocked = "serve_only"; return this.status(); }
+    if (services.serveOnly || PASTIR_NO_RELAY) { this.blocked = "serve_only"; return this.status(); }
     if (this.link) return this.status();
     try {
       this.identity = loadRelayIdentity(this.options.stateDir);
@@ -754,3 +756,6 @@ export class RelayService {
     return this.enabled ? this.start() : this.status();
   }
 }
+
+/** Pastir has no relay to connect to (docs/pastir.md). */
+const PASTIR_NO_RELAY = true;

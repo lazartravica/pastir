@@ -332,6 +332,8 @@ export class Updater {
   }
 
   private async sourceBlock(): Promise<string | null> {
+    // before any git or network call: Pastir is updated by whoever deploys it, never by itself
+    if (PASTIR_NO_SELF_UPDATE) return "Pastir does not update itself: install a newer build instead.";
     if (this.options.binary) return null;
     if (this.options.pluginBinary) return PLUGIN_BINARY_REASON;
     if (this.options.installedBinary) return INSTALLED_BINARY_REASON;
@@ -618,3 +620,6 @@ export class Updater {
     }
   }
 }
+
+/** Pastir never updates itself (docs/pastir.md). */
+const PASTIR_NO_SELF_UPDATE = true;

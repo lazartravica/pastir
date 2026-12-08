@@ -19,7 +19,8 @@ export async function bundleManifestSource(platform: string, options: BundleSour
   const local = join(options.directory ?? join(ROOT, "remote-bundles"), `manifest-${platform}.json`);
   try { await access(local); return local; }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-  return `https://github.com/lazartravica/pastir/releases/download/remote-v${REMOTE_BUNDLE_VERSION}/manifest.json`;
+  // Pastir publishes no bundles: the ones built beside the server are the only ones (bun run build:remote <platform>)
+  throw new Error(`No remote bundle for ${platform} beside this server. Run bun run build:remote ${platform} there, or set PASTIR_BUNDLE_MANIFEST.`);
 }
 export interface BundleFile { path: string; sha256: string; size: number }
 interface BundleFileOptions extends BundleSourceOptions {

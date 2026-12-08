@@ -1,3 +1,4 @@
+import { PASTIR_OFFERS } from "../lib/pastir.ts";
 import { rowOnline } from "../lib/relay/pcRow.ts";
 import { CheckOpenAgain, AddBack, keepRemovedHere, useMachineRow, usePagePcs } from "./PagePcs.tsx";
 import { pcWordText } from "./relayPcState.tsx";
@@ -193,7 +194,7 @@ export function DevicesPage({ auth, security, onSignOut, onRevokedAll, machines,
   const addConnection = (): void => { setConnectAsked(null); setConnecting(true); setAccountChecks((count) => count + 1); };
   return (
     <>
-      {accountGroups}
+      {PASTIR_OFFERS.relay && accountGroups}
 
       {/* above the list, in a place it keeps from the page's first frame: reading the devices moves nothing under it */}
       <RelayOrbitMap machines={machines} devices={pairedDevices} relayStatus={relay.status} watching={watching} guest={auth?.via === "portal"}

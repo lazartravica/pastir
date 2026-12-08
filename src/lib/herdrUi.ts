@@ -31,12 +31,13 @@ function readKeys(value: unknown): HerdrKeys | null {
   if (typeof prefix !== "string" || typeof bindings !== "object" || bindings === null) return null;
   const strings = (list: unknown): list is string[] => Array.isArray(list) && list.every((key) => typeof key === "string");
   const read = bindings as Record<string, unknown>;
-  if (!HERDR_PREFIX_ACTIONS.every((action) => strings(read[action]))) return null;
+  // an action this server does not name (an older one, from before Pastir took more of herdr's keys) holds no key
+  if (!HERDR_PREFIX_ACTIONS.every((action) => read[action] === undefined || strings(read[action]))) return null;
   // a server from before prefix lists sends its one prefix
   return {
     prefix,
     prefixes: strings(prefixes) && prefixes.length > 0 ? prefixes : [prefix],
-    bindings: Object.fromEntries(HERDR_PREFIX_ACTIONS.map((action) => [action, read[action]])) as HerdrKeys["bindings"],
+    bindings: Object.fromEntries(HERDR_PREFIX_ACTIONS.map((action) => [action, read[action] ?? []])) as HerdrKeys["bindings"],
   };
 }
 

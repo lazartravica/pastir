@@ -1,3 +1,4 @@
+import { requestBasePath } from "./base-path.ts";
 import { machineFailure, machineHealth, machineLayoutReason, machineReadError, machineRoster, machineRouteRestricted, machineTcpAnswer, machineUnauthorized } from "./machine-profile.ts";
 import { handleWorkspaceRequest } from "./workspace-routes.ts";
 import { handleAlertWebhookRequest } from "./alert-webhook.ts";
@@ -1360,7 +1361,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
 
   // static client - public even when the API is gated, so the login UI can load
   setRequestRoute("static");
-  return serveStatic(pathname, request.headers.get("accept-encoding"), requestOrigin(request));
+  return serveStatic(pathname, request.headers.get("accept-encoding"), requestOrigin(request), requestBasePath(request));
   })());
   });
 }

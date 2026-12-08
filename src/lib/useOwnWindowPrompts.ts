@@ -1,3 +1,4 @@
+import { PASTIR_OFFERS } from "./pastir.ts";
 import { useEffect, useMemo, useState } from "react";
 
 import type { PendingKey, RelayPairingRequest } from "../../shared/machines.ts";
@@ -29,7 +30,8 @@ export function useOwnWindowPrompts(relayPairings: readonly RelayPairingRequest[
   const tailnetAsks = useMemo(() => tailnetPrompts(tailnet), [tailnet?.id, tailnet?.asked_at]); // eslint-disable-line react-hooks/exhaustive-deps
   // a move this PC began finishes from its own window once unlocked (src/lib/account/movePc.ts)
   useEffect(() => {
-    if (!ownWindow || !unlocked) return;
+    // Pastir has no account for a PC to move between
+    if (!PASTIR_OFFERS.relay || !ownWindow || !unlocked) return;
     const resume = new AbortController();
     void resumePcMove(resume.signal).catch((error: unknown) => {
       if (!resume.signal.aborted) console.warn("Pastir: the pending PC move could not resume", error instanceof Error ? error.name : error);

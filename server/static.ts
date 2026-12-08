@@ -5,6 +5,7 @@
  * or shell pins the installed PWA to a build the user can no longer get rid of.
  */
 
+import { baseManifest, baseShell } from "./base-path.ts";
 import type { BunFile } from "bun";
 import { existsSync } from "node:fs";
 import { join, normalize } from "node:path";
@@ -131,13 +132,13 @@ export function relateManifest(text: string, origin: string): string {
   return JSON.stringify({ ...JSON.parse(text), related_applications: [{ platform: "webapp", id: `${origin}/` }] }, null, 2);
 }
 
-export function manifestBody(text: string, origin: string): string {
+export function manifestBody(text: string, origin: string, base = ""): string {
   const name = appName();
-  const parsed = JSON.parse(text) as Record<string, unknown>;
+  const parsed = baseManifest(JSON.parse(text) as Record<string, unknown>, base);
   return JSON.stringify({
     ...parsed,
     ...(name ? { name, short_name: name } : {}),
-    related_applications: [{ platform: "webapp", id: `${origin}/` }],
+    related_applications: [{ platform: "webapp", id: `${origin}${base}/` }],
   }, null, 2);
 }
 
@@ -170,12 +171,13 @@ export function accountShell(html: string): string {
   return origin === null ? html : html.replace("</head>", `<meta name="pastir-pc-account-service" content="${origin}" />\n</head>`);
 }
 
-async function body(file: BunFile, kind: "manifest" | "shell" | null, origin?: string): Promise<BunFile | string> {
-  if (kind === "manifest" && origin !== undefined) return manifestBody(await file.text(), origin);
+async function body(file: BunFile, kind: "manifest" | "shell" | null, origin?: string, base = ""): Promise<BunFile | string> {
+  if (kind === "manifest" && origin !== undefined) return manifestBody(await file.text(), origin, base);
   const name = appName();
-  if (kind === "shell") return accountShell(name ? renameShell(await file.text(), name) : await file.text());
-  if (!name || !kind) return file;
-  return renameManifest(await file.text(), name);
+  if (kind === "shell") return baseShell(accountShell(name ? renameShell(await file.text(), name) : await file.text()), base);
+  if (!kind || (!name && base === "")) return file;
+  const manifest = JSON.stringify(baseManifest(JSON.parse(await file.text()) as Record<string, unknown>, base), null, 2);
+  return name ? renameManifest(manifest, name) : manifest;
 }
 
 function encodings(header: string | null | undefined): Array<"br" | "gzip" | "identity"> {
@@ -198,7 +200,7 @@ async function isRegularFile(file: BunFile): Promise<boolean> {
   }
 }
 
-export async function serveStatic(pathname: string, acceptEncoding?: string | null, origin?: string): Promise<Response> {
+export async function serveStatic(pathname: string, acceptEncoding?: string | null, origin?: string, base = ""): Promise<Response> {
   // the desktop app's window draws an agent's page from another PC of the account in this render host, under the page's
   // own sandboxed policy (always enforced: it is what keeps the page's scripts away from the app), as app.pastir.invalid does
   if (RENDER_HOST_PATH.test(pathname)) {
@@ -234,8 +236,8 @@ export async function serveStatic(pathname: string, acceptEncoding?: string | nu
       }
     } else if (await isRegularFile(file)) {
       const kind = pathname === "/manifest.webmanifest" ? "manifest" : candidate === indexPath ? "shell" : null;
-      return new Response(await body(file, kind, origin), {
-        headers: { "content-type": contentTypeFor(candidate), "cache-control": cacheControlFor(pathname), ...cspHeader(origin) },
+      return new Response(await body(file, kind, origin, base), {
+        headers: { "content-type": contentTypeFor(candidate), "cache-control": cacheControlFor(pathname), ...(kind === null ? {} : { vary: "X-Forwarded-Prefix" }), ...cspHeader(origin) },
       });
     }
   }
@@ -244,8 +246,8 @@ export async function serveStatic(pathname: string, acceptEncoding?: string | nu
   if (pathname.startsWith("/assets/") || pathname.startsWith("/icons/")) {
     return new Response(null, { status: 404, headers: { "cache-control": REVALIDATE, ...cspHeader() } });
   }
-  return new Response(await body(Bun.file(indexPath), "shell"), {
+  return new Response(await body(Bun.file(indexPath), "shell", origin, base), {
     // a sign-in's return carries its code in the address (src/lib/account/ownWindow.ts): no cache keeps that page, and nothing may frame it
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": pathname === "/callback" ? "no-store" : REVALIDATE, ...cspHeader(origin, { allowFrameAncestors: pathname !== "/callback" }) },
+    headers: { "content-type": "text/html; charset=utf-8", vary: "X-Forwarded-Prefix", "cache-control": pathname === "/callback" ? "no-store" : REVALIDATE, ...cspHeader(origin, { allowFrameAncestors: pathname !== "/callback" }) },
   });
 }

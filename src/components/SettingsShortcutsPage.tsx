@@ -140,6 +140,17 @@ const HERDR_ACTION_LABELS: Readonly<Record<HerdrPrefixAction, string>> = {
   split_horizontal: "Split pane down",
   zoom: "Zoom or unzoom pane",
   toggle_sidebar: "Toggle sidebar",
+  close_tab: "Close tab",
+  close_pane: "Close pane",
+  cycle_pane_next: "Next pane",
+  cycle_pane_previous: "Previous pane",
+  last_pane: "Next pane",
+  focus_pane_left: "Previous pane",
+  focus_pane_up: "Previous pane",
+  focus_pane_right: "Next pane",
+  focus_pane_down: "Next pane",
+  previous_agent: "Previous pane",
+  next_agent: "Next pane",
 };
 
 function HerdrPrefixKeys() {

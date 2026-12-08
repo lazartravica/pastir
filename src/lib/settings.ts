@@ -427,7 +427,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keyBarRevision: 0,
   keyBarCustomStyle: "full",
   shortcutOverrides: {},
-  herdrPrefixKeys: false,
+  herdrPrefixKeys: true, // Pastir: on from the start
   theme: "system",
   density: "comfortable",
   phoneTabs: "row",

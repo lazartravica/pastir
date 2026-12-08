@@ -29,6 +29,8 @@ export function chordMatches(chord: HerdrChord, event: ShortcutEventLike): boole
 export interface HerdrKeyMap {
   readonly prefixes: readonly HerdrChord[];
   readonly bindings: readonly { readonly action: HerdrPrefixAction; readonly chord: HerdrChord; readonly index: number | null }[];
+  /** herdr's direct bindings: keys that run their action with no prefix before them */
+  readonly direct: readonly { readonly action: HerdrPrefixAction; readonly chord: HerdrChord; readonly index: number | null }[];
 }
 
 export function compileHerdrKeys(keys: HerdrKeys): HerdrKeyMap | null {
@@ -37,11 +39,14 @@ export function compileHerdrKeys(keys: HerdrKeys): HerdrKeyMap | null {
     return prefix === null || prefix.prefixed || prefix.range ? [] : [prefix.chord];
   });
   if (prefixes.length === 0) return null;
-  const bindings = Object.entries(keys.bindings).flatMap(([action, texts]) => texts.flatMap((text) => {
+  const chords = (prefixed: boolean): HerdrKeyMap["bindings"] => Object.entries(keys.bindings).flatMap(([action, texts]) => texts.flatMap((text) => {
     const binding = parseHerdrBinding(text);
-    return binding?.prefixed ? bindingChords(binding, action).map((item) => ({ action: action as HerdrPrefixAction, ...item })) : [];
+    return binding !== null && binding.prefixed === prefixed ? bindingChords(binding, action).map((item) => ({ action: action as HerdrPrefixAction, ...item })) : [];
   }));
-  return bindings.length === 0 ? null : { prefixes, bindings };
+  const bindings = chords(true);
+  // a direct key with no modifier but Shift would take typing away from the terminal; herdr refuses those too
+  const direct = chords(false).filter(({ chord }) => chord.ctrl || chord.alt || chord.meta);
+  return bindings.length === 0 && direct.length === 0 ? null : { prefixes, bindings, direct };
 }
 
 export type HerdrKeyStep =
@@ -59,7 +64,11 @@ export function herdrKeyStep(map: HerdrKeyMap, armed: boolean, event: ShortcutEv
   const isPrefix = map.prefixes.some((prefix) => chordMatches(prefix, event));
   if (armed && event.repeat === true && isPrefix) return { kind: "hold" };
   if (event.isComposing || event.keyCode === 229) return { kind: "pass" };
-  if (!armed) return isPrefix ? { kind: "arm" } : { kind: "pass" };
+  if (!armed) {
+    if (isPrefix) return { kind: "arm" };
+    const direct = map.direct.find((candidate) => chordMatches(candidate.chord, event));
+    return direct === undefined ? { kind: "pass" } : { kind: "run", action: direct.action, index: direct.index };
+  }
   const binding = map.bindings.find((candidate) => chordMatches(candidate.chord, event));
   if (binding !== undefined) return { kind: "run", action: binding.action, index: binding.index };
   return event.key === "Escape" ? { kind: "escape" } : { kind: "pass" };
@@ -116,6 +125,26 @@ export function runHerdrAction(actions: AppActions, action: HerdrPrefixAction, i
       return;
     case "toggle_sidebar":
       actions.toggleSidebar();
+      return;
+    case "close_tab":
+      actions.closeTab?.();
+      return;
+    case "close_pane":
+      actions.closePane?.();
+      return;
+    // The app walks panes in order rather than by direction, and its panes are where its agents are.
+    case "cycle_pane_previous":
+    case "focus_pane_left":
+    case "focus_pane_up":
+    case "previous_agent":
+      actions.selectAdjacentPane(-1);
+      return;
+    case "cycle_pane_next":
+    case "last_pane":
+    case "focus_pane_right":
+    case "focus_pane_down":
+    case "next_agent":
+      actions.selectAdjacentPane(1);
       return;
   }
 }

@@ -9,6 +9,9 @@
 export const HERDR_PREFIX_ACTIONS = [
   "help", "settings", "workspace_picker", "goto", "new_workspace", "previous_workspace", "next_workspace",
   "new_tab", "rename_tab", "previous_tab", "next_tab", "switch_tab", "split_vertical", "split_horizontal", "zoom", "toggle_sidebar",
+  // Pastir: the rest of what the app has an action for, so herdr's keys do here what they do in herdr
+  "close_tab", "close_pane", "cycle_pane_next", "cycle_pane_previous", "last_pane",
+  "focus_pane_left", "focus_pane_up", "focus_pane_right", "focus_pane_down", "previous_agent", "next_agent",
 ] as const;
 
 export type HerdrPrefixAction = (typeof HERDR_PREFIX_ACTIONS)[number];
@@ -355,7 +358,8 @@ function resolveKeys(keys: unknown): Resolution {
 export function resolveHerdrKeys(keys: unknown): HerdrKeys {
   const { prefixes, kept } = resolveKeys(keys);
   // a range keeps its text while it holds all nine digits, else one text per digit it holds
-  const bindings = Object.fromEntries(HERDR_PREFIX_ACTIONS.map((action) => [action, kept.get(action)!.filter((binding) => binding.prefixed)
+  // Pastir: the direct (prefix-free) bindings go too — `alt+right` for the next tab is as much herdr's key as `prefix+n`
+  const bindings = Object.fromEntries(HERDR_PREFIX_ACTIONS.map((action) => [action, kept.get(action)!
     .flatMap((binding) => binding.range && binding.chords.length < 9 ? binding.chords.map(({ chord }) => binding.text.replace("1..9", chord.key)) : [binding.text])])) as HerdrKeys["bindings"];
   return { prefix: prefixes[0]!.text, prefixes: prefixes.map((prefix) => prefix.text), bindings };
 }

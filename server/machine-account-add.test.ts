@@ -1,7 +1,7 @@
 /**
  * Adding another PC to this PC's account over SSH (docs/account.md, "Adding a PC over SSH"): the setup job lands only on
- * that PC's own Ovis, reads its public relay fields over its owner's recovery socket, and the take hands it only the
- * account; that PC then takes the admission on its own proof. The other PC here is a real Ovis server with a fake
+ * that PC's own Pastir, reads its public relay fields over its owner's recovery socket, and the take hands it only the
+ * account; that PC then takes the admission on its own proof. The other PC here is a real Pastir server with a fake
  * account service; SSH itself is stood in for (ssh-account-add.test.ts runs real OpenSSH).
  */
 import { afterEach, expect, spyOn, test } from "bun:test";
@@ -14,7 +14,7 @@ import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type BridgeIdentity, type Setup
 import { importPublicKey } from "../shared/relay-e2ee.ts";
 import type { BridgeDescriptor } from "./bridge.ts";
 import type { CompletionTracker } from "./completion.ts";
-import { ACCOUNT_ADD_BRIDGE_ONLY, ACCOUNT_ADD_NO_OVIS, MachineManager } from "./machines.ts";
+import { ACCOUNT_ADD_BRIDGE_ONLY, ACCOUNT_ADD_NO_PASTIR, MachineManager } from "./machines.ts";
 import type { PushService } from "./push.ts";
 import { posixHost } from "./remote-host.ts";
 import { SshConnection } from "./ssh.ts";
@@ -25,7 +25,7 @@ import { sendAccountAddAct } from "./account-add-channel.ts";
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
-const REMOTE_SOCKET = "/home/fixture/.local/state/ovis/recover/recover.sock";
+const REMOTE_SOCKET = "/home/fixture/.local/state/pastir/recover/recover.sock";
 
 /** A relay on this machine that a PC's relay comes online on: its port. */
 function localRelay(): number {
@@ -44,11 +44,11 @@ async function otherPc(options: Parameters<typeof pairingPc>[0] = {}): Promise<P
 /**
  * That PC's recovery socket as the forward reaches it, behind a stand-in that records every request it is sent: the
  * socket itself answers every recovery act, so what reaches it is what the adding PC chose to send. `answer`: what the
- * stand-in answers in place of that PC's own answer (an older Ovis there).
+ * stand-in answers in place of that PC's own answer (an older Pastir there).
  */
 function recorded(pc: Pc, answer: (request: unknown, said: unknown) => unknown = (_request, said) => said): { path: string; seen: unknown[] } {
   const seen: unknown[] = [];
-  const dir = mkdtempSync(join(tmpdir(), "ovis-account-add-proxy-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-account-add-proxy-"));
   const proxy = openRecoverySocket({ stateDir: dir, handle: async (request) => { seen.push(request); return answer(request, await askRecovery(pc.stateDir, request)); } });
   if ("refused" in proxy) throw new Error(proxy.refused);
   cleanups.push(() => { proxy.stop(); rmSync(dir, { recursive: true, force: true }); });
@@ -62,7 +62,7 @@ function recorded(pc: Pc, answer: (request: unknown, said: unknown) => unknown =
  */
 function lossy(pc: Pc, later: "answer" | "drop"): { path: string; seen: string[] } {
   const seen: string[] = [];
-  const dir = mkdtempSync(join(tmpdir(), "ovis-account-add-lossy-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-account-add-lossy-"));
   const path = join(dir, "r.sock");
   let took = false;
   const listener = Bun.listen<{ buffered: string }>({ unix: path, socket: {
@@ -93,7 +93,7 @@ async function listAndAdmit(pc: Pc, account: string, fields: NonNullable<SetupJo
 }
 
 function fixture(remote: { descriptor: "own" | "managed" | "none"; recoverSocket?: string | null; socketPath?: string; hostKey?: "confirm" | "reject" }) {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-account-add-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-account-add-"));
   const manager = new MachineManager(dir, { seed() {} } as unknown as PushService, {} as CompletionTracker, async () => { throw new Error("fixture local offline"); });
   const socket = "/home/fixture/.config/herdr/herdr.sock";
   const descriptor = (): BridgeDescriptor => ({ pid: 12345, port: 17317, token: "a".repeat(64), socket_path: socket, bridge_protocol: BRIDGE_PROTOCOL, bundle_version: REMOTE_BUNDLE_VERSION,
@@ -158,7 +158,7 @@ async function listing(pc: Pc, account: string, serverId: string): Promise<Recor
   return ((await answer.json()) as { pcs: Record<string, unknown>[] }).pcs.find((entry) => entry.server_id === serverId);
 }
 
-test("happy path: host key confirmed, that PC's own Ovis is reached, the window lists and admits it, it takes the admission itself, its add completes, and its relay is online", async () => {
+test("happy path: host key confirmed, that PC's own Pastir is reached, the window lists and admits it, it takes the admission itself, its add completes, and its relay is online", async () => {
   // installed over SSH, its relay never turned on
   const b = await otherPc({ relayPort: localRelay(), startRelay: false });
   b.account.completions = true;
@@ -202,7 +202,7 @@ test("a relay that does not come online within that PC's wait: the take still en
   expect(b.devices.account()).toBe("acct_1");
 });
 
-test("an Ovis there from before this says nothing of its relay: the take says it does not know, never that it is online", async () => {
+test("an Pastir there from before this says nothing of its relay: the take says it does not know, never that it is online", async () => {
   const b = await otherPc({ server: { accountAddRelayMs: 300 } });
   const older = recorded(b, (request, said) => (request as { act: string }).act === "account_add_take" && said !== null && typeof said === "object" && "account" in said ? { account: (said as { account: string }).account } : said);
   const { manager, settled } = fixture({ descriptor: "own", socketPath: older.path });
@@ -211,7 +211,7 @@ test("an Ovis there from before this says nothing of its relay: the take says it
   expect(await manager.accountTake(job.id, job.account_add!.server_id, "acct_1")).toEqual({ account: "acct_1", relay: null });
 });
 
-test("a relay word that PC's Ovis gives in another shape is not passed on", async () => {
+test("a relay word that PC's Pastir gives in another shape is not passed on", async () => {
   const b = await otherPc({ server: { accountAddRelayMs: 300 } });
   const odd = recorded(b, (request, said) => (request as { act: string }).act === "account_add_take" && said !== null && typeof said === "object" && "account" in said
     ? { account: (said as { account: string }).account, relay: { phase: "online<script>", blocked: null } } : said);
@@ -260,8 +260,8 @@ test("nothing but an account add's inspect and take is ever sent on the forwarde
 test("a refused inspect closes the forward at once", async () => {
   const b = await otherPc();
   const socket = recorded(b);
-  const before = process.env["OVIS_REMOTE"];
-  process.env["OVIS_REMOTE"] = "1";
+  const before = process.env["PASTIR_REMOTE"];
+  process.env["PASTIR_REMOTE"] = "1";
   try {
     const { closed, settled } = fixture({ descriptor: "own", socketPath: socket.path });
     const job = await settled({ destination: "fixture-pc", account_add: true });
@@ -269,7 +269,7 @@ test("a refused inspect closes the forward at once", async () => {
     expect(socket.seen.map((request) => (request as { act: string }).act)).toEqual(["account_add_inspect"]);
     expect(closed).toEqual([socket.path]);
   } finally {
-    if (before === undefined) delete process.env["OVIS_REMOTE"]; else process.env["OVIS_REMOTE"] = before;
+    if (before === undefined) delete process.env["PASTIR_REMOTE"]; else process.env["PASTIR_REMOTE"] = before;
   }
 });
 
@@ -328,15 +328,15 @@ test("landing on a bridge this app started there is refused, and nothing is inst
   expect(commands.some((script) => script.includes("nohup") || script.includes("mkdir"))).toBe(false);
 });
 
-test("a PC without Ovis asks for Ovis to be installed there, never for a bridge", async () => {
+test("a PC without Pastir asks for Pastir to be installed there, never for a bridge", async () => {
   const { forwarded, settled } = fixture({ descriptor: "none" });
   const job = await settled({ destination: "fixture-pc", account_add: true });
-  expect([job.phase, job.error, job.action_required]).toEqual(["failed", ACCOUNT_ADD_NO_OVIS, "install_ovis"]);
+  expect([job.phase, job.error, job.action_required]).toEqual(["failed", ACCOUNT_ADD_NO_PASTIR, "install_pastir"]);
   expect(job.installations).toEqual([]);
   expect(forwarded).toEqual([]);
 });
 
-test("an Ovis there too old to name its owner's socket is not added", async () => {
+test("an Pastir there too old to name its owner's socket is not added", async () => {
   const { forwarded, settled } = fixture({ descriptor: "own", recoverSocket: null });
   const job = await settled({ destination: "fixture-pc", account_add: true });
   expect([job.phase, job.action_required]).toEqual(["failed", "setup"]);
@@ -346,5 +346,5 @@ test("an Ovis there too old to name its owner's socket is not added", async () =
 test("an account add is never an automatic or update setup", () => {
   const { manager } = fixture({ descriptor: "own" });
   expect(() => manager.setup({ destination: "fixture-pc", account_add: true, update_remote: true })).toThrow("its own setup");
-  expect(() => manager.setup({ destination: "fixture-pc", account_add: true, start_new_herdr: true })).toThrow("own Ovis");
+  expect(() => manager.setup({ destination: "fixture-pc", account_add: true, start_new_herdr: true })).toThrow("own Pastir");
 });

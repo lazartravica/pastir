@@ -15,7 +15,7 @@ import { ADMISSION_WAIT_MS, FRESH_KEY_WAIT_MS } from "./accountController.ts";
 import { mountRelayShell, type RelayShellMount } from "./shell.tsx";
 import { shellAccountActions } from "../account/hostedSignIn.ts";
 
-const SERVICE = "https://account.ovis.sh";
+const SERVICE = "https://account.pastir.invalid";
 const ACCOUNT = "acct-test";
 
 async function until(holds: () => boolean, what: string): Promise<void> {
@@ -55,7 +55,7 @@ describe("deleting the account from the hosted shell", () => {
     const accountStore = memoryAccountStore();
     await accountStore.set("session", { service: SERVICE, account: ACCOUNT, provider, access_token: fake.issueToken(ACCOUNT), refresh_token: "refresh", expires_at: clock() + 3_600_000 });
     const mount: RelayShellMount = {
-      container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+      container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
       renderApp: () => { throw new Error("the app is not expected here"); },
       createRoot: root,
       open: () => Promise.reject(new Error("no connection is expected here")),
@@ -191,7 +191,7 @@ describe("deleting the account from the hosted shell", () => {
     afterEach(() => { Reflect.deleteProperty(globalThis, "Capacitor"); globalThis.fetch = savedFetch; });
     const nativeSignInTo = (fake: FakeAccountService, to: string): Promise<void> => {
       const tokened = Promise.withResolvers<void>();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       globalThis.fetch = Object.assign(async () => { tokened.resolve(); return Response.json({ access_token: fake.issueToken(to), refresh_token: `refresh-${to}`, expires_in: 3600, account: to, provider: "apple" }); }, { preconnect: savedFetch.preconnect });
       return tokened.promise;
     };
@@ -233,7 +233,7 @@ describe("deleting the account from the hosted shell", () => {
       now += 11 * 60_000;
       const sheet = Promise.withResolvers<{ idToken: string }>();
       const opened = Promise.withResolvers<void>();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: () => { opened.resolve(); return sheet.promise; } } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: () => { opened.resolve(); return sheet.promise; } } });
       globalThis.fetch = Object.assign(async () => { return Response.json({ access_token: fake.issueToken(ACCOUNT), refresh_token: "refresh-again", expires_in: 3600, account: ACCOUNT, provider: "apple" }); }, { preconnect: savedFetch.preconnect });
       let settled = false;
       const done = shellAccountActions()?.deleteAccount();
@@ -264,7 +264,7 @@ describe("deleting the account from the hosted shell", () => {
         if (names.some((name) => name === "session") && installs > 0 && --installs === 0) { reached.resolve(); await gate.promise; }
         return updateMany(names, change);
       };
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       globalThis.fetch = Object.assign(async () => { installs = 2; return Response.json({ access_token: fake.issueToken(ACCOUNT), refresh_token: "refresh-again", expires_in: 3600, account: ACCOUNT, provider: "apple" }); }, { preconnect: savedFetch.preconnect });
       const done = shellAccountActions()?.deleteAccount();
       await reached.promise;
@@ -291,7 +291,7 @@ describe("deleting the account from the hosted shell", () => {
 
     it("registers a sign-in key for the new sign-in after in-place freshSignIn so account PC access stays alive", async () => {
       let now = Date.now();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       const { fake, accountStore } = await signedInShell(() => now, "apple", undefined, undefined, true);
       const from = (await accountStore.get("session"))!;
       now += 11 * 60_000;
@@ -307,7 +307,7 @@ describe("deleting the account from the hosted shell", () => {
 
     it("still returns the installed fresh session when registering signin_key hits a storage error, and retries bounded on later refreshes", async () => {
       let now = Date.now();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       const { fake, accountStore } = await signedInShell(() => now, "apple", undefined, undefined, true);
       const from = (await accountStore.get("session"))!;
       // seed an older sign-in key so the old sign_in_id remains in storage when storing the new pending key fails
@@ -358,7 +358,7 @@ describe("deleting the account from the hosted shell", () => {
 
     it("does not let an older paused refresh erase a new freshSignIn registration retry, and caps retries even after the pending key is saved", async () => {
       let now = Date.now();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       let holdNextPcs: ReturnType<typeof Promise.withResolvers<void>> | null = null;
       let pcsEntered: ReturnType<typeof Promise.withResolvers<void>> | null = null;
       const fake = new FakeAccountService(() => now);
@@ -367,7 +367,7 @@ describe("deleting the account from the hosted shell", () => {
       let devicePosts = 0;
       const postedKeys: string[] = [];
       await mountRelayShell({
-        container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+        container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
         renderApp: () => { throw new Error("the app is not expected here"); },
         createRoot: root,
         open: () => Promise.reject(new Error("no connection is expected here")),
@@ -450,7 +450,7 @@ describe("deleting the account from the hosted shell", () => {
 
     it("preserves freshSignIn retry when an old SignedOutError refresh fails to reread storage, and caps retries after an initial service failure", async () => {
       let now = Date.now();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       const fake = new FakeAccountService(() => now);
       const accountStore = memoryAccountStore();
       await accountStore.set("session", { service: SERVICE, account: ACCOUNT, provider: "apple", access_token: fake.issueToken(ACCOUNT), refresh_token: "refresh-1", expires_at: now + 3_600_000 });
@@ -460,7 +460,7 @@ describe("deleting the account from the hosted shell", () => {
       let devicePosts = 0;
       const postedKeys: string[] = [];
       await mountRelayShell({
-        container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+        container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
         renderApp: () => { throw new Error("the app is not expected here"); },
         createRoot: root,
         open: () => Promise.reject(new Error("no connection is expected here")),
@@ -581,14 +581,14 @@ describe("deleting the account from the hosted shell", () => {
 
     it("bounds initial key registration wait during freshSignIn and prevents an older registration failure from erasing a newer sign-in's retry", async () => {
       let now = Date.now();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       const fake = new FakeAccountService(() => now);
       const accountStore = memoryAccountStore();
       await accountStore.set("session", { service: SERVICE, account: ACCOUNT, provider: "apple", access_token: fake.issueToken(ACCOUNT), refresh_token: "refresh-base", expires_at: now + 3_600_000 });
       let holdChallenge: ReturnType<typeof Promise.withResolvers<Response>> | null = null;
       const challengeHeld = Promise.withResolvers<void>();
       await mountRelayShell({
-        container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+        container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
         renderApp: () => { throw new Error("the app is not expected here"); },
         createRoot: root,
         open: () => Promise.reject(new Error("no connection is expected here")),
@@ -662,7 +662,7 @@ describe("deleting the account from the hosted shell", () => {
     it("coalesces stalled key registration so directory refresh publishes immediately, upgrades on late completion, and aborts hung challenges", async () => {
       setShellRoute({ visited: true });
       let now = Date.now();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       const fake = new FakeAccountService(() => now);
       const accountStore = memoryAccountStore();
       await accountStore.set("session", {
@@ -673,7 +673,7 @@ describe("deleting the account from the hosted shell", () => {
       const boxServerId = deriveServerId(boxPair.publicKey);
       const boxPubHex = Array.from(importPublicKey(exportPublicKey(boxPair.publicKey)), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const dirRow = {
-        server_id: boxServerId, label: "Desk", public_key: boxPubHex, relay: "wss://relay-ap.ovis.sh",
+        server_id: boxServerId, label: "Desk", public_key: boxPubHex, relay: "wss://relay-ap.pastir.invalid",
         added_at: new Date(now - 2 * 864e5).toISOString(), last_seen_at: new Date(now - 60_000).toISOString(),
         new_until: null,
       };
@@ -682,7 +682,7 @@ describe("deleting the account from the hosted shell", () => {
       let holdNextChallenge = false;
       const held: { gate: ReturnType<typeof Promise.withResolvers<Response>> | null; signal: AbortSignal | undefined; issued: ReturnType<typeof Promise.withResolvers<void>> } = { gate: null, signal: undefined, issued: Promise.withResolvers<void>() };
       await mountRelayShell({
-        container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+        container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
         renderApp: () => { throw new Error("the app is not expected here"); },
         createRoot: root,
         navigate: () => {},
@@ -769,7 +769,7 @@ describe("deleting the account from the hosted shell", () => {
     it("releases a stalled signin_key storage read at ADMISSION_WAIT_MS and discards late Account Open upgrades after an account swap during store.list", async () => {
       setShellRoute({ visited: true });
       let now = Date.now();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       const fake = new FakeAccountService(() => now);
       const accountStore = memoryAccountStore();
       await accountStore.set("session", {
@@ -780,7 +780,7 @@ describe("deleting the account from the hosted shell", () => {
       const boxServerId = deriveServerId(boxPair.publicKey);
       const boxPubHex = Array.from(importPublicKey(exportPublicKey(boxPair.publicKey)), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const dirRow = {
-        server_id: boxServerId, label: "Desk", public_key: boxPubHex, relay: "wss://relay-ap.ovis.sh",
+        server_id: boxServerId, label: "Desk", public_key: boxPubHex, relay: "wss://relay-ap.pastir.invalid",
         added_at: new Date(now - 2 * 864e5).toISOString(), last_seen_at: new Date(now - 60_000).toISOString(),
         new_until: null,
       };
@@ -825,7 +825,7 @@ describe("deleting the account from the hosted shell", () => {
       const heldChallenge: { gate: ReturnType<typeof Promise.withResolvers<Response>> | null; issued: ReturnType<typeof Promise.withResolvers<void>> } = { gate: null, issued: Promise.withResolvers<void>() };
       let holdNextChallenge = false;
       await mountRelayShell({
-        container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+        container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
         renderApp: () => { throw new Error("the app is not expected here"); },
         createRoot: root,
         navigate: () => {},
@@ -1010,14 +1010,14 @@ describe("deleting the account from the hosted shell", () => {
     it("recovers device-key registration on a later refresh when an ordinary native sign-in times out before saving signin_key", async () => {
       setShellRoute({ visited: true });
       const now = Date.now();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       const fake = new FakeAccountService(() => now);
       const accountStore = memoryAccountStore();
       const boxPair = generateKeyPair();
       const boxServerId = deriveServerId(boxPair.publicKey);
       const boxPubHex = Array.from(importPublicKey(exportPublicKey(boxPair.publicKey)), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const dirRow = {
-        server_id: boxServerId, label: "Desk", public_key: boxPubHex, relay: "wss://relay-ap.ovis.sh",
+        server_id: boxServerId, label: "Desk", public_key: boxPubHex, relay: "wss://relay-ap.pastir.invalid",
         added_at: new Date(now - 2 * 864e5).toISOString(), last_seen_at: new Date(now - 60_000).toISOString(),
         new_until: null,
       };
@@ -1039,7 +1039,7 @@ describe("deleting the account from the hosted shell", () => {
       let challenges = 0;
       globalThis.fetch = Object.assign(async () => Response.json({ access_token: fake.issueToken(ACCOUNT), refresh_token: "refresh-ordinary", expires_in: 3600, account: ACCOUNT, provider: "apple" }), { preconnect: savedFetch.preconnect });
       await mountRelayShell({
-        container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+        container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
         renderApp: () => { throw new Error("the app is not expected here"); },
         createRoot: root,
         navigate: () => {},

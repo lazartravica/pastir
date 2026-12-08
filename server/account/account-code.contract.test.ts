@@ -1,5 +1,5 @@
 /**
- * A pairing code made for an account (POST /api/relay/offer and POST /api/relay/code with `x-ovis-expect-account`;
+ * A pairing code made for an account (POST /api/relay/offer and POST /api/relay/code with `x-pastir-expect-account`;
  * docs/account.md, "A code made for an account"): a device that pairs with it waits to link, as with the relay tab's
  * code, and only a link into that account makes it a device of the PC. No test sleeps: the clock a waiting device is
  * bounded on is moved by hand, and every wait is for the event its line names, bounded.
@@ -26,7 +26,7 @@ async function pc(options: Parameters<typeof pairingPc>[0] = {}) {
 
 /** POST `path` (the offer by default) as this PC's own page or command does, naming `account` in the header. */
 const forAccount = (f: Pc, account: string, path = "/api/relay/offer") =>
-  f.local(path, { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-expect-account": account } });
+  f.local(path, { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-expect-account": account } });
 
 /** The six-digit code an offer's answer carries. */
 function codeOf(answer: Answer): string {
@@ -237,7 +237,7 @@ test("an offer that names a code another code replaced since starts none: the co
   const theirs = f.devices.startAccountPairing("acct_owner");
   const waiting = await signedInWith(f, theirs.code);
   const offer = (headers: Record<string, string>) => f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", ...headers } });
-  for (const headers of [{ "x-ovis-expect-account": "acct_owner", "x-ovis-pairing": mine }, { "x-ovis-pairing": mine }] as Record<string, string>[]) {
+  for (const headers of [{ "x-pastir-expect-account": "acct_owner", "x-pastir-pairing": mine }, { "x-pastir-pairing": mine }] as Record<string, string>[]) {
     const refused = await offer(headers);
     expect([refused.status, refused.body.error?.code]).toEqual([409, "pairing_gone"]);
   }

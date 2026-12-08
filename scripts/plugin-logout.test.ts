@@ -20,7 +20,7 @@ function io(options: { terminal?: boolean; answers?: string[]; platform?: NodeJS
   return { value, sent, prompts, text: () => out.join("") };
 }
 
-describe("ovis logout", () => {
+describe("pastir logout", () => {
   const inAccount = async () => ({ account: "acct_1", members: 2 });
 
   test("Revoke all, after a typed yes at a terminal, said as leaving the account", async () => {
@@ -28,14 +28,14 @@ describe("ovis logout", () => {
     expect(await runLogout({ ...at.value, label: "desk", account: inAccount, leave: async () => false })).toBe(0);
     expect(at.sent).toEqual([{ act: "revoke_all" }]);
     expect(at.prompts).toEqual(["Leave the account? Type yes: "]);
-    expect(at.text()).toContain("This PC (desk) is in Ovis account acct_1, with 2 devices of it.");
+    expect(at.text()).toContain("This PC (desk) is in Pastir account acct_1, with 2 devices of it.");
     expect(at.text()).toContain("Left. This PC is in no account; 2 devices were revoked.");
   });
 
-  test("names the account in the short form ovis login uses, never its whole id", async () => {
+  test("names the account in the short form pastir login uses, never its whole id", async () => {
     const at = io({ answers: ["no"] });
     await runLogout({ ...at.value, label: "desk", account: async () => ({ account: "acct_0123456789abcdef", members: 1 }), leave: async () => false });
-    expect(at.text()).toContain("This PC (desk) is in Ovis account acct_0123456, with 1 device of it.");
+    expect(at.text()).toContain("This PC (desk) is in Pastir account acct_0123456, with 1 device of it.");
     expect(at.text()).not.toContain("789abcdef");
   });
 
@@ -74,7 +74,7 @@ describe("ovis logout", () => {
   test("a PC in no account has nothing to leave", async () => {
     const at = io();
     expect(await runLogout({ ...at.value, label: "desk", account: async () => ({ account: null, members: 0 }), leave: async () => false })).toBe(0);
-    expect(at.text()).toBe("This PC is in no Ovis account.\n");
+    expect(at.text()).toBe("This PC is in no Pastir account.\n");
     expect(at.sent).toEqual([]);
   });
 

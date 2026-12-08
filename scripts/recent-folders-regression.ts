@@ -10,10 +10,10 @@ import { sessionSnapshot, workspaceClose, workspaceCreate } from "../server/herd
 import { passingFolder } from "../src/lib/recent-directories.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 
-process.env["OVIS_MACHINE_EVENTS_WS"] = "0";
+process.env["PASTIR_MACHINE_EVENTS_WS"] = "0";
 
 await withLiveBrowser({ tempPrefix: "herdr-recent-folders-" }, async ({ origin, openPage, evidence: configuredEvidence }) => {
-  const cache = join(homedir(), ".cache", "ovis-tests");
+  const cache = join(homedir(), ".cache", "pastir-tests");
   mkdirSync(cache, { recursive: true });
   const root = realpathSync(mkdtempSync(join(cache, "herdr-recent-folders-")));
   if (passingFolder(root)) throw new Error(`the fixtures' folder ${root} is one recent folders leave out`);
@@ -53,15 +53,15 @@ await withLiveBrowser({ tempPrefix: "herdr-recent-folders-" }, async ({ origin, 
                 const setItem = Storage.prototype.setItem;
                 Storage.prototype.setItem = function (key, value) {
                   setItem.call(this, key, value);
-                  if (this !== localStorage || key !== "ovis:recent-directories:local") return;
+                  if (this !== localStorage || key !== "pastir:recent-directories:local") return;
                   const paths: unknown = JSON.parse(value);
                   if (Array.isArray(paths) && paths.includes(project) && paths.includes(other)) console.info("RECENTS_SEEDED");
                 };
-                localStorage.setItem("ovis:settings", JSON.stringify({ theme, language: "ko" }));
-                localStorage.setItem("ovis:new-session-agent", "codex");
-                localStorage.setItem("ovis:recent-directories:remote", '["/remote-only/project"]');
-                if (localStorage.getItem("ovis:recent-directories:local") === null) {
-                  localStorage.setItem("ovis:recent-directories:local", '["/older/one"]');
+                localStorage.setItem("pastir:settings", JSON.stringify({ theme, language: "ko" }));
+                localStorage.setItem("pastir:new-session-agent", "codex");
+                localStorage.setItem("pastir:recent-directories:remote", '["/remote-only/project"]');
+                if (localStorage.getItem("pastir:recent-directories:local") === null) {
+                  localStorage.setItem("pastir:recent-directories:local", '["/older/one"]');
                 }
               }, { theme, project, other });
               await context.route("**/api/agents", (route) => route.fulfill({ json: { agents: [{ kind: "codex", label: "Codex" }] } }));
@@ -191,7 +191,7 @@ await withLiveBrowser({ tempPrefix: "herdr-recent-folders-" }, async ({ origin, 
             await workspaceClose(created.workspace_id);
             owned.delete(created.workspace_id);
             await page.evaluate(() => {
-              const key = "ovis:recent-directories:local";
+              const key = "pastir:recent-directories:local";
               localStorage.setItem(key, JSON.stringify([...JSON.parse(localStorage.getItem(key)!) as string[], "/home/me/.herdr/worktrees/app/feat", "/tmp/scratch", "/older/two"]));
             });
             await page.reload();
@@ -224,12 +224,12 @@ await withLiveBrowser({ tempPrefix: "herdr-recent-folders-" }, async ({ origin, 
             await page.locator(`.workspace-select[data-pane="${partial.pane_id}"][aria-current="true"]`).waitFor({ state: "attached" });
             assert.equal(requests, beforeOpen, "Open after partial failure never creates another workspace");
 
-            await page.evaluate(() => localStorage.setItem("ovis:recent-directories:local",
+            await page.evaluate(() => localStorage.setItem("pastir:recent-directories:local",
               JSON.stringify(Array.from({ length: 23 }, (_, index) => `/paged/folder-${String(index + 1).padStart(2, "0")}`))));
             await page.reload();
             await betaRow.waitFor({ state: "attached" });
             await openNew();
-            const paged = (await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:recent-directories:local")!) as string[])).filter((path) => !passingFolder(path));
+            const paged = (await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:recent-directories:local")!) as string[])).filter((path) => !passingFolder(path));
             assert.ok(paged.length >= 23);
             await packed(paged.length);
             const nextPage = (loaded: number) => `${Math.min(10, paged.length - loaded)}개 더 보기`;

@@ -10,9 +10,9 @@ const version = (JSON.parse(readFileSync(join(import.meta.dir, "..", "package.js
 let scratch = "";
 let saved: Record<string, string | undefined> = {};
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "ovis-plugin-launch-"));
-  saved = { OVIS_RELEASES_URL: process.env["OVIS_RELEASES_URL"], OVIS_FROM_SOURCE: process.env["OVIS_FROM_SOURCE"] };
-  delete process.env["OVIS_FROM_SOURCE"];
+  scratch = mkdtempSync(join(tmpdir(), "pastir-plugin-launch-"));
+  saved = { PASTIR_RELEASES_URL: process.env["PASTIR_RELEASES_URL"], PASTIR_FROM_SOURCE: process.env["PASTIR_FROM_SOURCE"] };
+  delete process.env["PASTIR_FROM_SOURCE"];
 });
 afterEach(() => {
   for (const [name, value] of Object.entries(saved)) {
@@ -34,8 +34,8 @@ function offline(asked: string[]): typeof fetch {
 }
 
 describe("the herdr plugin's launcher", () => {
-  it("runs the sources, saying so, when this version's release folder has no ovis-server.json, and a status remembers nothing", async () => {
-    process.env["OVIS_RELEASES_URL"] = pathToFileURL(join(scratch, "release")).href;
+  it("runs the sources, saying so, when this version's release folder has no pastir-server.json, and a status remembers nothing", async () => {
+    process.env["PASTIR_RELEASES_URL"] = pathToFileURL(join(scratch, "release")).href;
     mkdirSync(join(scratch, "release", `v${version}`), { recursive: true });
     const first = await launch(["status", "--json"]);
     expect(first).toMatchObject({ code: 7, sourced: [["status", "--json"]] });
@@ -43,16 +43,16 @@ describe("the herdr plugin's launcher", () => {
     expect(existsSync(join(first.home, "bin"))).toBe(false);
   });
 
-  it("builds from source when GitHub answers 404 for this version's ovis-server.json", async () => {
-    delete process.env["OVIS_RELEASES_URL"];
+  it("builds from source when GitHub answers 404 for this version's pastir-server.json", async () => {
+    delete process.env["PASTIR_RELEASES_URL"];
     const asked: string[] = [];
     const notFound = (async (url: string | URL | Request) => { asked.push(String(url)); return new Response(null, { status: 404 }); }) as typeof fetch;
     expect(await launch(["install"], notFound)).toMatchObject({ code: 7, sourced: [["install"]] });
-    expect(asked).toEqual([`https://github.com/ovis-sh/ovis/releases/download/v${version}/ovis-server.json`]);
+    expect(asked).toEqual([`https://github.com/lazartravica/pastir/releases/download/v${version}/pastir-server.json`]);
   });
 
   it("fails, and never builds from source, on a server error", async () => {
-    delete process.env["OVIS_RELEASES_URL"];
+    delete process.env["PASTIR_RELEASES_URL"];
     const broken = (async () => new Response(null, { status: 500 })) as unknown as typeof fetch;
     const result = await launch(["start"], broken);
     expect(result).toMatchObject({ code: 1, sourced: [] });
@@ -64,10 +64,10 @@ describe("the herdr plugin's launcher", () => {
     mkdirSync(dir, { recursive: true });
     for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `binary for ${platform}\n`);
     for (const build of PTY_ASSETS) writeFileSync(join(dir, ptyFile(build)), `pty host ${build}\n`);
-    writeFileSync(join(dir, "ovis-dist.tar.gz"), "client\n");
+    writeFileSync(join(dir, "pastir-dist.tar.gz"), "client\n");
     writeManifest(dir, { version, sources: BUILT_FROM });
     signManifest(dir, generateKeyPair().privateKeyPem);
-    process.env["OVIS_RELEASES_URL"] = pathToFileURL(join(scratch, "release")).href;
+    process.env["PASTIR_RELEASES_URL"] = pathToFileURL(join(scratch, "release")).href;
     const result = await launch(["start"]);
     expect(result).toMatchObject({ code: 1, sourced: [] });
     expect(existsSync(join(result.home, "from-source"))).toBe(false);
@@ -78,21 +78,21 @@ describe("the herdr plugin's launcher", () => {
   it("asks the release again at the build step, so a release that gained its binary is taken", async () => {
     mkdirSync(join(scratch, "server"), { recursive: true });
     writeFileSync(join(scratch, "server", "from-source"), `${version}\n`);
-    process.env["OVIS_RELEASES_URL"] = "http://nowhere.invalid";
+    process.env["PASTIR_RELEASES_URL"] = "http://nowhere.invalid";
     expect(await launch(["install"])).toMatchObject({ code: 1, sourced: [] });
   });
 
-  it("takes the source path at once with OVIS_FROM_SOURCE=1", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
-    process.env["OVIS_RELEASES_URL"] = "http://nowhere.invalid";
+  it("takes the source path at once with PASTIR_FROM_SOURCE=1", async () => {
+    process.env["PASTIR_FROM_SOURCE"] = "1";
+    process.env["PASTIR_RELEASES_URL"] = "http://nowhere.invalid";
     expect(await launch(["phone-setup"])).toMatchObject({ code: 7, sourced: [["phone-setup"]] });
   });
 
   it("keeps the build step's source choice for every later command herdr runs without the variable", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     const install = await launch(["install"]);
     expect(install).toMatchObject({ code: 7, sourced: [["install"]] });
-    delete process.env["OVIS_FROM_SOURCE"];
+    delete process.env["PASTIR_FROM_SOURCE"];
     const broken = (async () => new Response(null, { status: 500 })) as unknown as typeof fetch;
     expect(await launch(["start"], broken)).toMatchObject({ code: 7, sourced: [["start"]] });
   });
@@ -118,15 +118,15 @@ describe("the herdr plugin's launcher", () => {
   }
 
   it("stamps the build finished, with the version and the commit, only after every step returned 0", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     expect(await build(0)).toEqual({ code: 0, during: "started\n", after: finished });
-    delete process.env["OVIS_FROM_SOURCE"];
+    delete process.env["PASTIR_FROM_SOURCE"];
     const notFound = (async () => new Response(null, { status: 404 })) as unknown as typeof fetch;
     expect(await build(0, notFound)).toEqual({ code: 0, during: "started\n", after: finished });
   });
 
   it("stamps the version alone in a folder git says is no repository", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     process.env["GIT_DIR"] = join(scratch, "no-git");
     try {
       expect(await checkoutCommit()).toEqual({ none: "no checkout" });
@@ -137,7 +137,7 @@ describe("the herdr plugin's launcher", () => {
   });
 
   it("leaves the build unfinished, saying git's words, where git fails at a checkout's top level", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     // git refusing a repository it takes for another user's, as for a folder another account owns (with no config of
     // this PC's that trusts every folder)
     const set = { GIT_TEST_ASSUME_DIFFERENT_OWNER: "1", GIT_CONFIG_GLOBAL: join(scratch, "no-config"), GIT_CONFIG_NOSYSTEM: "1" };
@@ -155,17 +155,17 @@ describe("the herdr plugin's launcher", () => {
   });
 
   it("leaves a build that fails or is cut off unfinished, over an earlier finished one too", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     expect(await build(0)).toMatchObject({ after: finished });
     expect(await build(1)).toEqual({ code: 1, during: "started\n", after: "started\n" });
-    delete process.env["OVIS_FROM_SOURCE"];
+    delete process.env["PASTIR_FROM_SOURCE"];
     const broken = (async () => new Response(null, { status: 500 })) as unknown as typeof fetch;
     expect(await launch(["install"], broken)).toMatchObject({ code: 1, sourced: [] });
     expect(existsSync(join(scratch, "server", "source-build"))).toBe(false);
   });
 
   it("stamps the commit the build started from, and leaves the build unfinished when the checkout moved while it ran", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     const home = join(scratch, "server");
     const stamped = async (commits: string[]) => {
       const code = await main(["install"], { home, source: async () => 0, commit: async () => ({ commit: commits.shift()! }) });
@@ -181,7 +181,7 @@ describe("the herdr plugin's launcher", () => {
   });
 
   it("says the checkout moved to another commit only where both of git's answers name one, else that git's answer changed", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     const home = join(scratch, "server");
     const said: string[] = [];
     const error = console.error;
@@ -203,7 +203,7 @@ describe("the herdr plugin's launcher", () => {
   });
 
   it("stamps the version alone for a folder that is not a checkout's top level, not the commit of the repository around it", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     const around = join(scratch, "around");
     const plugin = join(around, "plugin");
     mkdirSync(plugin, { recursive: true });
@@ -219,7 +219,7 @@ describe("the herdr plugin's launcher", () => {
   });
 
   it("names, for a folder git distrusts, a command that trusts it, quoted for a path with a space and an apostrophe, and says it on stderr", async () => {
-    process.env["OVIS_FROM_SOURCE"] = "1";
+    process.env["PASTIR_FROM_SOURCE"] = "1";
     const folder = join(scratch, "John Doe's plugin");
     mkdirSync(folder);
     for (const args of [["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "x"]]) {
@@ -281,10 +281,10 @@ const calls = [];
 const source = async (command) => { calls.push(command); return 0; };
 const install = await main(["install"], { home, source });
 const stamp = readFileSync(${JSON.stringify(join(home, "source-build"))}, "utf8");
-delete process.env.OVIS_FROM_SOURCE;
+delete process.env.PASTIR_FROM_SOURCE;
 const status = await main(["status"], { home, source });
 console.log(JSON.stringify({ install, stamp, status, calls, trees: sourceTrees() }));`;
-    const child = Bun.spawn([process.execPath, "-e", script], { env: { ...process.env, PATH: bin, OVIS_FROM_SOURCE: "1" }, stdout: "pipe", stderr: "pipe" });
+    const child = Bun.spawn([process.execPath, "-e", script], { env: { ...process.env, PATH: bin, PASTIR_FROM_SOURCE: "1" }, stdout: "pipe", stderr: "pipe" });
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     expect(code, err).toBe(0);
     expect(JSON.parse(out)).toEqual({ install: 0, stamp: "started\n", status: 0, calls: ["install", "status"], trees: { error: "git is not on PATH, so the binaries cannot be tied to their sources" } });
@@ -317,8 +317,8 @@ if (process.argv[2] === "status") console.log(pid === null ? "down" : \`running 
       writeFileSync(join(dir, "dist", "index.html"), "");
     }
     if (stamp !== undefined) {
-      mkdirSync(join(dir, ".ovis", "server"), { recursive: true });
-      writeFileSync(join(dir, ".ovis", "server", "source-build"), `${stamp}\n`);
+      mkdirSync(join(dir, ".pastir", "server"), { recursive: true });
+      writeFileSync(join(dir, ".pastir", "server", "source-build"), `${stamp}\n`);
     }
     if (git) {
       for (const args of [["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "x"]]) {
@@ -337,15 +337,15 @@ const asked = [];
 const fetchFile = async (url) => { asked.push(String(url)); throw new TypeError("fetch failed"); };
 const code = await main([${JSON.stringify(command)}], { fetchFile${sources ? `, sources: ${JSON.stringify(sources)}` : ""} });
 console.log(JSON.stringify({ code, asked }));`;
-    const child = Bun.spawn([process.execPath, "-e", script], { env: { ...process.env, PATH: git ? process.env["PATH"] : bin, OVIS_RELEASES_URL: releases }, stdout: "pipe", stderr: "pipe" });
+    const child = Bun.spawn([process.execPath, "-e", script], { env: { ...process.env, PATH: git ? process.env["PATH"] : bin, PASTIR_RELEASES_URL: releases }, stdout: "pipe", stderr: "pipe" });
     const [out, err] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     const ran = existsSync(join(dir, "ran")) ? readFileSync(join(dir, "ran"), "utf8") : null;
-    return { ...(JSON.parse(out.trim().split("\n").at(-1)!) as { code: number; asked: string[] }), ran, marker: existsSync(join(dir, ".ovis", "server", "from-source")), err, out };
+    return { ...(JSON.parse(out.trim().split("\n").at(-1)!) as { code: number; asked: string[] }), ran, marker: existsSync(join(dir, ".pastir", "server", "from-source")), err, out };
   }
   const headOf = (dir: string) => Bun.spawnSync(["git", "-C", dir, "rev-parse", "HEAD"]).stdout.toString().trim();
   const stampIn = (dir: string, stamp: string) => {
-    mkdirSync(join(dir, ".ovis", "server"), { recursive: true });
-    writeFileSync(join(dir, ".ovis", "server", "source-build"), `${stamp}\n`);
+    mkdirSync(join(dir, ".pastir", "server"), { recursive: true });
+    writeFileSync(join(dir, ".pastir", "server", "source-build"), `${stamp}\n`);
   };
 
   for (const [state, unfinish] of [
@@ -389,7 +389,7 @@ console.log(JSON.stringify({ code, asked }));`;
         const [built, now] = said(dir);
         expect(line.indexOf(built)).toBeGreaterThan(-1);
         expect(line.indexOf(now)).toBeGreaterThan(line.indexOf(built));
-        expect(line).toContain(process.platform === "win32" ? "$env:OVIS_FROM_SOURCE = '1'; bun " : "OVIS_FROM_SOURCE=1 bun ");
+        expect(line).toContain(process.platform === "win32" ? "$env:PASTIR_FROM_SOURCE = '1'; bun " : "PASTIR_FROM_SOURCE=1 bun ");
         expect(result.err.indexOf(line)).toBeLessThan(result.err.indexOf("so this checkout runs"));
       });
     }
@@ -415,7 +415,7 @@ console.log(JSON.stringify({ code, asked }));`;
     ["the release was built from other trees (a branch)", "other git trees", (dir: string) => {
       for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `binary for ${platform}\n`);
       for (const build of PTY_ASSETS) writeFileSync(join(dir, ptyFile(build)), `pty host ${build}\n`);
-      writeFileSync(join(dir, "ovis-dist.tar.gz"), "client\n");
+      writeFileSync(join(dir, "pastir-dist.tar.gz"), "client\n");
       writeManifest(dir, { version, sources: BUILT_FROM });
     }],
   ] as const) {
@@ -447,7 +447,7 @@ console.log(JSON.stringify({ code, asked }));`;
       expect(start.err).toContain("could not install the server");
       const status = await startIn(dir, { git: true, command: "status" });
       expect(status).toMatchObject({ code: 0, ran: "status", marker: false });
-      expect(status.asked).toEqual([`https://releases.invalid/v${version}/ovis-server.json`]);
+      expect(status.asked).toEqual([`https://releases.invalid/v${version}/pastir-server.json`]);
       expect(status.out).toContain(`running (pid ${server.pid})`);
       expect(await startIn(dir, { git: true, command: "stop" })).toMatchObject({ code: 0, ran: "stop", marker: false });
       expect(await Promise.race([server.exited.then(() => "stopped"), Bun.sleep(10_000).then(() => "still running")])).toBe("stopped");
@@ -459,7 +459,7 @@ console.log(JSON.stringify({ code, asked }));`;
   it("starts a finished build without git, the release out of reach, without asking it, and remembers nothing", async () => {
     const dir = checkout({ stamp: `${version} ${"a".repeat(40)}` });
     expect(await startIn(dir)).toMatchObject({ code: 0, asked: [], ran: "start", marker: false });
-    expect(readFileSync(join(dir, ".ovis", "server", "source-build"), "utf8")).toBe(`${version} ${"a".repeat(40)}\n`);
+    expect(readFileSync(join(dir, ".pastir", "server", "source-build"), "utf8")).toBe(`${version} ${"a".repeat(40)}\n`);
   });
 
   for (const [state, given, missing] of [
@@ -471,7 +471,7 @@ console.log(JSON.stringify({ code, asked }));`;
       const result = await startIn(checkout(given));
       expect(result).toMatchObject({ code: 1, asked: [], ran: null, marker: false });
       expect(result.err).toContain(missing);
-      expect(result.err).toContain("OVIS_FROM_SOURCE");
+      expect(result.err).toContain("PASTIR_FROM_SOURCE");
     });
   }
 
@@ -508,7 +508,7 @@ console.log(JSON.stringify({ code, asked }));`;
   it("still asks the release where git ties the sources, and fails when it is out of reach", async () => {
     const asked: string[] = [];
     expect(await launch(["start"], offline(asked))).toMatchObject({ code: 1, sourced: [] });
-    expect(asked).toEqual([`https://github.com/ovis-sh/ovis/releases/download/v${version}/ovis-server.json`]);
+    expect(asked).toEqual([`https://github.com/lazartravica/pastir/releases/download/v${version}/pastir-server.json`]);
   });
 
   it("keeps running from source a checkout an older launcher built: a marker and no stamp", async () => {
@@ -597,7 +597,7 @@ Bun.spawn = (argv, options) => {
   return child;
 };
 const { main } = await import(${launcherModule});
-process.exit(await main(["install"], { home: ${JSON.stringify(join(scratch, "server"))} }));`, { OVIS_FROM_SOURCE: "1" });
+process.exit(await main(["install"], { home: ${JSON.stringify(join(scratch, "server"))} }));`, { PASTIR_FROM_SOURCE: "1" });
       try {
         const code = await within(launcher.exited, "the launcher never exited");
         expect({ code, secondStep: existsSync(second) }, said()).toEqual({ code: exit, secondStep: false });
@@ -617,7 +617,7 @@ Bun.spawn = (argv, options) => {
   return spawn(["sh", "-c", 'trap "kill -HUP $PPID" TERM; trap "exit 0" HUP; echo $$ > ${pidFile}; kill -TERM $PPID; while :; do sleep 0.05; done'], options);
 };
 const { main } = await import(${launcherModule});
-process.exit(await main(["install"], { home: ${JSON.stringify(join(scratch, "server"))} }));`, { OVIS_FROM_SOURCE: "1" });
+process.exit(await main(["install"], { home: ${JSON.stringify(join(scratch, "server"))} }));`, { PASTIR_FROM_SOURCE: "1" });
     try {
       const code = await within(launcher.exited, "the launcher never exited");
       expect({ code, secondStep: existsSync(second) }, said()).toEqual({ code: 143, secondStep: false });
@@ -637,7 +637,7 @@ Bun.spawn = (argv, options) => {
 };
 const code = await main(["install"], { home: ${JSON.stringify(join(scratch, "server"))} });
 console.log(JSON.stringify({ first, code, steps }));
-process.exit(0);`, { OVIS_FROM_SOURCE: "1" });
+process.exit(0);`, { PASTIR_FROM_SOURCE: "1" });
     try {
       const [out, code] = await within(Promise.all([new Response(launcher.stdout).text(), launcher.exited]), "the launcher never exited");
       expect(code, said()).toBe(0);

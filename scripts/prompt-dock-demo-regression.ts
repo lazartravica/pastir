@@ -254,13 +254,13 @@ await withDemoBrowser({ tempPrefix: "herdr-prompt-dock-demo-", afterTransport: `
     });
     await context.addInitScript(([owner, messages, settings]) => {
       // The demo's opening turn is in another pane. Its completion droplet can cover this card.
-      Reflect.set(window, "__ovisDemoHoldTurn", true);
-      localStorage.setItem("ovis:settings", settings!);
+      Reflect.set(window, "__pastirDemoHoldTurn", true);
+      localStorage.setItem("pastir:settings", settings!);
       const enterSends: unknown = JSON.parse(settings!).enterSends;
-      if (typeof enterSends === "boolean") localStorage.setItem("ovis:enter-sends", String(enterSends));
+      if (typeof enterSends === "boolean") localStorage.setItem("pastir:enter-sends", String(enterSends));
       // held under the demo's herdr (site/demo/transport.ts), not an earlier release's (lib/paneLifetime.ts)
-      localStorage.setItem("ovis:pane-lifetime:local", "demo-local");
-      if (messages !== "") localStorage.setItem(`ovis:queue:${owner}`, messages!);
+      localStorage.setItem("pastir:pane-lifetime:local", "demo-local");
+      if (messages !== "") localStorage.setItem(`pastir:queue:${owner}`, messages!);
     }, [panes.web, held.length === 0 ? "" : JSON.stringify({ version: 1, messages: held.map((text, at) => ({ id: `m${at}`, text })) }), JSON.stringify({ language, theme, enterSends: true, ...settings })] as const);
     if (touch) await context.addInitScript(() => {
       const keyboard = Object.assign(new EventTarget(), { height: 0 });

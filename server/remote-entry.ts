@@ -16,7 +16,7 @@ import { chosenHerdrSocketStatus, discoverHerdrSessions, validHerdrSocket } from
 // What setup asks the installed runtime before a bridge runs (server/remote-host.ts): the bundle carries no sources a
 // `bun -e` could import, so the answers come from this entry, and nothing below runs for them
 const [request, socketArgument, ...extra] = process.argv.slice(2);
-const REMOTE_USAGE = "usage: ovis-server remote [--discover | --socket-status <herdr socket>]\n  with no argument: the bridge for the herdr session HERDR_REMOTE_SESSION names, started over SSH";
+const REMOTE_USAGE = "usage: pastir-server remote [--discover | --socket-status <herdr socket>]\n  with no argument: the bridge for the herdr session HERDR_REMOTE_SESSION names, started over SSH";
 const DRAIN_MS = 10_000;
 if (request === "--help" || request === "-h") {
   console.log(REMOTE_USAGE);
@@ -35,7 +35,7 @@ if (request !== undefined) {
   process.exit(2);
 }
 
-process.env["OVIS_REMOTE"] = "1";
+process.env["PASTIR_REMOTE"] = "1";
 const windows = process.platform === "win32";
 // the transcript readers find agent stores under $HOME, which Windows does not set
 if (windows && !process.env["HOME"]) process.env["HOME"] = homedir();
@@ -115,7 +115,7 @@ try {
       if (sessions.length) return report("herdr_sessions_found", sessions);
     }
     // a Windows bundle carries no herdr: its installer is herdr's own, and setup ran it
-    const herdr = process.env["OVIS_HERDR_BIN"] || join(bundle, "bin/herdr");
+    const herdr = process.env["PASTIR_HERDR_BIN"] || join(bundle, "bin/herdr");
     if (windows && !existsSync(herdr)) throw new Error(`herdr is not installed at ${herdr}; install it with herdr.dev/install.cmd`);
     const args = session ? ["--session", session, "server"] : ["server"];
     // one log per session on Windows: cmd holds the file a running daemon's output goes to
@@ -123,7 +123,7 @@ try {
     if (windows) {
       const registry = dirname(descriptor);
       const status = windowsStartupStatus(registry, session);
-      if (process.env["OVIS_WINDOWS_HEADLESS_START"] !== "1") {
+      if (process.env["PASTIR_WINDOWS_HEADLESS_START"] !== "1") {
         try {
           if (await startInteractiveWindowsHerdr(herdr, args, log) === "waiting_login") {
             writeFileSync(status, "waiting_login");

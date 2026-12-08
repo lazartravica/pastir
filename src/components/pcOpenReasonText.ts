@@ -10,7 +10,7 @@ export function pcOpenReasonText(t: Translate, reason: PcOpenReason, name: strin
   switch (reason) {
     case "introduced_only": return null;
     case "no_key": return { title: t("Sign in again"), copy: t("This sign-in has no key for your account yet. Sign in again on this device to open {name} through your account.", { name }) };
-    case "stale_read": return { title: t("Account not reachable"), copy: t("Your Ovis account could not be read just now, so {name} is not opened through it. Its own page still opens it.", { name }) };
+    case "stale_read": return { title: t("Account not reachable"), copy: t("Your Pastir account could not be read just now, so {name} is not opened through it. Its own page still opens it.", { name }) };
     case "not_trusted": return { title: t("Not approved for this device"), copy: t("{name} does not take this device through your account yet. Open its page to ask it.", { name }) };
     case "unconfirmed": return { title: t("Not confirmed yet"), copy: t("{name} has not checked in with your account yet. Turn it on, or add it again on the PC.", { name }) };
     case "new_pc": return { title: pcWordText("held", t), copy: t("{name} was added to your account in the last 24 hours, so it opens only when you tap it.", { name }) };

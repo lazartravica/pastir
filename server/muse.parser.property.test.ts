@@ -6,7 +6,7 @@ import { fc } from "../shared/property.test-helpers.ts";
 import { forgetTranscriptState, transcriptPage } from "./conversation.ts";
 
 test("Muse invalidates history when log growth eliminates overlap with the checked window (#2027)", () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-muse-window-property-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-muse-window-property-"));
   try {
     const recorded = readFileSync(join(import.meta.dir, "fixtures", "muse", "recorded-1.4.13.jsonl"), "utf8");
     const name = recorded.split("\n").find((row) => row.includes('"payload_type":"session.name.changed"'));

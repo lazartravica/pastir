@@ -13,7 +13,7 @@ export interface PartitionedUsageReport {
 }
 
 /**
- * Accounts removed from Ovis, not signed out of their CLIs. Only public account keys are saved;
+ * Accounts removed from Pastir, not signed out of their CLIs. Only public account keys are saved;
  * no credential home, keychain item or token is changed. Restore (POST) or a successful followed
  * sign-in of that account brings it back; token refreshes and server restarts do not.
  */
@@ -227,7 +227,7 @@ export class UsageAccountList {
     };
   }
 
-  /** DELETE removes a listed account from Ovis; POST restores a removed one. */
+  /** DELETE removes a listed account from Pastir; POST restores a removed one. */
   async handle(request: Request): Promise<Response> {
     if (request.method !== "DELETE" && request.method !== "POST") {
       return jsonResponse({ error: { code: "method_not_allowed", message: "Use DELETE or POST /api/usage/accounts" } }, 405, { allow: "DELETE, POST" });

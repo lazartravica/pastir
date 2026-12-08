@@ -163,7 +163,7 @@ it("does not even recheck focus after a refused swap that leaves focus on the so
 });
 
 for (const directional of [false, true]) {
-  it(`keeps a newer Ovis ${directional ? "directional swap" : "focus choice"} after the restore snapshot`, async () => {
+  it(`keeps a newer Pastir ${directional ? "directional swap" : "focus choice"} after the restore snapshot`, async () => {
     const { path, state } = await swapPeer();
     const checked = Promise.withResolvers<() => void>();
     let snapshots = 0;

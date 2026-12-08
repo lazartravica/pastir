@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { takeDesktopOwnerFd } from "./local-confirm.ts";
 
 const channel = readlinkSync("/proc/self/fd/3");
-const argv = ["ovis-server", "--desktop-owner-fd", "3"];
+const argv = ["pastir-server", "--desktop-owner-fd", "3"];
 const taken = takeDesktopOwnerFd(argv) !== null;
-const dir = mkdtempSync(join(tmpdir(), "ovis-confirm-child-"));
+const dir = mkdtempSync(join(tmpdir(), "pastir-confirm-child-"));
 const listing = join(dir, "fds");
 // system(3) forks and execs with every descriptor that is not close-on-exec, as a plain spawn of any child does
 const libc = dlopen("libc.so.6", { system: { args: [FFIType.cstring], returns: FFIType.i32 } });

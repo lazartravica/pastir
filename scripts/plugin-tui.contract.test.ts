@@ -7,19 +7,19 @@ import { coreFolder, IsolatedCore } from "./test-hc.ts";
 import { buildBinary } from "./server-artifact.ts";
 import { runOnPty, stopAllPtyRuns, type PtyRun } from "../tui/testing/pty.ts";
 
-// `ovis tui` run as a user runs it: the real scripts/plugin.ts (and the compiled binary) on a pseudo-terminal, in a
+// `pastir tui` run as a user runs it: the real scripts/plugin.ts (and the compiled binary) on a pseudo-terminal, in a
 // folder of the user's own that holds `.env` files and a `bunfig.toml`, against a herdr-core of the test's own. The hc
 // named in the settings is a stand-in that records the environment `server start` got and then runs the real hc. The
 // fallback runs the same launcher through a driver that gives it no kernel copy.
 
-const HC = process.env["OVIS_TEST_HC_BIN"] ?? "";
+const HC = process.env["PASTIR_TEST_HC_BIN"] ?? "";
 const ROOT = join(import.meta.dir, "..");
 const CASE_MS = 120_000;
 const FIRST_FRAME_END = "\x1b[?2026l";
 /** what a terminal answers to the screen's start probe: DA1 ends it, DECRQM 2026 says synchronized output works */
 const ANSWERS: [query: string, answer: string][] = [["\x1b[c", "\x1b[?62;22c"], ["\x1b[?2026$p", "\x1b[?2026;2$y"]];
 /** names only the folder's files give, SHELL among them: none may reach the screen or the core (Bun loads each, measured) */
-const FILE_ONLY = ["CANARY_GENERIC", "DOTENV_SECRET", "OVIS_TOKEN", "LOCAL_ONLY", "H1", "H4", "S1", "S2", "S3", "QUOTED", "EXPANDED", "EXPORTED", "BACKTICK", "CRLF_NAME",
+const FILE_ONLY = ["CANARY_GENERIC", "DOTENV_SECRET", "PASTIR_TOKEN", "LOCAL_ONLY", "H1", "H4", "S1", "S2", "S3", "QUOTED", "EXPANDED", "EXPORTED", "BACKTICK", "CRLF_NAME",
   "DB_HOST", "DATABASE_URL", "DEFAULT_TOKEN", "TOKEN", "HC_SESSION", "TZ", "HC_API_KEY", "SHELL"];
 const PLUGIN = join(ROOT, "scripts", "plugin.ts");
 
@@ -47,7 +47,7 @@ interface Scene {
 }
 
 /**
- * An isolated core's folders, a home whose Ovis settings name the stand-in hc, and the user's project folder.
+ * An isolated core's folders, a home whose Pastir settings name the stand-in hc, and the user's project folder.
  * `repeated`: the folder's .env also repeats the shell's own PATH, HOME and TERM. With the kernel's copy they stay; a
  * launch without it cannot tell whose they are and drops them, so its scenes leave them to the shell alone.
  */
@@ -58,7 +58,7 @@ function scene(extra: Record<string, string> = {}, repeated = true): Scene {
   const record = join(folder.root, "hc-start-env");
   const marker = join(project, "preload-pids");
   const config = join(home, ".config");
-  const settings = join(config, "ovis");
+  const settings = join(config, "pastir");
   mkdirSync(settings, { recursive: true });
   mkdirSync(project);
   const standIn = join(folder.root, "hc-stand-in");
@@ -72,10 +72,10 @@ exec '${HC}' "$@"
 `);
   chmodSync(standIn, 0o755);
   // If the fallback drops the shell's HC_SOCKET, the scratch settings select the same socket.
-  writeFileSync(join(settings, "env"), `OVIS_HC_BIN=${standIn}\nHC_SOCKET=${folder.env["HC_SOCKET"]}\n`);
+  writeFileSync(join(settings, "env"), `PASTIR_HC_BIN=${standIn}\nHC_SOCKET=${folder.env["HC_SOCKET"]}\n`);
   const path = process.env["PATH"] ?? "/usr/bin:/bin";
   writeFileSync(join(project, ".env"), [
-    "CANARY_GENERIC=x", "DOTENV_SECRET=y", "OVIS_TOKEN=z",
+    "CANARY_GENERIC=x", "DOTENV_SECRET=y", "PASTIR_TOKEN=z",
     // the forms an older rebuild missed: a value cut at `#`, `$` expanded inside single quotes
     "H1=a#b", "H4=pass#word123", "S1='$HOME'", "S2='pa$$word'", "S3='a$b'",
     'QUOTED="a b"', "EXPANDED=${HOME}/x", "export EXPORTED=e", "BACKTICK=`bt`", "CRLF_NAME=c\r",
@@ -99,12 +99,12 @@ exec '${HC}' "$@"
   const env: Record<string, string> = {
     ...coreEnv, PATH: path, HOME: home, TERM: "xterm-256color", TMPDIR: tmp,
     SAMEVAL: "same", HERDR_TEST_SESSION: `plugin-tui-${process.pid}`, PLUGIN_TUI_MARK: mark,
-    // a bare `ovis` that does not open the screen is `status`: it asks a server on PORT and reads its settings and state
+    // a bare `pastir` that does not open the screen is `status`: it asks a server on PORT and reads its settings and state
     // from these folders (without HERDR_PLUGIN_CONFIG_DIR it would ask the herdr on the PATH); nothing listens on port 1
     PORT: "1", HERDR_PLUGIN_CONFIG_DIR: settings, HERDR_PLUGIN_STATE_DIR: join(folder.root, "plugin-state"), ...extra,
   };
   // whatever the command resolves (a --session flag, a missing HC_SOCKET, `status`'s config and state) lies in the scene's
-  // folder, and the server it would ask is a closed port, never the user's own Ovis server
+  // folder, and the server it would ask is a closed port, never the user's own Pastir server
   for (const name of ["HOME", "TMPDIR", "HC_SOCKET", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "HERDR_PLUGIN_CONFIG_DIR", "HERDR_PLUGIN_STATE_DIR"]) expect(env[name]?.startsWith(`${folder.root}/`), name).toBe(true);
   expect(env["PORT"], "PORT").toBe("1");
   return { folder, project, record, marker, env, mark };
@@ -170,7 +170,7 @@ async function startsACore(command: string, at = scene(), fallback = false): Pro
     await run.until("[Y/n] ", "the question");
     run.type("y\r");
     await run.until(FIRST_FRAME_END, "the first frame");
-    // a fresh core has no workspace: the screen opens the first one in the folder `ovis tui` was typed in, named after it
+    // a fresh core has no workspace: the screen opens the first one in the folder `pastir tui` was typed in, named after it
     await run.until(basename(at.project), "the folder the command was typed in");
     const pid = screenPid(at);
     const screen = environOf(pid);
@@ -186,7 +186,7 @@ async function startsACore(command: string, at = scene(), fallback = false): Pro
         expect(env).not.toHaveProperty("XDG_CONFIG_HOME");
       }
     }
-    expect(screen["OVIS_TUI_CWD"]).toBe(at.project);
+    expect(screen["PASTIR_TUI_CWD"]).toBe(at.project);
     run.type("\x02q");
     await run.until("detached from herdr-core", "the detach line");
     await run.exited;
@@ -198,11 +198,11 @@ async function startsACore(command: string, at = scene(), fallback = false): Pro
   }
 }
 
-describe.skipIf(HC === "" || process.platform !== "linux")("ovis tui hands the screen and a core it starts the shell's environment", () => {
+describe.skipIf(HC === "" || process.platform !== "linux")("pastir tui hands the screen and a core it starts the shell's environment", () => {
   let driver = "";
   beforeAll(async () => {
-    built = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "ovis-tui-binary-"));
-    await buildBinary("linux-x64", join(built, "ovis-server"));
+    built = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "pastir-tui-binary-"));
+    await buildBinary("linux-x64", join(built, "pastir-server"));
     // the fallback: the launcher of scripts/plugin.ts, given no kernel copy; compiled, it is its own `tui` entry too
     driver = join(built, "fallback.ts");
     // as server/main.ts does: the entry's name leaves argv before the entry reads its arguments
@@ -218,17 +218,17 @@ else process.exit(await (await import(${JSON.stringify(join(ROOT, "scripts", "pl
     console.log(`from source: the folder's preload ran in ${marker.split("\n").filter(Boolean).length} process(es): the launcher's own Bun, not the screen`);
   }, CASE_MS);
 
-  it.each(["source", "compiled"])("bare ovis from %s joins an already running core without asking to start it", async (entry) => {
+  it.each(["source", "compiled"])("bare pastir from %s joins an already running core without asking to start it", async (entry) => {
     const at = scene();
     const core = new IsolatedCore(HC, at.folder);
     cores.push(core);
     await core.start();
-    const run = launch(at, entry === "source" ? `bun '${PLUGIN}'` : `'${join(built, "ovis-server")}' plugin`);
+    const run = launch(at, entry === "source" ? `bun '${PLUGIN}'` : `'${join(built, "pastir-server")}' plugin`);
     try {
       await run.until(FIRST_FRAME_END, "the first frame");
       await run.until(basename(at.project), "the folder the command was typed in");
       expect(run.output()).not.toContain("[Y/n]");
-      expect(environOf(screenPid(at))["OVIS_TUI_SERVER"]).toBe("http://127.0.0.1:1");
+      expect(environOf(screenPid(at))["PASTIR_TUI_SERVER"]).toBe("http://127.0.0.1:1");
       expect(existsSync(at.record)).toBe(false);
       run.type("\x02q");
       await run.until("detached from herdr-core", "the detach line");
@@ -239,7 +239,7 @@ else process.exit(await (await import(${JSON.stringify(join(ROOT, "scripts", "pl
   }, CASE_MS);
 
   it("dotenv canary: compiled, run from the user's folder: none of the folder's .env names, and no preload in the screen", async () => {
-    const { screenPid: pid, marker } = await startsACore(`'${join(built, "ovis-server")}' plugin tui`);
+    const { screenPid: pid, marker } = await startsACore(`'${join(built, "pastir-server")}' plugin tui`);
     expect(marker.split("\n")).not.toContain(String(pid));
   }, CASE_MS);
 
@@ -263,9 +263,9 @@ else process.exit(await (await import(${JSON.stringify(join(ROOT, "scripts", "pl
     expect([screen["HC_TERMINAL_ID"], screen["HC_TERMINAL_SOCKET"], screen["HC_SCOPE"]]).toEqual([at.env["HC_TERMINAL_ID"], at.env["HC_TERMINAL_SOCKET"], undefined]);
   }, CASE_MS);
 
-  it("a core already listens: no question, and the screen has the shell's environment without the Ovis server's own settings", async () => {
-    // a shell that also runs the Ovis server exports its settings, a key and a secret among them
-    const server = { OVIS_OPENAI_API_KEY: "canary", OVIS_PORTAL_OIDC_CLIENT_SECRET: "canary" };
+  it("a core already listens: no question, and the screen has the shell's environment without the Pastir server's own settings", async () => {
+    // a shell that also runs the Pastir server exports its settings, a key and a secret among them
+    const server = { PASTIR_OPENAI_API_KEY: "canary", PASTIR_PORTAL_OIDC_CLIENT_SECRET: "canary" };
     const at = scene(server);
     const core = new IsolatedCore(HC, at.folder);
     cores.push(core);
@@ -276,7 +276,7 @@ else process.exit(await (await import(${JSON.stringify(join(ROOT, "scripts", "pl
       expect(run.output()).not.toContain("[Y/n]");
       const screen = environOf(screenPid(at));
       shellOnly(at, screen);
-      expect(Object.keys(screen).filter((name) => name.startsWith("OVIS_")).sort()).toEqual(["OVIS_TUI_CWD", "OVIS_TUI_HOLD", "OVIS_TUI_SERVER"]);
+      expect(Object.keys(screen).filter((name) => name.startsWith("PASTIR_")).sort()).toEqual(["PASTIR_TUI_CWD", "PASTIR_TUI_HOLD", "PASTIR_TUI_SERVER"]);
       expect(existsSync(at.record)).toBe(false);
       run.type("\x02q");
       await run.until("detached from herdr-core", "the detach line");
@@ -315,14 +315,14 @@ else process.exit(await (await import(${JSON.stringify(join(ROOT, "scripts", "pl
  * a case here asks whether a core would have been started, so none ever runs.
  */
 function noCore(): Pick<Scene, "project" | "env" | "record"> & { root: string } {
-  const root = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "ovis-tui-ask-"));
+  const root = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "pastir-tui-ask-"));
   scratches.push(root);
   for (const sub of ["home", "run", "settings", "project"]) mkdirSync(join(root, sub));
   const record = join(root, "hc-started");
   const standIn = join(root, "hc");
   writeFileSync(standIn, `#!/bin/sh\ncase "$1" in\n  --version) echo 'hc 0.1.18' ;;\n  server) : > '${record}'; exit 7 ;;\n  *) exit 9 ;;\nesac\n`);
   chmodSync(standIn, 0o755);
-  writeFileSync(join(root, "settings", "env"), `OVIS_HC_BIN=${standIn}\n`);
+  writeFileSync(join(root, "settings", "env"), `PASTIR_HC_BIN=${standIn}\n`);
   return {
     root, record, project: join(root, "project"),
     env: {
@@ -333,7 +333,7 @@ function noCore(): Pick<Scene, "project" | "env" | "record"> & { root: string } 
   };
 }
 
-describe.skipIf(process.platform !== "linux")("ovis tui takes only a line sent after its question for an answer", () => {
+describe.skipIf(process.platform !== "linux")("pastir tui takes only a line sent after its question for an answer", () => {
   it("a space the end of the input cuts short (Space, Ctrl+D, Ctrl+D) is no line: nothing starts", async () => {
     const at = noCore();
     const run = launch(at, `bun '${PLUGIN}' tui`);
@@ -343,7 +343,7 @@ describe.skipIf(process.platform !== "linux")("ovis tui takes only a line sent a
       run.type(" \x04\x04");
       await run.exited;
       expect(existsSync(at.record)).toBe(false);
-      expect(run.output()).toContain("ovis tui: no_core: ");
+      expect(run.output()).toContain("pastir tui: no_core: ");
     } finally {
       await run.stop();
     }
@@ -383,7 +383,7 @@ process.exit(await launchTui([], { ...parts, discard: () => {
       run.type("n\r");
       await run.exited;
       expect(existsSync(at.record)).toBe(false);
-      expect(run.output()).toContain("ovis tui: no_core: ");
+      expect(run.output()).toContain("pastir tui: no_core: ");
     } finally {
       await run.stop();
     }

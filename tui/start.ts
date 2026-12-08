@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { plainSession } from "../server/herdr-core/core-socket.ts";
 import type { LoopEnd } from "./loop-end.ts";
 
-export const USAGE = "usage: ovis tui [--session NAME] | -h | -V";
+export const USAGE = "usage: pastir tui [--session NAME] | -h | -V";
 
 /** The exit codes: 0 detached, 1 the screen could not run (a code says why), 2 a wrong call, 70 a crash. */
 export const EXIT_OK = 0;
@@ -61,27 +61,27 @@ export function insideOwnCore(env: Env, target: string, envCore: string, same: (
   return same(env["HC_TERMINAL_SOCKET"] || envCore) === same(target);
 }
 
-/** Where `ovis tui` hands the screen the folder it was typed in: the screen itself runs in the install's folder. */
-export const SCREEN_FOLDER = "OVIS_TUI_CWD";
+/** Where `pastir tui` hands the screen the folder it was typed in: the screen itself runs in the install's folder. */
+export const SCREEN_FOLDER = "PASTIR_TUI_CWD";
 
 /**
- * Where `ovis tui` hands the screen the Ovis server's address (as `ovis status` reaches it over TCP), for the entries that
+ * Where `pastir tui` hands the screen the Pastir server's address (as `pastir status` reaches it over TCP), for the entries that
  * only the server does (herdr's New worktree and Delete worktree checkout...). No token goes with it: the screen holds none.
  */
-export const SCREEN_SERVER = "OVIS_TUI_SERVER";
+export const SCREEN_SERVER = "PASTIR_TUI_SERVER";
 /** The desktop launcher's record path and verified process identity; an unverified desktop hands over no identity. */
-export const SCREEN_DESKTOP_RECORD = "OVIS_TUI_DESKTOP_RECORD";
-export const SCREEN_DESKTOP_IDENTITY = "OVIS_TUI_DESKTOP_IDENTITY";
+export const SCREEN_DESKTOP_RECORD = "PASTIR_TUI_DESKTOP_RECORD";
+export const SCREEN_DESKTOP_IDENTITY = "PASTIR_TUI_DESKTOP_IDENTITY";
 
 /** The folder a new workspace starts in, the first one too: the one the launcher names, else the screen's own working folder. */
 export function screenFolder(env: Env, cwd: string): string {
   return env[SCREEN_FOLDER] || cwd;
 }
 
-/** The screen's state folder: OVIS_TUI_STATE_DIR, else `ovis-tui` under XDG_STATE_HOME, else under `~/.local/state`. */
+/** The screen's state folder: PASTIR_TUI_STATE_DIR, else `pastir-tui` under XDG_STATE_HOME, else under `~/.local/state`. */
 export function stateFolder(env: Env, home: string): string {
-  if (env["OVIS_TUI_STATE_DIR"]) return env["OVIS_TUI_STATE_DIR"];
-  return join(env["XDG_STATE_HOME"] || join(home, ".local", "state"), "ovis-tui");
+  if (env["PASTIR_TUI_STATE_DIR"]) return env["PASTIR_TUI_STATE_DIR"];
+  return join(env["XDG_STATE_HOME"] || join(home, ".local", "state"), "pastir-tui");
 }
 
 /** What the entry does once the screen ended, a crash aside (the entry gives the terminal back and writes its record). */
@@ -101,13 +101,13 @@ export function ending(end: Exclude<LoopEnd, { kind: "crashed" }>, target: { pat
     case "quit":
       return {
         leave: false,
-        out: `ovis tui: detached from herdr-core session ${target.session}; its terminals and agents keep running.`,
+        out: `pastir tui: detached from herdr-core session ${target.session}; its terminals and agents keep running.`,
         // the quit stands when giving the terminal back failed; the line says so, so a garbled terminal has a reason
         err: end.leaveError === undefined ? [] : [[end.leaveError, "giving the terminal back failed; if it looks wrong, run `reset`"]],
         exit: EXIT_OK,
       };
     case "no_core":
-      return { leave: false, out: null, err: [[end.code, `no herdr-core answers at ${target.path} (session ${target.session}); start one with \`hc server start\`, or run \`ovis tui\` to be asked`]], exit: EXIT_FAILED };
+      return { leave: false, out: null, err: [[end.code, `no herdr-core answers at ${target.path} (session ${target.session}); start one with \`hc server start\`, or run \`pastir tui\` to be asked`]], exit: EXIT_FAILED };
     case "incompatible":
       return { leave: false, out: null, err: [[end.code, end.reason]], exit: EXIT_FAILED };
     case "not_a_terminal":

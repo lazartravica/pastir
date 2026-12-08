@@ -45,12 +45,12 @@ export function FileReader({ target }: { target: ReaderTarget }) {
   }, []);
 
   useEffect(() => {
-    document.title = `${path.split("/").pop() || path} · Ovis`;
+    document.title = `${path.split("/").pop() || path} · Pastir`;
   }, [path]);
 
   const open = useCallback((linked: string) => {
     const next = resolveFromDocument(path, linked);
-    window.history.pushState(window.history.state?.ovisRoute ? { ovisRoute: window.history.state.ovisRoute } : null, "", readerHref(target.machine, next));
+    window.history.pushState(window.history.state?.pastirRoute ? { pastirRoute: window.history.state.pastirRoute } : null, "", readerHref(target.machine, next));
     setPath(next);
   }, [path, target.machine]);
 

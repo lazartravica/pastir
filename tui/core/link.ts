@@ -27,7 +27,7 @@ import { type Channel, type ChannelHandlers, HcConnection, HcError, type HcTrans
 import { type CoreChange, coreModel, type HcEvent } from "../../server/herdr-core/core-model.ts";
 import { type MissedSnapshot, openEventStream } from "../../server/herdr-core/event-stream.ts";
 import type { DocGetResult, HcMethod, HcMethods, TerminalAttachParams } from "../../server/herdr-core/hc-api.generated.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { LAYOUT_DOC } from "../../server/herdr-core/snapshot.ts";
 import { connectCoreSocket } from "../../server/herdr-core/socket-transport.ts";
 import { type Deadlines, LINE_SILENCE_MS, LINE_STABLE_MS, NO_DEADLINES, RECONNECT_FIRST_MS, RECONNECT_MOST_MS, setDeadline } from "../model/deadlines.ts";
@@ -40,8 +40,8 @@ import { type Deadlines, LINE_SILENCE_MS, LINE_STABLE_MS, NO_DEADLINES, RECONNEC
  */
 export const SCREEN_METHODS = ["events.subscribe", "doc.get", "terminal.attach", "terminal.list", "terminal.get", "terminal.label", "terminal.run", "terminal.kill", "terminal.rm"] as const satisfies readonly HcMethod[];
 
-/** The documents read on every new line and after every `missed`: the Herdr app's layout, then Ovis's own. */
-export const LINK_DOCS = [LAYOUT_DOC, OVIS_LAYOUT_DOC] as const;
+/** The documents read on every new line and after every `missed`: the Herdr app's layout, then Pastir's own. */
+export const LINK_DOCS = [LAYOUT_DOC, PASTIR_LAYOUT_DOC] as const;
 
 /** The HcError kind every call gets while the link is not Online. */
 export const OFFLINE = "offline";
@@ -138,7 +138,7 @@ export interface CoreLink {
   deadlines(): Deadlines;
   call<M extends HcMethod>(method: M, params: HcMethods[M]["params"], timeoutMs?: number): Promise<HcMethods[M]["result"]>;
   hello(): Promise<HelloInfo>;
-  /** Publish the current Ovis layout before settling its write; false if the line ended. */
+  /** Publish the current Pastir layout before settling its write; false if the line ended. */
   refreshLayout(signal?: AbortSignal): Promise<boolean>;
   /** Attaches on the current line; the channel hears `connection_lost` when that line ends, and is never reopened here. */
   attach(params: TerminalAttachParams, handlers: ChannelHandlers): Promise<{ result: HcMethods["terminal.attach"]["result"]; channel: Channel }>;
@@ -275,7 +275,7 @@ class Link implements CoreLink {
       while (!line.over && !signal?.aborted && line.resyncing) await line.resyncing;
       if (line.over || signal?.aborted) return false;
       const round = line.round;
-      await this.readDoc(line, OVIS_LAYOUT_DOC);
+      await this.readDoc(line, PASTIR_LAYOUT_DOC);
       if (line.round === round) break;
     } while (!line.over);
     return !line.over && !signal?.aborted;
@@ -493,7 +493,7 @@ class Link implements CoreLink {
     this.tell(line, (epoch) => ({ type: "event", epoch, seq, event, changes }));
     const name = event.data?.["name"];
     const version = event.data?.["version"];
-    if (event.type === "doc" && event.machine === undefined && (name === LAYOUT_DOC || name === OVIS_LAYOUT_DOC) && typeof version === "number" && version > (line.docs.get(name)?.version ?? -1)) {
+    if (event.type === "doc" && event.machine === undefined && (name === LAYOUT_DOC || name === PASTIR_LAYOUT_DOC) && typeof version === "number" && version > (line.docs.get(name)?.version ?? -1)) {
       void this.readDoc(line, name);
     }
   }

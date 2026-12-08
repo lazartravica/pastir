@@ -11,7 +11,7 @@ export const ACCOUNT = "acct_1";
 
 export async function registerSnapshotPc(service: FakeAccountService, fixture: { readonly stateDir: string }, identity = rotateRelayIdentity(fixture.stateDir)) {
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${service.issueToken(ACCOUNT)}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   return identity.server_id;
 }
 
@@ -27,7 +27,7 @@ export async function pressInto(service: FakeAccountService, services: PressServ
   service.completions = true;
   const headers = { authorization: `Bearer ${service.issueToken(account, { twoStep: true })}` };
   const call = (path: string, method: string, body: unknown) => service.fetch(new Request(`https://account.test${path}`, { method, headers, body: JSON.stringify(body) }));
-  const listed = await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" });
+  const listed = await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" });
   if (!listed.ok) throw new Error(`The PC was not listed: ${listed.status}`);
   const admitted = await call(`/v1/pcs/${identity.server_id}/admit`, "POST", {});
   if (!admitted.ok) throw new Error(`The PC was not admitted: ${admitted.status} ${await admitted.text()}`);

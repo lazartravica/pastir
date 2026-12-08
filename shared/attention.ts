@@ -51,7 +51,7 @@ export function seenTurnOf(labels: Readonly<Record<string, string>> | undefined)
 /**
  * The status a terminal shows: its program's word, except that an agent at rest (`idle`, `done`)
  * whose terminal carries `herdr.seen` is done while a turn ended after the one last looked at, and
- * idle once someone looked, on whichever client. Without the label, Ovis's own rule: a turn that
+ * idle once someone looked, on whichever client. Without the label, Pastir's own rule: a turn that
  * ended since this server first saw the terminal (`firstTurn`) is done, as the program's word is
  * otherwise.
  */

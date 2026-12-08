@@ -28,7 +28,7 @@ export function pushPaneTitle(pane: Parameters<typeof paneTitle>[0] & Pick<PaneI
  * The name the window (tab) holding a pane was given, or null while herdr names it by its place in
  * its workspace's row: an alert that names no window leaves two sessions of one project sending the same one.
  * herdr-core's "Other terminals" hold one terminal per tab, named after it (or its address): no window of its own.
- * A name longer than Ovis lets a tab have (herdr takes any) is cut there, to keep a push within its size.
+ * A name longer than Pastir lets a tab have (herdr takes any) is cut there, to keep a push within its size.
  */
 export function paneWindowName(pane: Pick<PaneInfo, "tab_id" | "workspace_id">, tabs: readonly Pick<TabInfo, "tab_id" | "workspace_id" | "label" | "number">[]): string | null {
   if (pane.workspace_id === HC_OTHER_WORKSPACE_ID) return null;
@@ -39,7 +39,7 @@ export function paneWindowName(pane: Pick<PaneInfo, "tab_id" | "workspace_id">, 
   return chars.length > MAX_LABEL_CHARS ? `${chars.slice(0, MAX_LABEL_CHARS - 1).join("")}…` : name;
 }
 
-/** A pane's name in an alert, with the window's own name when it has one: "distark_config · ovis". */
+/** A pane's name in an alert, with the window's own name when it has one: "distark_config · pastir". */
 export function withWindowName(name: string, window: string | null): string {
   const own = name.trim();
   return window === null || window === own ? own : `${own} · ${window}`;

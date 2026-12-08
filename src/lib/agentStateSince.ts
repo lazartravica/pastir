@@ -12,10 +12,10 @@
  *
  * A kept stamp is trusted by a look that did not see its state begin only on proof that the state
  * held meanwhile. Two counters give it together: herdr's `state_change_seq`, which moves with every
- * state of herdr's own, and the server's `finish_id`, which moves whenever the status Ovis shows
- * turns done. The state Ovis shows is not always herdr's (a Claude whose turn ended while a
+ * state of herdr's own, and the server's `finish_id`, which moves whenever the status Pastir shows
+ * turns done. The state Pastir shows is not always herdr's (a Claude whose turn ended while a
  * subagent keeps herdr at working rests; server/core/status.ts), and every way back to a state
- * left that way passes a finish. For the agents whose state Ovis reads from their own session
+ * left that way passes a finish. For the agents whose state Pastir reads from their own session
  * files, herdr's counter stands still whatever they do, so nothing proves their stamps. The server
  * counts a pane's finishes by its ID (server/finishes.ts): a count is held against another only
  * where both were counted under the same ID. One thing no counter follows: the hold that a turn's
@@ -36,7 +36,7 @@ export function stampState(group: AgentGroup): StampState {
   return group === "done" ? "idle" : group;
 }
 
-/** A core report dates only the state it describes, not a wait or another status inferred by Ovis. */
+/** A core report dates only the state it describes, not a wait or another status inferred by Pastir. */
 export function reportedSince(pane: HerdrPane, group: AgentGroup): number | null {
   const time = pane.core_status_time;
   if (!time || pane.background_wait || (pane.agent && OWN_STATE_AGENTS.has(pane.agent))) return null;
@@ -51,7 +51,7 @@ export interface StateStamp {
   /**
    * herdr's `state_change_seq` of the change that began the state. Absent while only a pushed status told of the
    * change (the roster that carries its counter comes after), where the state changed and herdr's counter did not
-   * (a status Ovis makes itself), and where herdr gives none: nothing proves such a stamp after a reload.
+   * (a status Pastir makes itself), and where herdr gives none: nothing proves such a stamp after a reload.
    */
   seq?: number;
   finish?: number;
@@ -81,7 +81,7 @@ export interface SeenRow {
    */
   done: boolean;
   wait: boolean;
-  /** an agent whose state Ovis reads from its own session files: herdr's counter says nothing of it */
+  /** an agent whose state Pastir reads from its own session files: herdr's counter says nothing of it */
   own: boolean;
 }
 export interface PcLook { id: string; lifetime: string | null; epoch: string | null; rows: readonly SeenRow[] | null }
@@ -95,7 +95,7 @@ export type LastLook = ReadonlyMap<string, PcSeen>;
 export interface SeenStamps { stamps: StateStamps; last: LastLook }
 
 /**
- * The agents whose state Ovis reads from their own session files in place of herdr's: the names the server's trackers
+ * The agents whose state Pastir reads from their own session files in place of herdr's: the names the server's trackers
  * report under (server/omo-status.ts for OmO, and server/gjc-status.ts and server/letta-status.ts, built on it). herdr
  * goes on calling such a pane what it took it for, so its counter stands still while the agent works, waits and
  * rests.
@@ -301,7 +301,7 @@ export function stateSince(stamps: StateStamps, machineId: string, pane: string,
   return stamp !== undefined && stamp.terminal === terminal && stamp.state === state ? stamp.at : null;
 }
 
-export const STATE_STAMPS_KEY = "ovis:agent-state-since";
+export const STATE_STAMPS_KEY = "pastir:agent-state-since";
 
 const STAMP_STATES = ["blocked", "working", "idle"] as const satisfies readonly StampState[];
 const isStampState = (value: unknown): value is StampState => STAMP_STATES.some((state) => state === value);

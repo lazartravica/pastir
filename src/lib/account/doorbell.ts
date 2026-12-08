@@ -8,13 +8,13 @@ import { ACCOUNT_SESSION_EVENT } from "./store.ts";
  * The account's doorbell on a phone (docs/account.md, "Push (the doorbell)"): the account service rings every other
  * signed-in device of the account that put a subscription, with one generic line, when a device asks to join (an
  * ordinary admission) or a PC joins its directory. Only the phone apps can take a ring: the service accepts endpoints
- * of the Ovis push relay alone. So the app, signed in and with notifications already allowed (never asked for here),
+ * of the Pastir push relay alone. So the app, signed in and with notifications already allowed (never asked for here),
  * subscribes at the relay for the service's own key, in a slot of its own apart from every PC's, and puts it with the
- * sign-in; every end of that sign-in removes it (service.ts holdsDoorbell). A tapped ring (OvisPush `takeRing`, or this
+ * sign-in; every end of that sign-in removes it (service.ts holdsDoorbell). A tapped ring (PastirPush `takeRing`, or this
  * event while a page of the shell is up) opens the PC this device can open where a join waits, whose page shows its
  * approval card.
  */
-export const ACCOUNT_RING_EVENT = "ovis-account-ring";
+export const ACCOUNT_RING_EVENT = "pastir-account-ring";
 
 interface Subscription {
   readonly endpoint: string;
@@ -96,8 +96,8 @@ async function answerOnce({ service, devices, here, open, ringing, now = Date.no
 /** For the shell's page in the app: the doorbell kept with the sign-in and the permission, and every tapped ring answered. */
 export function watchAccountDoorbell(answer: RingAnswer): () => void {
   if (!doorbellInApp()) return () => {};
-  const sync = (): void => { void syncAccountDoorbell(answer.service).catch((error: unknown) => console.warn("Ovis: the account's doorbell was not set up", error instanceof Error ? error.name : error)); };
-  const ring = (): void => { void answerAccountRing(answer).catch((error: unknown) => console.warn("Ovis: the tapped ring found no join", error instanceof Error ? error.name : error)); };
+  const sync = (): void => { void syncAccountDoorbell(answer.service).catch((error: unknown) => console.warn("Pastir: the account's doorbell was not set up", error instanceof Error ? error.name : error)); };
+  const ring = (): void => { void answerAccountRing(answer).catch((error: unknown) => console.warn("Pastir: the tapped ring found no join", error instanceof Error ? error.name : error)); };
   // the app at the front again: a ring whose read failed is answered again
   const visible = (): void => { if (document.visibilityState === "visible") { sync(); ring(); } };
   sync();

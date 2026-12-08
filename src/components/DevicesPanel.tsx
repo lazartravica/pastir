@@ -314,7 +314,7 @@ export function DevicesPanel({ onDevicePaired, auth, onPaired, onRevokedAll, onD
     if (outcome === "left") { setLeaving(null); return; }
     // the account let it go, which every PC follows: this PC's own revoke is only sooner, so its failure (a PC that read
     // the account first and dropped the row, a caller this PC lets revoke nothing) says nothing against the removal
-    await revokeDevice(d.id).catch((error: unknown) => { console.warn("Ovis: the device was removed from the account; this PC lets it go at its next read", error instanceof Error ? error.name : error); });
+    await revokeDevice(d.id).catch((error: unknown) => { console.warn("Pastir: the device was removed from the account; this PC lets it go at its next read", error instanceof Error ? error.name : error); });
     void refreshConnectedPcs();
     setLeaving(null);
     setRevokedAll(false);
@@ -351,7 +351,7 @@ export function DevicesPanel({ onDevicePaired, auth, onPaired, onRevokedAll, onD
           if (outcome === "left") { setPruning(null); return; }
           blocked += 1;
           // the account let it go, which every PC follows: this PC's own revoke is only sooner (as removeEverywhere's)
-          await revokeDevice(d.id).catch((error: unknown) => { console.warn("Ovis: an older sign-in was removed from the account; this PC lets it go at its next read", error instanceof Error ? error.name : error); });
+          await revokeDevice(d.id).catch((error: unknown) => { console.warn("Pastir: an older sign-in was removed from the account; this PC lets it go at its next read", error instanceof Error ? error.name : error); });
         } else await revokeDevice(d.id).catch((error: unknown) => { if (!(error instanceof ApiError && error.status === 404)) throw removalFailed(d.label, error); });
         done.push(d);
       }

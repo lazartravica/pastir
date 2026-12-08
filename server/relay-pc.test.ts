@@ -17,7 +17,7 @@ function offer(): RelayOffer {
 }
 
 function keyPath(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-relay-pc-key-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-relay-pc-key-"));
   dirs.push(dir);
   return join(dir, "relay-pcs", "pc.json");
 }
@@ -79,7 +79,7 @@ it("adds a PC through the global relay when its regional relay cannot be reached
   expect(dialed).toEqual([pc.relay, GLOBAL_RELAY]);
 });
 
-it("never tries Ovis's relay for a PC on a relay of its own", async () => {
+it("never tries Pastir's relay for a PC on a relay of its own", async () => {
   const pc = offer();
   const key = await RelayPcKey.create(keyPath(), pc, () => true);
   const dialed: string[] = [];

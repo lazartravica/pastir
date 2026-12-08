@@ -18,7 +18,7 @@ export interface ModelEndpoint {
 
 export interface SetupContext {
   env: Record<string, string>;
-  dirs: Record<"home" | "config" | "state" | "data" | "cache" | "run" | "ovis" | "prefix" | "work" | "tmp", string>;
+  dirs: Record<"home" | "config" | "state" | "data" | "cache" | "run" | "pastir" | "prefix" | "work" | "tmp", string>;
   endpoint: ModelEndpoint | null;
   run(command: string[], options?: { cwd?: string; timeoutMs?: number }): Promise<{ code: number; out: string }>;
 }
@@ -27,7 +27,7 @@ export interface AgentSetup {
   version: string | null;
   /** the environment of the agent's own pane: the model's address and key go here and nowhere else */
   launchEnv: Record<string, string>;
-  /** the arguments Ovis starts the agent with (agent.args): its model and a mode that asks before edits and commands */
+  /** the arguments Pastir starts the agent with (agent.args): its model and a mode that asks before edits and commands */
   launchArgs?: string[];
   /** first-run screens a person passes with a key: when the screen shows `when`, the run sends `keys` */
   startKeys?: { when: string; keys: string[]; repeat?: number }[];
@@ -38,7 +38,7 @@ export interface AgentSpec {
   /** why the agent cannot reach this run's model, when it cannot: its model scenarios are N/A with this reason */
   noModel?: string;
   /**
-   * Ovis binds this agent's chat only by proving its session through unix socket peers (`ss`, server/unix-peer.ts),
+   * Pastir binds this agent's chat only by proving its session through unix socket peers (`ss`, server/unix-peer.ts),
    * so on a host whose kernel names no peer its chat scenarios are skipped, not failed
    */
   chatNeedsPeerProof?: boolean;
@@ -246,7 +246,7 @@ const pi: AgentSpec = {
     const version = await npm(context, "@earendil-works/pi-coding-agent", "pi");
     const dir = join(context.dirs.home, ".pi", "agent");
     put(join(dir, "models.json"), piFamilyJson(context));
-    // Ovis's own bridge for Pi chats (notes: without it a v3 session reads scrollback/not_found)
+    // Pastir's own bridge for Pi chats (notes: without it a v3 session reads scrollback/not_found)
     await must(context, ["bun", join(process.cwd(), "scripts", "install-pi-integration.ts")], "install-pi-integration", 300_000).catch((error) => { console.warn(`pi integration: ${error}`); return ""; });
     return { version, launchEnv: { DEEPSEEK_API_KEY: key(context), PI_CODING_AGENT_DIR: dir }, launchArgs: ["--model", `agent-matrix/${model(context)}`] };
   },
@@ -326,7 +326,7 @@ const copilot: AgentSpec = {
         COPILOT_MODEL: model(context),
         COPILOT_OFFLINE: "true",
       },
-      // what Ovis's own hint asks for on Linux: without its local UI server Ovis cannot read Copilot's chat
+      // what Pastir's own hint asks for on Linux: without its local UI server Pastir cannot read Copilot's chat
       launchArgs: ["--ui-server", "--port=0"],
     };
   },

@@ -32,7 +32,7 @@ it.each(["event", "snapshot"] as const)("revokes a pane's browser grant when its
   const dir = mkdtempSync(join(root, "browser-grant-"));
   const door = join(dir, "cdp.json");
   writeFileSync(door, JSON.stringify({ port: 4321 }));
-  readBrowserToolSetting(() => ({ claude: "ovis" }), dir, { enabled: () => true, door: () => door, tokensDir: dir, command: ["ovis", "browser-cdp"] });
+  readBrowserToolSetting(() => ({ claude: "pastir" }), dir, { enabled: () => true, door: () => door, tokensDir: dir, command: ["pastir", "browser-cdp"] });
   const pane = { ...claude, pane_id: "browser-owner", agent_status: "idle" };
   try {
     const config = withBrowserTool("claude", [], "linux", builtInBrowserFor("claude", pane.pane_id))?.[1];
@@ -56,14 +56,14 @@ it.each(["move event first", "roster first"] as const)("keeps a moved pane's bro
   const dir = mkdtempSync(join(root, "browser-move-"));
   const door = join(dir, "cdp.json");
   writeFileSync(door, JSON.stringify({ port: 4321 }));
-  readBrowserToolSetting(() => ({ claude: "ovis" }), dir, { enabled: () => true, door: () => door, tokensDir: dir, command: ["ovis", "browser-cdp"] });
+  readBrowserToolSetting(() => ({ claude: "pastir" }), dir, { enabled: () => true, door: () => door, tokensDir: dir, command: ["pastir", "browser-cdp"] });
   const before = { ...claude, pane_id: "browser-old", terminal_id: "browser-terminal", agent_status: "idle" };
   const after = { ...before, pane_id: "browser-new" };
   try {
     const args = withBrowserTool("claude", [], "linux", builtInBrowserFor("claude", before.pane_id));
     const config = args?.[1];
     if (!config) throw new Error("The launch did not get a browser config");
-    const tool = JSON.parse(readFileSync(config, "utf8")).mcpServers["ovis-browser"];
+    const tool = JSON.parse(readFileSync(config, "utf8")).mcpServers["pastir-browser"];
     const tokenFile = tool.args[tool.args.indexOf("--token-file") + 1] as string;
     const owner = () => tokenOwner(dir, readFileSync(tokenFile, "utf8"))?.pane;
     // the roster that knows the terminal under its old pane ID, and the grant on it
@@ -94,7 +94,7 @@ it("keeps the grant across two moves when a roster already shows the newer pane"
   const dir = mkdtempSync(join(root, "browser-move-twice-"));
   const door = join(dir, "cdp.json");
   writeFileSync(door, JSON.stringify({ port: 4321 }));
-  readBrowserToolSetting(() => ({ claude: "ovis" }), dir, { enabled: () => true, door: () => door, tokensDir: dir, command: ["ovis", "browser-cdp"] });
+  readBrowserToolSetting(() => ({ claude: "pastir" }), dir, { enabled: () => true, door: () => door, tokensDir: dir, command: ["pastir", "browser-cdp"] });
   const first = { ...claude, pane_id: "browser-one", terminal_id: "browser-terminal", agent_status: "idle" };
   const second = { ...first, pane_id: "browser-two" };
   const third = { ...first, pane_id: "browser-three" };
@@ -102,7 +102,7 @@ it("keeps the grant across two moves when a roster already shows the newer pane"
     const args = withBrowserTool("claude", [], "linux", builtInBrowserFor("claude", first.pane_id));
     const config = args?.[1];
     if (!config) throw new Error("The launch did not get a browser config");
-    const tool = JSON.parse(readFileSync(config, "utf8")).mcpServers["ovis-browser"];
+    const tool = JSON.parse(readFileSync(config, "utf8")).mcpServers["pastir-browser"];
     const tokenFile = tool.args[tool.args.indexOf("--token-file") + 1] as string;
     const owner = () => tokenOwner(dir, readFileSync(tokenFile, "utf8"))?.pane;
     const issued = Date.now();

@@ -2,7 +2,7 @@
  * The relay's channel without the relay (docs/relay.md, "Direct on the same network"): a plain
  * WebSocket listener on this PC's private IPv4 addresses, and on its Tailscale one for a phone that
  * can open that (DIRECT_TAILNET), that a phone, told them in AUTH_OK
- * (DIRECT_CARRIER), opens instead of relay.ovis.sh. It speaks what the relay speaks to a client
+ * (DIRECT_CARRIER), opens instead of relay.pastir.invalid. It speaks what the relay speaks to a client
  * (`/v1/ws`, an `assigned` frame, then the client's Noise records) and hands the socket to the same
  * RelaySession a relay data socket gets. No TLS: Noise against the PC key the phone pinned at pairing
  * proves this PC and protects the records, so an address is only ever a hint where to try.
@@ -131,7 +131,7 @@ export interface DirectCarrierOptions {
   readonly tailnetAddresses?: () => readonly string[];
   /** What this PC's firewall does to `port` (firewall.ts); read on this PC by default, never where tests name `addresses`. */
   readonly firewall?: (port: number, lan: readonly string[]) => Promise<DirectFirewall | null>;
-  /** Whether to advertise LAN addresses over mDNS (`_ovis._tcp.local.`); enabled by default on real networks, off when tests name `addresses`. */
+  /** Whether to advertise LAN addresses over mDNS (`_pastir._tcp.local.`); enabled by default on real networks, off when tests name `addresses`. */
   readonly mdns?: boolean;
 }
 

@@ -81,7 +81,7 @@ function watchJson<T>(dir: string, path: string, ms: number): { result: Promise<
 }
 
 it("waits past a half-written result until the whole file is renamed into place (#2165)", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-result-wait-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-result-wait-"));
   const path = join(root, "result.json");
   const waiting = watchJson<{ pid: number }>(root, path, 15_000);
   try {
@@ -118,7 +118,7 @@ it("gives every Windows-only case a budget sized for a busy hosted runner (#2104
 });
 
 it.skipIf(!onWindows)("waits when Windows accepts an interactive task without running it, but rejects a failed launcher", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-desktop-not-run-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-desktop-not-run-"));
   const marker = join(root, "unexpected-child");
   const script = join(root, "child.ts");
   writeFileSync(script, `await Bun.write(${JSON.stringify(marker)}, 'launched');`);
@@ -151,7 +151,7 @@ it.skipIf(!onWindows)("waits when Windows accepts an interactive task without ru
 }, 30_000);
 
 it.skipIf(!onWindows)("starts a desktop child outside the launcher, preserving quoted arguments and private environment, or waits without launching", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-desktop start 한글-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-desktop start 한글-"));
   const registry = join(root, "physical registry");
   const legacy = join(root, "legacy registry");
   mkdirSync(registry);
@@ -162,7 +162,7 @@ it.skipIf(!onWindows)("starts a desktop child outside the launcher, preserving q
   const consolePath = join(root, "launcher-console.json");
   const script = join(root, "child with spaces.ts");
   const sentinel = "private-launch-sentinel-\"&%!\n한글";
-  const previous = process.env["OVIS_START_TEST_SECRET"];
+  const previous = process.env["PASTIR_START_TEST_SECRET"];
   const waiting = watchJson<{ pid: number; secret: string; args: string[]; session: number; priority: number }>(root, resultPath, 15_000);
   writeFileSync(script, `import { watch, existsSync, renameSync, writeFileSync } from 'node:fs';
 import { dlopen, FFIType } from 'bun:ffi';
@@ -175,10 +175,10 @@ stop();
 // a stop whose event never comes still cannot keep it past the test's own 60 s
 setTimeout(() => process.exit(0), 55_000);
 // written whole under another name first: the result's name only appears with all of it (#2165)
-writeFileSync(${JSON.stringify(`${resultPath}.tmp`)}, JSON.stringify({pid:process.pid, secret:process.env.OVIS_START_TEST_SECRET, args:process.argv.slice(2), session:session[0], priority:symbols.GetPriorityClass(symbols.GetCurrentProcess())}));
+writeFileSync(${JSON.stringify(`${resultPath}.tmp`)}, JSON.stringify({pid:process.pid, secret:process.env.PASTIR_START_TEST_SECRET, args:process.argv.slice(2), session:session[0], priority:symbols.GetPriorityClass(symbols.GetCurrentProcess())}));
 renameSync(${JSON.stringify(`${resultPath}.tmp`)}, ${JSON.stringify(resultPath)});
 `);
-  process.env["OVIS_START_TEST_SECRET"] = sentinel;
+  process.env["PASTIR_START_TEST_SECRET"] = sentinel;
   const failures: unknown[] = [];
   let child: "none" | "running" | "unknown" = "unknown";
   const spawn = Bun.spawn.bind(Bun);
@@ -236,7 +236,7 @@ probeUser.close(); probeKernel.close();
   intercepted.mockRestore();
   try {
     await waiting.close();
-    if (previous === undefined) delete process.env["OVIS_START_TEST_SECRET"]; else process.env["OVIS_START_TEST_SECRET"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_START_TEST_SECRET"]; else process.env["PASTIR_START_TEST_SECRET"] = previous;
     // The child ends itself on its stop file: nothing is signalled by the pid it wrote, which by now may be another
     // process's. Its watch keeps root busy until it exits, which the removal waits out.
     const acknowledged = child === "running" ? watchJson<Record<string, never>>(root, stoppedPath, 20_000) : undefined;
@@ -307,13 +307,13 @@ it.skipIf(!onWindows)("recognizes Windows Agy executable names and full paths re
 }, 30_000);
 
 it.skipIf(!onWindows)("keeps the bridges in the migration junction's target, read without going through it (release QA 7c)", async () => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), "ovis-bridge-registry-")));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "pastir-bridge-registry-")));
   const before = process.env["USERPROFILE"];
   const legacy = join(home, ".config", "herdr-web-ui");
   try {
     process.env["USERPROFILE"] = home;
     expect(bridgeRegistry()).toBe(join(legacy, "bridges"));
-    const target = join(home, ".config", "ovis");
+    const target = join(home, ".config", "pastir");
     mkdirSync(target, { recursive: true });
     symlinkSync(target, legacy, "junction");
     expect(bridgeRegistry()).toBe(join(target, "bridges"));
@@ -358,7 +358,7 @@ async function removeFixture(path: string, ms: number): Promise<void> {
 
 for (const migrated of [false, true]) {
   it.skipIf(!onWindows)(`writes the Windows bridge launcher and reads startup status with migration junction=${migrated}`, async () => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), "ovis-registry-native-")));
+    const home = realpathSync(mkdtempSync(join(tmpdir(), "pastir-registry-native-")));
     const legacy = join(home, ".config", "herdr-web-ui");
     const target = migrated ? join(home, "physical [%TEMP%] registry's folder") : legacy;
     const registry = join(target, "bridges");
@@ -391,7 +391,7 @@ writeSync(1, "bridge log line\\n");
 writeFileSync(${JSON.stringify(`${startedPath}.tmp`)}, JSON.stringify({ session: process.env.HERDR_REMOTE_SESSION ?? "", cwd: process.cwd(), entry: process.argv[2] }));
 renameSync(${JSON.stringify(`${startedPath}.tmp`)}, ${JSON.stringify(startedPath)});
 `);
-      expect(Bun.spawnSync([process.execPath, "build", "--compile", standIn, "--outfile", join(inspection.runtimeDir, "ovis-server.exe")], { stdout: "ignore", stderr: "inherit" }).exitCode).toBe(0);
+      expect(Bun.spawnSync([process.execPath, "build", "--compile", standIn, "--outfile", join(inspection.runtimeDir, "pastir-server.exe")], { stdout: "ignore", stderr: "inherit" }).exitCode).toBe(0);
       writeFileSync(join(registry, files.status), "interactive_failed: stale attempt");
       // what the started bridge leaves, watched before the start; not its launcher's process, which can be gone before
       // anything looks it up
@@ -430,18 +430,18 @@ renameSync(${JSON.stringify(`${startedPath}.tmp`)}, ${JSON.stringify(startedPath
 
 it.skipIf(!onWindows)("installs with native tar when PATH shadows tar, and preserves the runtime after bad extraction", async () => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), "herdr-bundle-native-")));
-  const before = process.env["OVIS_BUNDLE_MANIFEST"];
+  const before = process.env["PASTIR_BUNDLE_MANIFEST"];
   const runtime = join(home, "herdr-web-ui", `remote-v${REMOTE_BUNDLE_VERSION}`);
   const runPowerShell = async (script: string) =>
     (await windowsPowerShell(`$env:LOCALAPPDATA=${psQuote(home)}; $env:PATH=${psQuote(join(home, "shadow"))}+';'+$env:PATH; ${script}`)).trim();
   const ssh = { runPowerShell, upload: async (source: string, destination: string) => copyFileSync(source, destination) } as unknown as SshConnection;
   try {
-    // the bundle's server, compiled as the bundle's is: the install runs `ovis-server.exe remote --help` and refuses a
+    // the bundle's server, compiled as the bundle's is: the install runs `pastir-server.exe remote --help` and refuses a
     // runtime it does not answer with exit 0; any other command fails
     mkdirSync(join(home, "input"), { recursive: true });
     const standIn = join(home, "stand-in.ts");
     writeFileSync(standIn, `process.exit(process.argv[2] === "remote" && process.argv[3] === "--help" && process.argv.length === 4 ? 0 : 2);`);
-    expect(Bun.spawnSync([process.execPath, "build", "--compile", standIn, "--outfile", join(home, "input", "ovis-server.exe")], { stdout: "ignore", stderr: "inherit" }).exitCode).toBe(0);
+    expect(Bun.spawnSync([process.execPath, "build", "--compile", standIn, "--outfile", join(home, "input", "pastir-server.exe")], { stdout: "ignore", stderr: "inherit" }).exitCode).toBe(0);
     mkdirSync(join(home, "shadow"));
     // An invalid executable first on PATH must never handle this archive.
     writeFileSync(join(home, "shadow", "tar.exe"), "not a Windows executable");
@@ -449,9 +449,9 @@ it.skipIf(!onWindows)("installs with native tar when PATH shadows tar, and prese
     const manifest = join(home, "manifest.json");
     const writeManifest = async () => writeFileSync(manifest, JSON.stringify({ version: REMOTE_BUNDLE_VERSION, assets: { "win32-x64": { url: "bundle.tgz", sha256: createHash("sha256").update(new Uint8Array(await Bun.file(join(home, "bundle.tgz")).arrayBuffer())).digest("hex") } } }));
     await writeManifest();
-    process.env["OVIS_BUNDLE_MANIFEST"] = manifest;
+    process.env["PASTIR_BUNDLE_MANIFEST"] = manifest;
     await windowsHost.installBundle(ssh, "win32-x64", AbortSignal.timeout(60_000));
-    expect(existsSync(join(runtime, "ovis-server.exe"))).toBe(true);
+    expect(existsSync(join(runtime, "pastir-server.exe"))).toBe(true);
     const target = realpathSync(runtime);
     writeFileSync(join(home, "bundle.tgz"), "invalid archive with a valid manifest checksum");
     await writeManifest();
@@ -460,7 +460,7 @@ it.skipIf(!onWindows)("installs with native tar when PATH shadows tar, and prese
     expect(existsSync(join(home, "herdr-web-ui", "install.lock"))).toBe(false);
     expect(existsSync(join(home, "herdr-web-ui", `install.${process.pid}`))).toBe(false);
   } finally {
-    if (before === undefined) delete process.env["OVIS_BUNDLE_MANIFEST"]; else process.env["OVIS_BUNDLE_MANIFEST"] = before;
+    if (before === undefined) delete process.env["PASTIR_BUNDLE_MANIFEST"]; else process.env["PASTIR_BUNDLE_MANIFEST"] = before;
     // Remove the junction separately: the immutable release is cleaned with the fixture.
     if (existsSync(runtime)) await runPowerShell(`[IO.Directory]::Delete(${psQuote(runtime)})`);
     rmSync(home, { recursive: true, force: true });
@@ -571,7 +571,7 @@ it.skipIf(!onWindows)("finds a Claude's own store from the start it records, whi
 }, 30_000);
 
 it.skipIf(!onWindows)("gives Claude Code a settings file whose path an npm install's PowerShell shim passes on intact, where the JSON loses its quotes (#2232)", async () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-claude-settings-native-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-claude-settings-native-")));
   try {
     const json = JSON.stringify({ ultracode: true });
     // a space in the folder, as a profile's %LOCALAPPDATA% can have
@@ -607,7 +607,7 @@ it.skipIf(!onWindows)("gives Claude Code a settings file whose path an npm insta
 }, 30_000);
 
 it.skipIf(!onWindows)("runs nothing an argument holds when herdr-core's PowerShell start reaches a .cmd agent, and passes what it lets through intact (#3084, #3092)", async () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-cmd-agent-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-cmd-agent-")));
   try {
     const seen = join(root, "argv.jsonl");
     const program = join(root, "argv.ts");
@@ -622,7 +622,7 @@ it.skipIf(!onWindows)("runs nothing an argument holds when herdr-core's PowerShe
       `endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "${program}" %*`, ""].join("\r\n"));
     writeFileSync(join(called, "claude.cmd"), `@call "${join(npm, "claude.cmd")}" %*\r\n`);
     writeFileSync(join(delayed, "claude.cmd"), `@setlocal EnableDelayedExpansion\r\n@call "${join(npm, "claude.cmd")}" %*\r\n`);
-    const settings = "C:\\Users\\R&D\\AppData\\Local\\ovis\\claude settings\\a.json";
+    const settings = "C:\\Users\\R&D\\AppData\\Local\\pastir\\claude settings\\a.json";
     const passed = [["--settings", settings], ["a & echo x> pwned"], ["a | echo x> pwned"], ["a > pwned"], ["a < b > pwned"]];
     const cases = [...passed, ['x"', "a & echo x> pwned & rem"], ['"', " & echo x> pwned & rem "], ["--append-system-prompt", 'a 12" screen', "--settings", settings],
       ["a&cd>pwned"], ["a ^& echo x> pwned"], ["a & echo %OS%> pwned"], ["a & !OS!"], ["!Q!", "a & echo x> pwned & rem"]];

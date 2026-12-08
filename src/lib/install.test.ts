@@ -116,8 +116,8 @@ describe("related app refresh", () => {
   }
 });
 
-describe("Ovis for Mac", () => {
-  const MAC_APP = `${IPAD} OvisMac/1.0.0`;
+describe("Pastir for Mac", () => {
+  const MAC_APP = `${IPAD} PastirMac/1.0.0`;
 
   it("counts its window as the app installed, and Safari on the same Mac as a tab", async () => {
     const originals = Object.getOwnPropertyDescriptors(globalThis);

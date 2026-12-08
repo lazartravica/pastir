@@ -11,7 +11,7 @@ import { cleanup, type Config, explore, type Result, type Rule, RULES, VARIANTS 
 // system can do, left out because a rule breaks with it. The finding-* and limit-* runs put them back one at a time.
 // A Send now past a turn's end, a second Send now during a Codex restart, a reconcile's baseline and a queue send typed
 // at once behind an open wait were such findings (#4118): the gate meets them now, and every run asks with them.
-// A Codex on the server Ovis started for it (`served`) is asked in runs of its own: with it, the Codex runs that ask with two
+// A Codex on the server Pastir started for it (`served`) is asked in runs of its own: with it, the Codex runs that ask with two
 // messages already ran close to their bounds.
 const described = { free: false, rest: "idle" as const, overtake: false, lateEvents: false, steerPastEnd: true, sendNowDuringRestart: true, baseline: true, atOnce: true, slowEnter: false, ownQueue: false, others: 0, served: false };
 const all: Rule[] = [...RULES];

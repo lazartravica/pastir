@@ -173,7 +173,7 @@ describe("theme boot", () => {
         configurable: true,
         value: {
           querySelector: (sel: string) =>
-            sel === 'meta[name="ovis-shell"]' && shell ? { getAttribute: (n: string) => (n === "content" ? "relay" : null) } : null,
+            sel === 'meta[name="pastir-shell"]' && shell ? { getAttribute: (n: string) => (n === "content" ? "relay" : null) } : null,
         },
       });
     };

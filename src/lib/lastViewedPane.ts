@@ -2,7 +2,7 @@ export type ViewedScope = "workspace" | "tab";
 /** `pc`: the pane last viewed on a PC, keyed by the PC's own ID, which the header's PC list opens it at */
 type StoredScope = ViewedScope | "pc";
 
-const KEY = "ovis:last-viewed-pane";
+const KEY = "pastir:last-viewed-pane";
 const LIMIT = 200;
 
 const scopeKey = (scope: StoredScope, machineId: string, id: string): string => `${scope}:${machineId}:${id}`;

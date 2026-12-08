@@ -20,7 +20,7 @@ describe("autoOpen", () => {
     expect(autoOpen({ ...FRESH, pairingGate: "unavailable" })).toBe(true);
   });
 
-  it("stays shut once anything shows Ovis was used here before", () => {
+  it("stays shut once anything shows Pastir was used here before", () => {
     expect(autoOpen({ ...FRESH, workspaces: 1 })).toBe(false);
     expect(autoOpen({ ...FRESH, savedSettings: true })).toBe(false);
     expect(autoOpen({ ...FRESH, sharedRevision: 3 })).toBe(false);
@@ -68,7 +68,7 @@ describe("readGuide and saveGuide", () => {
   it("reads a damaged record as closed, never as a guide to show", () => {
     const storage = memory();
     for (const raw of ["{", "[]", "{\"status\":\"open\",\"state\":{\"step\":\"nowhere\"}}", "{\"status\":\"open\"}", "{\"status\":\"open\",\"state\":{\"step\":\"agent\"}}", "{\"status\":\"open\",\"state\":{\"step\":\"welcome\",\"outcomes\":{},\"plan\":null,\"agent\":null,\"signedIn\":false}}"]) {
-      storage.values.set("ovis:setup-guide", raw);
+      storage.values.set("pastir:setup-guide", raw);
       expect(readGuide(storage)).toEqual({ status: "closed" });
     }
   });
@@ -383,13 +383,13 @@ describe("otherDevice", () => {
     const self = row("self", { current: true, label: "this browser" });
     expect(otherDevice([self, row("win", { label: "Chrome on Windows" })])).toBeNull();
     expect(otherDevice([self, row("mac", { label: "Work MacBook", via_relay: true, through_account: true })])).toBeNull();
-    expect(otherDevice([self, row("app", { label: "Ovis app (Mac)", via_relay: true })])).toBeNull();
-    expect(otherDevice([self, row("desk", { label: "Ovis 데스크톱 (Mac)", via_relay: true })])).toBeNull();
+    expect(otherDevice([self, row("app", { label: "Pastir app (Mac)", via_relay: true })])).toBeNull();
+    expect(otherDevice([self, row("desk", { label: "Pastir 데스크톱 (Mac)", via_relay: true })])).toBeNull();
     expect(otherDevice([self, row("lap", { label: "Kitchen laptop, the old one with the broken hinge" })])).toBeNull();
     expect(otherDevice([self, row("ipad", { label: "Safari (iPad)" })])).toBe("Safari (iPad)");
     expect(otherDevice([self, row("custom", { label: "Hako's pocket" })])).toBe("Hako's pocket");
     expect(isPhoneDevice({ label: "Chrome (Windows)" })).toBe(false);
-    expect(isPhoneDevice({ label: "Ovis 앱 (iPhone)" })).toBe(true);
+    expect(isPhoneDevice({ label: "Pastir 앱 (iPhone)" })).toBe(true);
   });
 
   it("counts the user's own phone linked through the account, but skips an account PC", () => {

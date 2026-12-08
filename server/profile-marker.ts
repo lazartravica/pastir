@@ -48,5 +48,5 @@ export class ProfileFolderError extends Error {}
  */
 export function profileFolderRefusal(stateDir: string): string | null {
   const marker = join(stateDir, MARKER);
-  return markedByProfile(marker) ? `The Ovis state folder ${stateDir} is a machine profile's (${marker}), so no server was started; give this one another OVIS_STATE_DIR.` : null;
+  return markedByProfile(marker) ? `The Pastir state folder ${stateDir} is a machine profile's (${marker}), so no server was started; give this one another PASTIR_STATE_DIR.` : null;
 }

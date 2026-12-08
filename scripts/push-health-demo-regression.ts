@@ -28,7 +28,7 @@ const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
 const NOTICE = '[data-testid="push-health-notice"]';
 const HINT = '[data-testid="push-health-hint"]';
-const QA_KEY = "ovis:push-health-qa";
+const QA_KEY = "pastir:push-health-qa";
 
 const STAND_IN = `<script>(() => {
   const FIXTURES = ${JSON.stringify({ retired: DEMO_PUSH.retired.subscription, refused: DEMO_PUSH.refused.subscription, key: DEMO_PUSH.publicKey })};
@@ -129,7 +129,7 @@ async function run(browser: Browser, origin: string, width: number, theme: Theme
   const tag = `${width} ${theme} ${language}`;
   const open = async (mode: string) => {
     const context = await appContext(browser, { viewport, ...(phone ? { deviceScaleFactor: 3, isMobile: true, hasTouch: true } : {}), locale: language === "ko" ? "ko-KR" : "en-US", permissions: ["notifications"] });
-    await context.addInitScript(([settings, key, state]) => { localStorage.setItem("ovis:settings", settings); localStorage.setItem(key, state); }, [JSON.stringify({ language, theme, alertsOn: true }), QA_KEY, mode] as const);
+    await context.addInitScript(([settings, key, state]) => { localStorage.setItem("pastir:settings", settings); localStorage.setItem(key, state); }, [JSON.stringify({ language, theme, alertsOn: true }), QA_KEY, mode] as const);
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -350,7 +350,7 @@ async function checkFailedRepairAtLargeText(browser: Browser, origin: string, wi
   const viewport = wide ? DESKTOP : { width, height: width === 320 ? 568 : 844 };
   const tag = `${width} failed repair at 20px`;
   const context = await appContext(browser, { viewport, ...(wide ? {} : { deviceScaleFactor: 3, isMobile: true, hasTouch: true }), permissions: ["notifications"] });
-  await context.addInitScript(([settings, key]) => { localStorage.setItem("ovis:settings", settings); localStorage.setItem(key, "fresh"); }, [JSON.stringify({ language: "en", theme: "light", alertsOn: true, uiFontSize: 20 }), QA_KEY] as const);
+  await context.addInitScript(([settings, key]) => { localStorage.setItem("pastir:settings", settings); localStorage.setItem(key, "fresh"); }, [JSON.stringify({ language: "en", theme: "light", alertsOn: true, uiFontSize: 20 }), QA_KEY] as const);
   try {
     const page = await context.newPage();
     await page.goto(origin);
@@ -392,7 +392,7 @@ async function checkLineAtLargeText(browser: Browser, origin: string, width: num
   const viewport = { width, height: width === 320 ? 568 : 844 };
   const tag = `${width} ja line at 20px`;
   const context = await appContext(browser, { viewport, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: "ja-JP", permissions: ["notifications"] });
-  await context.addInitScript(([settings, key]) => { localStorage.setItem("ovis:settings", settings); localStorage.setItem(key, "fresh"); }, [JSON.stringify({ language: "ja", theme: "light", alertsOn: true, uiFontSize: 20 }), QA_KEY] as const);
+  await context.addInitScript(([settings, key]) => { localStorage.setItem("pastir:settings", settings); localStorage.setItem(key, "fresh"); }, [JSON.stringify({ language: "ja", theme: "light", alertsOn: true, uiFontSize: 20 }), QA_KEY] as const);
   try {
     const page = await context.newPage();
     await page.goto(origin);

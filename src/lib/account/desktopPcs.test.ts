@@ -23,44 +23,44 @@ import { markPcRemoved, readRemovals } from "../relay/removedPcs.ts";
 describe("the desktop app's own key to the account's PCs", () => {
   it("registers this sign-in's key under the app's name, then reads the PCs that key opens", async () => {
     const { deps, registered, openable, store } = await desktopSignedIn("desk-fresh", "fresh");
-    expect(await readKeyPcs(deps, "Ovis Desktop (Mac)")).toMatchObject({ kind: "listed", pcs: [] });
-    expect(registered).toEqual(["Ovis Desktop (Mac)"]);
+    expect(await readKeyPcs(deps, "Pastir Desktop (Mac)")).toMatchObject({ kind: "listed", pcs: [] });
+    expect(registered).toEqual(["Pastir Desktop (Mac)"]);
     expect((await store.get("signin_key"))?.no).toBe(4);
     expect(openable).toHaveLength(1);
     // registered once: the next read uses the kept key
-    await readKeyPcs(deps, "Ovis Desktop (Mac)");
+    await readKeyPcs(deps, "Pastir Desktop (Mac)");
     expect(registered).toHaveLength(1);
   });
 
   it("a sign-in the service no longer takes a key for is asked once, then told to sign in again", async () => {
     const { deps, registered, openable } = await desktopSignedIn("desk-stale", "stale");
-    const first = await readKeyPcs(deps, "Ovis Desktop (Mac)");
+    const first = await readKeyPcs(deps, "Pastir Desktop (Mac)");
     expect(first.kind).toBe("no-key");
-    expect(await readKeyPcs(deps, "Ovis Desktop (Mac)")).toEqual(first);
+    expect(await readKeyPcs(deps, "Pastir Desktop (Mac)")).toEqual(first);
     expect(registered).toHaveLength(1);
     expect(openable).toEqual([]);
   });
 
   it.each([["could not be reached", "unreachable"], ["answered 500", "failing"]] as const)("a service that %s is asked again on the next read, and no sign-in again is offered for it", async (_said, answer) => {
     const { deps, registered } = await desktopSignedIn(`desk-${answer}`, answer);
-    await expect(readKeyPcs(deps, "Ovis Desktop (Mac)")).rejects.toThrow();
-    expect(await readKeyPcs(deps, "Ovis Desktop (Mac)")).toMatchObject({ kind: "listed", pcs: [] });
-    expect(registered.at(-1)).toBe("Ovis Desktop (Mac)");
+    await expect(readKeyPcs(deps, "Pastir Desktop (Mac)")).rejects.toThrow();
+    expect(await readKeyPcs(deps, "Pastir Desktop (Mac)")).toMatchObject({ kind: "listed", pcs: [] });
+    expect(registered.at(-1)).toBe("Pastir Desktop (Mac)");
   });
 
   it("a service without device keys lists nothing to open and asks for no sign-in again", async () => {
     const { deps } = await desktopSignedIn("desk-off", "off");
-    expect(await readKeyPcs(deps, "Ovis Desktop (Mac)")).toEqual({ kind: "listed", pcs: [] });
+    expect(await readKeyPcs(deps, "Pastir Desktop (Mac)")).toEqual({ kind: "listed", pcs: [] });
   });
 
   it("opens an account PC added before this device joined as any other, and not once the account drops it or this device signs out", async () => {
     const pair = generateKeyPair();
     const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
     const older = { server_id: deriveServerId(pair.publicKey), label: "Office", added_at: ago(3 * 864e5), last_seen_at: ago(60_000), public_key: bytesToHex(pair.publicKey),
-      relay: "wss://relay.ovis.sh", new_until: null, admitted_at: ago(3 * 864e5), admitted_before_you: true };
+      relay: "wss://relay.pastir.invalid", new_until: null, admitted_at: ago(3 * 864e5), admitted_before_you: true };
     let listed: unknown[] = [older];
     const { deps } = await desktopSignedIn("desk-older", "fresh", () => listed);
-    const read = () => readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Ovis Desktop (Mac)");
+    const read = () => readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Pastir Desktop (Mac)");
     expect(await read()).toMatchObject({ kind: "listed", pcs: [{ server_id: older.server_id, relay: older.relay, name: "Office" }] });
     listed = [];
     expect(await read()).toMatchObject({ kind: "listed", pcs: [] });
@@ -76,10 +76,10 @@ describe("the desktop app's own key to the account's PCs", () => {
     const pair = generateKeyPair();
     const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
     const fresh = { server_id: deriveServerId(pair.publicKey), label: "New desk", added_at: ago(3_600_000), last_seen_at: ago(60_000), public_key: bytesToHex(pair.publicKey),
-      relay: "wss://relay.ovis.sh", new_until: new Date(Date.now() + 3_600_000).toISOString(), admitted_at: ago(3_600_000) };
+      relay: "wss://relay.pastir.invalid", new_until: new Date(Date.now() + 3_600_000).toISOString(), admitted_at: ago(3_600_000) };
     let listed: unknown[] = [fresh];
     const { deps } = await desktopSignedIn(`desk-clock-${shift}`, "fresh", () => listed);
-    const read = () => readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Ovis Desktop (Mac)");
+    const read = () => readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Pastir Desktop (Mac)");
     setSystemTime(new Date(Date.now() + shift));
     try {
       expect(await read()).toMatchObject({ kind: "listed", pcs: [] });
@@ -93,11 +93,11 @@ describe("the desktop app's own key to the account's PCs", () => {
     const entry = (label: string, lastSeen: number) => {
       const pair = generateKeyPair();
       return { server_id: deriveServerId(pair.publicKey), label, added_at: ago(864e5), last_seen_at: ago(lastSeen), public_key: bytesToHex(pair.publicKey),
-        relay: "wss://relay.ovis.sh", new_until: null, admitted_at: ago(864e5), admitted_before_you: true };
+        relay: "wss://relay.pastir.invalid", new_until: null, admitted_at: ago(864e5), admitted_before_you: true };
     };
     const stale = entry("Stale", 20 * 60_000), fresh = entry("Fresh", 60_000);
     const { deps } = await desktopSignedIn("desk-stale", "fresh", () => [stale, fresh]);
-    const read = await readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Ovis Desktop (Mac)");
+    const read = await readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Pastir Desktop (Mac)");
     const pcs = read.kind === "listed" ? read.pcs : [];
     expect(pcs.map((pc) => [pc.name, pc.off])).toEqual([["Fresh", undefined], ["Stale", true]]);
   });
@@ -106,16 +106,16 @@ describe("the desktop app's own key to the account's PCs", () => {
     const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
     const pair = generateKeyPair();
     const fresh = { server_id: deriveServerId(pair.publicKey), label: "Fresh", added_at: ago(60_000), last_seen_at: ago(60_000), public_key: bytesToHex(pair.publicKey),
-      relay: "wss://relay.ovis.sh", new_until: new Date(Date.now() + 30 * 60_000).toISOString(), admitted_at: ago(60_000), admitted_before_you: true };
+      relay: "wss://relay.pastir.invalid", new_until: new Date(Date.now() + 30 * 60_000).toISOString(), admitted_at: ago(60_000), admitted_before_you: true };
     const { deps } = await desktopSignedIn("desk-window", "fresh", () => [fresh], () => Date.now() + 60 * 60_000);
-    const read = await readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Ovis Desktop (Mac)");
+    const read = await readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Pastir Desktop (Mac)");
     expect(read).toMatchObject({ kind: "listed", pcs: [] });
   });
 
   it("signed out, nothing is asked", async () => {
     const { deps, registered } = await desktopSignedIn("desk-out", "fresh");
     await deps.store.set("session", undefined);
-    expect(await readKeyPcs(deps, "Ovis Desktop (Mac)")).toEqual({ kind: "signed-out" });
+    expect(await readKeyPcs(deps, "Pastir Desktop (Mac)")).toEqual({ kind: "signed-out" });
     expect(registered).toEqual([]);
   });
 });
@@ -437,7 +437,7 @@ it("answers a signs-stream challenge with a signature made by the sign-in key", 
     if (key === undefined) throw new Error("Expected the registered sign-in key");
     const algorithm = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" };
     const spki = await crypto.subtle.importKey("spki", Uint8Array.from(fromBase64Url(key.key.public_spki)), algorithm, false, ["verify"]);
-    const message = new TextEncoder().encode(`ovis-relay-auth/1${"\t".repeat(32)}${office.server_id}`);
+    const message = new TextEncoder().encode(`pastir-relay-auth/1${"\t".repeat(32)}${office.server_id}`);
     expect(signed.id).toBe(id);
     expect(await crypto.subtle.verify(algorithm, spki, Uint8Array.from(fromBase64Url(signed.signature)), message)).toBe(true);
     // the stream names the key it signs for, so the server ends what another key opened
@@ -1112,10 +1112,10 @@ it("a PC removed here comes back once the account admits it after the removal, a
     const id = deriveServerId(pair.publicKey);
     const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
     const listing = (added: number, newUntil: string | null) => ({ server_id: id, label: "Office", added_at: ago(added), last_seen_at: ago(60_000), public_key: bytesToHex(pair.publicKey),
-      relay: "wss://relay.ovis.sh", new_until: newUntil, admitted_at: ago(added), admitted_before_you: true });
+      relay: "wss://relay.pastir.invalid", new_until: newUntil, admitted_at: ago(added), admitted_before_you: true });
     let listed: unknown[] = [listing(3 * 864e5, null)];
     const { deps } = await desktopSignedIn("desk-readmitted", "fresh", () => listed);
-    const read = () => readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Ovis Desktop (Mac)");
+    const read = () => readKeyPcs({ ...deps, openable: accountOpenablePcs }, "Pastir Desktop (Mac)");
     const first = await read();
     const account = first.kind === "listed" ? first.account : undefined;
     expect(account).toBeString();

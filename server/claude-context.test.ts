@@ -11,7 +11,7 @@ import { handlePaneRequest } from "./pane-routes.ts";
 import { CONTEXT_GENERATED, contextFilename, contextProfile } from "./statusline-context.ts";
 
 it("uses the matching Claude window in HTTP responses and invalidates a 304 without a transcript append", async () => {
-  const home = mkdtempSync(join(tmpdir(), "ovis-claude-context-"));
+  const home = mkdtempSync(join(tmpdir(), "pastir-claude-context-"));
   const previous = { HOME: process.env["HOME"], CLAUDE_CONFIG_DIR: process.env["CLAUDE_CONFIG_DIR"] };
   const session = "0b9d6a52-7a5e-4f8e-9a51-2f3c4d5e6f70";
   const configDir = join(home, ".claude");

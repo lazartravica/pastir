@@ -24,7 +24,7 @@ const logAt = (session: string, log: string): string => {
   writeFileSync(join(root, session, "session.jsonl"), log);
   return join(root, session, "session.jsonl");
 };
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), "ovis-muse-unit-")); forgetTranscriptState(); });
+beforeEach(() => { root = mkdtempSync(join(tmpdir(), "pastir-muse-unit-")); forgetTranscriptState(); });
 afterEach(() => { forgetTranscriptState(); rmSync(root, { recursive: true, force: true }); });
 
 describe("Muse session log", () => {
@@ -283,7 +283,7 @@ describe("Muse session log", () => {
 
   // A link can be made here (Windows wants a privilege for one) and an open can refuse it (O_NOFOLLOW, which Windows lacks)
   const linksRefused = constants.O_NOFOLLOW !== undefined && (() => {
-    const probe = mkdtempSync(join(tmpdir(), "ovis-muse-link-probe-"));
+    const probe = mkdtempSync(join(tmpdir(), "pastir-muse-link-probe-"));
     try { symlinkSync(probe, join(probe, "link")); return true; }
     catch (error) { if ((error as NodeJS.ErrnoException).code === "EPERM") return false; throw error; }
     finally { rmSync(probe, { recursive: true, force: true }); }

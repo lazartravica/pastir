@@ -8,7 +8,7 @@ import { credentialStatus, hasReleaseFixtures, v057Fixture } from "./step2-upgra
 /** Where an older release kept its removal evidence (legacy-state.ts reads it once). */
 const REMOVAL_FILE = "account-removed.json";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-upgrade-damage-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-upgrade-damage-"));
 let release: Awaited<ReturnType<typeof v057Fixture>>;
 const available = hasReleaseFixtures();
 beforeAll(async () => { if (available) release = await v057Fixture(join(root, "release")); }, 30_000);

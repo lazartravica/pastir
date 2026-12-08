@@ -12,8 +12,8 @@ const root = join(import.meta.dir, "..");
 // timeoutMs ends a run that should have exited and did not (an entry that started instead of printing its usage)
 async function main(args: string[], extra: Record<string, string> = {}, timeoutMs?: number): Promise<{ code: number; stdout: string; stderr: string }> {
   const env: Record<string, string | undefined> = { ...process.env, ...extra };
-  delete env["OVIS_HC_MACHINE"];
-  delete env["OVIS_HC_MACHINE_STATE"];
+  delete env["PASTIR_HC_MACHINE"];
+  delete env["PASTIR_HC_MACHINE_STATE"];
   const child = Bun.spawn([process.execPath, join(import.meta.dir, "main.ts"), ...args], { cwd: root, env, stdin: "ignore", stdout: "pipe", stderr: "pipe", ...(timeoutMs === undefined ? {} : { timeout: timeoutMs, killSignal: "SIGKILL" as const }) });
   const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
   return { code, stdout, stderr };
@@ -40,19 +40,19 @@ describe("server entries", () => {
   });
 
   it("prints the usage for -h or --help instead of running the entry, so serve exits without listening", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-entry-help-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-entry-help-"));
     const probe = listen();
     await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
     const port = (probe.address() as AddressInfo).port;
     await new Promise<void>((resolve) => probe.close(() => resolve()));
     // were the entry to run, it would serve this throwaway state and home, and reach no herdr
-    const isolated = { HOST: "127.0.0.1", PORT: String(port), HOME: dir, USERPROFILE: dir, OVIS_STATE_DIR: dir, HERDR_SOCKET: join(dir, "none.sock"), HERDR_SOCKET_PATH: join(dir, "none.sock") };
+    const isolated = { HOST: "127.0.0.1", PORT: String(port), HOME: dir, USERPROFILE: dir, PASTIR_STATE_DIR: dir, HERDR_SOCKET: join(dir, "none.sock"), HERDR_SOCKET_PATH: join(dir, "none.sock") };
     try {
       for (const args of [["serve", "--help"], ["serve", "-h"], ["serve", "--desktop-owner-fd", "3", "--help"], ["machine", "--help"]]) {
         const { code, stdout, stderr } = await main(args, isolated, 10_000);
         expect([args, code]).toEqual([args, 0]);
-        expect(stdout).toContain("usage: ovis-server <");
-        expect(stdout + stderr).not.toContain("Ovis listening");
+        expect(stdout).toContain("usage: pastir-server <");
+        expect(stdout + stderr).not.toContain("Pastir listening");
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }, 60_000);
@@ -61,12 +61,12 @@ describe("server entries", () => {
     for (const help of ["--help", "-h"]) {
       const { code, stdout } = await main(["remote", help]);
       expect([help, code]).toEqual([help, 0]);
-      expect(stdout).toContain("usage: ovis-server remote [--discover");
+      expect(stdout).toContain("usage: pastir-server remote [--discover");
     }
   });
 
   it.skipIf(process.platform === "win32")("hands askpass a prompt of -h or --help as the prompt, not as a request for the usage", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-askpass-help-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-askpass-help-"));
     const prompts: string[] = [];
     const responder = listen((socket) => {
       let line = "";
@@ -91,13 +91,13 @@ describe("server entries", () => {
   }, 30_000);
 
   it("refuses an argument serve does not take, before it starts", async () => {
-    await withTempDir("ovis-serve-argument-", async (dir) => {
-      const isolated = { HOST: "127.0.0.1", PORT: "1", HOME: dir, USERPROFILE: dir, OVIS_STATE_DIR: dir, HERDR_SOCKET: join(dir, "none.sock"), HERDR_SOCKET_PATH: join(dir, "none.sock") };
+    await withTempDir("pastir-serve-argument-", async (dir) => {
+      const isolated = { HOST: "127.0.0.1", PORT: "1", HOME: dir, USERPROFILE: dir, PASTIR_STATE_DIR: dir, HERDR_SOCKET: join(dir, "none.sock"), HERDR_SOCKET_PATH: join(dir, "none.sock") };
       const { code, stdout, stderr } = await main(["serve", "--port", "8080"], isolated, 10_000);
       expect(code).toBe(2);
-      expect(stderr).toContain("ovis-server serve: unknown argument --port");
-      expect(stderr).toContain("usage: ovis-server <");
-      expect(stdout).not.toContain("Ovis listening");
+      expect(stderr).toContain("pastir-server serve: unknown argument --port");
+      expect(stderr).toContain("usage: pastir-server <");
+      expect(stdout).not.toContain("Pastir listening");
     });
   }, 30_000);
 
@@ -136,23 +136,23 @@ describe("server entries", () => {
     expect(serverRoot(false)).toBe(root);
     expect(serverRoot(true)).toBe(dirname(process.execPath));
     expect(assetsRoot({}, "/server")).toBe("/server");
-    expect(assetsRoot({ OVIS_ASSETS: "/assets" }, "/server")).toBe("/assets");
-    expect(assetsRoot({ OVIS_ASSETS: "" }, "/server")).toBe("/server");
+    expect(assetsRoot({ PASTIR_ASSETS: "/assets" }, "/server")).toBe("/assets");
+    expect(assetsRoot({ PASTIR_ASSETS: "" }, "/server")).toBe("/server");
   });
 
-  it("serves dist/ from OVIS_ASSETS when it is set", async () => withTempDir("ovis-assets-", async (assets) => {
+  it("serves dist/ from PASTIR_ASSETS when it is set", async () => withTempDir("pastir-assets-", async (assets) => {
     mkdirSync(join(assets, "dist"));
     writeFileSync(join(assets, "dist", "index.html"), "<html>assets fixture</html>");
     const probe = `const { serveStatic } = await import(${JSON.stringify(join(import.meta.dir, "static.ts"))});
       const answer = await serveStatic("/");
       process.stdout.write(await answer.text());`;
-    const child = Bun.spawn([process.execPath, "-e", probe], { env: { ...process.env, OVIS_ASSETS: assets }, stdout: "pipe", stderr: "inherit" });
+    const child = Bun.spawn([process.execPath, "-e", probe], { env: { ...process.env, PASTIR_ASSETS: assets }, stdout: "pipe", stderr: "inherit" });
     expect(await new Response(child.stdout).text()).toContain("assets fixture");
     expect(await child.exited).toBe(0);
   }));
 
   it("hands an entry the arguments after its name, where it reads them from source", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-entry-argv-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-entry-argv-"));
     const socket = join(dir, "ask.sock");
     const asked = Promise.withResolvers<string>();
     const server = listen((connection) => {
@@ -173,7 +173,7 @@ describe("server entries", () => {
     } finally { server.close(); rmSync(dir, { recursive: true, force: true }); }
   });
 
-  it("runs the Windows desktop launcher file the scheduled task names", async () => withTempDir("ovis-windows-launch-", async (dir) => {
+  it("runs the Windows desktop launcher file the scheduled task names", async () => withTempDir("pastir-windows-launch-", async (dir) => {
     writeFileSync(join(dir, "launch.json"), JSON.stringify({ said: "launched" }));
     writeFileSync(join(dir, "start.ts"), `import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

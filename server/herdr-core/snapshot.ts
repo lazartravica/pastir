@@ -3,7 +3,7 @@ import { HC_OTHER_WORKSPACE_ID } from "../../shared/machines.ts";
 import { planSummary } from "../../shared/plans.ts";
 import type { AcpHold, CoreStatusTime, HerdrPane } from "../../shared/protocol.ts";
 import type { Foreground, Status, Terminal } from "./hc-api.generated.ts";
-import { clampRatio, type Grouping, type LayoutNode, LAYOUT_AREA, parseOvisLayout, place, reconcile, sideBySide } from "./layout-doc.ts";
+import { clampRatio, type Grouping, type LayoutNode, LAYOUT_AREA, parsePastirLayout, place, reconcile, sideBySide } from "./layout-doc.ts";
 import { worktreeOfLabels } from "./worktrees.ts";
 import { paneAgent, type ProgramPlatform, reportedAgent, reportedStatus } from "../agent-identity.ts";
 import { AGENT_CATALOG, catalogPlatform, type CatalogPlatform } from "../../shared/agent-catalog.ts";
@@ -25,10 +25,10 @@ export const LAYOUT_DOC = "herdr-app";
 /** The labels the Herdr app groups its terminals by (herdr-app src/window.rs): a terminal it has not placed is adopted there. */
 export const SPACE_LABEL = "herdr.space";
 export const TAB_LABEL = "herdr.tab";
-/** The names a person gave a workspace or tab Ovis made: names live in the app's document, which Ovis never writes. */
-export const WORKSPACE_NAME_LABEL = "ovis.workspace";
-export const TAB_NAME_LABEL = "ovis.tab";
-export const PANE_NAME_LABEL = "ovis.pane";
+/** The names a person gave a workspace or tab Pastir made: names live in the app's document, which Pastir never writes. */
+export const WORKSPACE_NAME_LABEL = "pastir.workspace";
+export const TAB_NAME_LABEL = "pastir.tab";
+export const PANE_NAME_LABEL = "pastir.pane";
 export { SEEN_LABEL, seenTurnOf } from "../../shared/attention.ts";
 
 /**
@@ -186,9 +186,9 @@ function chain(parts: readonly { node: AppNode; size: Size }[], direction: "righ
 
 /**
  * A tab's tree in the app's document (never trusted to have a shape: herdr-app src/layout.rs
- * `Node`) as a tree over the live terminals, which `resolve` lays out top down like Ovis's own: a
+ * `Node`) as a tree over the live terminals, which `resolve` lays out top down like Pastir's own: a
  * `column` stacks its children, anything else sets them side by side: a \`stack\` and a hidden node
- * too, which Ovis cannot switch or show, so each terminal stays in reach and closes with its tab.
+ * too, which Pastir cannot switch or show, so each terminal stays in reach and closes with its tab.
  */
 function appTree(node: unknown, take: (address: string) => HcTerminal | null, held: HcTerminal[]): AppNode | null {
   if (!isRecord(node)) return null;
@@ -224,7 +224,7 @@ function basename(path: string): string {
   return parts[parts.length - 1] ?? path;
 }
 
-/** `appNamed`: the label is the Herdr app's name for the tab (its layout's, or a `where` label's), not one given through Ovis. */
+/** `appNamed`: the label is the Herdr app's name for the tab (its layout's, or a `where` label's), not one given through Pastir. */
 interface ShownTab { id: string; label: string; terminals: HcTerminal[]; root: LayoutNode | null; kept: boolean; appNamed?: boolean }
 
 const nameKey = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -233,7 +233,7 @@ const nameKey = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{
  * The Herdr app names a tab after its program until someone names it, and such a tab shows its agent's
  * session title (herdr-app defaults/mods/tabs/main.js): no name of its own here either. The app's program
  * names are its own ("Copilot", "oh-my-pi"), so the agent's id and catalog name are read without case
- * or punctuation. Only the app's names: one given through Ovis (`ovis.tab`) is a name someone gave, an
+ * or punctuation. Only the app's names: one given through Pastir (`pastir.tab`) is a name someone gave, an
  * agent's name typed as one included. As in the app, only the tab's first agent counts, known as a pane's is.
  */
 function namedAfterAgent(name: string, terminals: readonly HcTerminal[], host: CoreHost): boolean {
@@ -298,7 +298,7 @@ function groups(terminals: readonly HcTerminal[], layout: unknown, host: CoreHos
     result.push(group);
   }
   // a terminal the app has not placed yet, labeled with its space (and tab) the way the app labels
-  // its own (an agent's worker, a terminal Ovis started): in that space, as the app will adopt it
+  // its own (an agent's worker, a terminal Pastir started): in that space, as the app will adopt it
   const rest: HcTerminal[] = [];
   for (const terminal of [...live.values()].filter((candidate) => !placed.has(candidate.address))) {
     const where = whereOf(terminal);
@@ -449,13 +449,13 @@ function keptGrouping(placed: readonly Group[]): Grouping[] {
     .map((group) => ({ id: group.id, tabs: group.tabs.filter((tab) => tab.kept).map((tab) => ({ id: tab.id, panes: tab.terminals.map((terminal) => terminal.address) })) }));
 }
 
-export function keptLayout(terminals: readonly HcTerminal[], ovisDoc: unknown) {
-  return reconcile(parseOvisLayout(ovisDoc), keptGrouping(groups(terminals, null)));
+export function keptLayout(terminals: readonly HcTerminal[], pastirDoc: unknown) {
+  return reconcile(parsePastirLayout(pastirDoc), keptGrouping(groups(terminals, null)));
 }
 
-function arranged(placed: Group[], ovisDoc: unknown): { groups: Group[]; zoomed: Map<string, string> } {
+function arranged(placed: Group[], pastirDoc: unknown): { groups: Group[]; zoomed: Map<string, string> } {
   const zoomed = new Map<string, string>();
-  const layout = reconcile(parseOvisLayout(ovisDoc), keptGrouping(placed));
+  const layout = reconcile(parsePastirLayout(pastirDoc), keptGrouping(placed));
   const byId = new Map(placed.map((group) => [group.id, group]));
   const ordered = [...layout.workspaces.map((workspace) => byId.get(workspace.id)!), ...placed.filter((group) => !layout.workspaces.some((workspace) => workspace.id === group.id))];
   ordered.sort((a, b) => Number(a.id === OTHER_WORKSPACE_ID) - Number(b.id === OTHER_WORKSPACE_ID));
@@ -482,18 +482,18 @@ function arranged(placed: Group[], ovisDoc: unknown): { groups: Group[]; zoomed:
 /**
  * Nothing has herdr's focus: the app keeps its own focus per window, and no pane is in front of
  * anyone the way a herdr TUI's is. Each tab is the fixed LAYOUT_AREA cut top down by its tree (the
- * app's, or Ovis's own document `ovisDoc` where no Herdr app arranges the core), never by its
+ * app's, or Pastir's own document `pastirDoc` where no Herdr app arranges the core), never by its
  * terminals' grids: a viewer sizes a terminal to its pane's cell, and a grid read back as the pane
  * made panes shrink each other (#2812).
  */
-export function buildSnapshot(terminals: readonly HcTerminal[], layout: unknown, version: string, firstTurn?: FirstTurn, ovisDoc?: unknown, sessionOf?: SessionOf, host: CoreHost = coreHost(false)): SessionSnapshot {
+export function buildSnapshot(terminals: readonly HcTerminal[], layout: unknown, version: string, firstTurn?: FirstTurn, pastirDoc?: unknown, sessionOf?: SessionOf, host: CoreHost = coreHost(false)): SessionSnapshot {
   const workspaces: WorkspaceInfo[] = [];
   const tabs: TabInfo[] = [];
   const panes: PaneInfo[] = [];
   const layouts: PaneLayoutSnapshot[] = [];
   const own = layout === null || layout === undefined;
   const grouped = groups(terminals, layout, host);
-  const { groups: placed, zoomed } = own ? arranged(grouped, ovisDoc) : { groups: grouped, zoomed: new Map<string, string>() };
+  const { groups: placed, zoomed } = own ? arranged(grouped, pastirDoc) : { groups: grouped, zoomed: new Map<string, string>() };
   const shown = new Set(placed.flatMap((group) => group.tabs.flatMap((tab) => tab.terminals.map((terminal) => terminal.address))));
   for (const [index, group] of placed.entries()) {
     const groupPanes: PaneInfo[] = [];

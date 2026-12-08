@@ -4,7 +4,7 @@
  * send the window to another address, path or scheme, and one that names no pane is no link.
  */
 
-export const LINK_SCHEME = "ovis";
+export const LINK_SCHEME = "pastir";
 
 /** the names a link passes on: the place of a pane, nothing that opens a file, a dialog or Settings. */
 const NAMES = ["machine", "ws", "pane", "view"] as const;
@@ -12,7 +12,7 @@ const NAMES = ["machine", "ws", "pane", "view"] as const;
 const VALUE_MAX = 256;
 
 /**
- * The query an `ovis://open?…` link names (`?machine=…&ws=…&pane=…&view=…`, in that order and
+ * The query an `pastir://open?…` link names (`?machine=…&ws=…&pane=…&view=…`, in that order and
  * only those), or null when `value` is not such a link: another scheme or host, a user, port or
  * path, no pane, or a value too long or holding a control character.
  */

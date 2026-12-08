@@ -14,25 +14,25 @@ afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: tru
 
 function folder(): string {
   // a space and a quote, as in ~/Library/Application Support and a name with an apostrophe
-  const dir = mkdtempSync(join(tmpdir(), "ovis-command '"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-command '"));
   dirs.push(dir);
   return dir;
 }
 
 /** a server binary that prints the settings it was started with and its arguments, one per line */
 function fakeServer(dir: string): string {
-  const file = join(dir, "server", "ovis-server");
+  const file = join(dir, "server", "pastir-server");
   mkdirSync(join(dir, "server"), { recursive: true });
   writeFileSync(file, [
     "#!/bin/sh",
-    'for name in PORT OVIS_STATE_DIR HC_SESSION OVIS_DESKTOP_COMMAND HERDR_PLUGIN_CONFIG_DIR HOST OVIS_ACCOUNT_SERVICE_URL HC_SOCKET HERDR_PLUGIN_ROOT; do eval "printf \'%s=%s\\n\' $name \\"\\${$name-<unset>}\\""; done',
+    'for name in PORT PASTIR_STATE_DIR HC_SESSION PASTIR_DESKTOP_COMMAND HERDR_PLUGIN_CONFIG_DIR HOST PASTIR_ACCOUNT_SERVICE_URL HC_SOCKET HERDR_PLUGIN_ROOT; do eval "printf \'%s=%s\\n\' $name \\"\\${$name-<unset>}\\""; done',
     'for word in "$@"; do printf "arg=%s\\n" "$word"; done',
   ].join("\n"), { mode: 0o755 });
   return file;
 }
 
 function places(dir: string, accountService: string | null): LauncherPlaces {
-  return { serverBinary: fakeServer(dir), desktopJson: join(dir, "desktop.json"), stateDir: join(dir, "server state"), configDir: join(dir, "cli-settings"), coreSession: "ovis", accountService };
+  return { serverBinary: fakeServer(dir), desktopJson: join(dir, "desktop.json"), stateDir: join(dir, "server state"), configDir: join(dir, "cli-settings"), coreSession: "pastir", accountService };
 }
 
 async function runLauncher(file: string, args: string[], env: Record<string, string> = {}): Promise<{ code: number; out: string; err: string }> {
@@ -42,7 +42,7 @@ async function runLauncher(file: string, args: string[], env: Record<string, str
 }
 
 describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
-  it("does not query an unrelated Ovis at the remembered desktop port after the desktop server stops", async () => {
+  it("does not query an unrelated Pastir at the remembered desktop port after the desktop server stops", async () => {
     const dir = folder();
     const at = places(dir, null);
     const plugin = join(import.meta.dir, "../../../scripts/plugin.ts");
@@ -63,12 +63,12 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
     };
     const result = await runLauncher(launcher, ["status"], env);
     expect({ code: result.code, out: result.out, requests }).toEqual({ code: 1, out: "", requests: 0 });
-    expect(result.err).toContain("open the Ovis app first");
+    expect(result.err).toContain("open the Pastir app first");
 
     const legacy = join(dir, "legacy");
     writeFileSync(legacy, launcherText("linux", at).split("\n")
-      .filter((line) => !line.startsWith("OVIS_DESKTOP_COMMAND_RECORD="))
-      .map((line) => line.replace(" OVIS_DESKTOP_COMMAND_RECORD ", " ")).join("\n"), { mode: 0o755 });
+      .filter((line) => !line.startsWith("PASTIR_DESKTOP_COMMAND_RECORD="))
+      .map((line) => line.replace(" PASTIR_DESKTOP_COMMAND_RECORD ", " ")).join("\n"), { mode: 0o755 });
     expect((await runLauncher(legacy, ["status"], env)).code).toBe(1);
     expect(requests).toBe(0);
     expect((await runLauncher(launcher, ["status", "--help"], env)).code).toBe(0);
@@ -108,7 +108,7 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
     expect(requests).toBe(before);
   });
 
-  it("passes the desktop app's chosen core session to ovis commands, not the shell's", async () => {
+  it("passes the desktop app's chosen core session to pastir commands, not the shell's", async () => {
     const dir = folder();
     const at = { ...places(dir, null), coreSession: "desktop-work" };
     writeFileSync(at.desktopJson, JSON.stringify({ port: 49152, server: null }));
@@ -128,12 +128,12 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
     expect(code).toBe(0);
     expect(out.split("\n")).toEqual([
       "PORT=49152",
-      `OVIS_STATE_DIR=${at.stateDir}`,
-      "HC_SESSION=ovis",
-      "OVIS_DESKTOP_COMMAND=1",
+      `PASTIR_STATE_DIR=${at.stateDir}`,
+      "HC_SESSION=pastir",
+      "PASTIR_DESKTOP_COMMAND=1",
       `HERDR_PLUGIN_CONFIG_DIR=${at.configDir}`,
       "HOST=127.0.0.1",
-      "OVIS_ACCOUNT_SERVICE_URL=https://account-staging.example",
+      "PASTIR_ACCOUNT_SERVICE_URL=https://account-staging.example",
       "HC_SOCKET=<unset>",
       "HERDR_PLUGIN_ROOT=<unset>",
       "arg=plugin",
@@ -147,8 +147,8 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
     const dir = folder();
     const at = places(dir, null);
     writeFileSync(at.desktopJson, JSON.stringify({ port: 49152, server: null }));
-    const { out } = await runLauncher(writeLauncher(join(dir, "cli"), "darwin", at), ["login"], { OVIS_ACCOUNT_SERVICE_URL: "https://from-the-shell.example" });
-    expect(out).toContain("OVIS_ACCOUNT_SERVICE_URL=https://from-the-shell.example\n");
+    const { out } = await runLauncher(writeLauncher(join(dir, "cli"), "darwin", at), ["login"], { PASTIR_ACCOUNT_SERVICE_URL: "https://from-the-shell.example" });
+    expect(out).toContain("PASTIR_ACCOUNT_SERVICE_URL=https://from-the-shell.example\n");
   });
 
   it("says to open the app before its server has a port or once its folder is gone", async () => {
@@ -161,7 +161,7 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
       if (saved !== null) writeFileSync(at.desktopJson, saved);
       const { code, out, err } = await runLauncher(file, ["status"], env);
       expect({ code, out }).toEqual({ code: 1, out: "" });
-      expect(err).toContain("open the Ovis app first");
+      expect(err).toContain("open the Pastir app first");
       // help and the version need no server: they answer with the app closed
       for (const local of [["--help"], ["--version"]]) {
         const answer = await runLauncher(file, local, env);
@@ -177,11 +177,11 @@ describe.skipIf(WINDOWS_HOST)("the launcher on a Mac or Linux", () => {
 
 describe("the launcher on Windows", () => {
   const at: LauncherPlaces = {
-    serverBinary: "C:\\Users\\Ann\\AppData\\Local\\Programs\\Ovis\\resources\\ovis\\server\\ovis-server.exe",
-    desktopJson: "C:\\Users\\Ann\\AppData\\Roaming\\Ovis\\desktop.json",
-    stateDir: "C:\\Users\\Ann\\AppData\\Roaming\\Ovis 100%\\server",
-    configDir: "C:\\Users\\Ann\\AppData\\Roaming\\Ovis\\cli-settings",
-    coreSession: "ovis",
+    serverBinary: "C:\\Users\\Ann\\AppData\\Local\\Programs\\Pastir\\resources\\pastir\\server\\pastir-server.exe",
+    desktopJson: "C:\\Users\\Ann\\AppData\\Roaming\\Pastir\\desktop.json",
+    stateDir: "C:\\Users\\Ann\\AppData\\Roaming\\Pastir 100%\\server",
+    configDir: "C:\\Users\\Ann\\AppData\\Roaming\\Pastir\\cli-settings",
+    coreSession: "pastir",
     accountService: "https://account-staging.example/?a=1&b=2",
   };
 
@@ -190,33 +190,33 @@ describe("the launcher on Windows", () => {
     expect(text.endsWith("\r\n")).toBe(true);
     const lines = text.split("\r\n");
     expect(lines).toContain(`if exist "${at.desktopJson}" for /f "usebackq tokens=2 delims=:,}" %%p in ("${at.desktopJson}") do if not defined PORT set "PORT=%%p"`);
-    expect(lines).toContain('set "OVIS_STATE_DIR=C:\\Users\\Ann\\AppData\\Roaming\\Ovis 100%%\\server"');
-    expect(lines).toContain('set "HC_SESSION=ovis"');
-    expect(lines).toContain('set "OVIS_DESKTOP_COMMAND=1"');
-    expect(lines).toContain(`set "OVIS_DESKTOP_COMMAND_RECORD=${at.desktopJson}"`);
+    expect(lines).toContain('set "PASTIR_STATE_DIR=C:\\Users\\Ann\\AppData\\Roaming\\Pastir 100%%\\server"');
+    expect(lines).toContain('set "HC_SESSION=pastir"');
+    expect(lines).toContain('set "PASTIR_DESKTOP_COMMAND=1"');
+    expect(lines).toContain(`set "PASTIR_DESKTOP_COMMAND_RECORD=${at.desktopJson}"`);
     expect(lines).toContain(`set "HERDR_PLUGIN_CONFIG_DIR=${at.configDir}"`);
-    expect(lines).toContain('set "OVIS_ACCOUNT_SERVICE_URL=https://account-staging.example/?a=1&b=2"');
+    expect(lines).toContain('set "PASTIR_ACCOUNT_SERVICE_URL=https://account-staging.example/?a=1&b=2"');
     expect(lines).toContain(`"${at.serverBinary}" plugin %*`);
-    expect(launcherText("win32", { ...at, accountService: null })).not.toContain("OVIS_ACCOUNT_SERVICE_URL");
+    expect(launcherText("win32", { ...at, accountService: null })).not.toContain("PASTIR_ACCOUNT_SERVICE_URL");
   });
 });
 
 describe("shellPath", () => {
   it("accepts only the framed result of this macOS probe, not shell startup or exit output", () => {
     const marker = "this-probe";
-    expect(shellPath(`__OVIS_PATH__=/startup\n${marker}=/real path:/other =${marker}\n__OVIS_PATH__=/logout\n`, marker)).toBe("/real path:/other ");
-    expect(shellPath(`__OVIS_PATH__=/startup\n${marker}=/truncated\n__OVIS_PATH__=/logout\n`, marker)).toBeNull();
+    expect(shellPath(`__PASTIR_PATH__=/startup\n${marker}=/real path:/other =${marker}\n__PASTIR_PATH__=/logout\n`, marker)).toBe("/real path:/other ");
+    expect(shellPath(`__PASTIR_PATH__=/startup\n${marker}=/truncated\n__PASTIR_PATH__=/logout\n`, marker)).toBeNull();
   });
 
   it("takes the PATH the login shell printed last, after whatever its profile printed", () => {
-    expect(shellPath("Welcome!\n__OVIS_PATH__=/fake\nmore\n__OVIS_PATH__=/a:/b\n")).toBe("/a:/b");
+    expect(shellPath("Welcome!\n__PASTIR_PATH__=/fake\nmore\n__PASTIR_PATH__=/a:/b\n")).toBe("/a:/b");
     expect(shellPath("zsh: no job control\n")).toBeNull();
   });
 });
 
 describe.skipIf(WINDOWS_HOST)("readMacShellPath", () => {
   it.each([
-    ["printf '__OVIS_PATH__=/logout\\n'", "/opt/homebrew/bin:/user/bin"],
+    ["printf '__PASTIR_PATH__=/logout\\n'", "/opt/homebrew/bin:/user/bin"],
     ["exit 7", null],
     ["trap '' TERM; while :; do :; done", null],
   ] as const)("captures PATH only from a successful probe (%s)", async (after, expected) => {
@@ -236,7 +236,7 @@ interface Fake extends CommandHost { runs: { program: string; args: readonly str
 function posixHost(platform: "linux" | "darwin", dir: string, path: (home: string) => string): Fake {
   const home = join(dir, "home");
   mkdirSync(home, { recursive: true });
-  const launcher = join(dir, "cli", "ovis");
+  const launcher = join(dir, "cli", "pastir");
   mkdirSync(join(dir, "cli"), { recursive: true });
   writeFileSync(launcher, "#!/bin/sh\n", { mode: 0o755 });
   const runs: Fake["runs"] = [];
@@ -249,32 +249,32 @@ function posixHost(platform: "linux" | "darwin", dir: string, path: (home: strin
 }
 
 describe.skipIf(WINDOWS_HOST)("adding the command on Linux", () => {
-  it("links ~/.local/bin/ovis to the launcher, and is then installed with nothing to say", async () => {
+  it("links ~/.local/bin/pastir to the launcher, and is then installed with nothing to say", async () => {
     const dir = folder();
     const host = posixHost("linux", dir, (home) => `${home}/.local/bin:/usr/bin`);
     expect(await commandState(host)).toEqual({ installed: false, at: null, note: null });
-    const at = join(host.home, ".local", "bin", "ovis");
+    const at = join(host.home, ".local", "bin", "pastir");
     expect(await installCommand(host)).toEqual({ installed: true, at, note: null });
     expect(readlinkSync(at)).toBe(host.launcher);
     expect(host.runs).toEqual([]);
   });
 
-  it("says when ~/.local/bin is not on the terminal's PATH, and when another ovis (a .deb's app) comes first", async () => {
+  it("says when ~/.local/bin is not on the terminal's PATH, and when another pastir (a .deb's app) comes first", async () => {
     const dir = folder();
     const debBin = join(dir, "usr-bin");
     mkdirSync(debBin);
-    writeFileSync(join(debBin, "ovis"), "the app\n", { mode: 0o755 });
+    writeFileSync(join(debBin, "pastir"), "the app\n", { mode: 0o755 });
     const off = posixHost("linux", dir, () => "/nowhere");
-    const at = join(off.home, ".local", "bin", "ovis");
+    const at = join(off.home, ".local", "bin", "pastir");
     expect((await installCommand(off)).note).toEqual({ kind: "off-path", dir: join(off.home, ".local", "bin") });
     const behind = { ...off, terminalPath: async () => `${debBin}:${off.home}/.local/bin` };
-    expect(await commandState(behind)).toEqual({ installed: true, at, note: { kind: "shadowed", path: join(debBin, "ovis") } });
+    expect(await commandState(behind)).toEqual({ installed: true, at, note: { kind: "shadowed", path: join(debBin, "pastir") } });
   });
 
-  it("never replaces an ovis it did not put there (install.sh's launcher), and asks for nothing", async () => {
+  it("never replaces an pastir it did not put there (install.sh's launcher), and asks for nothing", async () => {
     const dir = folder();
     const host = posixHost("linux", dir, (home) => `${home}/.local/bin`);
-    const at = join(host.home, ".local", "bin", "ovis");
+    const at = join(host.home, ".local", "bin", "pastir");
     mkdirSync(join(host.home, ".local", "bin"), { recursive: true });
     writeFileSync(at, "#!/bin/sh\n# install.sh\n", { mode: 0o755 });
     expect(await installCommand(host)).toEqual({ installed: false, at: null, note: { kind: "taken", path: at } });
@@ -284,12 +284,12 @@ describe.skipIf(WINDOWS_HOST)("adding the command on Linux", () => {
 });
 
 describe.skipIf(WINDOWS_HOST)("adding the command on a Mac", () => {
-  it("links ~/.local/bin/ovis with no administrator step, and puts ~/.local/bin on zsh's PATH in ~/.zprofile once", async () => {
+  it("links ~/.local/bin/pastir with no administrator step, and puts ~/.local/bin on zsh's PATH in ~/.zprofile once", async () => {
     const dir = folder();
     const host = posixHost("darwin", dir, () => "/usr/bin:/bin");
     const profile = join(host.home, ".zprofile");
     writeFileSync(profile, "eval \"$(/opt/homebrew/bin/brew shellenv)\"");
-    const at = join(host.home, ".local", "bin", "ovis");
+    const at = join(host.home, ".local", "bin", "pastir");
     expect(await installCommand(host)).toEqual({ installed: true, at, note: { kind: "profile", path: profile } });
     expect(readlinkSync(at)).toBe(host.launcher);
     expect(host.runs).toEqual([]);
@@ -310,14 +310,14 @@ describe.skipIf(WINDOWS_HOST)("adding the command on a Mac", () => {
   it("leaves the profile alone when the PATH already has ~/.local/bin", async () => {
     const dir = folder();
     const host = posixHost("darwin", dir, (home) => `${home}/.local/bin:/usr/bin`);
-    expect(await installCommand(host)).toEqual({ installed: true, at: join(host.home, ".local", "bin", "ovis"), note: null });
+    expect(await installCommand(host)).toEqual({ installed: true, at: join(host.home, ".local", "bin", "pastir"), note: null });
     expect(existsSync(join(host.home, ".zprofile"))).toBe(false);
   });
 
-  it("never replaces an ovis already in ~/.local/bin, and writes no profile line", async () => {
+  it("never replaces an pastir already in ~/.local/bin, and writes no profile line", async () => {
     const dir = folder();
     const host = posixHost("darwin", dir, () => "/usr/bin:/bin");
-    const at = join(host.home, ".local", "bin", "ovis");
+    const at = join(host.home, ".local", "bin", "pastir");
     mkdirSync(join(host.home, ".local", "bin"), { recursive: true });
     writeFileSync(at, "#!/bin/sh\n# install.sh\n", { mode: 0o755 });
     expect(await installCommand(host)).toEqual({ installed: false, at: null, note: { kind: "taken", path: at } });
@@ -328,7 +328,7 @@ describe.skipIf(WINDOWS_HOST)("adding the command on a Mac", () => {
 });
 
 describe("adding the command on Windows", () => {
-  const launcher = "C:\\Users\\Ann\\AppData\\Roaming\\Ovis\\cli\\ovis.cmd";
+  const launcher = "C:\\Users\\Ann\\AppData\\Roaming\\Pastir\\cli\\pastir.cmd";
   function windowsHost(files: string[], userPath: string[]): Fake {
     const runs: Fake["runs"] = [];
     const path = ["C:\\Windows\\system32", ...userPath];
@@ -338,7 +338,7 @@ describe("adding the command on Windows", () => {
       terminalPath: async () => path.join(";"),
       run: async (program, args, env) => {
         runs.push({ program, args, env });
-        path.push(env!["OVIS_COMMAND_DIR"]!);
+        path.push(env!["PASTIR_COMMAND_DIR"]!);
         return 0;
       },
     };
@@ -348,13 +348,13 @@ describe("adding the command on Windows", () => {
     const host = windowsHost([], ["C:\\Users\\Ann\\.local\\bin"]);
     expect(await commandState(host)).toEqual({ installed: false, at: null, note: null });
     expect(await installCommand(host)).toEqual({ installed: true, at: launcher, note: null });
-    expect(host.runs.map(({ program, env }) => ({ program, env }))).toEqual([{ program: "powershell.exe", env: { OVIS_COMMAND_DIR: "C:\\Users\\Ann\\AppData\\Roaming\\Ovis\\cli" } }]);
+    expect(host.runs.map(({ program, env }) => ({ program, env }))).toEqual([{ program: "powershell.exe", env: { PASTIR_COMMAND_DIR: "C:\\Users\\Ann\\AppData\\Roaming\\Pastir\\cli" } }]);
     expect(host.runs[0]!.args.at(-1)).toContain("'User'");
   });
 
-  it("leaves install.ps1's ovis as the one that runs, and changes no Path", async () => {
-    const theirs = "C:\\Users\\Ann\\AppData\\Local\\ovis\\cmd\\ovis.cmd";
-    const host = windowsHost([theirs], ["C:\\Users\\Ann\\AppData\\Local\\ovis\\cmd"]);
+  it("leaves install.ps1's pastir as the one that runs, and changes no Path", async () => {
+    const theirs = "C:\\Users\\Ann\\AppData\\Local\\pastir\\cmd\\pastir.cmd";
+    const host = windowsHost([theirs], ["C:\\Users\\Ann\\AppData\\Local\\pastir\\cmd"]);
     expect(await installCommand(host)).toEqual({ installed: false, at: null, note: { kind: "taken", path: theirs } });
     expect(host.runs).toEqual([]);
   });

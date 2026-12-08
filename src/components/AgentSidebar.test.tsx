@@ -147,7 +147,7 @@ describe("AgentSidebar phone sheet live row", () => {
   }
 
   const lockSetting = (agentLocks: boolean, lockedAgents: string[] = []) => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentLocks, lockedAgents }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentLocks, lockedAgents }));
   };
 
   it("offers no lock, and holds none, until Lock pinned agents is turned on (#2432)", async () => {
@@ -231,8 +231,8 @@ describe("AgentSidebar phone sheet live row", () => {
   });
 
   const groupSetting = (agentNamedGroups: boolean, agentGroupOf: Record<string, string> = {}, folded: string[] = []) => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentNamedGroups, agentGroupNames: ["Agents", "Tasks"], agentGroupOf }));
-    page.window.localStorage.setItem("ovis:agent-group-folds", JSON.stringify(folded));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentNamedGroups, agentGroupNames: ["Agents", "Tasks"], agentGroupOf }));
+    page.window.localStorage.setItem("pastir:agent-group-folds", JSON.stringify(folded));
   };
   const groupHeadings = () => all('[class="agent-named-group-name"]').map(label);
 
@@ -392,7 +392,7 @@ describe("AgentSidebar phone sheet live row", () => {
 });
 
 describe("AgentSidebar fold memory", () => {
-  const FOLD_KEY = "ovis:agents-collapsed";
+  const FOLD_KEY = "pastir:agents-collapsed";
   let stored: { get(key: string): string | null; set(key: string, value: string): void; delete(key: string): void };
   let writes: string[];
   let phone: boolean;
@@ -463,8 +463,8 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("opening an agent's helpers keeps another tab's choices and a loading PC's, and drops a gone pane's (#772)", async () => {
-    stored.set("ovis:fold-helpers", "true");
-    stored.set("ovis:agents-helpers-open", JSON.stringify(["pc2:w1:p1", "local:gone:p1"]));
+    stored.set("pastir:fold-helpers", "true");
+    stored.set("pastir:agents-helpers-open", JSON.stringify(["pc2:w1:p1", "local:gone:p1"]));
     const parents: Record<string, string> = { "w1E:p1": "w1C:p1", "w1F:p1": "w1D:p1" };
     const machines = roster().map((machine) => machine.snapshot === null ? machine : { ...machine, snapshot: { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) => parents[pane.pane_id] ? { ...pane, parent_pane_id: parents[pane.pane_id] } : pane) } });
     machines.push({ id: "pc2", name: "laptop", kind: "ssh", enabled: true, state: "connecting", error: null, snapshot: null } as Machine);
@@ -473,9 +473,9 @@ describe("AgentSidebar fold memory", () => {
       </SidebarFilterProvider></SettingsProvider>);
     const line = (agent: string) => one(`li[data-helpers-of="local:${agent}"] button`);
     expect(expanded(line("w1C:p1"))).toBe(false);
-    stored.set("ovis:agents-helpers-open", JSON.stringify(["pc2:w1:p1", "local:gone:p1", "local:w1D:p1"]));
+    stored.set("pastir:agents-helpers-open", JSON.stringify(["pc2:w1:p1", "local:gone:p1", "local:w1D:p1"]));
     await act(async () => { line("w1C:p1").click(); });
-    expect(JSON.parse(stored.get("ovis:agents-helpers-open")!)).toEqual(["pc2:w1:p1", "local:w1D:p1", "local:w1C:p1"]);
+    expect(JSON.parse(stored.get("pastir:agents-helpers-open")!)).toEqual(["pc2:w1:p1", "local:w1D:p1", "local:w1C:p1"]);
     expect(expanded(line("w1C:p1"))).toBe(true);
   });
 
@@ -499,7 +499,7 @@ describe("AgentSidebar fold memory", () => {
   const foldedRows = (): string[] => all('li[data-pane][hidden]').map((node) => node.dataset.pane ?? "");
 
   it("starts with Idle folded and the other groups open, and keeps what the reader then folds and opens (#3505)", async () => {
-    stored.set("ovis:agent-groups", "true");
+    stored.set("pastir:agent-groups", "true");
     await page.render(groupedList(inactive));
     expect(expanded(heading("idle"))).toBe(false);
     expect(expanded(heading("working"))).toBe(true);
@@ -516,18 +516,18 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("keeps the fold another tab made when this one folds another group (#3505)", async () => {
-    stored.set("ovis:agent-groups", "true");
-    stored.set("ovis:agent-state-folds", "[]");
+    stored.set("pastir:agent-groups", "true");
+    stored.set("pastir:agent-state-folds", "[]");
     await page.render(groupedList(inactive));
-    stored.set("ovis:agent-state-folds", JSON.stringify(["working"]));
+    stored.set("pastir:agent-state-folds", JSON.stringify(["working"]));
     await act(async () => { heading("idle").click(); });
-    expect(JSON.parse(stored.get("ovis:agent-state-folds")!)).toEqual(["working", "idle"]);
+    expect(JSON.parse(stored.get("pastir:agent-state-folds")!)).toEqual(["working", "idle"]);
     expect(expanded(heading("working"))).toBe(false);
     expect(expanded(heading("idle"))).toBe(false);
   });
 
   it("keeps the selected agent in sight under its folded group, as the list's other folds do (#3505)", async () => {
-    stored.set("ovis:agent-groups", "true");
+    stored.set("pastir:agent-groups", "true");
     const selecting = (pane: string) => <SettingsProvider>
       <SidebarFilterProvider value={{ filter: inactive, reportBranches: () => {} }}>
         <AgentSidebar machines={roster()} selectedMachineId="local" selectedPaneId={pane} stateWord={(machine) => machine.state} onSelect={() => {}} />
@@ -566,8 +566,8 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("opens every folded group while the filter is in use, and leaves the stored fold alone (#3505)", async () => {
-    stored.set("ovis:agent-groups", "true");
-    stored.set("ovis:agent-state-folds", JSON.stringify(["idle"]));
+    stored.set("pastir:agent-groups", "true");
+    stored.set("pastir:agent-state-folds", JSON.stringify(["idle"]));
     const keepsIdle: SidebarFilter = { query: "backup", active: true, matches: 1, machines: new Map([["local", {
       shown: true, matched: false, workspaces: new Set(), matchedWorkspaces: new Set(), revealedWorkspaces: new Set(), panes: new Set(["w1E:p1"]), matchedPanes: new Set(["w1E:p1"]),
     }]]) };
@@ -577,16 +577,16 @@ describe("AgentSidebar fold memory", () => {
     expect(foldedRows()).toEqual([]);
     await page.render(groupedList(inactive));
     expect(foldedRows()).toEqual(["w1E:p1", "w1F:p1"]);
-    expect(JSON.parse(stored.get("ovis:agent-state-folds")!)).toEqual(["idle"]);
+    expect(JSON.parse(stored.get("pastir:agent-state-folds")!)).toEqual(["idle"]);
   });
 
   it("lets a watching device fold its groups: the fold is the device's own, and nothing is sent for it (#3505)", async () => {
-    stored.set("ovis:agent-groups", "true");
-    stored.set("ovis:agent-state-folds", "[]");
+    stored.set("pastir:agent-groups", "true");
+    stored.set("pastir:agent-state-folds", "[]");
     await page.render(groupedList(inactive, roster(), true));
     await act(async () => { heading("working").click(); });
     expect(foldedRows()).toEqual([paneId]);
-    expect(JSON.parse(stored.get("ovis:agent-state-folds")!)).toEqual(["working"]);
+    expect(JSON.parse(stored.get("pastir:agent-state-folds")!)).toEqual(["working"]);
   });
 
   it("counts an agent's time in its state from the change this device saw, through a read finish and a reload (#3505)", async () => {
@@ -630,8 +630,8 @@ describe("AgentSidebar fold memory", () => {
     } }));
     const since = () => [...rowOf(paneId).querySelectorAll('[class="agent-since"]')].map(label);
     const section = () => one('[class="agent-section-toggle sidebar-section-label"]');
-    stored.set("ovis:agent-groups", "true");
-    stored.set("ovis:agent-state-folds", "[]");
+    stored.set("pastir:agent-groups", "true");
+    stored.set("pastir:agent-state-folds", "[]");
     jest.useFakeTimers();
     jest.setSystemTime(new Date(start));
     try {
@@ -685,8 +685,8 @@ describe("AgentSidebar fold memory", () => {
       agents: machine.snapshot.agents.map((agent) => agent.pane_id === paneId ? { ...agent, agent_status: "working" as const, state_change_seq: 50 } : agent),
     } }));
     const terminal = loaded.flatMap((machine) => machine.snapshot?.panes ?? []).find((pane) => pane.pane_id === paneId)!.terminal_id;
-    stored.set("ovis:agent-state-since", JSON.stringify({ version: 1, pcs: { local: { lifetime: null, epoch: "server-1", rows: { [paneId]: { state: "working", at: start - 10 * 3_600_000, terminal, seq: 40, finish: 0 } } } } }));
-    const kept = (): unknown => JSON.parse(stored.get("ovis:agent-state-since") ?? "{}").pcs?.local?.rows?.[paneId];
+    stored.set("pastir:agent-state-since", JSON.stringify({ version: 1, pcs: { local: { lifetime: null, epoch: "server-1", rows: { [paneId]: { state: "working", at: start - 10 * 3_600_000, terminal, seq: 40, finish: 0 } } } } }));
+    const kept = (): unknown => JSON.parse(stored.get("pastir:agent-state-since") ?? "{}").pcs?.local?.rows?.[paneId];
     const beforePaint: unknown[] = [];
     function LaidOut({ machines }: { machines: Machine[] }) {
       useLayoutEffect(() => { if (machines.length > 0) beforePaint.push(kept()); });
@@ -708,7 +708,7 @@ describe("AgentSidebar fold memory", () => {
       const seeded = kept();
       await page.render(view([]));
       expect(kept()).toEqual(seeded);
-      expect(writes.filter((key) => key === "ovis:agent-state-since")).toEqual([]);
+      expect(writes.filter((key) => key === "pastir:agent-state-since")).toEqual([]);
       await page.render(view(loaded));
       expect(beforePaint).toEqual([undefined]);
       expect(since()).toEqual([]);
@@ -739,16 +739,16 @@ describe("AgentSidebar fold memory", () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date(start));
     try {
-      stored.set("ovis:agent-state-since", unproven);
+      stored.set("pastir:agent-state-since", unproven);
       await page.render(view([], false));
       await page.render(view(withLocal("connected"), true));
       expect(firstRead).toEqual([null]);
       await page.render(null);
 
       firstRead.length = 0;
-      stored.set("ovis:agent-state-since", unproven);
+      stored.set("pastir:agent-state-since", unproven);
       await page.render(view(withLocal("connecting"), false));
-      expect(JSON.parse(stored.get("ovis:agent-state-since")!)).toEqual(JSON.parse(unproven));
+      expect(JSON.parse(stored.get("pastir:agent-state-since")!)).toEqual(JSON.parse(unproven));
       await page.render(view(withLocal("connected"), true));
       expect(firstRead).toEqual([null]);
     } finally {
@@ -845,7 +845,7 @@ describe("AgentSidebar fold memory", () => {
     await page.render(null);
     await page.render(<SettingsProvider><AgentSidebar machines={finished} selectedMachineId="local" selectedPaneId={null} stateWord={(machine) => machine.state} onSelect={() => {}} /></SettingsProvider>);
     expect(since()).toEqual([]);
-    expect(JSON.parse(stored.get("ovis:agent-state-since")!).pcs.local.rows[paneId].state).toBe("idle");
+    expect(JSON.parse(stored.get("pastir:agent-state-since")!).pcs.local.rows[paneId].state).toBe("idle");
   });
 
   it("draws the composer's context ring on agent rows only while Context left on agent rows is on", async () => {
@@ -867,7 +867,7 @@ describe("AgentSidebar fold memory", () => {
         .map((node) => [node.getAttribute("aria-label"), node.className]);
     };
     expect(await rings()).toEqual([]);
-    stored.set("ovis:sidebar-context", "true");
+    stored.set("pastir:sidebar-context", "true");
     expect(await rings()).toEqual([
       ["Context 40% left · 120k of 200k tokens", "context-count"],
       ["Context 15% left · 170k of 200k tokens", "context-count is-low"],
@@ -875,7 +875,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("draws the groups in one list, so a row whose state changes moves to its new group instead of being drawn anew", async () => {
-    stored.set("ovis:agent-groups", "true");
+    stored.set("pastir:agent-groups", "true");
     const blockedRoster = (blocked: boolean) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) => pane.pane_id === paneId ? { ...pane, agent_status: blocked ? "blocked" as const : "working" as const } : pane) },
@@ -902,7 +902,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("holds a row under its state group's heading while the pointer is in the list, its own mark saying the new state, and moves it once the pointer leaves", async () => {
-    stored.set("ovis:agent-groups", "true");
+    stored.set("pastir:agent-groups", "true");
     const inState = (status: AgentStatus) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) => pane.pane_id === paneId ? { ...pane, agent_status: status } : pane) },
@@ -920,7 +920,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("shows a held row through its folded group while its new state's group is open, so a wait that began during the hold is seen", async () => {
-    stored.set("ovis:agent-groups", "true");
+    stored.set("pastir:agent-groups", "true");
     const inState = (status: AgentStatus) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) => pane.pane_id === "w1E:p1" ? { ...pane, agent_status: status } : pane) },
@@ -937,8 +937,8 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("keeps a held family's rows hidden under its folded group when the pointer only comes in", async () => {
-    stored.set("ovis:agent-groups", "true");
-    stored.set("ovis:agent-state-folds", JSON.stringify(["working"]));
+    stored.set("pastir:agent-groups", "true");
+    stored.set("pastir:agent-state-folds", JSON.stringify(["working"]));
     const family = roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) => pane.pane_id === "w1F:p1" ? { ...pane, agent_status: "working" as const, parent_pane_id: "w1E:p1" } : pane) },
@@ -951,8 +951,8 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("draws an agent back from Background during a hold just above its held helper, so the helper stays nested under it", async () => {
-    stored.set("ovis:agent-groups", "true");
-    stored.set("ovis:agents-background-collapsed", "0");
+    stored.set("pastir:agent-groups", "true");
+    stored.set("pastir:agents-background-collapsed", "0");
     const family = (parent: AgentStatus) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) =>
@@ -968,9 +968,9 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("holds the rows of a named group in their order while the pointer is in the list, and orders them by state once it leaves", async () => {
-    stored.set("ovis:agent-groups", "true");
+    stored.set("pastir:agent-groups", "true");
     const panes = ["w1C:p1", "w1D:p1", "w1E:p1", "w1F:p1"];
-    stored.set("ovis:settings", JSON.stringify({ agentNamedGroups: true, agentGroupNames: ["Tasks"], agentGroupOf: Object.fromEntries(panes.map((pane) => [`local:${pane}`, "Tasks"])) }));
+    stored.set("pastir:settings", JSON.stringify({ agentNamedGroups: true, agentGroupNames: ["Tasks"], agentGroupOf: Object.fromEntries(panes.map((pane) => [`local:${pane}`, "Tasks"])) }));
     const withBlocked = (pane: string | null) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((each) => each.pane_id === pane ? { ...each, agent_status: "blocked" as const } : each) },
@@ -987,7 +987,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("keeps a row's own mark where its heading says another state than its own: BG under Working, a state nobody knows under Idle (#3505)", async () => {
-    stored.set("ovis:agent-groups", "true");
+    stored.set("pastir:agent-groups", "true");
     const machines = roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) =>
@@ -1014,7 +1014,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("hands a row's focus to its group's heading when its new state files it under a folded group, and takes no focus the reader has put elsewhere (#3505)", async () => {
-    stored.set("ovis:agent-groups", "true");
+    stored.set("pastir:agent-groups", "true");
     const inState = (status: AgentStatus) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) => pane.pane_id === paneId ? { ...pane, agent_status: status } : pane) },
@@ -1067,7 +1067,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("keeps a background row's element when it becomes blocked and moves up, so its focus and open menu stay", async () => {
-    stored.set("ovis:agents-background-collapsed", "0");
+    stored.set("pastir:agents-background-collapsed", "0");
     const tagged = (blocked: boolean) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) =>
@@ -1090,8 +1090,8 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("orders the groups the same whichever Agents order is chosen: ties keep herdr's order, not Activity's", async () => {
-    stored.set("ovis:agent-groups", "true");
-    stored.set("ovis:agent-group-sort", JSON.stringify("name"));
+    stored.set("pastir:agent-groups", "true");
+    stored.set("pastir:agent-group-sort", JSON.stringify("name"));
     const sameNames = roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : { ...machine.snapshot, panes: machine.snapshot.panes.map((pane) => pane.pane_id === "w1E:p1" || pane.pane_id === "w1F:p1" ? { ...pane, label: "Same" } : pane) },
@@ -1099,7 +1099,7 @@ describe("AgentSidebar fold memory", () => {
     const seqs = new Map([["w1E:p1", 43], ["w1F:p1", 44]]);
     const activity = { seqs: () => seqs, status: (_machineId: string, pane: { agent_status?: AgentStatus }) => pane.agent_status };
     const order = async (agentOrder: string): Promise<string[]> => {
-      stored.set("ovis:settings", JSON.stringify({ agentOrder }));
+      stored.set("pastir:settings", JSON.stringify({ agentOrder }));
       await page.render(null);
       await page.render(<SettingsProvider><SidebarActivityProvider value={activity}>
         <SidebarFilterProvider value={{ filter: inactive, reportBranches: () => {} }}>
@@ -1112,7 +1112,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("sorts the list from its head: the Settings choices, Name A to Z or Z to A, and Activity either way, all kept as Settings keeps them", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "workspace", sidebarRows: "two" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "workspace", sidebarRows: "two" }));
     const seqs = new Map([["w1C:p1", 3], ["w1D:p1", 1], ["w1E:p1", 5], ["w1F:p1", 2]]);
     const activity = { seqs: () => seqs, status: (_machineId: string, pane: { agent_status?: AgentStatus }) => pane.agent_status };
     await page.render(<SettingsProvider><SidebarActivityProvider value={activity}>
@@ -1139,7 +1139,7 @@ describe("AgentSidebar fold memory", () => {
     // Name: the titles the rows draw, A to Z, then Z to A
     await choose("order-name");
     expect(order()).toEqual(["w1D:p1", "w1C:p1", "w1F:p1", "w1E:p1"]);
-    expect(JSON.parse(stored.get("ovis:agent-sort") ?? "null")).toEqual({ by: "name", reverse: false });
+    expect(JSON.parse(stored.get("pastir:agent-sort") ?? "null")).toEqual({ by: "name", reverse: false });
     await act(async () => { sortButton().click(); });
     expect(items().map((item) => item.getAttribute("data-item")).slice(-2)).toEqual(["way-forward", "way-reverse"]);
     await act(async () => { one('.row-menu button[data-item="way-reverse"]').click(); });
@@ -1148,25 +1148,25 @@ describe("AgentSidebar fold memory", () => {
     // Activity: the agent that needs you (w1D) first either way, then the oldest change first, or the latest; the
     // shared Agents order is what changes, and the way chosen for Name is kept
     await choose("order-activity");
-    expect(JSON.parse(stored.get("ovis:settings") ?? "{}").agentOrder).toBe("activity");
+    expect(JSON.parse(stored.get("pastir:settings") ?? "{}").agentOrder).toBe("activity");
     expect(order()).toEqual(["w1D:p1", "w1F:p1", "w1C:p1", "w1E:p1"]);
     await choose("way-forward");
     expect(order()).toEqual(["w1D:p1", "w1E:p1", "w1C:p1", "w1F:p1"]);
 
     // By state is Settings' own: Within a state's choices follow it, and Workspaces puts herdr's order back
     await choose("order-state");
-    expect(stored.get("ovis:agent-groups")).toBe("true");
+    expect(stored.get("pastir:agent-groups")).toBe("true");
     await act(async () => { sortButton().click(); });
     expect(items().map((item) => item.getAttribute("data-item")).slice(-3)).toEqual(["within-wait", "within-recent", "within-name"]);
     await act(async () => { one('.row-menu button[data-item="within-name"]').click(); });
-    expect(JSON.parse(stored.get("ovis:agent-group-sort") ?? "null")).toBe("name");
+    expect(JSON.parse(stored.get("pastir:agent-group-sort") ?? "null")).toBe("name");
     await choose("order-workspace");
-    expect(stored.get("ovis:agent-groups")).toBe("false");
+    expect(stored.get("pastir:agent-groups")).toBe("false");
     expect(order()).toEqual(workspaceOrder);
   });
 
   it("applies a sort chosen from the list's head at once, though the pointer and the focus that chose it are in the list (#3439's hold)", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "workspace", sidebarRows: "two" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "workspace", sidebarRows: "two" }));
     await page.render(<SettingsProvider><SidebarFilterProvider value={{ filter: inactive, reportBranches: () => {} }}>
       <AgentSidebar machines={roster()} selectedMachineId="local" selectedPaneId={null} stateWord={(machine) => machine.state} onSelect={() => {}} />
     </SidebarFilterProvider></SettingsProvider>);
@@ -1185,7 +1185,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("a resting row that starts to wait while the pointer or focus is in the list shows through the closed resting line in its place, and moves up once they leave (#3439)", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "waiting" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "waiting" }));
     const withStatuses = (overrides: Record<string, AgentStatus>) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : {
@@ -1222,7 +1222,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("a resting row that starts to work while the pointer is in the list shows through the closed resting line, which no longer counts it as ready", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "waiting" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "waiting" }));
     const withStatuses = (overrides: Record<string, AgentStatus>) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : {
@@ -1252,7 +1252,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("hands the resting line's focus to the row that takes its place when its last row starts to wait, so leaving the list still ends the hold (#3439)", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "waiting" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "waiting" }));
     const withStatuses = (overrides: Record<string, AgentStatus>) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : {
@@ -1283,7 +1283,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("an active row turning idle while the pointer or focus is in the list keeps its place above the resting line, which counts the rows under it, until both leave", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "waiting" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "waiting" }));
     const withStatuses = (overrides: Record<string, AgentStatus>) => roster().map((machine) => ({
       ...machine,
       snapshot: machine.snapshot === null ? null : {
@@ -1318,7 +1318,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("keeps a helper with the agent that started it across the resting line, whichever of the two is resting", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "waiting" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "waiting" }));
     // an ACP child that finished while the agent that asked it still works, then one still working under a resting agent
     const family = (parent: AgentStatus, helper: AgentStatus) => roster().map((machine) => ({ ...machine, snapshot: machine.snapshot && {
       ...machine.snapshot, panes: machine.snapshot.panes.map((pane) => pane.pane_id === "w1D:p1" ? { ...pane, agent_status: parent }
@@ -1342,7 +1342,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("while the pointer is in the list, an agent kept above the resting line by its busy helper stays when the helper leaves, and a new helper stands with its agent", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "waiting" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "waiting" }));
     type Panes = NonNullable<Machine["snapshot"]>["panes"];
     const scene = (edit: (panes: Panes) => Panes) => roster().map((machine) => ({ ...machine, snapshot: machine.snapshot && { ...machine.snapshot, panes: edit(machine.snapshot.panes) } }));
     const helped = (helper: boolean) => scene((panes: Panes) => panes.flatMap((pane) => pane.pane_id === "w1D:p1" ? [{ ...pane, agent_status: "idle" as const }]
@@ -1377,7 +1377,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("draws the tree lines of the order it shows while the pointer is in the list, a helper that came meanwhile included", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "workspace" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "workspace" }));
     type Panes = NonNullable<Machine["snapshot"]>["panes"];
     const helpers = (ids: string[]) => roster().map((machine) => ({ ...machine, snapshot: machine.snapshot && { ...machine.snapshot, panes: machine.snapshot.panes.flatMap((pane): Panes => pane.pane_id !== "w1D:p1" ? [pane]
       : [pane, ...ids.map((id) => ({ ...pane, pane_id: id, terminal_id: id, agent_status: "working" as const, parent_pane_id: "w1D:p1" }))]) } }));
@@ -1396,7 +1396,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("keeps rows still for one second after a touch ends, then applies the new order without changing selection", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "waiting" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "waiting" }));
     jest.useFakeTimers();
     try {
       const renderList = (blocked: boolean) => <SettingsProvider>
@@ -1424,7 +1424,7 @@ describe("AgentSidebar fold memory", () => {
   });
 
   it("clearing the filter while the pointer is in the list shows the rows in their normal order", async () => {
-    stored.set("ovis:settings", JSON.stringify({ agentOrder: "waiting" }));
+    stored.set("pastir:settings", JSON.stringify({ agentOrder: "waiting" }));
     const keepsWorking: SidebarFilter = { query: "pay", active: true, matches: 1, machines: new Map([["local", {
       shown: true, matched: false, workspaces: new Set(), matchedWorkspaces: new Set(), revealedWorkspaces: new Set(), panes: new Set([paneId]), matchedPanes: new Set([paneId]),
     }]]) };
@@ -1454,7 +1454,7 @@ describe("AgentSidebar picks agents to close together (#5545)", () => {
     refused = new Set();
     selected = [];
     // every row in sight, in herdr's order
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentOrder: "workspace", sidebarRows: "two" }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentOrder: "workspace", sidebarRows: "two" }));
     Object.defineProperty(page.window, "matchMedia", { configurable: true, value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
     spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (input: string | URL | Request, init?: RequestInit) => {
       const { pathname } = new URL(input instanceof Request ? input.url : String(input), "http://localhost/");

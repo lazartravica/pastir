@@ -6,9 +6,9 @@
  * account on the device instead. A Portal visitor gets no SSH tab, no switch,
  * no sign-in, no reset, no code and no relay group; a serve-only install shows Blocked with no switch and no
  * reset; a failed start says why; on a tailnet the relay's tab adds the PC with its one button and the Tailscale tab
- * shows no phone QR code and asks for no code; a PC in the account shows the QR code that opens it in the Ovis app; a device paired through the relay wears the via relay pill. GET /api/access is pinned
+ * shows no phone QR code and asks for no code; a PC in the account shows the QR code that opens it in the Pastir app; a device paired through the relay wears the via relay pill. GET /api/access is pinned
  * per context, and the account service is a route of the context with the sign-in an IndexedDB fixture, so
- * neither what Tailscale does on the PC running this nor account.ovis.sh changes the outcome.
+ * neither what Tailscale does on the PC running this nor account.pastir.invalid changes the outcome.
  * All on pages the PC serves: that the hosted shell's Settings has no relay group is checked where the app
  * really runs under the shell, in relay-shell-browser-qa.ts (a page of the PC's own build given the shell's
  * meta boots the shell, not the app). Imported by ui-regression.ts; `startRelayFixture` also serves the
@@ -41,7 +41,7 @@ export interface RelayFixture {
 
 export function startRelayFixture(options: { serveOnly?: boolean } = {}): RelayFixture {
   const relay = startBunRelay({ port: 0 });
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-panel-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-panel-"));
   const service = new RelayService({
     stateDir,
     relay: `wss://127.0.0.1:${relay.port}`,
@@ -82,12 +82,12 @@ export function startRelayFixture(options: { serveOnly?: boolean } = {}): RelayF
 const NO_TAILSCALE: RemoteAccess = { port: 0, tailscale: { state: "missing", dns_name: null, serving_url: null, serve_command: null, serve_url: null } };
 const TAILNET: RemoteAccess = { port: 0, tailscale: { state: "running", dns_name: "pc.tail0000.ts.net", serving_url: "https://pc.tail0000.ts.net", serve_command: null, serve_url: null } };
 
-const ACCOUNT_SERVICE = "https://account.ovis.sh";
+const ACCOUNT_SERVICE = "https://account.pastir.invalid";
 
 const englishContext = async (browser: Browser, access: RemoteAccess = NO_TAILSCALE, { account = false, ownWindow = true } = {}): Promise<BrowserContext> => {
-  // no service worker (#4357): a reopened page whose module preload the worker was answering stayed on "Loading Ovis"
+  // no service worker (#4357): a reopened page whose module preload the worker was answering stayed on "Loading Pastir"
   const context = await appContext(browser, { viewport: { width: 1280, height: 800 } });
-  await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+  await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
   await context.route("**/api/access", (route) => route.fulfill({ json: access }));
   // a window the PC does not call its own (a browser reaching it through a forward, say) signs in on the link page
   if (!ownWindow) await context.route("**/api/health?scope=bridge", async (route) => {
@@ -102,7 +102,7 @@ const englishContext = async (browser: Browser, access: RemoteAccess = NO_TAILSC
     // and its local-network check then blocks the app's WebSocket to 127.0.0.1.
     await context.addInitScript((service) => document.addEventListener("DOMContentLoaded", () => {
       const meta = document.createElement("meta");
-      meta.name = "ovis-pc-account-service";
+      meta.name = "pastir-pc-account-service";
       meta.content = service;
       document.head.append(meta);
     }), ACCOUNT_SERVICE);
@@ -118,7 +118,7 @@ const englishContext = async (browser: Browser, access: RemoteAccess = NO_TAILSC
         service.approveOnLinkPage(code, "acct_fixture", "github");
         return route.fulfill({ status: 204 });
       }
-      if (!["/v1/providers", "/v1/signin/ovis/device", "/v1/token"].includes(path)) return route.fulfill({ status: 404, headers: cors, json: { error: { code: "not_found" } } });
+      if (!["/v1/providers", "/v1/signin/pastir/device", "/v1/token"].includes(path)) return route.fulfill({ status: 404, headers: cors, json: { error: { code: "not_found" } } });
       const body = route.request().postData();
       const response = await service.fetch(route.request().url(), {
         method: route.request().method(), headers: route.request().headers(), ...(body === null ? {} : { body }),
@@ -130,7 +130,7 @@ const englishContext = async (browser: Browser, access: RemoteAccess = NO_TAILSC
 };
 
 const signIn = (page: Page): Promise<void> => page.evaluate((service) => new Promise<void>((resolve, reject) => {
-  const request = indexedDB.open("ovis-account", 1);
+  const request = indexedDB.open("pastir-account", 1);
   request.onupgradeneeded = () => { request.result.createObjectStore("account"); };
   request.onerror = () => reject(request.error);
   request.onsuccess = () => {
@@ -200,7 +200,7 @@ function relayUi(page: Page) {
     connect: dialog.locator('[data-section="devices"]').getByRole("button", { name: "Add a connection", exact: true }),
     relayGroup,
     moreState: relayGroup.locator(".settings-row").first().locator(".settings-description"),
-    moreSwitch: relayGroup.getByRole("switch", { name: "Ovis relay", exact: true }),
+    moreSwitch: relayGroup.getByRole("switch", { name: "Pastir relay", exact: true }),
     moreReset: relayGroup.getByRole("button", { name: "Reset", exact: true }),
     async openMore(): Promise<void> {
       const fold = dialog.locator('.settings-fold[data-fold="more"]');
@@ -216,7 +216,7 @@ function relayUi(page: Page) {
     relayTab,
     tailscaleTab,
     sshTab,
-    toggle: relayTab.getByRole("switch", { name: "Ovis relay", exact: true }),
+    toggle: relayTab.getByRole("switch", { name: "Pastir relay", exact: true }),
     /** Add this PC to my account where it also turns the relay on */
     addRelayOff: relayTab.locator('button[data-relay="off"]'),
     addPlain: relayTab.getByRole("button", { name: "Add this PC to my account", exact: true }).and(relayTab.locator("button:not([data-relay])")),
@@ -252,7 +252,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     await own.connect.click();
     await own.openTab("relay");
     await own.relayTab.getByTestId("connect-signin").getByRole("button", { name: "Continue with Google", exact: true }).waitFor();
-    assert.equal(await own.relayTab.getByRole("button", { name: "Sign in to Ovis", exact: true }).count(), 0, "the PC's own window is offered no code sign-in");
+    assert.equal(await own.relayTab.getByRole("button", { name: "Sign in to Pastir", exact: true }).count(), 0, "the PC's own window is offered no code sign-in");
     await ownContext.close();
 
     const context = await englishContext(browser, NO_TAILSCALE, { account: true, ownWindow: false });
@@ -272,7 +272,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     await ui.openMore();
     await moreState.filter({ hasText: "Off. Nothing goes through the relay." }).waitFor();
     assert.equal(await dialog.locator('[data-section="phone"]').count(), 0, "no separate phone group");
-    assert.equal(await dialog.getByRole("switch", { name: "Ovis relay", exact: true }).count(), 1, "the settings page's one relay switch is in More settings");
+    assert.equal(await dialog.getByRole("switch", { name: "Pastir relay", exact: true }).count(), 1, "the settings page's one relay switch is in More settings");
     assert.equal(await moreSwitch.getAttribute("aria-checked"), "false", "the relay starts off");
     assert.equal(await dialog.getByRole("img").count(), 0, "the settings page itself shows no QR code");
     assert.equal((await relayState()).phase, "off");
@@ -282,7 +282,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     await sheet.locator('[data-tab-panel="relay"]').waitFor();
     assert.equal(await sheet.getByRole("group", { name: "How to connect", exact: true }).count(), 1, "the tabs are one labelled group");
     assert.deepEqual(await tabs.evaluateAll((buttons) => buttons.map((button) => [button.getAttribute("data-tab"), button.textContent, button.getAttribute("aria-pressed")])),
-      [["relay", "Ovis relay", "true"], ["tailscale", "Tailscale", "false"], ["ssh", "SSH", "false"]], "an owner's PC window gets Ovis relay, Tailscale and SSH, opened on the relay");
+      [["relay", "Pastir relay", "true"], ["tailscale", "Tailscale", "false"], ["ssh", "SSH", "false"]], "an owner's PC window gets Pastir relay, Tailscale and SSH, opened on the relay");
     assert.equal(await sheet.locator(".connect-other, .connect-way, .connect-way-body, .connect-phone-relay, .tailnet-pcs").count(), 0, "no other ways fold, no ways list, no relay pairing QR code and no tailnet PCs");
     assert.equal(await sheet.getByRole("img", { name: "QR code that pairs a phone through the relay", exact: true }).count(), 0, "the sheet offers no relay pairing QR code");
     assert.equal((await relayState()).phase, "off", "opening the sheet turns nothing on");
@@ -293,7 +293,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     await sheet.getByLabel("Add another PC from this one", { exact: true }).waitFor();
 
     await ui.openTab("relay");
-    const signInButton = relayTab.getByTestId("connect-signin").getByRole("button", { name: "Sign in to Ovis", exact: true });
+    const signInButton = relayTab.getByTestId("connect-signin").getByRole("button", { name: "Sign in to Pastir", exact: true });
     await signInButton.waitFor();
     const accountQr = relayTab.getByTestId("connect-account-qr");
     assert.equal(await relayTab.getByRole("switch").count(), 0, "signed out, the relay's tab is its sign-in: the relay's switch is in More settings");
@@ -334,7 +334,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     await addRelayOff.waitFor();
     assert.equal(await sheet.getByRole("switch").count(), 0, "the sheet has no relay switch: its one button turns the relay on as it adds this PC");
     assert.deepEqual(await relayTab.getByRole("button").allInnerTexts(), ["Add this PC to my account", "Get a pairing code"], "signed in, the tab is that one button and Pair with a code's");
-    assert.equal(await sheet.getByRole("button", { name: "Sign in to Ovis", exact: true }).count(), 0, "signed in, no sign-in");
+    assert.equal(await sheet.getByRole("button", { name: "Sign in to Pastir", exact: true }).count(), 0, "signed in, no sign-in");
     assert.equal(await relayTab.locator('p:not(.visually-hidden):not([data-testid="pair-with-code"] *)').count(), 0, "and no sentence beside Pair with a code's title (the sign-in's live region stays, unseen)");
     assert.equal(await sheet.getByTestId("relay-owner-help").count(), 0, "the direct owner needs no relay restriction explanation");
     await addRelayOff.and(page.locator("[title]")).waitFor();
@@ -360,7 +360,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     assert.equal(await showQr.count(), 0, "a PC that no account was named for offers no QR code");
     assert.equal(await accountQr.innerText(), "", "and says nothing in its place: Add this PC above names the account");
     const unnamed = await page.evaluate(async () => {
-      const response = await fetch("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-no-account-only": "1" } });
+      const response = await fetch("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-no-account-only": "1" } });
       return [response.status, ((await response.json()) as { error: { code: string } }).error.code];
     });
     assert.deepEqual(unnamed, [409, "no_account_named"], "and the PC makes no code for it");
@@ -382,7 +382,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     const offered = answered(page, "/api/relay/offer");
     await showQr.click();
     assert.equal((await offered).status(), 200, "the press asks for the offer");
-    assert.equal((await offered).request().headers()["x-ovis-no-account-only"], "1", "and says it is for a PC in no account, so the PC makes none once it is in one");
+    assert.equal((await offered).request().headers()["x-pastir-no-account-only"], "1", "and says it is for a PC in no account, so the PC makes none once it is in one");
     await relayQr.waitFor();
     assert.equal(await sheet.isVisible(), true, "the sheet stays open under its QR code");
     // the QR code alone: no code to type that could be read off the screen and typed on another device
@@ -431,12 +431,12 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     assert.equal(await accountQr.getAttribute("data-account"), "mine", "the part says the PC is in this browser's account");
     // its address line's copy button is the only one: it copies, and asks the PC for nothing
     assert.deepEqual(await accountQr.getByRole("button").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))), ["Copy address"], "a PC that is in an account offers no code to press for");
-    assert.equal(await accountQr.getByRole("img", { name: "QR code that opens this PC in the Ovis app", exact: true }).count(), 1, "but the QR code that opens it in the Ovis app, signed in to that account");
+    assert.equal(await accountQr.getByRole("img", { name: "QR code that opens this PC in the Pastir app", exact: true }).count(), 1, "but the QR code that opens it in the Pastir app, signed in to that account");
     assert.equal(await relayTab.getByRole("button", { name: /^(Open the account|Add this PC to my account)$/ }).count(), 0, "and nothing says to add this PC to the account any more");
     assert.equal(await accountQr.evaluate((node) => node.contains(document.activeElement)), true, "the answered notice hands the focus to what the part says now");
     // the PC itself makes no such code any more, whatever page asks for it
     const refused = await page.evaluate(async () => {
-      const response = await fetch("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-no-account-only": "1" } });
+      const response = await fetch("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-no-account-only": "1" } });
       return [response.status, ((await response.json()) as { error: { code: string } }).error.code];
     });
     assert.deepEqual(refused, [409, "in_account"], "the PC refuses the QR code's code once it is in an account");
@@ -448,11 +448,11 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     await connect.click();
     await ui.openTab("relay");
     // opened again in this PC's own window, signed in to the account the PC is now in under the account policy
-    // (pc_add_from_account), the top is the phone part: the QR code that opens this PC in the Ovis app (as before), beside
+    // (pc_add_from_account), the top is the phone part: the QR code that opens this PC in the Pastir app (as before), beside
     // it the six digits only on a press, then the signed-in line; no list of the account's PCs
     await accountQr.getByText("This PC is in your account.", { exact: true }).waitFor();
     const phonePart = accountQr.getByTestId("connect-phone-scan");
-    await phonePart.getByRole("img", { name: "QR code that opens this PC in the Ovis app", exact: true }).waitFor();
+    await phonePart.getByRole("img", { name: "QR code that opens this PC in the Pastir app", exact: true }).waitFor();
     assert.equal(await relayTab.getByText("Your account's PCs", { exact: true }).count(), 0, "the relay tab lists no account PCs");
     assert.deepEqual(await accountQr.getByRole("button").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label") ?? node.textContent?.trim())), ["Get a pairing code", "Copy address"], "a code only on a press, and this PC's address to copy");
     assert.equal(await relayQr.count(), 0, "and no relay pairing QR code");
@@ -547,13 +547,13 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
       // the visitor's sheet holds only what it can use: no tab, no pairing code, no SSH and no relay; More settings has
       // no relay group for it
       await seen.connect.click();
-      await seen.sheet.getByText("Open Ovis on the PC itself to add a connection.", { exact: true }).waitFor();
+      await seen.sheet.getByText("Open Pastir on the PC itself to add a connection.", { exact: true }).waitFor();
       assert.equal(await seen.sheet.locator(".connect-tabs").count(), 0, "a Portal visitor gets one way, so no tabs");
       assert.equal(await seen.relayTab.count(), 0, "nor the relay's tab");
       assert.equal(await seen.sheet.locator(".connect-phone-code").count(), 0, "a Portal visitor is offered no pairing code");
       assert.equal(await seen.sheet.locator(".compact-pair").count(), 0, "nor a code to type");
       assert.equal(await seen.sheet.getByRole("switch").count(), 0, "a Portal visitor gets no relay switch");
-      assert.equal(await seen.sheet.getByRole("button", { name: "Sign in to Ovis", exact: true }).count(), 0, "nor the sign-in");
+      assert.equal(await seen.sheet.getByRole("button", { name: "Sign in to Pastir", exact: true }).count(), 0, "nor the sign-in");
       assert.equal(await seen.sheet.getByRole("img").count(), 0, "a Portal visitor is shown no pairing offer");
       assert.equal(await seen.relayGroup.count(), 0, "a Portal visitor's More settings has no relay group");
       assert.deepEqual(visitorMutations, [], "a Portal visitor never requests an owner-only relay mutation");
@@ -620,7 +620,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     await tailnetContext.close();
 
     const paired: PairedDevice = { id: "0123456789abcdef", label: "Pixel 9", role: "drive", created_at: new Date().toISOString(), last_seen_at: null, current: false, via_relay: true,
-      connection: { route: "relay", relay: "wss://relay-ap.ovis.sh", rtt_ms: 148, since: new Date().toISOString() } };
+      connection: { route: "relay", relay: "wss://relay-ap.pastir.invalid", rtt_ms: 148, since: new Date().toISOString() } };
     const away: PairedDevice = { id: "0123456789abcdee", label: "iPad", role: "drive", created_at: paired.created_at, last_seen_at: null, current: false, via_relay: true };
     await page.route("**/api/devices", (route) => route.request().method() === "GET" ? route.fulfill({ json: { devices: [paired, away] } }) : route.continue());
     await openPhoneSettings(page, fixture.origin);
@@ -663,7 +663,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     await openPhoneSettings(blockedPage, serveOnly.origin);
     const blocked = relayUi(blockedPage);
     await blocked.openMore();
-    await blocked.moreState.filter({ hasText: "Blocked: OVIS_TAILSCALE_SERVE_ONLY" }).waitFor();
+    await blocked.moreState.filter({ hasText: "Blocked: PASTIR_TAILSCALE_SERVE_ONLY" }).waitFor();
     assert.equal(await blocked.moreSwitch.count(), 0, "a serve-only install shows no relay switch in More settings");
     assert.equal(await blocked.relayGroup.getByText("Reset relay identity", { exact: true }).count(), 0, "a serve-only install is offered no reset, which it would refuse");
     await blocked.connect.click();
@@ -700,7 +700,7 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
     assert.equal((await (await fetch(`${unwritable.origin}/api/relay`)).json() as RelayStatus).phase, "online", "the button turned the relay on once the cause was gone");
     await failed.relayTab.getByRole("alert").filter({ hasText: /relay/i }).waitFor({ state: "detached" });
     assert.deepEqual(pageErrors, [], "the relay panel raises no page error");
-    console.log("PASS Add a connection's tabs: Ovis relay, Tailscale and SSH, the relay's Pair with a code (a pairing code made on a press that closes the sheet once used) and a Tailscale tab with no phone QR code or code, the relay's (the sign-in, then one Add this PC); the relay turns off from More settings and resets the identity; a Portal visitor and a serve-only install get no switch; a relay-paired device says how it reaches the PC now, or that it is offline");
+    console.log("PASS Add a connection's tabs: Pastir relay, Tailscale and SSH, the relay's Pair with a code (a pairing code made on a press that closes the sheet once used) and a Tailscale tab with no phone QR code or code, the relay's (the sign-in, then one Add this PC); the relay turns off from More settings and resets the identity; a Portal visitor and a serve-only install get no switch; a relay-paired device says how it reaches the PC now, or that it is offline");
   } finally {
     for (const context of contexts) await context.close();
     for (const fixture of fixtures) await fixture.stop();

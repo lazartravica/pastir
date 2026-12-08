@@ -184,7 +184,7 @@ test("Bun extracts real client IPs behind --trusted-proxy (bucketing IPv6 by /64
 });
 
 test("Bun enforces --public-origin with 421 Misdirected Request on WS routes while keeping /health reachable", async () => {
-  const relay = startBunRelay({ port: 0, publicOrigin: parsePublicOrigin("https://relay-ap.ovis.sh") });
+  const relay = startBunRelay({ port: 0, publicOrigin: parsePublicOrigin("https://relay-ap.pastir.invalid") });
   cleanup.push(() => relay.stop());
   const base = `http://127.0.0.1:${relay.port}`;
   expect((await fetch(`${base}/health`)).status).toBe(200);
@@ -192,10 +192,10 @@ test("Bun enforces --public-origin with 421 Misdirected Request on WS routes whi
   expect((await fetch(relayUrls(base, newServer()).client, upgrade)).status).toBe(421);
   // Matching Host passes through to normal WS validation (426 for invalid key).
   expect((await fetch(relayUrls(base, newServer()).client, {
-    headers: { ...upgrade.headers, "sec-websocket-key": "invalid", host: "relay-ap.ovis.sh" },
+    headers: { ...upgrade.headers, "sec-websocket-key": "invalid", host: "relay-ap.pastir.invalid" },
   })).status).toBe(426);
   expect(relayTrustedProxiesFromArgs(["--trusted-proxy", "127.0.0.1"], {})).toHaveLength(1);
-  expect(relayPublicOriginFromArgs(["--public-origin", "https://relay-ap.ovis.sh"], {})?.host).toBe("relay-ap.ovis.sh");
+  expect(relayPublicOriginFromArgs(["--public-origin", "https://relay-ap.pastir.invalid"], {})?.host).toBe("relay-ap.pastir.invalid");
 });
 
 test("Bun applies source-fair pending eviction so a flooding IP behind a trusted proxy cannot evict an honest client", async () => {

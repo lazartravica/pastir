@@ -22,7 +22,7 @@ const ADD_WINDOW_MS = 10 * 60_000;
 /** how often the time left is drawn again */
 const TICK_MS = 15_000;
 /** the add a Sign in again was pressed for, by account, PC and listing: the sign-in comes back as a page load, which goes on with it once */
-const PENDING_ADD = "ovis:confirm-pc";
+const PENDING_ADD = "pastir:confirm-pc";
 
 /** the add pressed before a Sign in again: that PC, and the listing its card showed when the service gave one (account#67) */
 type PendingAdd = { readonly server_id: string; readonly listing_id?: string };
@@ -46,7 +46,7 @@ function keepPendingAdd(account: string, pc: DirectoryPc): void {
 
 /**
  * The add pressed before a Sign in again goes on only for the listing it was pressed on: a replacement waits for its own
- * press, and so does any listing when the kept add names none (an older Ovis kept it) or another. Only where the service
+ * press, and so does any listing when the kept add names none (an older Pastir kept it) or another. Only where the service
  * gives the PC no listing ID at all is there nothing to tell listings apart by, and an add kept without one goes on.
  */
 const pendingFor = (pending: PendingAdd | null, pc: DirectoryPc): boolean =>
@@ -72,7 +72,7 @@ export function listedWhen(at: number, now: number, language: string): string {
  * PCL-1: the PCs a device code listed in the account (anyone may type one for any PC) and no app's own sign-in confirmed,
  * each offered to this device while its sign-in is an app's own; a device code's sign-in is offered nothing. Read on
  * mount, focus and when the account's PCs change. Add is the account's one-press admission of the PC, which also
- * confirms its listing: the PC then takes it with its own key's proof (`ovis add` waits for it; docs/relay.md, "A PC
+ * confirms its listing: the PC then takes it with its own key's proof (`pastir add` waits for it; docs/relay.md, "A PC
  * with no screen"). `onSignInAgain`: a fresh own sign-in, after which the add goes on.
  */
 export function UnconfirmedPcNotices({ service = indexedAccountService, enabled = true, now = Date.now, onSignInAgain }: {
@@ -106,7 +106,7 @@ export function UnconfirmedPcNotices({ service = indexedAccountService, enabled 
       } catch (error) {
         if (mine !== version) return;
         if (error instanceof SignedOutError) setListing(null);
-        else if (error instanceof Error) console.warn("Ovis: the account's unconfirmed PCs could not be read", error.name);
+        else if (error instanceof Error) console.warn("Pastir: the account's unconfirmed PCs could not be read", error.name);
         else throw error;
       }
     };

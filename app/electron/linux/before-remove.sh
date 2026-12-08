@@ -10,14 +10,14 @@ user="$(printf '%s' "$entry" | cut -d: -f1)"
 uid="$(printf '%s' "$entry" | cut -d: -f3)"
 home="$(printf '%s' "$entry" | cut -d: -f6)"
 [ "$uid" != 0 ] || exit 0
-hc="$home/.config/Ovis/bin/herdr-core"
+hc="$home/.config/Pastir/bin/herdr-core"
 [ -n "$user" ] && [ -x "$hc" ] || exit 0
 
 runtime="/run/user/$uid"
 [ -d "$runtime" ] || runtime=""
 command -v runuser >/dev/null 2>&1 || exit 0
 timeout 20 runuser -u "$user" -- env -i HOME="$home" USER="$user" LOGNAME="$user" PATH=/usr/local/bin:/usr/bin:/bin \
-  ${runtime:+XDG_RUNTIME_DIR="$runtime"} HC_SESSION=ovis "$hc" server stop >/dev/null 2>&1 \
-  && echo "Ovis: the herdr-core server it started for $user is stopped." \
-  || echo "Ovis: could not stop the herdr-core server it started for $user."
+  ${runtime:+XDG_RUNTIME_DIR="$runtime"} HC_SESSION=pastir "$hc" server stop >/dev/null 2>&1 \
+  && echo "Pastir: the herdr-core server it started for $user is stopped." \
+  || echo "Pastir: could not stop the herdr-core server it started for $user."
 exit 0

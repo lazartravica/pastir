@@ -17,7 +17,7 @@ type Settings = Omit<CurrentSettings, "markdownStyle" | "phoneTabs" | "workingSt
 const MARKDOWN_WIDTHS = ["readable", "full"] as const;
 type Palette = "amber" | "charcoal" | "catppuccin";
 const PALETTES: readonly Palette[] = ["amber", "charcoal", "catppuccin"];
-const STORAGE_KEY = "ovis:settings";
+const STORAGE_KEY = "pastir:settings";
 export const DEFAULT_SETTINGS: Settings = {
   terminalInputMode: "auto",
   keyBarExtras: ["alt"],

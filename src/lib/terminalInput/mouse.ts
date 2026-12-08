@@ -1,5 +1,5 @@
 // Copyright (c) The xterm.js authors. MIT License.
-// Adapted for Ovis.
+// Adapted for Pastir.
 
 import { C0 } from "./controls.ts";
 import type { TerminalInputHost, TerminalInputModes } from "./input.ts";
@@ -185,7 +185,7 @@ export class TerminalMouse {
     const sensitivity = this.host.scrollSensitivity ?? 1;
     let amount = ev.altKey ? ev.deltaY * (this.host.fastScrollSensitivity ?? 5) * sensitivity : ev.deltaY * sensitivity;
     if (ev.deltaMode === 0) {
-      // Ovis counts the whole pixel delta and only Alt increases the speed.
+      // Pastir counts the whole pixel delta and only Alt increases the speed.
       this.wheelRemainder += amount / height;
       amount = Math.trunc(this.wheelRemainder);
       this.wheelRemainder %= 1;

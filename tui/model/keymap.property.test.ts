@@ -9,10 +9,10 @@ import { buildKeymap, charChords, chordId, type KeyAction, type Keymap, keyChord
 import { initialState, type ModelState, reduce } from "./reduce.ts";
 
 // The key table over random configs: what the help and the mode bar show fires, what fires is shown, and every binding
-// the resolver keeps that the table leaves out has one note. MODEL_SEED picks the run; OVIS_TUI_MODEL_SEQUENCES sets
+// the resolver keeps that the table leaves out has one note. MODEL_SEED picks the run; PASTIR_TUI_MODEL_SEQUENCES sets
 // how many configs (default 300; the evidence runs use 3000).
 const SEED = Number(process.env["MODEL_SEED"] ?? "1");
-const CONFIGS = Number(process.env["OVIS_TUI_MODEL_SEQUENCES"] ?? "300");
+const CONFIGS = Number(process.env["PASTIR_TUI_MODEL_SEQUENCES"] ?? "300");
 const AT = 1_000;
 
 function random(seed: number): () => number {

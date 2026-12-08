@@ -26,7 +26,7 @@ const environmentOf = (candidate: unknown): unknown => {
 test("only the sign job names the environment release-signing or reads its key", () => {
   expect(allJobs.filter(({ job: candidate }) => environmentOf(candidate) === "release-signing").map(({ where }) => where)).toEqual(["release.yml:server-binary-sign"]);
   // a job that deploys reads its own environment, never the key's
-  expect(allJobs.filter(({ job: candidate }) => JSON.stringify(candidate).includes("OVIS_SERVER_SIGNING_KEY")).map(({ where }) => where)).toEqual(["release.yml:server-binary-sign"]);
+  expect(allJobs.filter(({ job: candidate }) => JSON.stringify(candidate).includes("PASTIR_SERVER_SIGNING_KEY")).map(({ where }) => where)).toEqual(["release.yml:server-binary-sign"]);
 });
 
 test("a sign job that failed or was skipped leaves publish, and so the tag and the release, unmade", () => {
@@ -44,7 +44,7 @@ test("the signing key reaches one step, on GitHub's runner, with no package inst
   expect(runs).not.toContain("setup-ci");
 });
 
-const SERVER_FILES = [...SERVER_PLATFORMS.map(releaseFile), DIST_ARCHIVE, "ovis-server.json", "ovis-server.json.sig", "ovis-server.SHA256SUMS", "ovis-acp-keeper-server.json", "ovis-acp-keeper-server.json.sig", "ovis-launcher-server.json", "ovis-launcher-server.json.sig"];
+const SERVER_FILES = [...SERVER_PLATFORMS.map(releaseFile), DIST_ARCHIVE, "pastir-server.json", "pastir-server.json.sig", "pastir-server.SHA256SUMS", "pastir-acp-keeper-server.json", "pastir-acp-keeper-server.json.sig", "pastir-launcher-server.json", "pastir-launcher-server.json.sig"];
 const LAUNCHERS = LAUNCHER_ASSETS.map(launcherFile);
 const sources = { server: "a".repeat(40), shared: "b".repeat(40) };
 
@@ -53,7 +53,7 @@ function signedFolder(temp: string): { publicKey: string; privateKeyPem: string 
   mkdirSync(dir, { recursive: true });
   for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `binary for ${platform}\n`);
   for (const build of PTY_ASSETS) writeFileSync(join(dir, ptyFile(build)), `pty host ${build}\n`);
-  for (const build of PTY_ASSETS) writeFileSync(join(dir, `ovis-acp-keeper-${build}`), `keeper ${build}\n`);
+  for (const build of PTY_ASSETS) writeFileSync(join(dir, `pastir-acp-keeper-${build}`), `keeper ${build}\n`);
   for (const file of LAUNCHERS) writeFileSync(join(dir, file), `${file}\n`);
   writeFileSync(join(dir, DIST_ARCHIVE), "the built client\n");
   writeManifest(dir, { version: "1.2.3", sources });
@@ -69,14 +69,14 @@ function trusting(script: string, publicKey: string): string {
 }
 
 function runAttach(prepare: (dir: string, privateKeyPem: string) => void, trust = true, replaced?: string): { code: number; attached: string[]; err: string } {
-  const temp = mkdtempSync(join(tmpdir(), "ovis-attach-step-"));
+  const temp = mkdtempSync(join(tmpdir(), "pastir-attach-step-"));
   try {
     const { publicKey, privateKeyPem } = signedFolder(temp);
     prepare(join(temp, "server-binary"), privateKeyPem);
     mkdirSync(join(temp, "pty-sidecar"));
-    writeFileSync(join(temp, "pty-sidecar", "ovis-pty-sidecar.json"), "{}");
+    writeFileSync(join(temp, "pty-sidecar", "pastir-pty-sidecar.json"), "{}");
     for (const build of PTY_ASSETS) if (existsSync(join(temp, "server-binary", ptyFile(build)))) copyFileSync(join(temp, "server-binary", ptyFile(build)), join(temp, "pty-sidecar", ptyFile(build)));
-    for (const build of PTY_ASSETS) copyFileSync(join(temp, "server-binary", `ovis-acp-keeper-${build}`), join(temp, "pty-sidecar", `ovis-acp-keeper-${build}`));
+    for (const build of PTY_ASSETS) copyFileSync(join(temp, "server-binary", `pastir-acp-keeper-${build}`), join(temp, "pty-sidecar", `pastir-acp-keeper-${build}`));
     for (const file of LAUNCHERS) copyFileSync(join(temp, "server-binary", file), join(temp, "pty-sidecar", file));
     if (replaced) writeFileSync(join(temp, "pty-sidecar", replaced), "another binary\n");
     mkdirSync(join(temp, "stub"));
@@ -111,11 +111,11 @@ test("publish refuses a release signed by any key but the committed one, and att
 });
 
 test("publish attaches nothing else that lands in the server folder, such as a key", () => {
-  expect(runAttach((dir) => writeFileSync(join(dir, "ovis-server-signing-key.pem"), "secret")).code).not.toBe(0);
-  expect(runAttach((dir) => writeFileSync(join(dir, "ovis-server-extra"), "x")).attached).toEqual([]);
+  expect(runAttach((dir) => writeFileSync(join(dir, "pastir-server-signing-key.pem"), "secret")).code).not.toBe(0);
+  expect(runAttach((dir) => writeFileSync(join(dir, "pastir-server-extra"), "x")).attached).toEqual([]);
 });
 
-test.each(["ovis-pty-sidecar-linux-x64", "ovis-acp-keeper-linux-x64", "ovis-launcher-linux-x64", "ovis-launcher-windows-x64.exe"])("publish attaches no %s but the one its own signed manifest names", (file) => {
+test.each(["pastir-pty-sidecar-linux-x64", "pastir-acp-keeper-linux-x64", "pastir-launcher-linux-x64", "pastir-launcher-windows-x64.exe"])("publish attaches no %s but the one its own signed manifest names", (file) => {
   const result = runAttach(() => {}, true, file);
   expect(result.code).not.toBe(0);
   expect(result.attached).toEqual([]);
@@ -134,18 +134,18 @@ test("publish refuses server files signed for another version than the one it re
 });
 
 function runSignStep(key: string, trust?: string): { code: number; err: string; dir: string } {
-  const temp = mkdtempSync(join(tmpdir(), "ovis-sign-step-"));
+  const temp = mkdtempSync(join(tmpdir(), "pastir-sign-step-"));
   const dir = join(temp, "server-binary");
   mkdirSync(dir);
   for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `binary for ${platform}\n`);
   for (const build of PTY_ASSETS) writeFileSync(join(dir, ptyFile(build)), `pty host ${build}\n`);
-  for (const build of PTY_ASSETS) writeFileSync(join(dir, `ovis-acp-keeper-${build}`), `keeper ${build}\n`);
+  for (const build of PTY_ASSETS) writeFileSync(join(dir, `pastir-acp-keeper-${build}`), `keeper ${build}\n`);
   for (const file of LAUNCHERS) writeFileSync(join(dir, file), `${file}\n`);
   writeFileSync(join(dir, DIST_ARCHIVE), "the built client\n");
   writeManifest(dir, { version: "1.2.3", sources });
   const script = step("server-binary-sign", "Sign the manifest").run!;
   const result = Bun.spawnSync(["bash", "-e", "-c", trust ? trusting(script, trust) : script], {
-    cwd: root, env: { ...process.env, RUNNER_TEMP: temp, OVIS_SERVER_SIGNING_KEY: key, RELEASE_VERSION: "1.2.3" }, stdout: "pipe", stderr: "pipe",
+    cwd: root, env: { ...process.env, RUNNER_TEMP: temp, PASTIR_SERVER_SIGNING_KEY: key, RELEASE_VERSION: "1.2.3" }, stdout: "pipe", stderr: "pipe",
   });
   return { code: result.exitCode, err: result.stderr.toString(), dir };
 }
@@ -155,8 +155,8 @@ test("without the secret the sign step fails and names it, and leaves nothing si
   try {
     expect(code).toBe(1);
     expect(err).toContain("::error title=Server binary not signed::");
-    expect(err).toContain("OVIS_SERVER_SIGNING_KEY");
-    expect(existsSync(join(dir, "ovis-server.json.sig"))).toBe(false);
+    expect(err).toContain("PASTIR_SERVER_SIGNING_KEY");
+    expect(existsSync(join(dir, "pastir-server.json.sig"))).toBe(false);
   } finally {
     rmSync(join(dir, ".."), { recursive: true, force: true });
   }
@@ -167,7 +167,7 @@ test("a key in the secret that is not the committed one fails the sign step, and
   try {
     expect(code).toBe(1);
     expect(err).toContain(RELEASE_PUBLIC_KEY);
-    expect(existsSync(join(dir, "ovis-server.json.sig"))).toBe(false);
+    expect(existsSync(join(dir, "pastir-server.json.sig"))).toBe(false);
   } finally {
     rmSync(join(dir, ".."), { recursive: true, force: true });
   }

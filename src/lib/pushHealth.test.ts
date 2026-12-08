@@ -136,7 +136,7 @@ describe("the shared health state", () => {
     // Electron grants the page the notification permission and offers a PushManager whose subscribe
     // always fails: alerts on by default then read as a missing subscription on the first launch
     live = null;
-    await withProperties(globalThis.navigator, { userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Ovis/0.5.0 Chrome/156.0.8078.80 Electron/45.2.2 Safari/537.36" }, async () => {
+    await withProperties(globalThis.navigator, { userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Pastir/0.5.0 Chrome/156.0.8078.80 Electron/45.2.2 Safari/537.36" }, async () => {
       await refreshPushHealth(true);
       expect(readPushHealth().health).toEqual({ problem: null, repair: false, transient: null });
     });
@@ -373,7 +373,7 @@ describe("the shared health state", () => {
       const path = `./pushHealth.ts?dismissal-tab-${++tabs}`;
       return import(path);
     };
-    const storageEvent = (newValue: string | null, key: string | null = "ovis:push-notice-dismissed") => {
+    const storageEvent = (newValue: string | null, key: string | null = "pastir:push-notice-dismissed") => {
       events.dispatchEvent(Object.assign(new Event("storage"), { key, newValue, storageArea: window.localStorage }));
     };
     beforeEach(() => {
@@ -398,7 +398,7 @@ describe("the shared health state", () => {
       live = standIn("https://push.example/9");
       answer = async () => Response.json(status({ last_success_at: at(3) }));
       await other.refreshPushHealth(true);
-      expect(records.has("ovis:push-notice-dismissed")).toBe(false);
+      expect(records.has("pastir:push-notice-dismissed")).toBe(false);
       live = null;
       const later = await openTab();
       await later.refreshPushHealth(true);
@@ -413,20 +413,20 @@ describe("the shared health state", () => {
       dismissPushNotice();
       storageEvent("missing");
       expect(other.readPushHealth().dismissed).toBe("missing");
-      records.set("ovis:push-notice-dismissed", "gone");
+      records.set("pastir:push-notice-dismissed", "gone");
       storageEvent("missing");
       expect(other.readPushHealth().dismissed).toBe("gone");
       live = standIn("https://push.example/9");
       answer = async () => Response.json(gone);
       await refreshPushHealth(true);
-      expect(records.get("ovis:push-notice-dismissed")).toBe("gone");
-      records.delete("ovis:push-notice-dismissed");
+      expect(records.get("pastir:push-notice-dismissed")).toBe("gone");
+      records.delete("pastir:push-notice-dismissed");
       storageEvent(null);
       expect(other.readPushHealth().dismissed).toBeNull();
-      records.set("ovis:push-notice-dismissed", "invalid");
+      records.set("pastir:push-notice-dismissed", "invalid");
       storageEvent("invalid");
       expect(other.readPushHealth().dismissed).toBeNull();
-      records.set("ovis:push-notice-dismissed", "missing");
+      records.set("pastir:push-notice-dismissed", "missing");
       storageEvent(null, null);
       expect(other.readPushHealth().dismissed).toBe("missing");
     });
@@ -438,7 +438,7 @@ describe("the shared health state", () => {
       await refreshPushHealth(true);
       dismissPushNotice();
       expect(readPushHealth()).toMatchObject({ health: { problem: "missing" }, dismissed: "missing" });
-      expect(records.get("ovis:push-notice-dismissed")).toBe("missing");
+      expect(records.get("pastir:push-notice-dismissed")).toBe("missing");
       await refreshPushHealth(true);
       expect(readPushHealth().dismissed).toBe("missing");
       await withProperties(globalThis.navigator, { serviceWorker: { getRegistration: async () => undefined } }, () => refreshPushHealth(true));
@@ -447,7 +447,7 @@ describe("the shared health state", () => {
       answer = async () => Response.json(gone);
       await refreshPushHealth(true);
       expect(readPushHealth()).toMatchObject({ health: { problem: "gone" }, dismissed: null });
-      expect(records.has("ovis:push-notice-dismissed")).toBe(false);
+      expect(records.has("pastir:push-notice-dismissed")).toBe(false);
       dismissPushNotice();
       answer = async () => Response.json(status({ last_success_at: at(3) }));
       await refreshPushHealth(true);
@@ -455,10 +455,10 @@ describe("the shared health state", () => {
       answer = async () => Response.json(gone);
       await refreshPushHealth(true);
       dismissPushNotice();
-      expect(records.get("ovis:push-notice-dismissed")).toBe("gone");
+      expect(records.get("pastir:push-notice-dismissed")).toBe("gone");
       resetPushHealth();
       expect(readPushHealth().dismissed).toBeNull();
-      expect(records.has("ovis:push-notice-dismissed")).toBe(false);
+      expect(records.has("pastir:push-notice-dismissed")).toBe(false);
     });
   });
 
@@ -474,13 +474,13 @@ describe("the shared health state", () => {
   });
 
   it("reads the phone app's subscription for this PC, which has no service worker", async () => {
-    let held: string | null = "https://push.ovis.sh/v1/push/1";
+    let held: string | null = "https://push.pastir.invalid/v1/push/1";
     const asked: unknown[] = [];
     delete (globalThis.navigator as { serviceWorker?: unknown }).serviceWorker;
     Object.assign(globalThis, { PushManager: undefined, Notification: undefined });
     (globalThis as { Capacitor?: unknown }).Capacitor = {
       isNativePlatform: () => true,
-      PluginHeaders: [{ name: "HerdrShell" }, { name: "OvisPush" }],
+      PluginHeaders: [{ name: "HerdrShell" }, { name: "PastirPush" }],
       nativePromise: async (_plugin: string, method: string) => {
         if (method === "checkPermissions") return { notifications: "granted" };
         if (method === "getSubscription") return { subscription: held && { endpoint: held, expirationTime: null, keys: { p256dh: "p", auth: "a" } } };
@@ -491,7 +491,7 @@ describe("the shared health state", () => {
     try {
       await refreshNotificationState();
       await refreshPushHealth(true);
-      expect(asked).toEqual([{ subscription: { endpoint: "https://push.ovis.sh/v1/push/1", expirationTime: null, keys: { p256dh: "p", auth: "a" } } }]);
+      expect(asked).toEqual([{ subscription: { endpoint: "https://push.pastir.invalid/v1/push/1", expirationTime: null, keys: { p256dh: "p", auth: "a" } } }]);
       expect(readPushHealth().health).toEqual({ problem: "gone", repair: true, transient: null });
       held = null;
       await refreshPushHealth(true);

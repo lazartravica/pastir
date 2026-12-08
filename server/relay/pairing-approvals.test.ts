@@ -10,7 +10,7 @@ const cleanup: (() => void)[] = [];
 afterEach(() => { for (const close of cleanup.splice(0).reverse()) close(); });
 
 function fixture() {
-  const stateDir = tempDir("ovis-pairing-window-");
+  const stateDir = tempDir("pastir-pairing-window-");
   cleanup.push(() => rmSync(stateDir, { recursive: true, force: true }));
   const path = join(stateDir, "relay", "pairing-window.json");
   const clock = { at: 1_700_000_000_000 };

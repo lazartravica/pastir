@@ -122,7 +122,7 @@ it("lists the same account-only PCs with their checked words in the sidebar, My 
 it("waits for this PC's identity and excludes the hosted, roster and freshly reset identities everywhere", async () => {
   const hosted = "d".repeat(32);
   const page = openPage(`http://localhost/s/${hosted}/`);
-  page.window.document.head.innerHTML = '<meta name="ovis-shell" content="relay">';
+  page.window.document.head.innerHTML = '<meta name="pastir-shell" content="relay">';
   const directory = [...pcs, { ...pcs[0]!, server_id: "a".repeat(32), name: "Home" }, { ...pcs[0]!, server_id: hosted, name: "Hosted" }];
   const source = { store: memoryAccountStore(), list: async () => ({ account: "acct", pcs: directory }), account: async () => "acct", admit: async () => {} };
   const devices = createDeviceListStore();

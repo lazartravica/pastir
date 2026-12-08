@@ -15,7 +15,7 @@
  * other name it pairs, and so does a proxied request on a PC whose Tailscale login is known:
  * there, a request with no login header is a tagged node (tailscale serve states no person for
  * it), and a tailnet can hold many of those. The exception is an install whose operator
- * declared `tailscale serve` the only way in (OVIS_TAILSCALE_SERVE_ONLY) on a tailnet Tailscale
+ * declared `tailscale serve` the only way in (PASTIR_TAILSCALE_SERVE_ONLY) on a tailnet Tailscale
  * says holds no tagged node and no second login: no stranger exists there to be mistaken for, so
  * a serve-proxied request with no login is
  * the owner, and the owner's own phone opens the address without a code. On that path, and only
@@ -23,7 +23,7 @@
  * passes the client's Host through, and under the declaration no other ingress exists to forge it
  * through, while a rebinding page can only ever present its own origin.
  * A PC whose own node is tagged has no login to compare with: its proxied requests pair, the
- * owner's included, unless OVIS_TAILSCALE_OWNER names the login to let in. That login, too, counts
+ * owner's included, unless PASTIR_TAILSCALE_OWNER names the login to let in. That login, too, counts
  * only under a name `knownAuthority` accepts: a loopback name, or this PC's tailnet name or IPv4
  * address, which are still read from `tailscale status`.
  *
@@ -74,7 +74,7 @@ export interface AccessInput {
   dnsName: string | null;
   /** this PC's IPv4 address on the tailnet from `tailscale status` */
   tailnetIp: string | null;
-  /** the operator declared `tailscale serve` as this install's only ingress (OVIS_TAILSCALE_SERVE_ONLY) */
+  /** the operator declared `tailscale serve` as this install's only ingress (PASTIR_TAILSCALE_SERVE_ONLY) */
   serveOnly: boolean;
   tokenConfigured: boolean;
   /** a device cookie was confirmed by DeviceStore.match: the gate is closed to strangers */
@@ -147,7 +147,7 @@ export const inTailnet = (address: string | null | undefined): boolean => {
 /**
  * How this one request reached the server, as far as the request proves it; never how every
  * device reaches it. Tailscale's headers are only evidence where the operator declared serve the
- * only ingress (OVIS_TAILSCALE_SERVE_ONLY): elsewhere any client on this PC, or another proxy
+ * only ingress (PASTIR_TAILSCALE_SERVE_ONLY): elsewhere any client on this PC, or another proxy
  * passing a visitor's copy on, can send the same shape. So Tailscale and Funnel are labelled only
  * on that declared install, from loopback, while Tailscale runs here, and (Tailscale) with the
  * tailnet source address it writes. A Tailscale header that fails those checks is `unknown`,
@@ -259,7 +259,7 @@ tailnetIpv6.addSubnet("fd7a:115c:a1e0::", 48, "ipv6");
  * shaped as Portal makes them.
  *
  * The proof is as private as the token: a process that can read this server's or Portal's
- * environment can read OVIS_TOKEN too.
+ * environment can read PASTIR_TOKEN too.
  */
 export function portalLogin(input: Pick<AccessInput, "portal">): PortalLogin | null {
   const { portal } = input;

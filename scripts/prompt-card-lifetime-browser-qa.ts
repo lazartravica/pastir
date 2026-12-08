@@ -20,7 +20,7 @@ let heldAnswer: { arrived: () => void; release: Promise<void>; refuse?: boolean 
 const turns = [{ role: "assistant", ts: new Date(Date.now() - 60_000).toISOString(), parts: [{ kind: "text", text: "Let me ask first." }] }];
 
 await withViteFixtureBrowser({
-  tempPrefix: "ovis-prompt-lifetime-",
+  tempPrefix: "pastir-prompt-lifetime-",
   fixture: "scripts/prompt-card-lifetime-fixture.tsx",
   headers: { "content-security-policy": CONTENT_SECURITY_POLICY },
   fetch(request, { pathname }) {

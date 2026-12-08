@@ -1,15 +1,15 @@
 /**
  * What the adapters of pi's line of agents (pi, server/approvals/pi.ts; OmO, server/approvals/omo.ts) share: their
- * hook is an extension Ovis writes for the launch (0600, in the hub's own folder) and adds with `-e <file>`, which loads
+ * hook is an extension Pastir writes for the launch (0600, in the hub's own folder) and adds with `-e <file>`, which loads
  * it for that run only, next to whatever the user installed; nothing of theirs is edited.
  *
- * The extension asks through the same relay as Claude's hook (`ovis-server approval-hook`, server/approvals/relay.ts),
+ * The extension asks through the same relay as Claude's hook (`pastir-server approval-hook`, server/approvals/relay.ts),
  * one run per request with the request on its stdin, while the agent's own dialog for the request stays on the screen,
  * and whichever answers first wins. The dialog answered in the terminal ends the relay, which releases the held request
  * at once. A relay that gave no answer at all (it could not start, or found no hub) is run again a few times; a hub
- * that gives no decision (it does not take the request, or released it) is not asked again. A restarted Ovis knows no
+ * that gives no decision (it does not take the request, or released it) is not asked again. A restarted Pastir knows no
  * earlier launch's key, so it answers no request of an agent started before it: that dialog is answered in the terminal,
- * or by its card's keys, as one of an agent Ovis did not start.
+ * or by its card's keys, as one of an agent Pastir did not start.
  *
  * The hub's events and answers are this file's own: `{ tool: "bash", command, description }` and `{ decision }`.
  */
@@ -191,7 +191,7 @@ function attachDeltaStream(on, isMain) {
       if (key === "") return null;
       return {
         digest: createHash("sha256").update(key).digest("hex"),
-        sealKey: createHmac("sha256", key).update("ovis approvals seal").digest(),
+        sealKey: createHmac("sha256", key).update("pastir approvals seal").digest(),
       };
     } catch {
       return null;
@@ -496,7 +496,7 @@ function attachDeltaStream(on, isMain) {
  */
 export function extensionArgs(args: readonly string[] | undefined, hook: { command: string; args: string[] }, dir: string, glue: string): string[] {
   const source = [
-    "// Ovis's approval hook for one launch of this agent (server/approvals/extension.ts). Written by Ovis, read once at start.",
+    "// Pastir's approval hook for one launch of this agent (server/approvals/extension.ts). Written by Pastir, read once at start.",
     'import { spawn } from "node:child_process";',
     'import { createCipheriv, createHash, createHmac, randomBytes } from "node:crypto";',
     'import { readFileSync } from "node:fs";',

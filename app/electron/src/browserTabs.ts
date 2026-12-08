@@ -1,6 +1,6 @@
 /**
  * The desktop app's built-in browser: tabs drawn by the main process (WebContentsView) where the
- * Ovis page keeps their place. The person's tabs have a persistent profile; each agent launch
+ * Pastir page keeps their place. The person's tabs have a persistent profile; each agent launch
  * has its own in-memory profile. Every request, navigation, redirect, frame and socket is decided
  * by shared/browser-policy.ts before it leaves the PC.
  * A tab carries no preload and no bridge to the app; a window it opens is a tab of its profile. A
@@ -14,9 +14,9 @@ import { BrowserResults, type BrowserResult } from "./browserResults.ts";
 import { startElementPick, type ActivePick, type PickedBrowserElement } from "./browserPicker.ts";
 import { stageSupported } from "./browserState.ts";
 import { isIP } from "node:net";
-import { canonicalHost, decide, hostForm, machineHost, ovisAt, shownAddress, urlPort, type Allowed, type BrowserPolicy } from "../../../shared/browser-policy.ts";
+import { canonicalHost, decide, hostForm, machineHost, pastirAt, shownAddress, urlPort, type Allowed, type BrowserPolicy } from "../../../shared/browser-policy.ts";
 import type { AgentGrant } from "../../../shared/browser-cdp-door.ts";
-import { NamedOvis } from "../../../shared/browser-named-ovis.ts";
+import { NamedPastir } from "../../../shared/browser-named-pastir.ts";
 
 export const BROWSER_PROFILES = ["mine", "agent"] as const;
 export type BrowserProfile = (typeof BROWSER_PROFILES)[number];
@@ -110,9 +110,9 @@ export interface AgentTab {
   address: string;
 }
 
-const MINE_PARTITION = "persist:ovis-browser-mine";
+const MINE_PARTITION = "persist:pastir-browser-mine";
 /** each agent launch's own in-memory profile: one launch's sign-ins never reach another's tabs */
-const agentPartition = (grant: string | null): string => `ovis-agent-${grant ?? "unowned"}`;
+const agentPartition = (grant: string | null): string => `pastir-agent-${grant ?? "unowned"}`;
 const TAB_HELD = "The user has taken control of this tab: wait until they hand it back.";
 /** what a page of the person's own tabs may use; an agent tab gets nothing it would have to ask for */
 const MINE_PERMISSIONS = new Set(["clipboard-sanitized-write", "fullscreen"]);
@@ -143,8 +143,8 @@ export class BrowserTabs {
   private agentInput = new Map<number, number>();
   /** agent tabs CDP clients work on (browserCdp.ts), with how many: kept painting out of sight (drive) */
   private driven = new Map<number, number>();
-  /** the Ovis servers of the policy saved by their name, at the addresses those resolve to (shared/browser-named-ovis.ts) */
-  private named = new NamedOvis(() => this.policy);
+  /** the Pastir servers of the policy saved by their name, at the addresses those resolve to (shared/browser-named-pastir.ts) */
+  private named = new NamedPastir(() => this.policy);
 
   constructor(
     private window: () => BrowserWindow | null,
@@ -384,7 +384,7 @@ export class BrowserTabs {
     if (this.noStage) return null;
     if (this.stage && !this.stage.isDestroyed()) return this.stage;
     if (!stageSupported(process.platform, process.env)) return null;
-    const stage = new BrowserWindow({ show: false, x: -20000, y: -20000, width: 1280, height: 800, frame: false, focusable: false, skipTaskbar: true, hasShadow: false, title: "Ovis browser stage" });
+    const stage = new BrowserWindow({ show: false, x: -20000, y: -20000, width: 1280, height: 800, frame: false, focusable: false, skipTaskbar: true, hasShadow: false, title: "Pastir browser stage" });
     // nor in macOS's Window menu
     stage.excludedFromShownWindowsMenu = true;
     stage.setIgnoreMouseEvents(true);
@@ -579,14 +579,14 @@ export class BrowserTabs {
   }
 
   /**
-   * Whether an address the policy allowed reaches an Ovis server after all: at any port on one of this PC's own
+   * Whether an address the policy allowed reaches an Pastir server after all: at any port on one of this PC's own
    * addresses (`tailscale serve` or a proxy may front the server on any port of them), or at a name that resolves,
-   * in the profile's own resolver, to one of those or to an Ovis server of the policy; and at an address, or a name
-   * resolving to one, where an Ovis server of the policy saved by its name resolves now (`namedOvis`). A loopback name
+   * in the profile's own resolver, to one of those or to an Pastir server of the policy; and at an address, or a name
+   * resolving to one, where an Pastir server of the policy saved by its name resolves now (`namedPastir`). A loopback name
    * was decided by the policy, and a dev server is reached under it. A name this PC cannot resolve is let through: the
    * browser cannot resolve it either, so it reaches no address of this PC except through a proxy, which sees no loopback.
    */
-  private async reachesOvis(partition: Session, address: string): Promise<boolean> {
+  private async reachesPastir(partition: Session, address: string): Promise<boolean> {
     let url: URL;
     try {
       url = new URL(address);
@@ -598,7 +598,7 @@ export class BrowserTabs {
     if (this.ownAddresses().includes(host)) return true;
     const port = urlPort(url);
     // own addresses read again once the lookups are in: an interface may have come up meanwhile
-    if (isIP(host.replace(/^\[|\]$/g, "")) !== 0) return await this.namedOvis(partition, [host], port) || this.ownAddresses().includes(host);
+    if (isIP(host.replace(/^\[|\]$/g, "")) !== 0) return await this.namedPastir(partition, [host], port) || this.ownAddresses().includes(host);
     if (host === "" || machineHost(host) === "localhost") return false;
     let resolved: string[];
     try {
@@ -606,13 +606,13 @@ export class BrowserTabs {
     } catch {
       return false;
     }
-    if (await this.namedOvis(partition, resolved, port)) return true;
+    if (await this.namedPastir(partition, resolved, port)) return true;
     const own = new Set(this.ownAddresses());
-    return resolved.some((form) => own.has(form) || ovisAt(form, port, this.policy));
+    return resolved.some((form) => own.has(form) || pastirAt(form, port, this.policy));
   }
 
-  /** whether one of `addresses` at `port` is where an Ovis server saved by its name resolves, in the profile's own resolver */
-  private namedOvis(partition: Session, addresses: readonly string[], port: number): Promise<boolean> {
+  /** whether one of `addresses` at `port` is where an Pastir server saved by its name resolves, in the profile's own resolver */
+  private namedPastir(partition: Session, addresses: readonly string[], port: number): Promise<boolean> {
     return this.named.at(addresses, port, async (name) => (await partition.resolveHost(name)).endpoints.map(({ address }) => hostForm(address)));
   }
 
@@ -634,8 +634,8 @@ export class BrowserTabs {
       if (!this.decide(details.url, initiator).allowed) return answer({ cancel: true });
       // decided again once its name has resolved: the policy may have changed meanwhile (a site blocked)
       this.waiting(details.url);
-      void this.reachesOvis(partition, details.url)
-        .then((ovis) => answer({ cancel: ovis || !this.decide(details.url, initiator).allowed }), () => answer({ cancel: true }));
+      void this.reachesPastir(partition, details.url)
+        .then((pastir) => answer({ cancel: pastir || !this.decide(details.url, initiator).allowed }), () => answer({ cancel: true }));
     });
     const allowed = (permission: string) => profile === "mine" && MINE_PERMISSIONS.has(permission);
     partition.setPermissionRequestHandler((_contents, permission, answer) => answer(allowed(permission)));

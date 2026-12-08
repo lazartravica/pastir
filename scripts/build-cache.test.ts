@@ -16,7 +16,7 @@ const git = (root: string, ...args: string[]): void => {
 };
 
 function checkout(): string {
-  const root = temp("ovis-build-cache-repo-");
+  const root = temp("pastir-build-cache-repo-");
   git(root, "init", "-q");
   writeFileSync(join(root, ".gitignore"), "dist/\nnode_modules/\n.env\n*.log\n");
   writeFileSync(join(root, "main.ts"), "export const a = 1;\n");
@@ -126,7 +126,7 @@ describe("cacheKey", () => {
   });
 
   it("does not use the cache outside a git checkout", () => {
-    expect(cacheKey(temp("ovis-build-cache-nogit-"), {}, [])).toEqual({ bypass: "no git commit" });
+    expect(cacheKey(temp("pastir-build-cache-nogit-"), {}, [])).toEqual({ bypass: "no git commit" });
   });
 });
 
@@ -147,7 +147,7 @@ describe("store and restore", () => {
   );
 
   it("restores exactly the stored files, replacing whatever dist/ held", () => {
-    const root = temp("ovis-build-cache-dist-");
+    const root = temp("pastir-build-cache-dist-");
     const cache = join(root, "cache");
     store(cache, "k", dist(root, { "index.html": "<p>", "assets/a.js": "a" }), 1 << 30);
     dist(root, { "stale.js": "old" });
@@ -156,7 +156,7 @@ describe("store and restore", () => {
   });
 
   it("misses an entry that is absent or was never finished", () => {
-    const root = temp("ovis-build-cache-miss-");
+    const root = temp("pastir-build-cache-miss-");
     const cache = join(root, "cache");
     mkdirSync(join(cache, "half"), { recursive: true });
     writeFileSync(join(cache, "half", "index.html"), "partial");
@@ -167,7 +167,7 @@ describe("store and restore", () => {
   });
 
   it("refuses an entry whose files do not match its manifest: missing, changed or added", () => {
-    const root = temp("ovis-build-cache-short-");
+    const root = temp("pastir-build-cache-short-");
     const cache = join(root, "cache");
     const damage: ((entry: string) => void)[] = [
       (entry) => rmSync(join(entry, "assets"), { recursive: true }),
@@ -186,7 +186,7 @@ describe("store and restore", () => {
   });
 
   it("restores dist/ readable by others, as a fresh build leaves it", () => {
-    const root = temp("ovis-build-cache-mode-");
+    const root = temp("pastir-build-cache-mode-");
     const cache = join(root, "cache");
     store(cache, "k", dist(root, { "index.html": "<p>" }), 1 << 30);
     rmSync(join(root, "dist"), { recursive: true });
@@ -195,7 +195,7 @@ describe("store and restore", () => {
   });
 
   it("refuses an entry holding a link, even one its manifest names", () => {
-    const root = temp("ovis-build-cache-link-");
+    const root = temp("pastir-build-cache-link-");
     const cache = join(root, "cache");
     writeFileSync(join(root, "secret"), "token");
     const sum = new Bun.CryptoHasher("sha256").update("token").digest("hex");
@@ -207,7 +207,7 @@ describe("store and restore", () => {
   });
 
   it("hands a build to the outbox without touching the cache", () => {
-    const root = temp("ovis-build-cache-outbox-");
+    const root = temp("pastir-build-cache-outbox-");
     const outbox = join(root, "outbox");
     mkdirSync(outbox);
     deliver(outbox, "k", dist(root, { "index.html": "<p>", "assets/a.js": "a" }), "123", "2");
@@ -218,7 +218,7 @@ describe("store and restore", () => {
   });
 
   it("stores no build that holds a file named like the manifest", () => {
-    const root = temp("ovis-build-cache-own-manifest-");
+    const root = temp("pastir-build-cache-own-manifest-");
     const cache = join(root, "cache");
     store(cache, "k", dist(root, { "index.html": "<p>", ".manifest": "the app's own" }), 1 << 30);
     expect(existsSync(join(cache, "k"))).toBe(false);
@@ -226,7 +226,7 @@ describe("store and restore", () => {
   });
 
   it("keeps the first entry written for a key", () => {
-    const root = temp("ovis-build-cache-first-");
+    const root = temp("pastir-build-cache-first-");
     const cache = join(root, "cache");
     store(cache, "k", dist(root, { "index.html": "first" }), 1 << 30);
     store(cache, "k", dist(root, { "index.html": "second" }), 1 << 30);
@@ -236,7 +236,7 @@ describe("store and restore", () => {
   });
 
   it("evicts the least recently used entries past the size limit", () => {
-    const root = temp("ovis-build-cache-lru-");
+    const root = temp("pastir-build-cache-lru-");
     const cache = join(root, "cache");
     for (const key of ["old", "mid", "new"]) store(cache, key, dist(root, { "a.js": "x".repeat(1000) }), 1 << 30);
     const at = (key: string, seconds: number): void => { const t = new Date(seconds * 1000); utimesSync(join(cache, key), t, t); };
@@ -255,7 +255,7 @@ describe("store and restore", () => {
   });
 
   it("restores an entry only from where the job's entries are: its own run's directory, not another's", () => {
-    const root = temp("ovis-build-cache-run-");
+    const root = temp("pastir-build-cache-run-");
     const cache = join(root, "cache");
     store(join(cache, "7"), "k", dist(root, { "index.html": "built by run 7" }), 1 << 30);
     store(join(cache, "8"), "k", dist(root, { "index.html": "built by run 8" }), 1 << 30);
@@ -271,7 +271,7 @@ describe("store and restore", () => {
 
 describe("mayWrite", () => {
   const event = (pull: unknown): string => {
-    const path = join(temp("ovis-build-cache-event-"), "event.json");
+    const path = join(temp("pastir-build-cache-event-"), "event.json");
     writeFileSync(path, JSON.stringify({ pull_request: pull }));
     return path;
   };
@@ -293,7 +293,7 @@ describe("mayWrite", () => {
 
 describe("one build per key", () => {
   it("releases a lock without failing, even one another job put something unremovable in", () => {
-    const dir = temp("ovis-build-cache-release-");
+    const dir = temp("pastir-build-cache-release-");
     const token = takeLock(dir, "k")!;
     mkdirSync(join(dir, ".lock-k", "sub"));
     writeFileSync(join(dir, ".lock-k", "sub", "f"), "");
@@ -306,7 +306,7 @@ describe("one build per key", () => {
   });
 
   it("stops waiting on a lock left stale by a job that died", async () => {
-    const dir = temp("ovis-build-cache-stale-");
+    const dir = temp("pastir-build-cache-stale-");
     takeLock(dir, "k");
     const old = new Date(Date.now() - 60_000);
     utimesSync(join(dir, ".lock-k"), old, old);
@@ -317,7 +317,7 @@ describe("one build per key", () => {
   });
 
   it("releases or refreshes only the lock it holds, never one another job took over", () => {
-    const dir = temp("ovis-build-cache-owner-");
+    const dir = temp("pastir-build-cache-owner-");
     const first = takeLock(dir, "k");
     expect(first).toBeTruthy();
     const old = new Date(Date.now() - 60_000);
@@ -337,13 +337,13 @@ describe("one build per key", () => {
   });
 
   it("tells a lock it could not make from one another job holds", () => {
-    const dir = temp("ovis-build-cache-lockerr-");
+    const dir = temp("pastir-build-cache-lockerr-");
     writeFileSync(join(dir, "not-a-directory"), "");
     expect(() => takeLock(join(dir, "not-a-directory"), "k")).toThrow();
   });
 
   it("lets one job take a key's build, and another once it is released or left stale", () => {
-    const cache = temp("ovis-build-cache-lock-");
+    const cache = temp("pastir-build-cache-lock-");
     const token = takeLock(cache, "k");
     expect(token).toBeTruthy();
     expect(takeLock(cache, "k")).toBeNull();
@@ -356,7 +356,7 @@ describe("one build per key", () => {
   });
 
   it("waits for the job building a key until its entry is stored", async () => {
-    const root = temp("ovis-build-cache-wait-");
+    const root = temp("pastir-build-cache-wait-");
     const cache = join(root, "cache");
     mkdirSync(join(root, "dist"));
     writeFileSync(join(root, "dist/index.html"), "built");
@@ -368,7 +368,7 @@ describe("one build per key", () => {
   });
 
   it("waits for one job's build, not for the next job's once the first let go with nothing taken in", async () => {
-    const dir = temp("ovis-build-cache-next-");
+    const dir = temp("pastir-build-cache-next-");
     const first = takeLock(dir, "k")!;
     const waited = awaitBuild(dir, "k", 30_000, { lock: join(dir, ".lock-k") });
     releaseLock(dir, "k", first);
@@ -385,7 +385,7 @@ describe("one build per key", () => {
   });
 
   it("stops waiting once the building job gives up, or at its deadline", async () => {
-    const cache = temp("ovis-build-cache-giveup-");
+    const cache = temp("pastir-build-cache-giveup-");
     const token = takeLock(cache, "k")!;
     const waited = awaitBuild(cache, "k", 30_000, { lock: join(cache, ".lock-k") });
     releaseLock(cache, "k", token);
@@ -425,9 +425,9 @@ if (process.env.EDIT_DURING_BUILD) fs.writeFileSync("main.ts", process.env.EDIT_
     const env: Record<string, string | undefined> = { ...process.env };
     // the run's own GitHub Actions variables would turn the cache off outside a pull request run
     // and a runner's own cache (its outbox, locks and writer) would take the fixture's builds, under its own run
-    for (const name of Object.keys(env)) if (name.startsWith("OVIS_BUILD_CACHE_") || ["GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"].includes(name)) delete env[name];
+    for (const name of Object.keys(env)) if (name.startsWith("PASTIR_BUILD_CACHE_") || ["GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"].includes(name)) delete env[name];
     Object.assign(env, extra);
-    if (cache) env["OVIS_BUILD_CACHE_DIR"] = cache;
+    if (cache) env["PASTIR_BUILD_CACHE_DIR"] = cache;
     return env;
   };
   const keyFor = (root: string): string => (cacheKey(root, buildEnv(null), []) as { key: string }).key;
@@ -437,20 +437,20 @@ if (process.env.EDIT_DURING_BUILD) fs.writeFileSync("main.ts", process.env.EDIT_
     return readFileSync(join(root, "dist/index.html"), "utf8");
   };
   const clone = (root: string): { copy: string; runs: () => number } => {
-    const copy = temp("ovis-build-cache-job-");
+    const copy = temp("pastir-build-cache-job-");
     git(copy, "clone", "-q", root, ".");
     spawnSync("cp", ["-a", join(root, "node_modules"), copy]);
     return { copy, runs: () => existsSync(join(copy, "node_modules/runs")) ? readFileSync(join(copy, "node_modules/runs"), "utf8").length : 0 };
   };
   const built = (files: Record<string, string>): string => {
-    const dir = temp("ovis-build-cache-built-");
+    const dir = temp("pastir-build-cache-built-");
     for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
     return dir;
   };
 
   const promoter = join(import.meta.dir, "self-hosted-runner/build-cache-promote.sh");
   function launcher(slots: string[], runs: Record<string, { slots: string[]; pull?: boolean }>, late = 0) {
-    const base = temp("ovis-build-cache-launcher-");
+    const base = temp("pastir-build-cache-launcher-");
     const [entries, outboxes, locks, bin, github] = ["entries", "outboxes", "locks", "bin", "github"].map((name) => join(base, name)) as [string, string, string, string, string];
     for (const dir of [entries, locks, bin, github, ...slots.map((slot) => join(outboxes, slot))]) mkdirSync(dir, { recursive: true });
     const sha = "5".repeat(40);
@@ -491,7 +491,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     return {
       base, entries, outboxes, locks, bin,
       pass: (maxMb = "2048") => spawnSync("bash", [promoter, "owner/repo", base, outboxes, "w", maxMb, ...slots], { encoding: "utf8", env: { ...process.env, PATH: [bin, process.env.PATH].join(":") } }),
-      job: (slot: string, run: string, extra: Record<string, string> = {}): Record<string, string> => ({ OVIS_BUILD_CACHE_OUTBOX: join(outboxes, slot), OVIS_BUILD_CACHE_LOCKS: locks, GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: "1", ...extra }),
+      job: (slot: string, run: string, extra: Record<string, string> = {}): Record<string, string> => ({ PASTIR_BUILD_CACHE_OUTBOX: join(outboxes, slot), PASTIR_BUILD_CACHE_LOCKS: locks, GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: "1", ...extra }),
       filed: (): string[] => readdirSync(entries).sort().flatMap((name) => /^\d+$/.test(name) && lstatSync(join(entries, name)).isDirectory()
         ? [`${name}/`, ...readdirSync(join(entries, name)).sort().map((key) => `${name}/${key}`)] : [name]),
       asked: (): string[] => existsSync(join(github, "asked")) ? readFileSync(join(github, "asked"), "utf8").split("\n").filter(Boolean) : [],
@@ -510,7 +510,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
 
   it("builds once per set of inputs and restores the same dist/ for the rest", () => {
     const { root, runs } = project();
-    const cache = join(temp("ovis-build-cache-dir-"), "cache");
+    const cache = join(temp("pastir-build-cache-dir-"), "cache");
     expect(build(root, cache)).toBe("export const a = 1;\n");
     expect(runs()).toBe(1);
     rmSync(join(root, "dist"), { recursive: true });
@@ -530,7 +530,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
 
   it("stores nothing when the checkout changed while it built", () => {
     const { root, runs } = project();
-    const cache = join(temp("ovis-build-cache-dir-"), "cache");
+    const cache = join(temp("pastir-build-cache-dir-"), "cache");
     expect(build(root, cache, { EDIT_DURING_BUILD: "export const a = 9;\n" })).toBe("export const a = 1;\n");
     git(root, "checkout", "-q", "--", "main.ts");
     expect(existsSync(cache) ? readdirSync(cache) : []).toEqual([]);
@@ -540,10 +540,10 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
 
   it("builds a commit once when its jobs start together", async () => {
     const { root, runs } = project();
-    const cache = join(temp("ovis-build-cache-dir-"), "cache");
+    const cache = join(temp("pastir-build-cache-dir-"), "cache");
     const env = buildEnv(cache);
     const jobs = [0, 1, 2, 3].map(() => {
-      const copy = temp("ovis-build-cache-job-");
+      const copy = temp("pastir-build-cache-job-");
       git(copy, "clone", "-q", root, ".");
       spawnSync("cp", ["-a", join(root, "node_modules"), copy]);
       return { copy, proc: Bun.spawn([process.execPath, script], { cwd: copy, env, stdout: "pipe", stderr: "pipe" }) };
@@ -559,7 +559,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
   it("restores a build published between the contender's cache miss and lock acquisition (#4159)", async () => {
     const { root, runs } = project();
     const contender = clone(root);
-    const gates = temp("ovis-build-cache-gates-");
+    const gates = temp("pastir-build-cache-gates-");
     const cache = join(gates, "cache");
     const gate = join(gates, "gate.ts");
     const preload = join(gates, "contender.cjs");
@@ -612,7 +612,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     try {
       await waitFor(firstReady);
       second = Bun.spawn([process.execPath, "--preload", preload, script], {
-        cwd: contender.copy, env: buildEnv(cache, { OVIS_BUILD_CACHE_WAIT_SECONDS: "0" }),
+        cwd: contender.copy, env: buildEnv(cache, { PASTIR_BUILD_CACHE_WAIT_SECONDS: "0" }),
         stdout: "pipe", stderr: "inherit", timeout: 30_000,
       });
       await waitFor(secondReady);
@@ -632,13 +632,13 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
 
   it("on the runner, writes only its own outbox, never the cache", () => {
     const { root, runs } = project();
-    const base = temp("ovis-build-cache-runner-");
+    const base = temp("pastir-build-cache-runner-");
     const [cache, outbox, locks] = ["cache", "outbox", "locks"].map((name) => join(base, name));
     for (const dir of [cache, outbox, locks]) mkdirSync(dir);
     // as the runner mounts it: read-only
     chmodSync(cache, 0o555);
     try {
-      expect(build(root, cache, { OVIS_BUILD_CACHE_OUTBOX: outbox, OVIS_BUILD_CACHE_LOCKS: locks, OVIS_BUILD_CACHE_PROMOTE_SECONDS: "0", GITHUB_RUN_ID: "7", GITHUB_RUN_ATTEMPT: "1" })).toBe("export const a = 1;\n");
+      expect(build(root, cache, { PASTIR_BUILD_CACHE_OUTBOX: outbox, PASTIR_BUILD_CACHE_LOCKS: locks, PASTIR_BUILD_CACHE_PROMOTE_SECONDS: "0", GITHUB_RUN_ID: "7", GITHUB_RUN_ATTEMPT: "1" })).toBe("export const a = 1;\n");
     } finally {
       chmodSync(cache, 0o755);
     }
@@ -650,7 +650,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
 
   it("records a restore only in its own outbox, never through a link another job planted in the shared locks", () => {
     const { root } = project();
-    const base = temp("ovis-build-cache-planted-");
+    const base = temp("pastir-build-cache-planted-");
     const [cache, outbox, locks] = ["cache", "outbox", "locks"].map((name) => join(base, name));
     for (const dir of [outbox, locks]) mkdirSync(dir);
     const key = keyFor(root);
@@ -658,20 +658,20 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     const victim = join(base, "victim.ts");
     writeFileSync(victim, "process.exit(1);\n");
     symlinkSync(victim, join(locks, `used-${key}`));
-    expect(build(root, cache, { OVIS_BUILD_CACHE_OUTBOX: outbox, OVIS_BUILD_CACHE_LOCKS: locks, GITHUB_RUN_ID: "7" })).toBe("export const a = 1;\n");
+    expect(build(root, cache, { PASTIR_BUILD_CACHE_OUTBOX: outbox, PASTIR_BUILD_CACHE_LOCKS: locks, GITHUB_RUN_ID: "7" })).toBe("export const a = 1;\n");
     expect(readFileSync(victim, "utf8")).toBe("process.exit(1);\n");
     expect(readdirSync(outbox)).toEqual([`used-${key}`]);
   }, 60_000);
 
   it("builds at once, waiting for no other job, in a run whose build would not be taken in", async () => {
     const { root, runs } = project();
-    const base = temp("ovis-build-cache-untrusted-");
+    const base = temp("pastir-build-cache-untrusted-");
     const [cache, outbox, locks] = ["cache", "outbox", "locks"].map((name) => join(base, name));
     for (const dir of [cache, outbox, locks]) mkdirSync(dir);
     const key = keyFor(root);
     mkdirSync(join(locks, `.lock-${key}-7`));
     const started = Date.now();
-    expect(build(root, cache, { OVIS_BUILD_CACHE_OUTBOX: outbox, OVIS_BUILD_CACHE_LOCKS: locks, OVIS_BUILD_CACHE_WRITER: "w", GITHUB_RUN_ID: "7", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "pull_request", GITHUB_TRIGGERING_ACTOR: "other" })).toBe("export const a = 1;\n");
+    expect(build(root, cache, { PASTIR_BUILD_CACHE_OUTBOX: outbox, PASTIR_BUILD_CACHE_LOCKS: locks, PASTIR_BUILD_CACHE_WRITER: "w", GITHUB_RUN_ID: "7", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "pull_request", GITHUB_TRIGGERING_ACTOR: "other" })).toBe("export const a = 1;\n");
     expect(Date.now() - started).toBeLessThan(20_000);
     expect(runs()).toBe(1);
     expect(readdirSync(outbox)).toEqual([]);
@@ -679,10 +679,10 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
 
   it("stops waiting as soon as the launcher has judged its build, taken in or not", async () => {
     const { root } = project();
-    const base = temp("ovis-build-cache-refused-");
+    const base = temp("pastir-build-cache-refused-");
     const [cache, outbox, locks] = ["cache", "outbox", "locks"].map((name) => join(base, name));
     for (const dir of [cache, outbox, locks]) mkdirSync(dir);
-    const env = buildEnv(cache, { OVIS_BUILD_CACHE_OUTBOX: outbox, OVIS_BUILD_CACHE_LOCKS: locks, OVIS_BUILD_CACHE_PROMOTE_SECONDS: "120", GITHUB_RUN_ID: "7", GITHUB_RUN_ATTEMPT: "1" });
+    const env = buildEnv(cache, { PASTIR_BUILD_CACHE_OUTBOX: outbox, PASTIR_BUILD_CACHE_LOCKS: locks, PASTIR_BUILD_CACHE_PROMOTE_SECONDS: "120", GITHUB_RUN_ID: "7", GITHUB_RUN_ATTEMPT: "1" });
     const job = Bun.spawn([process.execPath, script], { cwd: root, env, stdout: "pipe", stderr: "pipe" });
     const claimed = (): string | undefined => readdirSync(outbox).find((name) => name.endsWith(".claim"));
     const deadline = Date.now() + 30_000;
@@ -703,7 +703,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     const runner = launcher(slots, { "7": { slots } }, 0.5);
     const jobs = slots.map((slot) => {
       const job = clone(root);
-      return { ...job, proc: Bun.spawn([process.execPath, script], { cwd: job.copy, env: buildEnv(runner.entries, runner.job(slot, "7", { OVIS_BUILD_CACHE_PROMOTE_SECONDS: "30" })), stdout: "pipe", stderr: "pipe" }) };
+      return { ...job, proc: Bun.spawn([process.execPath, script], { cwd: job.copy, env: buildEnv(runner.entries, runner.job(slot, "7", { PASTIR_BUILD_CACHE_PROMOTE_SECONDS: "30" })), stdout: "pipe", stderr: "pipe" }) };
     });
     await alongside(jobs.map(({ proc }) => proc), () => runner.pass());
     for (const { proc } of jobs) expect(await proc.exited).toBe(0);
@@ -719,7 +719,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     const key = keyFor(root);
     store(join(runner.entries, "7"), key, built({ "index.html": "built by run 7" }), 1 << 30);
     store(join(runner.entries, "8"), key, built({ "index.html": "built by run 8" }), 1 << 30);
-    const job = (run: string) => runner.job("s1", run, { OVIS_BUILD_CACHE_PROMOTE_SECONDS: "0" });
+    const job = (run: string) => runner.job("s1", run, { PASTIR_BUILD_CACHE_PROMOTE_SECONDS: "0" });
     expect(build(root, runner.entries, job("7"))).toBe("built by run 7");
     expect(build(root, runner.entries, job("8"))).toBe("built by run 8");
     expect(runs()).toBe(0);
@@ -753,7 +753,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     const key = keyFor(root);
     mkdirSync(join(runner.locks, `.lock-${key}-8`));
     mkdirSync(join(runner.locks, `.lock-${key}`));
-    const result = spawnSync(process.execPath, [script], { cwd: root, env: buildEnv(runner.entries, runner.job("s1", "7", { OVIS_BUILD_CACHE_PROMOTE_SECONDS: "0", OVIS_BUILD_CACHE_WAIT_SECONDS: "300" })), encoding: "utf8", timeout: 20_000 });
+    const result = spawnSync(process.execPath, [script], { cwd: root, env: buildEnv(runner.entries, runner.job("s1", "7", { PASTIR_BUILD_CACHE_PROMOTE_SECONDS: "0", PASTIR_BUILD_CACHE_WAIT_SECONDS: "300" })), encoding: "utf8", timeout: 20_000 });
     expect(result.status).toBe(0);
     expect(result.stdout).not.toContain("waiting for it");
     expect(runs()).toBe(1);
@@ -812,7 +812,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     const key = keyFor(root);
     const runner = launcher(["s1", "s2"], {});
     store(runner.entries, key, built({ "index.html": "filed by the key alone" }), 1 << 30);
-    const waits = { OVIS_BUILD_CACHE_PROMOTE_SECONDS: "300", OVIS_BUILD_CACHE_WAIT_SECONDS: "300" };
+    const waits = { PASTIR_BUILD_CACHE_PROMOTE_SECONDS: "300", PASTIR_BUILD_CACHE_WAIT_SECONDS: "300" };
     const jobs = ["s1", "s2"].map((slot) => {
       const job = clone(root);
       return { ...job, proc: Bun.spawn([process.execPath, script], { cwd: job.copy, env: buildEnv(runner.entries, runner.job(slot, "7", waits)), stdout: "pipe", stderr: "pipe" }) };
@@ -844,7 +844,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     store(runner.entries, key, built({ "index.html": "filed by the key alone" }), 1 << 30);
     const jobs = slots.map((slot) => {
       const job = clone(root);
-      return { ...job, proc: Bun.spawn([process.execPath, script], { cwd: job.copy, env: buildEnv(runner.entries, runner.job(slot, "7", { OVIS_BUILD_CACHE_PROMOTE_SECONDS: "30" })), stdout: "pipe", stderr: "pipe" }) };
+      return { ...job, proc: Bun.spawn([process.execPath, script], { cwd: job.copy, env: buildEnv(runner.entries, runner.job(slot, "7", { PASTIR_BUILD_CACHE_PROMOTE_SECONDS: "30" })), stdout: "pipe", stderr: "pipe" }) };
     });
     await alongside(jobs.map(({ proc }) => proc), () => runner.pass());
     for (const { proc } of jobs) expect(await proc.exited).toBe(0);
@@ -862,7 +862,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     deliver(outbox, key, built({ "index.html": "built by run 7" }), "7", "1");
     expect(runner.pass().status).toBe(0);
     expect(runner.filed()).toEqual(["7/", `7/${key}`]);
-    const dist = join(temp("ovis-build-cache-flat-"), "dist");
+    const dist = join(temp("pastir-build-cache-flat-"), "dist");
     expect(restore(runner.entries, key, dist)).toBe(false);
     expect(existsSync(dist)).toBe(false);
     const started = Date.now();
@@ -987,7 +987,7 @@ echo "container-of-$slot true 2026-11-10T12:00:00.5Z"
     expect(readdirSync(join(runner.outboxes, "s1"))).toEqual([`judged-${key}`]);
   });
 
-  it("always builds without OVIS_BUILD_CACHE_DIR", () => {
+  it("always builds without PASTIR_BUILD_CACHE_DIR", () => {
     const { root, runs } = project();
     build(root, null);
     build(root, null);

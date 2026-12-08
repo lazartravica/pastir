@@ -39,7 +39,7 @@ afterEach(() => {
   for (const server of servers.splice(0)) server.stop();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
-const stateDir = (name: string) => { const dir = mkdtempSync(join(tmpdir(), `ovis-tailnet-${name}-`)); dirs.push(dir); return dir; };
+const stateDir = (name: string) => { const dir = mkdtempSync(join(tmpdir(), `pastir-tailnet-${name}-`)); dirs.push(dir); return dir; };
 
 function start(dir: string) {
   const server = createServer({ port: 0, stateDir: dir, tailscaleOwner: OWNER, tailnet: new TailnetIdentitySource(async () => STATUS, async (address) => whoisJson(address)) });

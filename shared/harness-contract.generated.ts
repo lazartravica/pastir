@@ -27,7 +27,7 @@ export interface Machine {
   versions: {
     hc?: string;
     herdr?: string;
-    ovis?: string;
+    pastir?: string;
   };
 }
 
@@ -190,7 +190,7 @@ export interface FapRequest {
     option_id: string;
     option_kind?: "allow_always" | "allow_once" | "reject_always" | "reject_once" | (string & {});
   })[];
-  ovis: {
+  pastir: {
     accepts_text?: boolean;
     description?: Untrusted;
     multiple?: boolean;

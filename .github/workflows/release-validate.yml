@@ -154,19 +154,19 @@ jobs:
           no-cache: true
       # its own step: only finding the release needs the token, not the old release's install, build and run
       - id: baseline
-        name: Find the last published Ovis release
+        name: Find the last published Pastir release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Ignore sidecars, remote bundles, nightlies, and bare git tags that were never published.
-          # Don't use releases/latest: Ovis may publish before making the release latest.
+          # Don't use releases/latest: Pastir may publish before making the release latest.
           # every page: the list is not ordered by publication, and betas and bundles fill more than one
           baseline=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             | jq -rs '[.[][] | select(.draft == false and .prerelease == false and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")))] | max_by(.published_at) | .tag_name // empty')
           [[ "$baseline" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "tag=$baseline" >> "$GITHUB_OUTPUT"
       - id: measure
-        name: Compare with the last published Ovis release
+        name: Compare with the last published Pastir release
         env:
           BASELINE: ${{ steps.baseline.outputs.tag }}
         run: |

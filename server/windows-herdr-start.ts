@@ -29,8 +29,8 @@ process.exit(await child.exited);
 const hiddenLauncher = String.raw`
 var shell = new ActiveXObject("WScript.Shell");
 var environment = shell.Environment("PROCESS");
-environment("OVIS_HERDR_START_COMMAND") = command;
-WScript.Quit(shell.Run("%OVIS_HERDR_START_COMMAND%", 0, true));
+environment("PASTIR_HERDR_START_COMMAND") = command;
+WScript.Quit(shell.Run("%PASTIR_HERDR_START_COMMAND%", 0, true));
 `;
 
 const interactiveScript = String.raw`
@@ -41,7 +41,7 @@ $payloadText = [Console]::In.ReadToEnd()
 $payload = $payloadText | ConvertFrom-Json
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
 $directory = Join-Path $payload.directory ('herdr-start-' + [Guid]::NewGuid().ToString('N'))
-$taskName = 'Ovis-' + [IO.Path]::GetFileName($directory)
+$taskName = 'Pastir-' + [IO.Path]::GetFileName($directory)
 $registered = $null
 $running = $null
 try {

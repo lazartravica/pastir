@@ -11,7 +11,7 @@ import { selectionStill, type SelectionMark } from "./selectionMark.ts";
  * client as session-changed, so only a refusal is left to say, and that is logged as other
  * background failures are. Both are null without a pane, and each on a PC whose herdr does not
  * answer it (lib/machineContext.tsx AppLayoutContext: herdr-core never zooms, and splits only where
- * Ovis keeps its layout), so the palette does not list it and the shortcut does nothing there.
+ * Pastir keeps its layout), so the palette does not list it and the shortcut does nothing there.
  */
 export function layoutActions({ selectedPaneId, offer, paneSplits, selection, roster, load, selectPane, layoutRefused }: {
   selectedPaneId: string | null;

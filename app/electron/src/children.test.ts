@@ -16,7 +16,7 @@ afterEach(() => {
   for (const listener of listeners.splice(0)) listener.close();
 });
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-desktop-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-desktop-"));
   dirs.push(dir);
   return dir;
 }
@@ -25,28 +25,28 @@ function fakeServer(script: string): ReturnType<typeof layout> {
   const root = tempDir();
   mkdirSync(join(root, "server"), { recursive: true });
   writeFileSync(join(root, "script.ts"), script);
-  writeFileSync(join(root, "server", "ovis-server"), `#!/bin/sh\n[ "$1" = serve ] || exit 64\nexec "${process.execPath}" "${join(root, "script.ts")}"\n`);
-  chmodSync(join(root, "server", "ovis-server"), 0o755);
+  writeFileSync(join(root, "server", "pastir-server"), `#!/bin/sh\n[ "$1" = serve ] || exit 64\nexec "${process.execPath}" "${join(root, "script.ts")}"\n`);
+  chmodSync(join(root, "server", "pastir-server"), 0o755);
   return layout(root);
 }
 
 describe("environments", () => {
   it("gives hc the app's own session unless one is named", () => {
-    expect(coreEnv({ PATH: "/bin" })["HC_SESSION"]).toBe("ovis");
+    expect(coreEnv({ PATH: "/bin" })["HC_SESSION"]).toBe("pastir");
     expect(coreEnv({ HC_SESSION: " test-1 " })["HC_SESSION"]).toBe("test-1");
     expect(coreEnv({ ELECTRON_RUN_AS_NODE: "1" })).not.toHaveProperty("ELECTRON_RUN_AS_NODE");
     expect(coreEnv({ HC_SOCKET: "/run/user/1000/herdr-core/default.sock" })).not.toHaveProperty("HC_SOCKET");
   });
 
   it("keeps the AppImage's own settings out of hc and the terminals that outlive the app", () => {
-    const mount = "/tmp/.mount_OvisAb12";
+    const mount = "/tmp/.mount_PastirAb12";
     const env = coreEnv({
-      APPDIR: mount, APPIMAGE: "/home/u/Ovis.AppImage", ARGV0: "Ovis.AppImage", OWD: "/home/u",
+      APPDIR: mount, APPIMAGE: "/home/u/Pastir.AppImage", ARGV0: "Pastir.AppImage", OWD: "/home/u",
       PATH: `${mount}:${mount}/usr/sbin:/usr/bin::/bin`,
       LD_LIBRARY_PATH: `${mount}/usr/lib`,
       XDG_DATA_DIRS: `${mount}/usr/share/:/usr/local/share:/usr/share:/usr/share/gnome:/usr/local/share/:/usr/share/`,
       GSETTINGS_SCHEMA_DIR: `${mount}/usr/share/glib-2.0/schemas:/opt/schemas`,
-    }, `${mount}/ovis`);
+    }, `${mount}/pastir`);
     for (const name of ["APPDIR", "APPIMAGE", "ARGV0", "OWD", "LD_LIBRARY_PATH"]) expect(env).not.toHaveProperty(name);
     // the user's own empty entry (the current folder) stays
     expect(env["PATH"]).toBe("/usr/bin::/bin");
@@ -56,7 +56,7 @@ describe("environments", () => {
 
   it("leaves the environment alone outside an AppImage", () => {
     const base = { PATH: "/usr/bin", LD_LIBRARY_PATH: "/opt/lib", XDG_DATA_DIRS: "/usr/share" };
-    expect(coreEnv(base, "/opt/Ovis/ovis")).toMatchObject(base);
+    expect(coreEnv(base, "/opt/Pastir/pastir")).toMatchObject(base);
   });
 
   const options = { hc: "/hc", stateDir: "/s", port: 1 };
@@ -90,33 +90,33 @@ describe("environments", () => {
 
   it("keeps another AppImage's settings the app was only started under", () => {
     const base = { APPDIR: "/tmp/.mount_Other", APPIMAGE: "/home/u/Other.AppImage", PATH: "/tmp/.mount_Other/usr/bin:/usr/bin", LD_LIBRARY_PATH: "/tmp/.mount_Other/usr/lib" };
-    expect(coreEnv(base, "/opt/Ovis/ovis")).toMatchObject(base);
+    expect(coreEnv(base, "/opt/Pastir/pastir")).toMatchObject(base);
   });
 
   it("runs the server on herdr-core through the bundled hc, on loopback, in the app's state folder", async () => {
-    const env = await serverEnv({ PATH: "/bin", HOST: "0.0.0.0", HERDR_PLUGIN_ROOT: "/p", OVIS_MANAGED: "1", HERDR_SOCKET: "/s", OVIS_TOKEN: "t" }, { hc: "/app/bin/herdr-core", stateDir: "/data/server", port: 4321 });
-    expect(env).toMatchObject({ PATH: "/bin", OVIS_RUNTIME: "herdr-core", OVIS_HC_BIN: "/app/bin/herdr-core", OVIS_HC_BIN_BUNDLED: "1", OVIS_STATE_DIR: "/data/server", HOST: "127.0.0.1", PORT: "4321", HC_SESSION: "ovis", OVIS_DESKTOP_APP: "1" });
-    for (const name of ["HERDR_PLUGIN_ROOT", "OVIS_MANAGED", "HERDR_SOCKET", "OVIS_TOKEN"]) expect(env).not.toHaveProperty(name);
+    const env = await serverEnv({ PATH: "/bin", HOST: "0.0.0.0", HERDR_PLUGIN_ROOT: "/p", PASTIR_MANAGED: "1", HERDR_SOCKET: "/s", PASTIR_TOKEN: "t" }, { hc: "/app/bin/herdr-core", stateDir: "/data/server", port: 4321 });
+    expect(env).toMatchObject({ PATH: "/bin", PASTIR_RUNTIME: "herdr-core", PASTIR_HC_BIN: "/app/bin/herdr-core", PASTIR_HC_BIN_BUNDLED: "1", PASTIR_STATE_DIR: "/data/server", HOST: "127.0.0.1", PORT: "4321", HC_SESSION: "pastir", PASTIR_DESKTOP_APP: "1" });
+    for (const name of ["HERDR_PLUGIN_ROOT", "PASTIR_MANAGED", "HERDR_SOCKET", "PASTIR_TOKEN"]) expect(env).not.toHaveProperty(name);
   });
 
   it("passes the built-in browser's endpoint file only when the app names one, never one it was started with", async () => {
-    const inherited = { OVIS_BROWSER_CDP: "/elsewhere/cdp.json" };
-    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1 })).not.toHaveProperty("OVIS_BROWSER_CDP");
-    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1, browserDoor: "/app/cdp.json" })).toHaveProperty("OVIS_BROWSER_CDP", "/app/cdp.json");
-    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1, commandDir: "/app/cli" })).toHaveProperty("OVIS_TERMINAL_COMMAND_DIR", "/app/cli");
+    const inherited = { PASTIR_BROWSER_CDP: "/elsewhere/cdp.json" };
+    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1 })).not.toHaveProperty("PASTIR_BROWSER_CDP");
+    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1, browserDoor: "/app/cdp.json" })).toHaveProperty("PASTIR_BROWSER_CDP", "/app/cdp.json");
+    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1, commandDir: "/app/cli" })).toHaveProperty("PASTIR_TERMINAL_COMMAND_DIR", "/app/cli");
   });
 
   it("passes the own window's secret only when the app made one, never one it was started with", async () => {
-    const inherited = { OVIS_WINDOW_SECRET: "from-elsewhere" };
-    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1 })).not.toHaveProperty("OVIS_WINDOW_SECRET");
-    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1, windowSecret: "this-launch" })).toHaveProperty("OVIS_WINDOW_SECRET", "this-launch");
+    const inherited = { PASTIR_WINDOW_SECRET: "from-elsewhere" };
+    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1 })).not.toHaveProperty("PASTIR_WINDOW_SECRET");
+    expect(await serverEnv(inherited, { hc: "/hc", stateDir: "/s", port: 1, windowSecret: "this-launch" })).toHaveProperty("PASTIR_WINDOW_SECRET", "this-launch");
   });
 
   it("drops a token set under its name from before the rename, which the server would take back", async () => {
-    const old = legacyName("OVIS_TOKEN")!;
-    const env = await serverEnv({ [old]: "t", [legacyName("OVIS_TELEMETRY")!]: "0" }, { hc: "/hc", stateDir: "/s", port: 1 });
+    const old = legacyName("PASTIR_TOKEN")!;
+    const env = await serverEnv({ [old]: "t", [legacyName("PASTIR_TELEMETRY")!]: "0" }, { hc: "/hc", stateDir: "/s", port: 1 });
     expect(env).not.toHaveProperty(old);
-    expect(env).toHaveProperty(legacyName("OVIS_TELEMETRY")!, "0");
+    expect(env).toHaveProperty(legacyName("PASTIR_TELEMETRY")!, "0");
   });
 });
 
@@ -155,7 +155,7 @@ describe("withoutInherited", () => {
 
 describe("layout", () => {
   it("names the Windows programs with .exe", () => {
-    expect(layout("/r", "win32")).toEqual({ bun: join("/r", "bin", "bun.exe"), hc: join("/r", "bin", "herdr-core.exe"), server: join("/r", "server"), serverBinary: join("/r", "server", "ovis-server.exe") });
+    expect(layout("/r", "win32")).toEqual({ bun: join("/r", "bin", "bun.exe"), hc: join("/r", "bin", "herdr-core.exe"), server: join("/r", "server"), serverBinary: join("/r", "server", "pastir-server.exe") });
     expect(layout("/r", "linux").hc).toBe(join("/r", "bin", "herdr-core"));
   });
 });
@@ -169,7 +169,7 @@ describe.skipIf(!posix)("startCore", () => {
     const hc = join(root, "herdr-core");
     writeFileSync(hc, `#!/bin/sh\npwd > "$(dirname "$0")/cwd"\n`);
     chmodSync(hc, 0o755);
-    const log = openLog(join(root, "ovis.log"));
+    const log = openLog(join(root, "pastir.log"));
     await startCore(hc, process.env, log);
     expect(realpathSync(readFileSync(join(root, "cwd"), "utf8").trim())).toBe(realpathSync(homedir()));
     await new Promise<void>((resolve) => log.end(resolve));
@@ -180,7 +180,7 @@ describe.skipIf(!posix)("startCore", () => {
     const hc = join(root, "herdr-core");
     writeFileSync(hc, `#!/bin/sh\npwd > "$(dirname "$0")/cwd"\n`);
     chmodSync(hc, 0o755);
-    const log = openLog(join(root, "ovis.log"));
+    const log = openLog(join(root, "pastir.log"));
     await startCore(hc, process.env, log, 30_000, join(root, "gone"));
     expect(realpathSync(readFileSync(join(root, "cwd"), "utf8").trim())).toBe(realpathSync(process.cwd()));
     await new Promise<void>((resolve) => log.end(resolve));
@@ -189,8 +189,8 @@ describe.skipIf(!posix)("startCore", () => {
 
 describe.skipIf(!posix)("startServer", () => {
   it("resolves with the address the server says it listens on, and stops it", async () => {
-    const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); console.log("Ovis listening on http://127.0.0.1:" + process.env.PORT); setInterval(() => {}, 1000);`);
-    const log = openLog(join(tempDir(), "logs", "ovis.log"));
+    const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); console.log("Pastir listening on http://127.0.0.1:" + process.env.PORT); setInterval(() => {}, 1000);`);
+    const log = openLog(join(tempDir(), "logs", "pastir.log"));
     const server = await startServer(programs, { ...process.env, PORT: "45678" }, log, 20_000);
     expect(server.url).toBe("http://127.0.0.1:45678");
     await stopServer(server, 5_000);
@@ -199,15 +199,15 @@ describe.skipIf(!posix)("startServer", () => {
   });
 
   it("fails with the end of the output when the server ends first", async () => {
-    const programs = fakeServer(`console.error("Ovis cannot start: no herdr-core found."); process.exit(1);`);
-    const log = openLog(join(tempDir(), "ovis.log"));
-    await expect(startServer(programs, process.env, log, 20_000)).rejects.toThrow(/stopped \(exit code 1\)\nOvis cannot start: no herdr-core found\./);
+    const programs = fakeServer(`console.error("Pastir cannot start: no herdr-core found."); process.exit(1);`);
+    const log = openLog(join(tempDir(), "pastir.log"));
+    await expect(startServer(programs, process.env, log, 20_000)).rejects.toThrow(/stopped \(exit code 1\)\nPastir cannot start: no herdr-core found\./);
     log.end();
   });
 
   it("finds where it listens after more output than it keeps", async () => {
-    const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); process.stdout.write("x".repeat(200 * 1024) + "\\n"); console.log("Ovis listening on http://127.0.0.1:" + process.env.PORT); setInterval(() => {}, 1000);`);
-    const log = openLog(join(tempDir(), "ovis.log"));
+    const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); process.stdout.write("x".repeat(200 * 1024) + "\\n"); console.log("Pastir listening on http://127.0.0.1:" + process.env.PORT); setInterval(() => {}, 1000);`);
+    const log = openLog(join(tempDir(), "pastir.log"));
     const server = await startServer(programs, { ...process.env, PORT: "45679" }, log, 20_000);
     expect(server.url).toBe("http://127.0.0.1:45679");
     await stopServer(server, 5_000);
@@ -216,14 +216,14 @@ describe.skipIf(!posix)("startServer", () => {
 
   it("fails when the server says nothing in time, and ends it", async () => {
     const programs = fakeServer(`setInterval(() => {}, 1000);`);
-    const log = openLog(join(tempDir(), "ovis.log"));
+    const log = openLog(join(tempDir(), "pastir.log"));
     await expect(startServer(programs, process.env, log, 300)).rejects.toThrow(/did not start within/);
     log.end();
   });
 
   it("ends a server that ignores SIGTERM once the grace time is over", async () => {
-    const programs = fakeServer(`process.on("SIGTERM", () => {}); console.log("Ovis listening on http://127.0.0.1:1"); setInterval(() => {}, 1000);`);
-    const log = openLog(join(tempDir(), "ovis.log"));
+    const programs = fakeServer(`process.on("SIGTERM", () => {}); console.log("Pastir listening on http://127.0.0.1:1"); setInterval(() => {}, 1000);`);
+    const log = openLog(join(tempDir(), "pastir.log"));
     const server = await startServer(programs, process.env, log, 20_000);
     await stopServer(server, 200);
     expect(server.child.signalCode).toBe("SIGKILL");
@@ -243,7 +243,7 @@ describe("installCore", () => {
   it("copies the bundled hc into the data folder, then leaves an identical copy alone", async () => {
     const root = tempDir();
     const bundled = fakeHc(join(root, "bundle"), "0.1.17");
-    const log = openLog(join(root, "ovis.log"));
+    const log = openLog(join(root, "pastir.log"));
     const installed = await installCore(bundled, join(root, "data", "bin"), process.env, log);
     expect(installed).toBe(join(root, "data", "bin", "herdr-core"));
     expect(readFileSync(installed, "utf8")).toBe(readFileSync(bundled, "utf8"));
@@ -258,7 +258,7 @@ describe("installCore", () => {
     mkdirSync(join(root, "bundle", "conpty", "x64"), { recursive: true });
     writeFileSync(join(root, "bundle", "conpty", "conpty.dll"), "dll");
     writeFileSync(join(root, "bundle", "conpty", "x64", "OpenConsole.exe"), "exe");
-    const log = openLog(join(root, "ovis.log"));
+    const log = openLog(join(root, "pastir.log"));
     await installCore(bundled, join(root, "data", "bin"), process.env, log);
     expect(readFileSync(join(root, "data", "bin", "conpty", "conpty.dll"), "utf8")).toBe("dll");
     expect(readFileSync(join(root, "data", "bin", "conpty", "x64", "OpenConsole.exe"), "utf8")).toBe("exe");
@@ -269,7 +269,7 @@ describe("installCore", () => {
     const root = tempDir();
     const bundled = fakeHc(join(root, "bundle"), "0.1.18");
     const installed = fakeHc(join(root, "data", "bin"), "0.1.17");
-    const log = openLog(join(root, "ovis.log"));
+    const log = openLog(join(root, "pastir.log"));
     expect(await installCore(bundled, join(root, "data", "bin"), process.env, log)).toBe(installed);
     expect(readFileSync(join(root, "data", "bin", "ran"), "utf8")).toBe(`update --from ${bundled}\n`);
     log.end();
@@ -288,7 +288,7 @@ describe("installCore after a rollback", () => {
     };
     const bundled = write(join(root, "bundle"), "0.1.17");
     const installed = write(join(root, "data", "bin"), "0.1.18");
-    const log = openLog(join(root, "ovis.log"));
+    const log = openLog(join(root, "pastir.log"));
     expect(await installCore(bundled, join(root, "data", "bin"), process.env, log)).toBe(installed);
     expect(() => readFileSync(join(root, "data", "bin", "ran"))).toThrow();
     log.end();
@@ -303,7 +303,7 @@ describe("installCore after a rollback", () => {
 
 describe("openLog", () => {
   it("keeps the previous run's log as .1", async () => {
-    const path = join(tempDir(), "logs", "ovis.log");
+    const path = join(tempDir(), "logs", "pastir.log");
     const first = openLog(path);
     await new Promise<void>((resolve) => first.end("first run\n", resolve));
     const second = openLog(path);
@@ -314,7 +314,7 @@ describe("openLog", () => {
 
   it("has the file open once it returns, so its folder going away later does not fail the stream", async () => {
     const dir = tempDir();
-    const path = join(dir, "ovis.log");
+    const path = join(dir, "pastir.log");
     const log = openLog(path);
     expect(existsSync(path)).toBe(true);
     rmSync(dir, { recursive: true, force: true });
@@ -360,15 +360,15 @@ describe("saved settings", () => {
 
 describe("endLeftover", () => {
   it.skipIf(!posix)("ends only the same process: this app's server binary serving, started at the recorded time", async () => {
-    const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); console.log("Ovis listening on http://127.0.0.1:1"); setInterval(() => {}, 1000);`);
-    const log = openLog(join(tempDir(), "ovis.log"));
+    const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); console.log("Pastir listening on http://127.0.0.1:1"); setInterval(() => {}, 1000);`);
+    const log = openLog(join(tempDir(), "pastir.log"));
     let spawned = 0;
     const server = await startServer(programs, process.env, log, 20_000, () => { spawned += 1; });
     expect(spawned).toBe(1);
     const pid = server.child.pid!;
     const binary = programs.serverBinary;
     const ours = { command: async () => `${binary} serve`, started: async () => "then" };
-    expect(await endLeftover({ pid, bun: binary, started: "then" }, { ...ours, command: async () => `/other/ovis-server serve` })).toBe(false);
+    expect(await endLeftover({ pid, bun: binary, started: "then" }, { ...ours, command: async () => `/other/pastir-server serve` })).toBe(false);
     // the same binary running another entry is not the app's server
     expect(await endLeftover({ pid, bun: binary, started: "then" }, { ...ours, command: async () => `${binary} plugin status` })).toBe(false);
     expect(await endLeftover({ pid, bun: binary, started: "then" }, { ...ours, command: async () => null })).toBe(false);
@@ -376,15 +376,15 @@ describe("endLeftover", () => {
     expect(await endLeftover({ pid, bun: binary, started: null }, ours)).toBe(false);
     expect(server.child.exitCode).toBeNull();
     // Windows quotes a program path with a space in it; a quoted other program is still not ours
-    expect(await endLeftover({ pid, bun: binary, started: "then" }, { ...ours, command: async () => `"/other/ovis-server" serve` })).toBe(false);
+    expect(await endLeftover({ pid, bun: binary, started: "then" }, { ...ours, command: async () => `"/other/pastir-server" serve` })).toBe(false);
     expect(await endLeftover({ pid, bun: binary, started: "then" }, { ...ours, command: async () => `"${binary}" serve` })).toBe(true);
     expect(await server.exited).toBe(0);
     log.end();
   });
 
   it.skipIf(!posix)("ends the server an app from before the binary left: its Bun on the server's source", async () => {
-    const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); console.log("Ovis listening on http://127.0.0.1:1"); setInterval(() => {}, 1000);`);
-    const log = openLog(join(tempDir(), "ovis.log"));
+    const programs = fakeServer(`process.on("SIGTERM", () => process.exit(0)); console.log("Pastir listening on http://127.0.0.1:1"); setInterval(() => {}, 1000);`);
+    const log = openLog(join(tempDir(), "pastir.log"));
     const server = await startServer(programs, process.env, log, 20_000);
     const pid = server.child.pid!;
     const ours = { command: async () => `${programs.bun} ${programs.server}/server/index.ts`, started: async () => "then" };

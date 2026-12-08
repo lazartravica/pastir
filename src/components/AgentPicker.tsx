@@ -9,7 +9,7 @@ import "./AgentPicker.css";
 
 const SHELL_LABEL = "Shell";
 
-const LAST_AGENT_KEY = "ovis:new-session-agent";
+const LAST_AGENT_KEY = "pastir:new-session-agent";
 
 export function rememberedAgent(): string {
   try {

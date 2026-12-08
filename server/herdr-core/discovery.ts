@@ -22,7 +22,7 @@ export interface FoundHc {
   bin: string;
   /** what its `--version` says after `hc ` */
   version: string;
-  /** the app's own hc (OVIS_HC_BIN with OVIS_HC_BIN_BUNDLED) that did not answer, when this one runs in its place */
+  /** the app's own hc (PASTIR_HC_BIN with PASTIR_HC_BIN_BUNDLED) that did not answer, when this one runs in its place */
   insteadOf?: string;
 }
 
@@ -30,7 +30,7 @@ export interface FindHcOptions {
   env?: Env;
   /**
    * what a candidate's `--version` runs in, when that is not `env`: `env` then only says which hc is looked for and
-   * where (OVIS_HC_BIN, the PATH), and nothing else of it reaches the candidate
+   * where (PASTIR_HC_BIN, the PATH), and nothing else of it reaches the candidate
    */
   versionEnv?: Env;
   home?: string;
@@ -59,16 +59,16 @@ const EXIT_GRACE_MS = 500;
 const PROBE_OUTPUT_LIMIT = 64 * 1024;
 
 /**
- * The first herdr-core found, or null. OVIS_HC_BIN, when set, is the only place looked; else, in order: the usual install
+ * The first herdr-core found, or null. PASTIR_HC_BIN, when set, is the only place looked; else, in order: the usual install
  * places; this process's PATH; then the user's login shell's PATH (a server started by herdr's
- * plugin or a service may not carry it). The desktop app's own hc comes with OVIS_HC_BIN_BUNDLED=1
+ * plugin or a service may not carry it). The desktop app's own hc comes with PASTIR_HC_BIN_BUNDLED=1
  * beside it: that one is given BUNDLED_PROBE_TIMEOUT_MS, and when it does not answer the usual
  * places are looked in after all, and what is found says so (`insteadOf`). In each folder `herdr-core` comes before `hc`, the name
  * the core's installer gives it, and a candidate counts only when `--version` exits 0 and says
  * `hc …`: some window managers ship an unrelated `hc`.
  *
  * Asking `--version` runs the candidate as this user, so on Linux and macOS only one that no
- * other account can have put or changed there is run (ownedByUser); an OVIS_HC_BIN path is the
+ * other account can have put or changed there is run (ownedByUser); an PASTIR_HC_BIN path is the
  * user's own choice and is run as named. Windows has no mode bits to read: there only an hc inside
  * the user's profile is run (insideProfile), since any account may write a folder made at the top
  * of a drive (C:\tools), and such folders sit on many a PATH.
@@ -118,14 +118,14 @@ export async function findHc(options: FindHcOptions = {}): Promise<FoundHc | nul
   };
   // a bare name is looked up on the PATH, as a shell would run it, and checked like anything found
   // there: one refused leaves the next PATH folder to look in
-  const configured = env["OVIS_HC_BIN"];
+  const configured = env["PASTIR_HC_BIN"];
   const bare = configured !== undefined && !/[\\/]/.test(configured);
   const named = !configured ? [] : !bare ? [configured]
     : dirsOn(env["PATH"]).map((dir) => join(dir, platform === "win32" && !/\.[^.]+$/.test(configured) ? `${configured}.exe` : configured));
-  // a set OVIS_HC_BIN is the only hc: one that fails is reported, never swapped for another, which
-  // could be one the user set it to avoid (a wrapper that keeps Ovis's environment out, say). The
+  // a set PASTIR_HC_BIN is the only hc: one that fails is reported, never swapped for another, which
+  // could be one the user set it to avoid (a wrapper that keeps Pastir's environment out, say). The
   // app's own hc is the app's choice, not the user's: one that fails leaves the usual places
-  const bundled = !!configured && env["OVIS_HC_BIN_BUNDLED"] === "1";
+  const bundled = !!configured && env["PASTIR_HC_BIN_BUNDLED"] === "1";
   if (configured && !bundled) return await pick(named, !bare);
   if (bundled) {
     const own = await pick(named, !bare, BUNDLED_PROBE_TIMEOUT_MS);

@@ -42,10 +42,10 @@ export const RUNTIME_MOVE_JA: Record<string, string> = {
   "Ending the agents in herdr": "herdr のエージェントを終了中",
   "Rebuilding the workspaces, tabs and splits on herdr-core": "herdr-core にワークスペース・タブ・分割を再作成中",
   "Reopening the agents on herdr-core": "herdr-core でエージェントを開き直し中",
-  "Switching Ovis to herdr-core": "Ovis を herdr-core に切り替え中",
+  "Switching Pastir to herdr-core": "Pastir を herdr-core に切り替え中",
 
   "Now running on herdr-core. To go back to herdr, switch the runtime again.": "herdr-core で動いています。herdr に戻すには、ランタイムをもう一度切り替えてください。",
-  "Could not move. Ovis put back what it could; anything it could not is listed below.": "移せませんでした。戻せるものは戻し、戻せなかったものは下に示します。",
+  "Could not move. Pastir put back what it could; anything it could not is listed below.": "移せませんでした。戻せるものは戻し、戻せなかったものは下に示します。",
   "Not reopened in herdr:": "herdr で開き直せなかったもの:",
 
   "A server stopped partway; nothing was put back. Check the agents listed below.": "サーバーが途中で止まったため、何も戻していません。下のエージェントを確認してください。",

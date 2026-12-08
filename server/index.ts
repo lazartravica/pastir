@@ -32,7 +32,7 @@ import { chromeProgram } from "./browser-host/chrome.ts";
 import { cftPlatform, ChromeDownload } from "./browser-host/download.ts";
 import { ServerBrowser, type OwnAttach } from "./browser-host/host.ts";
 import { ownBrowsers, ownBrowsersStatus } from "./browser-host/own.ts";
-import { agentBrowserChoice, ownBrowser, OVIS_AGENT_BROWSER, type OwnBrowserId } from "../shared/browser-own.ts";
+import { agentBrowserChoice, ownBrowser, PASTIR_AGENT_BROWSER, type OwnBrowserId } from "../shared/browser-own.ts";
 import { entryCommand } from "./entries.ts";
 import { ApprovalHub } from "./approvals/hub.ts";
 import { AgentToolHub } from "./agent-tools/hub.ts";
@@ -159,7 +159,7 @@ export function herdrCoreInstaller(): HcInstaller {
       const installed = await installHc({ home: userHome() });
       if ((await rediscoverHc()) === null) {
         installed.undo();
-        throw new Error("herdr-core was installed, but Ovis does not find it; it was taken out again");
+        throw new Error("herdr-core was installed, but Pastir does not find it; it was taken out again");
       }
     },
   };
@@ -193,7 +193,7 @@ export function createServer(
     siblingStateDir?: string | null;
     /** the PC's own Tailscale login, for the identity check; tests set it, otherwise `tailscale status` says */
     tailscaleOwner?: string | null;
-    /** the operator declares `tailscale serve` as this install's only ingress; OVIS_TAILSCALE_SERVE_ONLY=1 says the same */
+    /** the operator declares `tailscale serve` as this install's only ingress; PASTIR_TAILSCALE_SERVE_ONLY=1 says the same */
     tailscaleServeOnly?: boolean;
     /** the tailnet identity behind the access check; unset, the tailscale CLI says. Tests pass one with their own status reader. */
     tailnet?: TailnetIdentitySource;
@@ -217,7 +217,7 @@ export function createServer(
     portal?: PortalService;
     relay?: RelayService | (() => RelayService);
     accountService?: { url: string; fetch?: (request: Request) => Promise<Response> };
-    /** the desktop app's per-launch secret for its own window; unset, OVIS_WINDOW_SECRET (shared/machines.ts) */
+    /** the desktop app's per-launch secret for its own window; unset, PASTIR_WINDOW_SECRET (shared/machines.ts) */
     windowSecret?: string;
     telemetry?: Telemetry;
     usage?: UsageService;
@@ -256,7 +256,7 @@ export function createServer(
     /** accept plain-http loopback push endpoints (server/push.ts); only tests delivering to push.fake.ts set it */
     pushLoopbackHttp?: boolean;
     desktopActivity?: boolean;
-    /** Step 2 defaults to on unless OVIS_ACCOUNT_OPENS_ALL=0; screen proof (server/account/local-confirm.ts) exists only with it. */
+    /** Step 2 defaults to on unless PASTIR_ACCOUNT_OPENS_ALL=0; screen proof (server/account/local-confirm.ts) exists only with it. */
     accountOpensAll?: boolean;
     /** the platform the key confirm is decided by; tests name another than this machine's */
     platform?: NodeJS.Platform;
@@ -289,7 +289,7 @@ export function createServer(
   }
   const options = provided.profile === "machine" ? { ...provided,
     machineEngine: machineEngine(stateDir, provided.port ?? Number(process.env["PORT"] ?? 0)),
-    // OVIS_TOKEN lets nobody in: the local owner is the caller on the owner's socket
+    // PASTIR_TOKEN lets nobody in: the local owner is the caller on the owner's socket
     token: "", hostname: "127.0.0.1", ipv6Loopback: false, lanHttps: undefined, portal: undefined,
     // nothing updates this server from inside it: its updates answer `updates_unmanaged`, whatever updater it is given
     updates: undefined, herdrUpdate: undefined, herdrCoreInstaller: undefined, herdrCoreFacts: undefined, runtimeService: undefined,
@@ -299,12 +299,12 @@ export function createServer(
     setRuntime("herdr");
     if (options.machineEngine !== "herdr" && options.machineRefusal === undefined) process.env["HERDR_SOCKET"] = join(stateDir, "unavailable", "herdr.sock");
   }
-  const bootId = process.env["OVIS_BOOT_ID"] || randomUUID();
+  const bootId = process.env["PASTIR_BOOT_ID"] || randomUUID();
   const orderSequence = new OrderSequence(bootId);
   const hostname = options.hostname ?? process.env["HOST"] ?? "127.0.0.1";
-  const ipv6Loopback = (options.ipv6Loopback ?? process.env["OVIS_IPV6_LOOPBACK"] === "1") && hostname === "127.0.0.1";
+  const ipv6Loopback = (options.ipv6Loopback ?? process.env["PASTIR_IPV6_LOOPBACK"] === "1") && hostname === "127.0.0.1";
   /** Empty token = gate disabled; every route then behaves exactly as it did before auth existed. */
-  const token = options.token ?? process.env["OVIS_TOKEN"] ?? "";
+  const token = options.token ?? process.env["PASTIR_TOKEN"] ?? "";
   const windowSecret = options.windowSecret ?? process.env[WINDOW_SECRET_ENV] ?? "";
   // nothing this server starts (a shell, an agent, an SSH session) is handed the window's secret
   delete process.env[WINDOW_SECRET_ENV];
@@ -319,9 +319,9 @@ export function createServer(
   const sibling = candidate && realStateDirectory(candidate) && sameIdentity(candidate) ? candidate : null;
   const opensAll = true;
   /** paired devices (server/devices.ts) and the PC's Tailscale login: the two ways in besides the token and this PC itself */
-  const ovisRelay = (typeof options.relay === "function" ? options.relay() : options.relay)
+  const pastirRelay = (typeof options.relay === "function" ? options.relay() : options.relay)
     ?? new RelayService({ stateDir, accountService: passAccountService(options.accountService?.url), ...(options.accountService?.fetch ? { accountFetch: options.accountService.fetch } : {}) });
-  const serverIdNow = () => ovisRelay.currentIdentity()?.server_id ?? null;
+  const serverIdNow = () => pastirRelay.currentIdentity()?.server_id ?? null;
   const activeMigration = migrateAccountState(stateDir);
   const siblingMigration = sibling ? migrateAccountState(sibling) : null;
   const sharedRevokes = sibling && !activeMigration ? mergeLocalRevokes(stateDir, sibling) : null;
@@ -381,10 +381,10 @@ export function createServer(
   const accountMailbox = new AccountMailbox({
     pendingPath: join(stateDir, "account-pending.json"), completionPath: join(stateDir, "account-completion.json"),
     ...(opensAll ? { snapshot: { account: () => devices.account(), ports: () => readPorts?.() ?? null, used: () => accountRows?.store()?.usedReport() ?? [] } } : {}),
-    devices, identity: () => ovisRelay.currentIdentity(),
+    devices, identity: () => pastirRelay.currentIdentity(),
     service: (() => { try { return accountServiceUrl(options.accountService?.url); } catch (error) { return error instanceof Error ? error : new Error(String(error)); } })(), ...(options.accountService?.fetch ? { fetch: options.accountService.fetch } : {}),
   });
-  const accountMove = pcAccount === null ? null : AccountMove.open({ stateDir, sibling: sibling ?? null, devices, relay: ovisRelay,
+  const accountMove = pcAccount === null ? null : AccountMove.open({ stateDir, sibling: sibling ?? null, devices, relay: pastirRelay,
     mailbox: accountMailbox });
   // the machine profile has no open install: from its first answer only the caller on its owner's socket and a device through the relay with its proof get in
   if (options.profile === "machine") devices.closeGate();
@@ -397,17 +397,17 @@ export function createServer(
   // (server/browser-host/download.ts). Or the person's own browser, when they chose it for their agents (Settings →
   // Browser, the shared `agentBrowser` setting): driven by this server on every PC, the desktop app's too
   // (server/browser-host/own.ts)
-  const desktopApp = process.env["OVIS_DESKTOP_APP"] === "1";
+  const desktopApp = process.env["PASTIR_DESKTOP_APP"] === "1";
   const browserDir = join(stateDir, "browser");
   const installedBrowser = desktopApp ? null : chromeProgram(process.platform, process.env);
   const testingPlatform = desktopApp || installedBrowser !== null ? null : cftPlatform(process.platform, process.arch);
   const chromeDownload = testingPlatform === null ? null : new ChromeDownload(browserDir, testingPlatform);
   const browserProgram = (): string | null => installedBrowser ?? chromeDownload?.installed() ?? null;
-  // whether this PC's server runs the Ovis browser itself (no desktop app lends its built-in one)
-  const runsOvisBrowser = installedBrowser !== null || chromeDownload !== null;
+  // whether this PC's server runs the Pastir browser itself (no desktop app lends its built-in one)
+  const runsPastirBrowser = installedBrowser !== null || chromeDownload !== null;
   const ownChoice = (): OwnBrowserId | null => {
     const chosen = agentBrowserChoice(preferences.get().settings.agentBrowser);
-    return chosen === OVIS_AGENT_BROWSER ? null : chosen;
+    return chosen === PASTIR_AGENT_BROWSER ? null : chosen;
   };
   const ownAttach = (): OwnAttach | null => {
     const id = ownChoice();
@@ -418,11 +418,11 @@ export function createServer(
   };
   const serverBrowser = new ServerBrowser({
     dir: browserDir, tokensDir: join(stateDir, BROWSER_TOKENS_DIR), program: browserProgram, attach: ownAttach,
-    enabled: () => ownChoice() !== null || (runsOvisBrowser && preferences.get().settings.builtInBrowser === true),
+    enabled: () => ownChoice() !== null || (runsPastirBrowser && preferences.get().settings.builtInBrowser === true),
     rules: {
       policy: () => ({
         blocked: browserBlockedSites(preferences.get().settings.browserBlockedSites),
-        ovis: [
+        pastir: [
           ...[server.port, lanHttps?.port].flatMap((port) => typeof port === "number" && port > 0 ? [{ host: "localhost", port }] : []),
           ...addressPcEndpoints((() => { try { return JSON.parse(readFileSync(join(stateDir, "address-pcs.json"), "utf8")); } catch { return null; } })()),
         ],
@@ -440,7 +440,7 @@ export function createServer(
     if (on) serverBrowser.start().catch((error: unknown) => console.error(`The server's browser endpoint did not open: ${error instanceof Error ? error.message : String(error)}`));
     // turned off: the endpoint closes, and every launch's token with it, but where the desktop app's built-in browser
     // answers the same tokens (its door, while the person's own browser is no longer chosen)
-    else void serverBrowser.stop(!runsOvisBrowser);
+    else void serverBrowser.stop(!runsPastirBrowser);
   };
   followBrowserSetting();
   const stopFollowingBrowserSetting = preferences.subscribe(followBrowserSetting);
@@ -458,10 +458,10 @@ export function createServer(
     restoreLostScreen = on;
     writeRestoreScreen(on);
   });
-  // the Ovis browser's endpoint, or this server's own, which drives the person's browser when they chose it
-  const ovisBrowserDoor = desktopApp ? process.env["OVIS_BROWSER_CDP"] || null : runsOvisBrowser ? serverBrowser.portFile : null;
+  // the Pastir browser's endpoint, or this server's own, which drives the person's browser when they chose it
+  const pastirBrowserDoor = desktopApp ? process.env["PASTIR_BROWSER_CDP"] || null : runsPastirBrowser ? serverBrowser.portFile : null;
   readBrowserToolSetting(() => preferences.get().settings.agentBrowserTools, join(stateDir, "browser tools"), {
-    door: () => ownChoice() !== null ? serverBrowser.portFile : ovisBrowserDoor,
+    door: () => ownChoice() !== null ? serverBrowser.portFile : pastirBrowserDoor,
     enabled: () => ownChoice() !== null || preferences.get().settings.builtInBrowser === true,
     tokensDir: join(stateDir, BROWSER_TOKENS_DIR),
     command: entryCommand("browser-cdp"),
@@ -518,7 +518,7 @@ export function createServer(
     bootId,
   });
   const hiddenAccounts = (hidden: unknown): Set<string> => new Set(Array.isArray(hidden) ? hidden.filter((key): key is string => typeof key === "string") : []);
-  // an account hidden in Settings (the shared usageHidden) or removed from Ovis has its sign-in looked up no more (#3333)
+  // an account hidden in Settings (the shared usageHidden) or removed from Pastir has its sign-in looked up no more (#3333)
   let removedReadable = true;
   const skippedAccounts = () => {
     let removed: string[] = [];
@@ -593,12 +593,12 @@ export function createServer(
     usage.invalidate(provider);
     if (account !== null) {
       try { usageAccounts.restore(account); }
-      catch (error) { console.warn("Could not restore the signed-in account to Ovis", error instanceof Error ? error.message : String(error)); }
+      catch (error) { console.warn("Could not restore the signed-in account to Pastir", error instanceof Error ? error.message : String(error)); }
     }
   });
   const voice = options.voice ?? new VoiceService({ stateDir, env: process.env, fetch });
-  /** a login named here is taken as it is: a tagged node has none of its own to read (OVIS_TAILSCALE_OWNER) */
-  const namedOwner = options.tailscaleOwner !== undefined ? options.tailscaleOwner : process.env["OVIS_TAILSCALE_OWNER"]?.trim() || undefined;
+  /** a login named here is taken as it is: a tagged node has none of its own to read (PASTIR_TAILSCALE_OWNER) */
+  const namedOwner = options.tailscaleOwner !== undefined ? options.tailscaleOwner : process.env["PASTIR_TAILSCALE_OWNER"]?.trim() || undefined;
   const tailnet = options.tailnet ?? new TailnetIdentitySource();
   const identityOf = async (grantPath: boolean, host: string | null, loginPath = false) => {
     // the machine profile believes no Tailscale identity: a header there lets nobody in
@@ -607,7 +607,7 @@ export function createServer(
     if (namedOwner !== undefined) return { ...(grantPath ? await tailnet.freshIdentity(host) : loginPath ? await tailnet.loginIdentity() : { soleLogin: null, dnsName: null, tailnetIp: null }), owner: namedOwner, tagged: false };
     return grantPath ? tailnet.freshIdentity(host) : loginPath ? tailnet.loginIdentity() : tailnet.identity();
   };
-  const serveOnly = options.tailscaleServeOnly ?? process.env["OVIS_TAILSCALE_SERVE_ONLY"] === "1";
+  const serveOnly = options.tailscaleServeOnly ?? process.env["PASTIR_TAILSCALE_SERVE_ONLY"] === "1";
   /** what lets Portal open an address: this server's own values, never a request's */
   const portalGuards = () => ({ tokenSet: token !== "", serveOnly });
 
@@ -657,7 +657,7 @@ export function createServer(
   let agentTools: AgentToolHub | null = null;
   /** the agent tools' browser calls, whose steps the right panel tells (GET /api/browser/steps) */
   let browserCalls: BrowserCalls | null = null;
-  const core = createCore({ options: { ...options, acp, codexServers, stateDir, serverBrowser, serverBrowserFeature: () => ownChoice() !== null ? "server-browser" : !runsOvisBrowser ? null : browserProgram() === null ? "server-browser-download" : "server-browser", serverBrowserOff: () => !serverBrowser.enabled, openCodeState, orderSequence, ...(options.profile === "machine" ? { herdrFailure: machineFailure } : {}), serverId: () => ovisRelay.serverId(), seenMoved: (from, to, renumber) => { void seen.moved(LOCAL_MACHINE, from, to, renumber).catch((error) => console.warn("seen: could not carry local reads:", error)); },
+  const core = createCore({ options: { ...options, acp, codexServers, stateDir, serverBrowser, serverBrowserFeature: () => ownChoice() !== null ? "server-browser" : !runsPastirBrowser ? null : browserProgram() === null ? "server-browser-download" : "server-browser", serverBrowserOff: () => !serverBrowser.enabled, openCodeState, orderSequence, ...(options.profile === "machine" ? { herdrFailure: machineFailure } : {}), serverId: () => pastirRelay.serverId(), seenMoved: (from, to, renumber) => { void seen.moved(LOCAL_MACHINE, from, to, renumber).catch((error) => console.warn("seen: could not carry local reads:", error)); },
     hookContextOf: (paneId, kind) => approvals.contextOf(paneId, kind),
     chatLeft: () => approvals.releaseUnwatched(),
     observeHookAgent: (paneId, kind) => approvals.observeContextAgent(paneId, kind),
@@ -794,7 +794,7 @@ export function createServer(
   const desktopOwner = localConfirms && options.desktopOwner ? desktopOwnerChannel(localConfirms, options.desktopOwner) : null;
   // devices that redeemed a code and proved their key, waiting for this PC's screen (server/account/pending.ts)
   const pendingRedemptions = localConfirms ? new PendingRedemptions({
-    serverId: () => ovisRelay.currentIdentity()?.server_id ?? null,
+    serverId: () => pastirRelay.currentIdentity()?.server_id ?? null,
     // every drop is journalled (P24), with the key and the name it gave, so the device history names it
     journalDrop: () => {},
     release: (codeId, key) => devices.releaseRedemption(codeId, key),
@@ -813,8 +813,8 @@ export function createServer(
     for (const entry of pendingRedemptions?.list() ?? []) pendingRedemptions?.decline(entry.id);
     syncConfirmListener();
   });
-  const stopRelayAccountWatch = pcAccount?.onBindingChange(() => ovisRelay.accountChanged());
-  const recoverySocket = openPcAccountSocket({ stateDir, devices, relay: ovisRelay, accountMailbox, addedRelayOnlineMs: options.accountAddRelayMs });
+  const stopRelayAccountWatch = pcAccount?.onBindingChange(() => pastirRelay.accountChanged());
+  const recoverySocket = openPcAccountSocket({ stateDir, devices, relay: pastirRelay, accountMailbox, addedRelayOnlineMs: options.accountAddRelayMs });
   const readPorts = () => snapshotPorts({ devices, pc: pcAccount, serverId: serverIdNow,
     lastVersion: () => accountRows?.store()?.lastVersion(pcAccount.account()) ?? null,
     commitList: snapshot => {
@@ -836,7 +836,7 @@ export function createServer(
       switchRuntime: () => { const answer = options.runtimeService!.request("herdr-core"); return answer.ok ? null : answer.message; },
       ...(options.herdrCoreInstaller ? { installer: options.herdrCoreInstaller } : {}),
     }) : null,
-    options, relay: ovisRelay, relayReceiptIds: new RelayReceiptIds(), hostname, token, windowSecret, bridgeToken, bootId, devices, joins, accountMailbox, accountIntroductions: new AccountIntroductions(Date.now, join(stateDir, "account-introductions.json")), accountHolds, accountRows, preferences, herdrSidebar, identityOf, serveOnly, tailnetNodes, whoisNode: (address: string) => tailnet.node(address), portalGuards, shellAgents, agentDetector, agentOffered, agentInstaller, openCodeState, approvals, acp, cliProxyRoutes, usageLogin, usage, usageAccounts, peerUsageSync, systemSampler, fontsDir: join(stateDir, "fonts"), voice, memory, browserSnapshot, core, seen, piReader, orderSequence, clientConnectionLog, requestLog, portalStartup,
+    options, relay: pastirRelay, relayReceiptIds: new RelayReceiptIds(), hostname, token, windowSecret, bridgeToken, bootId, devices, joins, accountMailbox, accountIntroductions: new AccountIntroductions(Date.now, join(stateDir, "account-introductions.json")), accountHolds, accountRows, preferences, herdrSidebar, identityOf, serveOnly, tailnetNodes, whoisNode: (address: string) => tailnet.node(address), portalGuards, shellAgents, agentDetector, agentOffered, agentInstaller, openCodeState, approvals, acp, cliProxyRoutes, usageLogin, usage, usageAccounts, peerUsageSync, systemSampler, fontsDir: join(stateDir, "fonts"), voice, memory, browserSnapshot, core, seen, piReader, orderSequence, clientConnectionLog, requestLog, portalStartup,
     accountMove,
     serverBrowser,
     ownBrowsers: () => ownBrowsersStatus(ownBrowsers(process.platform, process.env), agentBrowserChoice(preferences.get().settings.agentBrowser), serverBrowser.attached?.id ?? null),
@@ -857,7 +857,7 @@ export function createServer(
     },
     get portalStartupResult() { return portalStartupResult; },
   };
-  ovisRelay.resume(services, server.port ?? DEFAULT_PORT);
+  pastirRelay.resume(services, server.port ?? DEFAULT_PORT);
   accountMove?.resume();
   accountMailbox.start();
 
@@ -868,7 +868,7 @@ export function createServer(
     const config = options.lanHttps;
     try {
       const addresses = config.host !== undefined ? [config.host] : privateLanAddresses();
-      if (addresses.length === 0) throw new Error("this PC has no private IPv4 address to listen on; set OVIS_LAN_HTTPS_HOST");
+      if (addresses.length === 0) throw new Error("this PC has no private IPv4 address to listen on; set PASTIR_LAN_HTTPS_HOST");
       const certificate = lanHttpsCertificate(stateDir, config, config.host === "0.0.0.0" ? privateLanAddresses() : addresses);
       let port = config.port;
       for (const address of addresses) {
@@ -979,7 +979,7 @@ export function createServer(
       accountMailbox.stop();
       accountRows?.stop();
       devices.stop();
-      void ovisRelay.shutdown();
+      void pastirRelay.shutdown();
       settlePortalStartup({ ok: false, error: new Error("Server stopped before Portal startup cleanup completed") });
       const stoppingMachines = core.stop(() => {
         clearInterval(draftTimer);
@@ -1024,9 +1024,9 @@ export function createServer(
 export async function serve(): Promise<void> {
   // before anything is spawned, so no child holds the desktop app's channel
   const desktopOwnerFd = takeDesktopOwnerFd(process.argv);
-  const profile = process.env["OVIS_PROFILE"] === "machine";
+  const profile = process.env["PASTIR_PROFILE"] === "machine";
   if (profile && !fleetPreview()) {
-    console.error("The machine profile is a preview and was not started; set OVIS_PREVIEW=fleet beside OVIS_PROFILE=machine to start it.");
+    console.error("The machine profile is a preview and was not started; set PASTIR_PREVIEW=fleet beside PASTIR_PROFILE=machine to start it.");
     process.exit(1);
   }
   // its owner's door is a unix socket in a folder only that account may enter
@@ -1036,14 +1036,14 @@ export async function serve(): Promise<void> {
   }
   let ownership: ReturnType<typeof claimServerState> | null = null;
   if (profile) {
-    try { ownership = claimServerState(process.env["OVIS_STATE_DIR"]); }
+    try { ownership = claimServerState(process.env["PASTIR_STATE_DIR"]); }
     catch (err) {
       console.error(`${err instanceof Error ? err.message : String(err)}.`);
       process.exit(1);
     }
     process.once("exit", ownership.release);
     console.log(machineHerdrBinary());
-    if (process.env["OVIS_TOKEN"]) console.log(`OVIS_TOKEN is not used by the machine profile: this account's programs reach it on ${ownership.socket}, and its port tells anyone only that it is alive.`);
+    if (process.env["PASTIR_TOKEN"]) console.log(`PASTIR_TOKEN is not used by the machine profile: this account's programs reach it on ${ownership.socket}, and its port tells anyone only that it is alive.`);
   } else {
     // a folder a machine profile marked is its own, with or without the preview, before anything reads, moves or writes it
     const refusal = profileFolderRefusal(defaultStateDir());
@@ -1063,13 +1063,13 @@ export async function serve(): Promise<void> {
       holdForLife(join(stateDir, "serve.own"), "shared");
     } catch (err) {
       if (err instanceof OwnerGuardBusy) {
-        console.error(`A machine profile serves the Ovis state folder ${stateDir}, so no server was started; give this one another OVIS_STATE_DIR.`);
+        console.error(`A machine profile serves the Pastir state folder ${stateDir}, so no server was started; give this one another PASTIR_STATE_DIR.`);
         process.exit(1);
       }
       console.error(`The state folder's hold could not be taken, so a machine profile could start on it beside this server: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  let launchAccepted = process.env["OVIS_MANAGED"] !== "1";
+  let launchAccepted = process.env["PASTIR_MANAGED"] !== "1";
   process.on("message", (message: unknown) => {
     if (message !== null && typeof message === "object" && (message as { type?: unknown }).type === "bridge-accepted") launchAccepted = true;
   });
@@ -1104,7 +1104,7 @@ export async function serve(): Promise<void> {
       }
     }
   } catch (err) {
-    console.error(`Ovis cannot start: ${err instanceof Error ? err.message : String(err)}.`);
+    console.error(`Pastir cannot start: ${err instanceof Error ? err.message : String(err)}.`);
     process.exit(1);
   }
   // a profile may have marked the folder while the runtime started: looked for again before this server says what it
@@ -1120,7 +1120,7 @@ export async function serve(): Promise<void> {
   const updates = connectUpdater(LAUNCHED_BY_RUST ? launcherUpdates() : undefined);
   const telemetry = new Telemetry({ stateDir, version: appBuild.version(), env: process.env, fetch, previousVersion: () => updates.installed().previous_version, runtime: herdrCore === null ? "herdr" : "herdr-core" });
   const portal = profile ? undefined : new PortalService({ stateDir });
-  // the direct carrier on this PC's private and Tailscale addresses, which the phone apps' OvisDirect plugin opens (docs/relay.md)
+  // the direct carrier on this PC's private and Tailscale addresses, which the phone apps' PastirDirect plugin opens (docs/relay.md)
   const tailnet = new TailnetIdentitySource();
   let relay: RelayService | undefined;
   const createRelay = () => relay = new RelayService({ stateDir, ...(profile && !MACHINE_DIRECT_CARRIER_ENABLED ? {} : { direct: { tailnetIp: () => tailnet.identity().tailnetIp } }), accountService: passAccountService() });
@@ -1132,7 +1132,7 @@ export async function serve(): Promise<void> {
       launchAccepted: () => launchAccepted,
       runtimeService: runtimeService({ stateDir, port: Number(startEnv["PORT"] || DEFAULT_PORT), serving: choice.runtime, source: choice.source, ...(fallback ? { fallback } : {}), env: startEnv, core: herdrCoreFacts, accepted: () => launchAccepted, restart: (id) => process.send?.({ type: "runtime-restart", id }) }) }),
       portal, relay: createRelay, tailnet, telemetry, registerBridge: true, herdrProfiles: readHerdrProfiles, shellAgents: new ShellAgentLocator(), agentDetector: new AgentDetector({ locate: catalogLocator({ probe: defaultLoginProbe() }) }), stateDir, siblingStateDir: siblingStateDir(stateDir),
-      desktopActivity: process.env["OVIS_DESKTOP_APP"] === "1",
+      desktopActivity: process.env["PASTIR_DESKTOP_APP"] === "1",
       ...(desktopOwnerFd !== null ? { desktopOwner: desktopOwnerFdChannel(desktopOwnerFd) } : {}),
       ...(lanConfig !== null && !("error" in lanConfig) ? { lanHttps: lanConfig } : {}) });
     ownership?.listening(instance.port, instance.hostname);
@@ -1159,16 +1159,16 @@ export async function serve(): Promise<void> {
     const host = process.env["HOST"] ?? "127.0.0.1";
     const port = process.env["PORT"] || DEFAULT_PORT;
     const reason = code === "EADDRINUSE"
-      ? `the port is in use. Another app (or Ovis) may already use it; start with another PORT=, or open http://${host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host}:${port} if it is this app`
+      ? `the port is in use. Another app (or Pastir) may already use it; start with another PORT=, or open http://${host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host}:${port} if it is this app`
       : code === "EADDRNOTAVAIL"
         ? "this PC has no such address; try HOST=127.0.0.1"
         : "the port needs permission; try a PORT above 1024";
-    console.error(`Ovis cannot listen on ${host}:${port}: ${reason}.`);
+    console.error(`Pastir cannot listen on ${host}:${port}: ${reason}.`);
     herdrCore?.stop();
     process.exit(1);
   }
   let clearDesktopListener: (() => void) | undefined;
-  const desktopRecord = process.env["OVIS_DESKTOP_APP"] === "1" ? process.env["OVIS_DESKTOP_COMMAND_RECORD"] : undefined;
+  const desktopRecord = process.env["PASTIR_DESKTOP_APP"] === "1" ? process.env["PASTIR_DESKTOP_COMMAND_RECORD"] : undefined;
   if (desktopRecord !== undefined) {
     try { clearDesktopListener = recordDesktopListener(desktopRecord, process.pid); }
     catch (error) { console.error("Cannot record the desktop listener:", error); }
@@ -1198,8 +1198,8 @@ export async function serve(): Promise<void> {
   };
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
-  if (process.env["OVIS_MANAGED"] === "1") process.on("disconnect", shutdown);
-  console.log(`Ovis listening on http://${instance.hostname}:${instance.port}`);
+  if (process.env["PASTIR_MANAGED"] === "1") process.on("disconnect", shutdown);
+  console.log(`Pastir listening on http://${instance.hostname}:${instance.port}`);
   if (instance.lanHttps) {
     const { port, addresses, sha256 } = instance.lanHttps;
     const shown = addresses.includes("0.0.0.0") ? privateLanAddresses() : addresses;
@@ -1208,7 +1208,7 @@ export async function serve(): Promise<void> {
   const socket = herdrSocketPath();
   if (!profile) void ping(socket).catch(() => {
     console.error(herdrCore
-      ? `herdr-core is not reachable through ${socket}: start it with \`${hcBin()} server start\`, or set OVIS_HC_BIN to hc's full path.`
+      ? `herdr-core is not reachable through ${socket}: start it with \`${hcBin()} server start\`, or set PASTIR_HC_BIN to hc's full path.`
       : `herdr is not reachable at ${socket}: start herdr, or set HERDR_SOCKET to its socket (named sessions: ~/.config/herdr/sessions/<name>/herdr.sock).`);
   });
   let probe = stateDir;
@@ -1225,19 +1225,19 @@ export async function serve(): Promise<void> {
   try {
     accessSync(probe, constants.W_OK);
   } catch {
-    console.error(`cannot write ${stateDir}: settings, devices and updates will not be saved; fix its permissions or set OVIS_STATE_DIR.`);
+    console.error(`cannot write ${stateDir}: settings, devices and updates will not be saved; fix its permissions or set PASTIR_STATE_DIR.`);
   }
   if (!isLoopbackBind(instance.hostname)) {
-    if (lanExposed({ hostname: instance.hostname, tokenConfigured: (process.env["OVIS_TOKEN"] ?? "") !== "", gated: false })) {
+    if (lanExposed({ hostname: instance.hostname, tokenConfigured: (process.env["PASTIR_TOKEN"] ?? "") !== "", gated: false })) {
       console.error(
-        `WARNING: listening on ${instance.hostname} without OVIS_TOKEN - until a device is paired (Settings → Devices, on this PC) anyone who can reach this address can type into your terminals; pair your devices, set OVIS_TOKEN=<token>, or keep HOST=127.0.0.1 and reach it through Tailscale or an SSH tunnel.`,
+        `WARNING: listening on ${instance.hostname} without PASTIR_TOKEN - until a device is paired (Settings → Devices, on this PC) anyone who can reach this address can type into your terminals; pair your devices, set PASTIR_TOKEN=<token>, or keep HOST=127.0.0.1 and reach it through Tailscale or an SSH tunnel.`,
       );
     }
     // The bind address says nothing about the transport: a token cookie and every keystroke
     // travel in the clear on plain http, so a listener on the same network gets them.
-    if ((process.env["OVIS_TOKEN"] ?? "") !== "") {
+    if ((process.env["PASTIR_TOKEN"] ?? "") !== "") {
       console.error(
-        `WARNING: listening on http://${instance.hostname}:${instance.port} - OVIS_TOKEN is not confidential over cleartext http; on an untrusted network anyone who can read the traffic has the token and everything you type. Reach this PC over Tailscale, put it behind a TLS-terminating proxy, or keep HOST=127.0.0.1.`,
+        `WARNING: listening on http://${instance.hostname}:${instance.port} - PASTIR_TOKEN is not confidential over cleartext http; on an untrusted network anyone who can read the traffic has the token and everything you type. Reach this PC over Tailscale, put it behind a TLS-terminating proxy, or keep HOST=127.0.0.1.`,
       );
     }
   }

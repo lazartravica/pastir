@@ -60,7 +60,7 @@
           "files": [
             {
               "file": "hello.txt",
-              "patch": "Index: hello.txt\n===================================================================\n--- hello.txt\n+++ hello.txt\n@@ -0,0 +1,1 @@\n+hello from ovis\n",
+              "patch": "Index: hello.txt\n===================================================================\n--- hello.txt\n+++ hello.txt\n@@ -0,0 +1,1 @@\n+hello from pastir\n",
               "status": "added",
               "additions": 1,
               "deletions": 0
@@ -138,7 +138,7 @@
       "data": {
         "id": "per_2089769e0001z93zACF4FohDDy",
         "sessionID": "ses_df768af71ffeKDYNsHP1HB2AK3",
-        "action": "ovisfix_echo",
+        "action": "pastirfix_echo",
         "resources": [
           "*"
         ],

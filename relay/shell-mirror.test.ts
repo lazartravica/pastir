@@ -10,7 +10,7 @@ import { APP, mirrorOnce, REPOSITORY } from "./shell-mirror.ts";
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 function temp(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-shell-mirror-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-shell-mirror-"));
   dirs.push(dir);
   return dir;
 }
@@ -62,7 +62,7 @@ function github(releases: { tag: string; commit: string; archive?: Uint8Array; d
   return { fetcher, asked };
 }
 
-it("serves the release built from the commit app.ovis.sh serves, and does nothing once it does", async () => {
+it("serves the release built from the commit app.pastir.invalid serves, and does nothing once it does", async () => {
   const dir = temp();
   const { fetcher } = github([
     { tag: "v0.4.23", commit: OLDER, archive: await tarball(OLDER) },
@@ -138,21 +138,21 @@ it("serves nothing when no release was built from that commit, and does not ask 
   expect(asked.slice(calls).filter((url) => url.startsWith("https://api.github.com"))).toEqual([]);
 });
 
-it("refuses a release asset that differs from what app.ovis.sh serves, though its SHA-256 matches", async () => {
+it("refuses a release asset that differs from what app.pastir.invalid serves, though its SHA-256 matches", async () => {
   const dir = temp();
   const { fetcher } = github([{ tag: "v0.4.22", commit: LIVE, archive: await tarball(LIVE, "<script>steal()</script>") }]);
   await expect(mirrorOnce({ dir, fetch: fetcher })).rejects.toThrow("index.html differs");
   expect(() => readlinkSync(join(dir, "current"))).toThrow();
 });
 
-it("makes nothing current when app.ovis.sh moved on during the run", async () => {
+it("makes nothing current when app.pastir.invalid moved on during the run", async () => {
   const dir = temp();
   const { fetcher } = github([{ tag: "v0.4.22", commit: LIVE, archive: await tarball(LIVE) }], LIVE, undefined, [LIVE, LIVE, OLDER]);
   await expect(mirrorOnce({ dir, fetch: fetcher })).rejects.toThrow("changed while");
   expect(() => readlinkSync(join(dir, "current"))).toThrow();
 });
 
-it("drops precompressed copies, which app.ovis.sh does not serve as files", async () => {
+it("drops precompressed copies, which app.pastir.invalid does not serve as files", async () => {
   const dir = temp();
   const { fetcher } = github([{ tag: "v0.4.22", commit: LIVE, archive: await tarball(LIVE, "<!doctype html>", { "index.html.br": "x" }) }]);
   await mirrorOnce({ dir, fetch: fetcher });

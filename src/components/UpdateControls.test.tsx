@@ -44,7 +44,7 @@ describe("the Updates section's heading", () => {
 
 describe("the update offer line", () => {
   const offer = (revision: string, closed: string | null, model?: Partial<UpdatesModel>): string => withLanguages(["en"], () => withGlobals(
-    { window: { localStorage: { getItem: (key: string) => key === "ovis:update-offer-closed" ? closed : null } } },
+    { window: { localStorage: { getItem: (key: string) => key === "pastir:update-offer-closed" ? closed : null } } },
     () => {
       const status = { ...blocked, blocked_reason: null, available: true, latest_version: "0.4.23", latest_revision: revision };
       return renderToStaticMarkup(createElement(SettingsProvider, null,
@@ -55,7 +55,7 @@ describe("the update offer line", () => {
   it("can be closed, and stays closed for that release only", () => {
     expect(offer("aaaa111", null)).toContain('aria-label="Dismiss"');
     expect(offer("aaaa111", "aaaa111")).toBe("");
-    expect(offer("bbbb222", "aaaa111")).toContain("Ovis v0.4.23 is available.");
+    expect(offer("bbbb222", "aaaa111")).toContain("Pastir v0.4.23 is available.");
   });
 
   it("keeps a failed install on the line, with no Close", () => {
@@ -80,7 +80,7 @@ describe("update failure announcements", () => {
     const model = { ...updates({ ...blocked, blocked_reason: null, available: true, latest_version: "0.4.23", latest_revision: "bbbb222" }), failure: "restart" } as unknown as UpdatesModel;
     const html = render(true, model);
     expect(html).not.toContain('role="alert"');
-    expect(html).toContain("Restart Ovis on this PC to update from here");
+    expect(html).toContain("Restart Pastir on this PC to update from here");
   });
 
   it("keeps an ordinary update check polite", () => {
@@ -165,14 +165,14 @@ describe("About's row for the desktop app itself", () => {
   it("holds Check for updates while it checks and downloads, with the download's progress", () => {
     expect(row({ ...idle, phase: "checking" })).toMatch(/Checking for updates…<\/span><button type="button" class="btn" disabled="">Check for updates<\/button>/);
     const downloading = row({ ...idle, phase: "downloading", update: "0.5.9", percent: 42 });
-    expect(downloading).toContain("Downloading Ovis 0.5.9… 42%");
+    expect(downloading).toContain("Downloading Pastir 0.5.9… 42%");
     expect(downloading).toContain('disabled="">Check for updates');
-    expect(row({ ...idle, phase: "downloading", update: "0.5.9" })).toContain("Downloading Ovis 0.5.9…<");
+    expect(row({ ...idle, phase: "downloading", update: "0.5.9" })).toContain("Downloading Pastir 0.5.9…<");
   });
 
   it("offers Restart to Update once the app holds the update", () => {
     const html = row({ ...idle, phase: "ready", update: "0.5.9" });
-    expect(html).toContain("Ovis 0.5.9 is ready.");
+    expect(html).toContain("Pastir 0.5.9 is ready.");
     expect(html).toMatch(/<button type="button" class="btn btn-primary">Restart to Update<\/button>/);
     expect(html).not.toContain(">Check for updates<");
   });
@@ -200,7 +200,7 @@ describe("the desktop app's update line", () => {
   it("names the version, with Restart to Update and a Close", () => {
     const html = line(ready);
     expect(html).toContain('class="update-notice is-line"');
-    expect(html).toContain("Ovis 0.5.3 is ready.");
+    expect(html).toContain("Pastir 0.5.3 is ready.");
     expect(html).toMatch(/<button type="button" class="btn btn-primary">Restart to Update<\/button>/);
     expect(html).toContain('aria-label="Dismiss"');
   });
@@ -218,13 +218,13 @@ describe("the desktop app's update line", () => {
     for (const language of ["ko", "ja", "zh"] as const) {
       const html = line(ready, language);
       expect(html).toContain(`>${desktopText(language)("Restart to Update")}</button>`);
-      expect(html).toContain(`${desktopText(language)("Ovis {version} is ready", { version: "0.5.3" })}`);
+      expect(html).toContain(`${desktopText(language)("Pastir {version} is ready", { version: "0.5.3" })}`);
     }
   });
 });
 
 describe("release notes Full changelog link", () => {
-  const CHANGELOG_HREF = 'href="https://github.com/ovis-sh/ovis/blob/main/CHANGELOG.md"';
+  const CHANGELOG_HREF = 'href="https://github.com/lazartravica/pastir/blob/main/CHANGELOG.md"';
   const offered: UpdateNotes = {
     revision: "a".repeat(40),
     releases: [{ version: "0.5.14", date: "2026-12-01", notes: "### Fixed\n- Cut entry.\n\n…" }],

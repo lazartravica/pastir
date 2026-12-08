@@ -11,8 +11,8 @@ import { composerDrafts } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 import { usageCounters } from "../lib/usageCounters.ts";
 
-const pane = "count-pane", draftKey = `ovis:composer-draft:${pane}`;
-const otherPane = "count-other", otherKey = `ovis:composer-draft:${otherPane}`;
+const pane = "count-pane", draftKey = `pastir:composer-draft:${pane}`;
+const otherPane = "count-other", otherKey = `pastir:composer-draft:${otherPane}`;
 const globals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"];
 const saved = new Map<string, PropertyDescriptor | undefined>();
 let page: Page;
@@ -25,7 +25,7 @@ let extraSettings: Partial<settingsModule.Settings> = {};
 beforeEach(() => {
   pasteSend = true;
   readText = async () => "from the clipboard";
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   Object.defineProperty(page.window.navigator, "clipboard", { configurable: true, get: () => readText === undefined ? undefined : { readText } });
   for (const key of globals) saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
   Object.defineProperty(globalThis, "requestAnimationFrame", { configurable: true, value: () => 1 });

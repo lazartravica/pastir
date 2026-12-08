@@ -46,7 +46,7 @@ async function hosted(open: () => Promise<OtherPcTransport>, kept: (pc: string) 
   kept(pc);
   const desk = { server_id: pc, device_id: "dev", server_public_key: key, relay: "wss://relay.example", name: "Desk", label: "this device" } as unknown as RelayDevice;
   page.window.history.replaceState({}, "", `/s/${"c".repeat(32)}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   const list = spyOn(indexedDeviceStore, "list").mockResolvedValue([desk]);
   const get = spyOn(indexedDeviceStore, "get").mockImplementation(async (id) => id === pc ? desk : undefined);
   const state = { checks: 0, opens: 0 };
@@ -83,7 +83,7 @@ const refused = () => Promise.reject(new MuxProtocolError("auth_failed", "this d
 
 it("a PC that removed this device on an older version reads Removed after the update, and nothing opens it by itself", async () => {
   // what the front page of an older version kept when the PC turned this device away (shellState.markRemovedPc)
-  const fixture = await hosted(refused, (pc) => window.localStorage.setItem("ovis-removed-pcs", JSON.stringify({ [pc]: "removed" })));
+  const fixture = await hosted(refused, (pc) => window.localStorage.setItem("pastir-removed-pcs", JSON.stringify({ [pc]: "removed" })));
   try {
     await until(() => fixture.state.checks > 0 && deskWords().includes("Removed"), "Desk reads Removed once its check answered");
     expect(deskWords()).not.toContain("On");
@@ -93,7 +93,7 @@ it("a PC that removed this device on an older version reads Removed after the up
 
 it("a PC this device opens again is no longer removed: a pressed Check again that gets in ends the removal", async () => {
   const transport = { route: "relay", close: noop, fetch: async () => Response.json({}) } as unknown as OtherPcTransport;
-  const fixture = await hosted(async () => transport, (pc) => window.localStorage.setItem("ovis:removed-pcs", JSON.stringify([{ server_id: pc, account: null, why: "revoked", at: 1 }])));
+  const fixture = await hosted(async () => transport, (pc) => window.localStorage.setItem("pastir:removed-pcs", JSON.stringify([{ server_id: pc, account: null, why: "revoked", at: 1 }])));
   try {
     await until(() => fixture.state.checks > 0 && deskWords().includes("Removed"), "Desk reads Removed once its check answered");
     expect(fixture.state.opens).toBe(0);
@@ -106,7 +106,7 @@ it("a PC this device opens again is no longer removed: a pressed Check again tha
 
 it("a tree another PC's server holds to a PC that removed this device says what its session says, not Removed", async () => {
   const pc = "d".repeat(32);
-  window.localStorage.setItem("ovis:removed-pcs", JSON.stringify([{ server_id: pc, account: null, why: "revoked", at: 1 }]));
+  window.localStorage.setItem("pastir:removed-pcs", JSON.stringify([{ server_id: pc, account: null, why: "revoked", at: 1 }]));
   const served = { id: "m1", name: "Desk", kind: "relay", relay: { server_id: pc, relay: "wss://relay.example" }, server_id: pc, state: "connected", enabled: true, error: null, snapshot: null } as unknown as Machine;
   let words: string[] = [];
   function Probe() {

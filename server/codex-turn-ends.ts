@@ -7,7 +7,7 @@ import type { paneTranscript } from "./conversation.ts";
 const RETRY_MS = 2000;
 
 export interface CodexTurnEndsDeps {
-  /** how the turn of a Codex Ovis started on its own app server ended, as that server said (server/approvals/codex.ts) */
+  /** how the turn of a Codex Pastir started on its own app server ended, as that server said (server/approvals/codex.ts) */
   served: (paneId: string) => "running" | "answered" | "failed" | null;
   snapshot: () => Promise<SessionSnapshot>;
   /** the pane's transcript among `seen`'s panes: only a Codex rollout (`codex-transcript`) is read */
@@ -19,7 +19,7 @@ export interface CodexTurnEndsDeps {
 
 /**
  * How each Codex pane's turn ended, which herdr does not say: it calls a turn that failed DONE as it calls one that
- * answered. The end is the app server's word where Ovis started the Codex on one, and the last turn of the pane's
+ * answered. The end is the app server's word where Pastir started the Codex on one, and the last turn of the pane's
  * rollout otherwise, looked for once herdr reads the pane at rest. The hub (server/core/status.ts) tells what is found.
  */
 export class CodexTurnEnds {
@@ -98,7 +98,7 @@ export class CodexTurnEnds {
   rest(paneId: string, snapshot?: SessionSnapshot): Promise<void> {
     const known = this.looked.get(paneId);
     const turn = this.turns.get(paneId) ?? 0;
-    // a Codex Ovis started on its own app server says how its turn ended (server/approvals/codex.ts): no transcript is read
+    // a Codex Pastir started on its own app server says how its turn ended (server/approvals/codex.ts): no transcript is read
     const served = turn === 0 ? null : this.deps.served(paneId);
     if (served === "answered" || served === "failed") {
       this.deps.ended(paneId, served);

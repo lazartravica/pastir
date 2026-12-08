@@ -58,8 +58,8 @@ export function spawnErrorReason(error: unknown): string {
  */
 export function runBounded(argv: string[], env: Record<string, string | undefined>, timeoutMs: number): { exitCode: number; first: string } | { reason: string } {
   const clean = { ...env };
-  delete clean["OVIS_TOKEN"];
-  const legacyToken = legacyName("OVIS_TOKEN");
+  delete clean["PASTIR_TOKEN"];
+  const legacyToken = legacyName("PASTIR_TOKEN");
   if (legacyToken !== null) delete clean[legacyToken];
   try {
     const result = Bun.spawnSync(argv, { env: clean, stdin: "ignore", stdout: "ignore", stderr: "pipe", timeout: timeoutMs, killSignal: "SIGKILL" });

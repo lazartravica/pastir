@@ -16,24 +16,24 @@ import { isCoreAdapterSocket } from "./herdr-core/pipe.ts";
  * never touched; only the server named in the plan is stopped.
  */
 
-export const INSTALLER = "https://ovis.sh/install.sh";
+export const INSTALLER = "https://pastir.invalid/install.sh";
 /** the installer of one release, from its own tag: the same script as INSTALLER, at the release it installs, never a newer copy */
-export const installerAt = (release: string): string => `https://raw.githubusercontent.com/ovis-sh/ovis/${release}/install.sh`;
+export const installerAt = (release: string): string => `https://raw.githubusercontent.com/lazartravica/pastir/${release}/install.sh`;
 const MIN_FREE_KB = 1024 * 1024;
-/** the installer clones and builds Ovis (about a minute), and may install herdr and Bun first */
+/** the installer clones and builds Pastir (about a minute), and may install herdr and Bun first */
 const INSTALL_TIMEOUT_MS = 20 * 60_000;
 const STOP_WAIT_MS = 15_000;
 
-const DOWNLOAD_FAILED = "Ovis: could not download the installer of";
-const CHANGED_WORDS = "That PC's Ovis changed since it was looked at, so nothing was stopped. Reconnect it and try again.";
-const NOT_REGISTERED_WORDS = (pid: number) => `The process ${pid} on that PC started after that Ovis registered, so it may be another program that took its process id; nothing was stopped. Reconnect it and try again.`;
+const DOWNLOAD_FAILED = "Pastir: could not download the installer of";
+const CHANGED_WORDS = "That PC's Pastir changed since it was looked at, so nothing was stopped. Reconnect it and try again.";
+const NOT_REGISTERED_WORDS = (pid: number) => `The process ${pid} on that PC started after that Pastir registered, so it may be another program that took its process id; nothing was stopped. Reconnect it and try again.`;
 /** a folder captureServer made: only such a path is ever put back into a command (quoted) */
-export const SAVED_SERVER = /^\/[^\n\0]*\/ovis-restore\.[A-Za-z0-9]{8}$/;
+export const SAVED_SERVER = /^\/[^\n\0]*\/pastir-restore\.[A-Za-z0-9]{8}$/;
 /** how long a copy may stay on that PC whatever becomes of the install (this server stopping mid-job, say) */
 const SAVED_FOR_S = 2 * 60 * 60;
 const COPY_CHECK = "const { readFileSync, readlinkSync } = require(\"node:fs\");\nconst d = process.argv.at(-1);\nconst same = (bytes) => Buffer.from(bytes.toString()).equals(bytes);\nfor (const name of [\"cmdline\", \"environ\"]) if (!same(readFileSync(d + \"/\" + name))) process.exit(1);\nfor (const name of [\"cwd\", \"exe\"]) if (!same(readlinkSync(d + \"/\" + name, { encoding: \"buffer\" }))) process.exit(1);";
 /**
- * Before a server started by hand is stopped, its exact command line, environment (its OVIS_TOKEN with the rest), folder
+ * Before a server started by hand is stopped, its exact command line, environment (its PASTIR_TOKEN with the rest), folder
  * and program are copied from Linux's /proc into a folder only this account can read: the folder and program as the
  * symlinks /proc has (cp -P), so no byte of their paths is lost. It prints that folder; "error" when copying failed this
  * time (nothing is then stopped: try again); "unfaithful" when no copy of it can be faithful (its environment unreadable,
@@ -44,16 +44,16 @@ const COPY_CHECK = "const { readFileSync, readlinkSync } = require(\"node:fs\");
  */
 export const captureServer = (pid: number, identity: string): string =>
   // copies of this account's older than the lease, left by a job whose cleanup never ran, go first
-  `find "${'${TMPDIR:-/tmp}'}" -maxdepth 1 -name 'ovis-restore.*' -user "$(id -u)" -mmin +${SAVED_FOR_S / 60} -exec rm -rf {} + 2>/dev/null; `
+  `find "${'${TMPDIR:-/tmp}'}" -maxdepth 1 -name 'pastir-restore.*' -user "$(id -u)" -mmin +${SAVED_FOR_S / 60} -exec rm -rf {} + 2>/dev/null; `
   // still the very process the plan was made for (its start and its owner): a pid reused since is never copied
   + `${sameProcess(pid, identity)} || { echo changed; exit 0; }; `
-  + `[ -d /proc/self ] || exit 0; [ -r /proc/${pid}/environ ] || { echo unfaithful; exit 0; }; umask 077; d=$(mktemp -d "${'${TMPDIR:-/tmp}'}/ovis-restore.XXXXXXXX") || { echo error; exit 0; }; `
+  + `[ -d /proc/self ] || exit 0; [ -r /proc/${pid}/environ ] || { echo unfaithful; exit 0; }; umask 077; d=$(mktemp -d "${'${TMPDIR:-/tmp}'}/pastir-restore.XXXXXXXX") || { echo error; exit 0; }; `
   // a copy cut short (this SSH connection lost) leaves nothing behind
   + `trap 'rm -rf "$d"' HUP INT TERM PIPE; trap '[ -n "$kept" ] || rm -rf "$d"' EXIT; `
   + `if ! { cp /proc/${pid}/cmdline "$d/cmdline" && cp /proc/${pid}/environ "$d/environ" && cp -P /proc/${pid}/cwd "$d/cwd" && cp -P /proc/${pid}/exe "$d/exe" && [ -s "$d/cmdline" ]; }; then echo error; exit 0; fi; `
   + `if case "$(readlink "$d/exe")$(readlink "$d/cwd")" in *' (deleted)'*) false;; *) true;; esac && [ -d "$d/cwd/" ] && "$d/exe" -e ${shellQuote(COPY_CHECK)} "$d" >/dev/null 2>&1; then `
   + `if ! { command -v systemd-run >/dev/null 2>&1 && systemd-run --user --quiet --on-active=${SAVED_FOR_S} rm -rf "$d" >/dev/null 2>&1; }; then `
-  + `if command -v setsid >/dev/null 2>&1; then l=setsid; else l=nohup; fi; ($l sh -c 'sleep ${SAVED_FOR_S}; rm -rf "$1"' ovis-restore-lease "$d" </dev/null >/dev/null 2>&1 &); fi; `
+  + `if command -v setsid >/dev/null 2>&1; then l=setsid; else l=nohup; fi; ($l sh -c 'sleep ${SAVED_FOR_S}; rm -rf "$1"' pastir-restore-lease "$d" </dev/null >/dev/null 2>&1 &); fi; `
   // kept only once its path is told: an SSH connection closed before that leaves no copy behind
   + `printf '%s\\n' "$d" && kept=1; else echo unfaithful; fi`;
 /**
@@ -107,7 +107,7 @@ export const registeredAs = (pid: number, descriptor: { birth?: unknown; socket_
   `{ f="$HOME/.config/herdr-web-ui/bridges/${createHash("sha256").update(descriptor.socket_path).digest("hex")}.json"; [ -f "$f" ] && [ ! -L "$f" ] && `
   + `grep -Eq ${shellQuote(`"pid"[[:space:]]*:[[:space:]]*${pid}([^0-9]|$)`)} "$f" && ${registeredIn(pid, descriptor.birth)}; }`;
 export const sameProcess = (pid: number, identity: string): string => `[ -n ${shellQuote(identity)} ] && [ "$(${processIdentity(pid)})" = ${shellQuote(identity)} ]`;
-const RESTORE_LAUNCHER = "const { readFileSync, readlinkSync, rmSync, openSync, fstatSync, fchmodSync, closeSync, mkdirSync, constants } = require(\"node:fs\");\nconst { spawn } = require(\"node:child_process\");\nconst { createServer } = require(\"node:net\");\nconst d = process.argv.at(-1);\nconst parts = (name) => { const b = readFileSync(d + \"/\" + name); const out = []; let at = 0; for (let i = 0; i < b.length; i++) if (b[i] === 0) { out.push(b.subarray(at, i).toString()); at = i + 1; } if (at < b.length) out.push(b.subarray(at).toString()); return out; };\n(async () => {\n  try {\n    const argv = parts(\"cmdline\"); const env = {};\n    for (const entry of parts(\"environ\")) { const eq = entry.indexOf(\"=\"); if (eq > 0) env[entry.slice(0, eq)] = entry.slice(eq + 1); }\n    const exe = readlinkSync(d + \"/exe\"), cwd = readlinkSync(d + \"/cwd\");\n    const host = env.HOST || \"127.0.0.1\", loopback = [\"\", \"127.0.0.1\", \"localhost\"].includes(host), port = (loopback && Number(process.argv.at(-2))) || Number(env.PORT || __DEFAULT_PORT__);\n    const free = await new Promise((resolve) => { const probe = createServer(); probe.once(\"error\", (error) => resolve(error.code === \"EADDRINUSE\" ? false : error)); probe.listen({ host, port, exclusive: true }, () => probe.close(() => resolve(true))); });\n    if (free === false) { console.log(\"taken\"); return; }\n    if (free !== true) throw new Error(\"its address \" + host + \":\" + port + \" cannot be used: \" + (free.code || free.message));\n    const logs = (process.env.XDG_STATE_HOME || process.env.HOME + \"/.local/state\") + \"/ovis\";\n    mkdirSync(logs, { recursive: true, mode: 0o700 });\n    const log = openSync(logs + \"/restored-server.log\", constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);\n    const info = fstatSync(log);\n    if (!info.isFile() || info.uid !== process.getuid()) { closeSync(log); throw new Error(\"its log is not this account's own file\"); }\n    fchmodSync(log, 0o600);\n    const child = spawn(exe, argv.slice(1), { argv0: argv[0], cwd, env, detached: true, stdio: [\"ignore\", log, log] });\n    await new Promise((resolve, reject) => { child.once(\"spawn\", resolve); child.once(\"error\", reject); });\n    child.unref();\n    // its pid and its birth (this boot and its start ticks, as server/process-owner.ts records it): another process that takes the pid later is not it\n    let birth = \"\";\n    try { const stat = readFileSync(\"/proc/\" + child.pid + \"/stat\", \"utf8\"); birth = readFileSync(\"/proc/sys/kernel/random/boot_id\", \"utf8\").trim() + \":\" + stat.slice(stat.lastIndexOf(\") \") + 2).split(\" \")[19]; } catch {}\n    console.log(child.pid + \" \" + birth);\n  } catch (error) { console.error(String(error && error.message || error)); process.exitCode = 1; }\n  finally { rmSync(d, { recursive: true, force: true }); }\n})();".replace("__DEFAULT_PORT__", String(DEFAULT_PORT));
+const RESTORE_LAUNCHER = "const { readFileSync, readlinkSync, rmSync, openSync, fstatSync, fchmodSync, closeSync, mkdirSync, constants } = require(\"node:fs\");\nconst { spawn } = require(\"node:child_process\");\nconst { createServer } = require(\"node:net\");\nconst d = process.argv.at(-1);\nconst parts = (name) => { const b = readFileSync(d + \"/\" + name); const out = []; let at = 0; for (let i = 0; i < b.length; i++) if (b[i] === 0) { out.push(b.subarray(at, i).toString()); at = i + 1; } if (at < b.length) out.push(b.subarray(at).toString()); return out; };\n(async () => {\n  try {\n    const argv = parts(\"cmdline\"); const env = {};\n    for (const entry of parts(\"environ\")) { const eq = entry.indexOf(\"=\"); if (eq > 0) env[entry.slice(0, eq)] = entry.slice(eq + 1); }\n    const exe = readlinkSync(d + \"/exe\"), cwd = readlinkSync(d + \"/cwd\");\n    const host = env.HOST || \"127.0.0.1\", loopback = [\"\", \"127.0.0.1\", \"localhost\"].includes(host), port = (loopback && Number(process.argv.at(-2))) || Number(env.PORT || __DEFAULT_PORT__);\n    const free = await new Promise((resolve) => { const probe = createServer(); probe.once(\"error\", (error) => resolve(error.code === \"EADDRINUSE\" ? false : error)); probe.listen({ host, port, exclusive: true }, () => probe.close(() => resolve(true))); });\n    if (free === false) { console.log(\"taken\"); return; }\n    if (free !== true) throw new Error(\"its address \" + host + \":\" + port + \" cannot be used: \" + (free.code || free.message));\n    const logs = (process.env.XDG_STATE_HOME || process.env.HOME + \"/.local/state\") + \"/pastir\";\n    mkdirSync(logs, { recursive: true, mode: 0o700 });\n    const log = openSync(logs + \"/restored-server.log\", constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);\n    const info = fstatSync(log);\n    if (!info.isFile() || info.uid !== process.getuid()) { closeSync(log); throw new Error(\"its log is not this account's own file\"); }\n    fchmodSync(log, 0o600);\n    const child = spawn(exe, argv.slice(1), { argv0: argv[0], cwd, env, detached: true, stdio: [\"ignore\", log, log] });\n    await new Promise((resolve, reject) => { child.once(\"spawn\", resolve); child.once(\"error\", reject); });\n    child.unref();\n    // its pid and its birth (this boot and its start ticks, as server/process-owner.ts records it): another process that takes the pid later is not it\n    let birth = \"\";\n    try { const stat = readFileSync(\"/proc/\" + child.pid + \"/stat\", \"utf8\"); birth = readFileSync(\"/proc/sys/kernel/random/boot_id\", \"utf8\").trim() + \":\" + stat.slice(stat.lastIndexOf(\") \") + 2).split(\" \")[19]; } catch {}\n    console.log(child.pid + \" \" + birth);\n  } catch (error) { console.error(String(error && error.message || error)); process.exitCode = 1; }\n  finally { rmSync(d, { recursive: true, force: true }); }\n})();".replace("__DEFAULT_PORT__", String(DEFAULT_PORT));
 /**
  * Starts the server captureServer copied again, as it was: its own program, the same arguments, in the same folder, with
  * exactly its environment, given to the new process directly (never on any command line, where another account could
@@ -138,17 +138,17 @@ export { samePc } from "./ssh-address.ts";
 export const installerRun = (release: string, from = installerAt(release)): string =>
   `${REMOTE_PATH}script=$(mktemp) || exit 1; trap 'rm -f "$script"' EXIT; trap 'exit 143' HUP INT TERM; `
   + `( trap '' PIPE; while printf '\\n' 2>/dev/null; do sleep 2 >/dev/null 2>&1; done; kill -TERM 0 ) </dev/null 2>/dev/null & watch=$!; `
-  + `if ! curl -fsSL --max-time 120 ${from} -o "$script" || ! head -n 1 "$script" | grep -q '^#!/bin/sh'; then kill "$watch" 2>/dev/null; echo "${DOWNLOAD_FAILED} ${release} from github.com"; printf '\\novis-install-exit=1\\n'; exit 0; fi; `
+  + `if ! curl -fsSL --max-time 120 ${from} -o "$script" || ! head -n 1 "$script" | grep -q '^#!/bin/sh'; then kill "$watch" 2>/dev/null; echo "${DOWNLOAD_FAILED} ${release} from github.com"; printf '\\npastir-install-exit=1\\n'; exit 0; fi; `
   // a connection closed since the watcher last wrote ends the command here (SIGPIPE, or the write's error), not the installer
   + `printf '\\n' || exit 141; `
-  + `OVIS_REF=${release} OVIS_RUNTIME=herdr OVIS_NO_OPEN=1 sh "$script" </dev/null 2>&1; status=$?; `
-  + `kill "$watch" 2>/dev/null; printf '\\novis-install-exit=%s\\n' "$status"`;
-/** connects the PC once Ovis answers there (MachineManager.setup, keys only): resolves null once connected, else why not */
+  + `PASTIR_REF=${release} PASTIR_RUNTIME=herdr PASTIR_NO_OPEN=1 sh "$script" </dev/null 2>&1; status=$?; `
+  + `kill "$watch" 2>/dev/null; printf '\\npastir-install-exit=%s\\n' "$status"`;
+/** connects the PC once Pastir answers there (MachineManager.setup, keys only): resolves null once connected, else why not */
 export type InstallConnect = (request: { target: SshTarget; name?: string; machine_id?: string; update: boolean; revision?: string; onJob?(job_id: string): void }) => { job_id: string; finished: Promise<string | null>; cancel(): void };
 /** `token`: the shown server's descriptor token, so a server that took its pid since is never the one stopped */
 export interface InstallPlan { mode: "replace" | "restart"; pid: number; token?: string; socket?: string }
 /**
- * The install a PC whose own Ovis refused to update can be offered (Machine.ovis_update how "install"): only on Linux
+ * The install a PC whose own Pastir refused to update can be offered (Machine.pastir_update how "install"): only on Linux
  * and macOS, where the official installer and this installer's checks run. A Windows PC keeps its plain refusal.
  */
 export function installPlanFor(fix: InstallPlan["mode"] | undefined, host: "posix" | "windows", pid: number, target: SshTarget, token?: string, socket?: string): (InstallPlan & { target: SshTarget }) | undefined {
@@ -164,8 +164,8 @@ class InstallFailed extends Error { constructor(readonly code: PcInstallFailure,
 
 interface Facts { os: string; arch: string; tools: Set<string>; writable: boolean; freeKb: number | null; herdrRunning: boolean; launcher: Launcher }
 /**
- * How an installed Ovis starts itself there: the herdr plugin (under its id, or the one before the rename), or the
- * user service the installer registers for Ovis on herdr-core; none when it was never installed.
+ * How an installed Pastir starts itself there: the herdr plugin (under its id, or the one before the rename), or the
+ * user service the installer registers for Pastir on herdr-core; none when it was never installed.
  */
 type Launcher = "plugin" | "plugin-legacy" | "systemd" | "launchd" | "none";
 const PROBE = REMOTE_PATH + [
@@ -175,7 +175,7 @@ const PROBE = REMOTE_PATH + [
   `printf 'free_kb=%s\\n' "$(df -Pk "$HOME" 2>/dev/null | awk 'NR==2 { print $4 }')"`,
   `command -v herdr >/dev/null 2>&1 && printf 'herdr=1\\n'`,
   `herdr status server --json 2>/dev/null </dev/null | grep -q '"running":true' && printf 'herdr_running=1\\n'`,
-  `plugins=$(herdr plugin list 2>/dev/null </dev/null); if printf '%s\\n' "$plugins" | grep -q 'devswha.ovis '; then echo launcher=plugin; elif printf '%s\\n' "$plugins" | grep -q 'devswha.herdr-web-ui '; then echo launcher=plugin-legacy; elif systemctl --user cat ovis.service >/dev/null 2>&1; then echo launcher=systemd; elif test -f "$HOME/Library/LaunchAgents/sh.ovis.server.plist"; then echo launcher=launchd; else echo launcher=none; fi`,
+  `plugins=$(herdr plugin list 2>/dev/null </dev/null); if printf '%s\\n' "$plugins" | grep -q 'devswha.pastir '; then echo launcher=plugin; elif printf '%s\\n' "$plugins" | grep -q 'devswha.herdr-web-ui '; then echo launcher=plugin-legacy; elif systemctl --user cat pastir.service >/dev/null 2>&1; then echo launcher=systemd; elif test -f "$HOME/Library/LaunchAgents/sh.pastir.server.plist"; then echo launcher=launchd; else echo launcher=none; fi`,
   "true",
 ].join("; ");
 function parseProbe(out: string): Facts {
@@ -187,14 +187,14 @@ function parseProbe(out: string): Facts {
     launcher: (["plugin", "plugin-legacy", "systemd", "launchd"] as const).find((name) => value("launcher") === name) ?? "none" };
 }
 function viaLauncher(launcher: Exclude<Launcher, "none">, restart: boolean): string {
-  const plugin = launcher === "plugin" ? "devswha.ovis" : "devswha.herdr-web-ui";
+  const plugin = launcher === "plugin" ? "devswha.pastir" : "devswha.herdr-web-ui";
   if (launcher === "plugin" || launcher === "plugin-legacy") return `${REMOTE_PATH}${restart ? `herdr plugin action invoke ${plugin}.stop >/dev/null </dev/null; ` : ""}herdr plugin action invoke ${plugin}.start >/dev/null </dev/null`;
-  if (launcher === "systemd") return `systemctl --user ${restart ? "restart" : "start"} ovis.service </dev/null`;
-  return `launchctl kickstart ${restart ? "-k " : ""}"gui/$(id -u)/sh.ovis.server"`;
+  if (launcher === "systemd") return `systemctl --user ${restart ? "restart" : "start"} pastir.service </dev/null`;
+  return `launchctl kickstart ${restart ? "-k " : ""}"gui/$(id -u)/sh.pastir.server"`;
 }
 /** herdr started headless, in a session of its own so it outlives this SSH connection */
 const HEADLESS_HERDR = `${REMOTE_PATH}if command -v setsid >/dev/null 2>&1; then setsid nohup herdr server </dev/null >/dev/null 2>&1 & else nohup herdr server </dev/null >/dev/null 2>&1 & fi`;
-const OVIS_COMMAND = /\bbun\b.*(server\/(index|managed|supervisor)\.ts|scripts\/plugin\.ts)/;
+const PASTIR_COMMAND = /\bbun\b.*(server\/(index|managed|supervisor)\.ts|scripts\/plugin\.ts)/;
 
 function sshFailure(error: unknown): InstallFailed {
   const words = (error instanceof Error ? error.message : String(error)).trim().split("\n").filter(Boolean).at(-1) ?? "no answer";
@@ -261,7 +261,7 @@ export class PcInstaller {
   /**
    * After an install that failed or was cancelled once its server was copied: starts that server again as captureServer
    * copied it, over a new SSH connection (keys only, tried twice: the job's own may be closed or broken), and waits for it
-   * to register. Not when the server the stop signal was sent to still runs ("running"), when an Ovis already runs in its
+   * to register. Not when the server the stop signal was sent to still runs ("running"), when an Pastir already runs in its
    * place ("replaced"), or when only the copy is to go (`restore` false: "forgotten"). The copy
    * is removed in every case; the PC stays busy until this ends.
    */
@@ -270,7 +270,7 @@ export class PcInstaller {
     // this app shutting down opens no SSH connection (an unreachable PC would hold it past the teardown): the copy's own
     // lease removes it there, as it does for a copy this app never came back to
     if (restore === false && this.stopping) return "forgotten";
-    job.step = restore === false ? "Removing the copy of that PC's Ovis…" : "Starting that PC's Ovis again as it was (this can take a few minutes, and is not cancelled)…";
+    job.step = restore === false ? "Removing the copy of that PC's Pastir…" : "Starting that PC's Pastir again as it was (this can take a few minutes, and is not cancelled)…";
     this.options.onChange?.(job);
     let ssh: SshConnection | undefined;
     try {
@@ -284,7 +284,7 @@ export class PcInstaller {
       if (restore === false) return await forgotten("forgotten");
       if (restore !== null) {
         for (const until = Date.now() + this.stopMs; await posixHost.alive(at, restore);) {
-          if (Date.now() >= until) { if (OVIS_COMMAND.test(await at.run(`ps -o args= -p ${restore} 2>/dev/null || true`))) return await forgotten("running"); break; }
+          if (Date.now() >= until) { if (PASTIR_COMMAND.test(await at.run(`ps -o args= -p ${restore} 2>/dev/null || true`))) return await forgotten("running"); break; }
           await Bun.sleep(this.pollMs);
         }
       }
@@ -322,7 +322,7 @@ export class PcInstaller {
         // another server started on the socket meanwhile, on any port (the launcher's probe saw only its own): it holds the
         // socket's one registration, so the one started here would serve beside it unregistered. Only that very process is stopped
         if (now.some((d) => d.pid !== pid && !listedBefore.has(d.token))) { await at.run(`${self} && kill -TERM ${pid} 2>/dev/null; true`); return "replaced"; }
-        if (Date.now() >= until) return `it did not start within ${Math.round(this.startMs / 1000)} seconds (its output is in ~/.local/state/ovis/restored-server.log there).`;
+        if (Date.now() >= until) return `it did not start within ${Math.round(this.startMs / 1000)} seconds (its output is in ~/.local/state/pastir/restored-server.log there).`;
         await Bun.sleep(this.pollMs);
       }
     } catch (error) {
@@ -347,7 +347,7 @@ export class PcInstaller {
     const launch = async (command: string) => {
       try { await state.ssh!.run(command); } catch (error) {
         if (abort.signal.aborted) throw error;
-        throw new InstallFailed("not_started", `Ovis could not be started on that PC: ${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`);
+        throw new InstallFailed("not_started", `Pastir could not be started on that PC: ${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`);
       }
     };
     let replaced: "no" | "maybe" | "yes" = "no";
@@ -358,8 +358,8 @@ export class PcInstaller {
     let before = new Set<string>();
     const forget = async () => { if (saved) { const dir = saved; saved = null; await state.ssh?.run(forgetServer(dir)).catch(() => {}); } };
     try {
-      // the installer sets Ovis up for herdr's default session; one for a named session is not this app's to guess
-      if (target.session) throw new InstallFailed("unsupported", `Installing from here sets Ovis up for herdr's default session only, and this PC is added with the session "${target.session}". Add it without a session to install there.`);
+      // the installer sets Pastir up for herdr's default session; one for a named session is not this app's to guess
+      if (target.session) throw new InstallFailed("unsupported", `Installing from here sets Pastir up for herdr's default session only, and this PC is added with the session "${target.session}". Add it without a session to install there.`);
       const ssh = new SshConnection(target, this.options.sshDir, request.machine_id ? join(this.options.sshDir, request.machine_id) : undefined);
       state.ssh = ssh;
       // no challenge: BatchMode, so a PC that wants a password or an unknown host key refuses instead of asking
@@ -368,11 +368,11 @@ export class PcInstaller {
       let facts: Facts;
       try { facts = parseProbe(await ssh.run(PROBE)); } catch (error) { if (abort.signal.aborted) throw error; throw sshFailure(error); }
       if (!["Linux", "Darwin"].includes(facts.os) || !["x86_64", "amd64", "aarch64", "arm64"].includes(facts.arch)) {
-        throw new InstallFailed("unsupported", `Installing Ovis from here works on Linux and macOS PCs (x64 or arm64); that PC is ${facts.os ? `${facts.os} ${facts.arch}` : "not one (no POSIX shell answered)"}.`);
+        throw new InstallFailed("unsupported", `Installing Pastir from here works on Linux and macOS PCs (x64 or arm64); that PC is ${facts.os ? `${facts.os} ${facts.arch}` : "not one (no POSIX shell answered)"}.`);
       }
       for (const tool of ["curl", "git", "tar"]) if (!facts.tools.has(tool)) throw new InstallFailed("missing_tool", `That PC has no ${tool}, which the installer needs. Install ${tool} there with its package manager, then try again.`);
-      if (!facts.writable) throw new InstallFailed("permission", "This SSH account cannot write to its own home folder on that PC, where Ovis installs.");
-      if (facts.freeKb !== null && facts.freeKb < MIN_FREE_KB) throw new InstallFailed("disk", `That PC has only ${Math.floor(facts.freeKb / 1024)} MB free in its home folder; installing Ovis needs about 1 GB.`);
+      if (!facts.writable) throw new InstallFailed("permission", "This SSH account cannot write to its own home folder on that PC, where Pastir installs.");
+      if (facts.freeKb !== null && facts.freeKb < MIN_FREE_KB) throw new InstallFailed("disk", `That PC has only ${Math.floor(facts.freeKb / 1024)} MB free in its home folder; installing Pastir needs about 1 GB.`);
       const inspection = await posixHost.inspect(ssh);
       // the planned server is looked for, and checked again up to its stop, on the socket of the registration the plan was
       // made for (a herdr-core server's adapter): on herdr's default one, a live core server would seem gone
@@ -380,25 +380,25 @@ export class PcInstaller {
       const listed = inspection.descriptors.filter((d) => d.socket_path === socket);
       const live: BridgeDescriptor[] = [];
       for (const descriptor of listed) if (Number.isSafeInteger(descriptor.pid) && descriptor.pid > 0 && await posixHost.alive(ssh, descriptor.pid)) live.push(descriptor);
-      // a new Ovis registers anew, with a token of its own: a pid alone could be an old one's, reused
+      // a new Pastir registers anew, with a token of its own: a pid alone could be an old one's, reused
       before = new Set(inspection.descriptors.filter((d) => d.socket_path === socket || d.socket_path === inspection.expectedSocket).map((d) => d.token));
-      // an Ovis already installed there (a plugin, or its service) is started through that, and updated once it answers:
+      // an Pastir already installed there (a plugin, or its service) is started through that, and updated once it answers:
       // the installer would keep it as it is and only start it, whatever release it was asked for
       const installed = facts.launcher !== "none";
       let gone = false;
       if (!plan) {
         if (live.some((d) => d.managed_remote)) throw new InstallFailed("bridge_there", "That PC runs this app's bridge for herdr; update it from its card with Update instead.");
-        if (live.length) throw new InstallFailed("ovis_there", "Ovis already runs on that PC. Add it with Add PC, or update it from its card.");
+        if (live.length) throw new InstallFailed("pastir_there", "Pastir already runs on that PC. Add it with Add PC, or update it from its card.");
       } else {
-        // a herdr-core Ovis started by hand: the official installer's Ovis would come back on herdr's default socket (a
-        // herdr Ovis, beside a herdr of its own), not as the Ovis this PC is set to use. Refused before anything is stopped
+        // a herdr-core Pastir started by hand: the official installer's Pastir would come back on herdr's default socket (a
+        // herdr Pastir, beside a herdr of its own), not as the Pastir this PC is set to use. Refused before anything is stopped
         const core = socket !== inspection.expectedSocket && isCoreAdapterSocket(socket);
-        if (core && plan.mode === "replace" && !installed) throw new InstallFailed("no_launcher", "Ovis on that PC was started by hand; update it there, or start it with its launcher first.");
-        // nor through a herdr plugin (one left from before the move, say): its Ovis, or the headless herdr started for it,
-        // comes back on herdr's default socket, never as the herdr-core Ovis this PC uses
-        if (core && (facts.launcher === "plugin" || facts.launcher === "plugin-legacy")) throw new InstallFailed("no_launcher", "Ovis on that PC is set up as a herdr plugin, not as the herdr-core Ovis this PC uses; update it there.");
+        if (core && plan.mode === "replace" && !installed) throw new InstallFailed("no_launcher", "Pastir on that PC was started by hand; update it there, or start it with its launcher first.");
+        // nor through a herdr plugin (one left from before the move, say): its Pastir, or the headless herdr started for it,
+        // comes back on herdr's default socket, never as the herdr-core Pastir this PC uses
+        if (core && (facts.launcher === "plugin" || facts.launcher === "plugin-legacy")) throw new InstallFailed("no_launcher", "Pastir on that PC is set up as a herdr plugin, not as the herdr-core Pastir this PC uses; update it there.");
         // only the very process the plan was made for, only a server this app did not start, and only while that pid
-        // still runs an Ovis server: a pid reused by another program since is never signalled
+        // still runs an Pastir server: a pid reused by another program since is never signalled
         const shown = live.find((d) => d.pid === plan.pid && !d.managed_remote && (plan.token === undefined || d.token === plan.token));
         let besideDefault = false;
         if (core) for (const d of inspection.descriptors) if (d.socket_path === inspection.expectedSocket && Number.isSafeInteger(d.pid) && d.pid > 0 && await posixHost.alive(ssh, d.pid)) besideDefault = true;
@@ -408,22 +408,22 @@ export class PcInstaller {
         const identity = shown ? (await ssh.run(processIdentity(plan.pid))).trim() : "";
         const command = shown ? await ssh.run(`ps -o args= -p ${plan.pid} 2>/dev/null || true`) : "";
         const still = shown ? (await ssh.run(processIdentity(plan.pid))).trim() : "";
-        // the very server its registration recorded (its birth), not another Ovis that took its pid after it ended
+        // the very server its registration recorded (its birth), not another Pastir that took its pid after it ended
         const born = shown ? (await ssh.run(`${registeredAs(plan.pid, shown)} && echo born || true`)).trim() === "born" : false;
-        if (!gone && (!shown || !OVIS_COMMAND.test(command) || !identity || identity !== still)) throw new InstallFailed("changed", CHANGED_WORDS);
+        if (!gone && (!shown || !PASTIR_COMMAND.test(command) || !identity || identity !== still)) throw new InstallFailed("changed", CHANGED_WORDS);
         if (!gone && !born) throw new InstallFailed("changed", NOT_REGISTERED_WORDS(plan.pid));
         // a herdr-core server started by hand beside its launcher is never stopped for that launcher's start: nothing
-        // shows the launcher starts a herdr-core Ovis at that socket (an ovis.service on herdr's runtime would not), and
+        // shows the launcher starts a herdr-core Pastir at that socket (an pastir.service on herdr's runtime would not), and
         // once the launcher is asked the stopped server is not restored.
-        if (core && plan.mode === "replace" && !gone) throw new InstallFailed("no_launcher", "Ovis on that PC was started by hand; update it there, or start it with its launcher first.");
+        if (core && plan.mode === "replace" && !gone) throw new InstallFailed("no_launcher", "Pastir on that PC was started by hand; update it there, or start it with its launcher first.");
         if (gone && plan.mode === "replace") stopped = true;
-        if (plan.mode === "restart" && !installed) throw new InstallFailed("no_launcher", "That PC's Ovis was not installed as a herdr plugin or a user service, so it cannot be restarted from here. Restart it on that PC (Settings → Updates there tells how), then update it.");
+        if (plan.mode === "restart" && !installed) throw new InstallFailed("no_launcher", "That PC's Pastir was not installed as a herdr plugin or a user service, so it cannot be restarted from here. Restart it on that PC (Settings → Updates there tells how), then update it.");
         if (plan.mode === "replace" && !gone) {
-          step("stopping", `Stopping that PC's Ovis (process ${plan.pid}); herdr and its sessions keep running…`);
+          step("stopping", `Stopping that PC's Pastir (process ${plan.pid}); herdr and its sessions keep running…`);
           // copied only while starting it again is turned on (experimental): off, it stays stopped if the install then fails
           const copy = this.options.restore?.() === true ? (await ssh.run(captureServer(plan.pid, identity)).catch(() => "error")).trim() : "";
           if (copy === "changed") throw new InstallFailed("changed", CHANGED_WORDS);
-          if (copy && copy !== "unfaithful" && !SAVED_SERVER.test(copy)) throw new InstallFailed("not_stopped", "That PC's Ovis could not be copied first, to start it again as it was if the install fails, so nothing was stopped. Try again.");
+          if (copy && copy !== "unfaithful" && !SAVED_SERVER.test(copy)) throw new InstallFailed("not_stopped", "That PC's Pastir could not be copied first, to start it again as it was if the install fails, so nothing was stopped. Try again.");
           saved = SAVED_SERVER.test(copy) ? copy : null;
           savedPort = shown?.port;
           // the stop, in the same command as the check that it is still that process
@@ -431,7 +431,7 @@ export class PcInstaller {
           // ... and only the very server its registration names (its birth): never another that took the pid after it ended
           if ((await ssh.run(`${shown ? registeredAs(plan.pid, shown) : "false"} && ${sameProcess(plan.pid, identity)} && kill -TERM ${plan.pid} && echo stopping || echo changed`)).trim() !== "stopping") { signalled = null; throw new InstallFailed("changed", CHANGED_WORDS); }
           for (const until = Date.now() + this.stopMs; await posixHost.alive(ssh, plan.pid);) {
-            if (Date.now() >= until) throw new InstallFailed("not_stopped", `That PC's Ovis (process ${plan.pid}) did not stop within ${Math.round(this.stopMs / 1000)} seconds, so nothing was installed.`);
+            if (Date.now() >= until) throw new InstallFailed("not_stopped", `That PC's Pastir (process ${plan.pid}) did not stop within ${Math.round(this.stopMs / 1000)} seconds, so nothing was installed.`);
             await pause();
             if (abort.signal.aborted) throw new Error("Install cancelled");
           }
@@ -440,24 +440,24 @@ export class PcInstaller {
       }
       let update = job.mode === "restart";
       if (facts.launcher !== "none") {
-        step("starting", job.mode === "restart" ? "Restarting that PC's Ovis through its own launcher…" : "Starting the Ovis already installed on that PC…");
+        step("starting", job.mode === "restart" ? "Restarting that PC's Pastir through its own launcher…" : "Starting the Pastir already installed on that PC…");
         // a plugin's actions need a herdr server: without one, herdr is started headless and starts the plugin itself
         const plugin = facts.launcher === "plugin" || facts.launcher === "plugin-legacy";
         if (plugin && !facts.herdrRunning) { if (stopped) replaced = "maybe"; await launch(HEADLESS_HERDR); }
         else { if (stopped) replaced = "maybe"; await launch(viaLauncher(facts.launcher, job.mode === "restart")); }
         if (stopped) replaced = "yes";
         // the launcher restarts what it runs: a planned process it did not run (started by hand beside it) is still
-        // there, and a second Ovis would serve the same socket, so nothing is connected
+        // there, and a second Pastir would serve the same socket, so nothing is connected
         // a planned server already gone is not waited for: its pid may run something else by now (after a reboot)
         if (plan?.mode === "restart" && !gone) {
           for (const until = Date.now() + this.stopMs; await posixHost.alive(ssh, plan.pid);) {
             if (Date.now() >= until) {
-              // the launcher started an Ovis of its own beside the planned one: only that new one (a token not seen
-              // before, an Ovis server's command line) is stopped again, so one Ovis serves the socket, as before.
+              // the launcher started an Pastir of its own beside the planned one: only that new one (a token not seen
+              // before, an Pastir server's command line) is stopped again, so one Pastir serves the socket, as before.
               for (const extra of (await posixHost.descriptors(ssh)).filter((d) => (d.socket_path === socket || d.socket_path === inspection.expectedSocket) && !d.managed_remote && !before.has(d.token) && Number.isSafeInteger(d.pid) && d.pid > 0 && d.pid !== plan.pid)) {
-                if (OVIS_COMMAND.test(await ssh.run(`ps -o args= -p ${extra.pid} 2>/dev/null || true`))) await ssh.run(`kill -TERM ${extra.pid} 2>/dev/null || true`);
+                if (PASTIR_COMMAND.test(await ssh.run(`ps -o args= -p ${extra.pid} 2>/dev/null || true`))) await ssh.run(`kill -TERM ${extra.pid} 2>/dev/null || true`);
               }
-              throw new InstallFailed("not_stopped", `That PC's Ovis (process ${plan.pid}) was not started by its launcher, so restarting the launcher did not restart it; the one the launcher started beside it was stopped again. Stop it on that PC, then update it.`);
+              throw new InstallFailed("not_stopped", `That PC's Pastir (process ${plan.pid}) was not started by its launcher, so restarting the launcher did not restart it; the one the launcher started beside it was stopped again. Stop it on that PC, then update it.`);
             }
             await pause();
             if (abort.signal.aborted) throw new Error("Install cancelled");
@@ -465,33 +465,33 @@ export class PcInstaller {
         }
         update = true;
       } else {
-        step("installing", `Installing Ovis ${release} with its official installer (about a minute)…`);
+        step("installing", `Installing Pastir ${release} with its official installer (about a minute)…`);
         if (stopped) replaced = "maybe";
         let out: string;
         try { out = await ssh.run(installerRun(release, this.options.installer), undefined, INSTALL_TIMEOUT_MS); } catch (error) { if (abort.signal.aborted) throw error; throw sshFailure(error); }
         const lines = out.split("\n").map((line) => line.trim()).filter(Boolean);
-        if (lines.at(-1) !== "ovis-install-exit=0") {
+        if (lines.at(-1) !== "pastir-install-exit=0") {
           // nothing was started in its place only when the installer never ran (its download failed); one that failed
           // later may have started herdr or its plugin already
           if (lines.some((line) => line.startsWith(DOWNLOAD_FAILED))) replaced = "no";
-          const said = lines.filter((line) => !line.startsWith("ovis-install-exit=")).slice(-3).join(" ").slice(0, 500);
-          throw new InstallFailed("installer_failed", `The Ovis installer failed on that PC: ${said || "it said nothing"}`);
+          const said = lines.filter((line) => !line.startsWith("pastir-install-exit=")).slice(-3).join(" ").slice(0, 500);
+          throw new InstallFailed("installer_failed", `The Pastir installer failed on that PC: ${said || "it said nothing"}`);
         }
         if (stopped) replaced = "yes";
         // the plugin starts with herdr: one not running is started headless, which runs the plugin's startup hook
         // (as scripts/fresh-install-docker.ts checks), in a session of its own so it outlives this SSH connection
         if (!facts.herdrRunning) await launch(HEADLESS_HERDR);
       }
-      step("starting", "Waiting for Ovis to answer on that PC…");
+      step("starting", "Waiting for Pastir to answer on that PC…");
       for (const until = Date.now() + this.startMs; ;) {
         const answering = (await posixHost.descriptors(ssh)).find((d) => d.socket_path === socket && !d.managed_remote && !before.has(d.token) && Number.isSafeInteger(d.pid) && d.pid > 0);
         if (answering && await posixHost.alive(ssh, answering.pid)) { await forget(); break; }
-        if (Date.now() >= until) throw new InstallFailed("not_started", `Ovis is ${job.mode === "restart" ? "restarted" : "installed"} on that PC but did not start within ${Math.round(this.startMs / 1000)} seconds. Check herdr's plugin log there (herdr plugin log list).`);
+        if (Date.now() >= until) throw new InstallFailed("not_started", `Pastir is ${job.mode === "restart" ? "restarted" : "installed"} on that PC but did not start within ${Math.round(this.startMs / 1000)} seconds. Check herdr's plugin log there (herdr plugin log list).`);
         await pause();
         if (abort.signal.aborted) throw new Error("Install cancelled");
       }
       ssh.close();
-      step("connecting_pc", "Connecting to that PC's Ovis…");
+      step("connecting_pc", "Connecting to that PC's Pastir…");
       const connect = this.options.connect({ target, ...(request.name ? { name: request.name } : {}), ...(request.machine_id ? { machine_id: request.machine_id } : {}), ...(request.revision ? { revision: request.revision } : {}), update,
         onJob: (id) => { job.connect_job = id; this.options.onChange?.(job); } });
       state.connect = connect;
@@ -507,25 +507,25 @@ export class PcInstaller {
       // still be on its way there, and would come up beside it.
       const again = saved ? await this.startAgain(state, request, saved, socket, savedPort, !this.stopping && (stopped || signalled !== null) && replaced === "no" ? signalled : false) : null;
       if (again === "running") stopped = false;
-      const restored = again === "started" ? " The Ovis started by hand on that PC was stopped for the install, and has been started again as it was."
-        : again === "replaced" ? " The Ovis started by hand on that PC was stopped for the install, and another already runs in its place; it was not started beside it."
-        : again && !["running", "forgotten"].includes(again) ? ` The Ovis started by hand on that PC was stopped for the install, and starting it again as it was failed: ${again} Update tries the install again.` : null;
+      const restored = again === "started" ? " The Pastir started by hand on that PC was stopped for the install, and has been started again as it was."
+        : again === "replaced" ? " The Pastir started by hand on that PC was stopped for the install, and another already runs in its place; it was not started beside it."
+        : again && !["running", "forgotten"].includes(again) ? ` The Pastir started by hand on that PC was stopped for the install, and starting it again as it was failed: ${again} Update tries the install again.` : null;
       if (abort.signal.aborted) {
         job.phase = "cancelled"; job.step = "Cancelled";
         if (restored) job.error = `Cancelled.${restored}`;
         else if (stopped) job.error = replaced === "no" && again !== "replaced"
-          ? "Cancelled after the Ovis started by hand on that PC was stopped, so none runs there now; Update tries the install again."
-          : `Cancelled after the Ovis started by hand on that PC was stopped and another was ${replaced === "yes" ? "installed" : "being installed"} in its place, which may not be running; Update tries again.`;
+          ? "Cancelled after the Pastir started by hand on that PC was stopped, so none runs there now; Update tries the install again."
+          : `Cancelled after the Pastir started by hand on that PC was stopped and another was ${replaced === "yes" ? "installed" : "being installed"} in its place, which may not be running; Update tries again.`;
       }
       else {
         job.phase = "failed"; job.step = "Install failed";
         job.error_code = error instanceof InstallFailed ? error.code : null;
         job.error = (error instanceof Error ? error.message : String(error))
           + (restored ?? (!stopped ? "" : replaced === "yes"
-            ? " The Ovis started by hand on that PC was stopped, and the one installed in its place did not connect; Update tries again."
+            ? " The Pastir started by hand on that PC was stopped, and the one installed in its place did not connect; Update tries again."
             : replaced === "maybe"
-            ? " The Ovis started by hand on that PC was stopped, and another may have been installed in its place; Update tries again."
-            : " The Ovis started by hand on that PC was already stopped, so none runs there now; Update tries the install again."));
+            ? " The Pastir started by hand on that PC was stopped, and another may have been installed in its place; Update tries again."
+            : " The Pastir started by hand on that PC was already stopped, so none runs there now; Update tries the install again."));
       }
     } finally {
       state.ssh?.close();

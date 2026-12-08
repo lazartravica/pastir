@@ -9,7 +9,7 @@ import { forgetPiModels } from "./pi-models.ts";
 import { herdrRpc, sessionSnapshot, workspaceClose, workspaceCreate } from "./herdr/client.ts";
 import type { ConversationResponse } from "../shared/protocol.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-pi-contract-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-pi-contract-"));
 const sessionDir = join(root, ".pi", "agent", "sessions");
 const slug = join(sessionDir, `--${root.replaceAll("/", "-")}--`);
 const transcript = join(slug, "session.jsonl");
@@ -39,7 +39,7 @@ const turns = (prompt: string, answer: string) => page([
 ]);
 
 async function createPiPane(): Promise<string> {
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-pi-contract" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-pi-contract" });
   workspaces.push(created.workspace.workspace_id);
   const target = created.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: target, text: `${fakePi}\n` });
@@ -91,7 +91,7 @@ it.skipIf(process.platform !== "linux")("serves a fresh Pi session in its pane-o
   writeFileSync(profilePi, `#!/bin/bash\nexport PI_CODING_AGENT_DIR='${profileDir}'\nexec -a pi /bin/sleep 600\n`);
   chmodSync(profilePi, 0o755);
 
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-pi-custom-profile" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-pi-custom-profile" });
   workspaces.push(created.workspace.workspace_id);
   const target = created.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: target, text: `${profilePi}\n` });
@@ -316,7 +316,7 @@ it.skipIf(process.platform !== "linux")("serves the chat of a pane herdr labels 
   const cli = join(root, "gentle-shell", "node_modules", "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js");
   mkdirSync(dirname(cli), { recursive: true });
   writeFileSync(cli, "setInterval(() => {}, 1 << 30);\n");
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-pi-gentle-shell" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-pi-gentle-shell" });
   workspaces.push(created.workspace.workspace_id);
   const target = created.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: target, text: `PI_CODING_AGENT_DIR='${home}' exec node '${cli}'\n` });

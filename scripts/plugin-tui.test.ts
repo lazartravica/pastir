@@ -7,7 +7,7 @@ import { processStartSync } from "../shared/desktop-process.ts";
 import { recordDesktopListener } from "../server/desktop-listener.ts";
 import { ENTRIES } from "../server/entries.ts";
 import { DEFAULT_PORT } from "../shared/protocol.ts";
-import { ovisServer } from "../tui/core/ovis-server.ts";
+import { pastirServer } from "../tui/core/pastir-server.ts";
 import { type Held, LEAVE, LEAVE_ALL } from "../tui/host/guard.ts";
 import * as libc from "./libc.ts";
 import { waiterCommand } from "./plugin-tui-waiter.ts";
@@ -18,7 +18,7 @@ const ROOT = join(import.meta.dir, "..");
 let scratch: string;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "ovis-plugin-tui-"));
+  scratch = mkdtempSync(join(tmpdir(), "pastir-plugin-tui-"));
 });
 
 afterEach(() => {
@@ -193,7 +193,7 @@ function fake(options: { flushed?: boolean[]; probes?: Probe[]; answer?: string 
     err: (text) => { said.push(text); },
     ...options.over,
   };
-  const codes = () => said.flatMap((text) => [...text.matchAll(/^ovis tui: ([a-z_]+): /gm)].map((match) => match[1]!));
+  const codes = () => said.flatMap((text) => [...text.matchAll(/^pastir tui: ([a-z_]+): /gm)].map((match) => match[1]!));
   return { calls, codes, said, runs, restored, written, finds, unheld: () => unheld, handlers, parts };
 }
 
@@ -278,8 +278,8 @@ describe("the launch decision table", () => {
     expect(asked).toBeGreaterThanOrEqual(1);
   });
 
-  it("says once that OVIS_TUI_BIN is no longer used, from the caller or the settings, and runs the screen", async () => {
-    for (const over of [{ caller: { HOME, HC_SOCKET: SOCKET, OVIS_TUI_BIN: "/opt/ovis-tui" } }, { settings: { OVIS_TUI_BIN: "~/ovis-tui" } }]) {
+  it("says once that PASTIR_TUI_BIN is no longer used, from the caller or the settings, and runs the screen", async () => {
+    for (const over of [{ caller: { HOME, HC_SOCKET: SOCKET, PASTIR_TUI_BIN: "/opt/pastir-tui" } }, { settings: { PASTIR_TUI_BIN: "~/pastir-tui" } }]) {
       const run = fake({ over });
       expect(await launchTui([], run.parts)).toBe(0);
       expect(run.codes()).toEqual(["tui_bin_unused"]);
@@ -290,7 +290,7 @@ describe("the launch decision table", () => {
 
 describe("core choice", () => {
   const caller = { HC_SOCKET: "/run/me/caller.sock", HC_SESSION: "caller", PATH: "/usr/bin" };
-  const settings = { HC_SOCKET: "/run/me/settings.sock", HC_SESSION: "ovis" };
+  const settings = { HC_SOCKET: "/run/me/settings.sock", HC_SESSION: "pastir" };
   const picked = (env: Record<string, string | undefined>) => ({ HC_SOCKET: env["HC_SOCKET"], HC_SESSION: env["HC_SESSION"] });
 
   it.each([
@@ -298,7 +298,7 @@ describe("core choice", () => {
     ["the caller's socket over the settings", null, { HC_SOCKET: "/run/me/caller.sock" }, settings, { HC_SOCKET: "/run/me/caller.sock", HC_SESSION: undefined }],
     ["the caller's session over the settings", null, { HC_SESSION: "caller" }, settings, { HC_SOCKET: undefined, HC_SESSION: "caller" }],
     ["the settings when the caller names no core", null, { PATH: "/usr/bin" }, settings, settings],
-    ["a session the settings name alone", null, {}, { HC_SESSION: "ovis" }, { HC_SOCKET: undefined, HC_SESSION: "ovis" }],
+    ["a session the settings name alone", null, {}, { HC_SESSION: "pastir" }, { HC_SOCKET: undefined, HC_SESSION: "pastir" }],
     ["hc's default when nobody names one", null, { PATH: "/usr/bin" }, {}, { HC_SOCKET: undefined, HC_SESSION: undefined }],
   ] as const)("%s", async (_, session, from, set, expected) => {
     const run = fake({ over: { caller: { HOME, XDG_RUNTIME_DIR: "/run/test", ...from }, settings: set } });
@@ -313,39 +313,39 @@ describe("core choice", () => {
     expect(run.runs[0]?.env["HC_SOCKET"]).toBe("/home/me/project/relative.sock");
   });
 
-  it("is what the screen gets in its environment, without the Ovis server's token", async () => {
-    const run = fake({ over: { caller: { HOME, HC_SOCKET: SOCKET, XDG_RUNTIME_DIR: "/run/test", OVIS_TOKEN: "secret", PATH: "/usr/bin" } } });
+  it("is what the screen gets in its environment, without the Pastir server's token", async () => {
+    const run = fake({ over: { caller: { HOME, HC_SOCKET: SOCKET, XDG_RUNTIME_DIR: "/run/test", PASTIR_TOKEN: "secret", PATH: "/usr/bin" } } });
     expect(await launchTui(["--session", "work"], run.parts)).toBe(0);
     expect(work(run.calls)).toEqual(["probe /run/test/herdr-core/work.sock", "run screen"]);
-    expect(run.runs[0]!.env).toEqual({ HOME, HC_SESSION: "work", XDG_RUNTIME_DIR: "/run/test", PATH: "/usr/bin", OVIS_TUI_CWD: "/home/me/project", OVIS_TUI_HOLD: HOLD, OVIS_TUI_SERVER: APP_ORIGIN });
-    const fromSettings = fake({ over: { caller: { HOME, XDG_RUNTIME_DIR: "/run/test" }, settings: { HC_SESSION: "ovis", OVIS_TOKEN: "secret" } } });
+    expect(run.runs[0]!.env).toEqual({ HOME, HC_SESSION: "work", XDG_RUNTIME_DIR: "/run/test", PATH: "/usr/bin", PASTIR_TUI_CWD: "/home/me/project", PASTIR_TUI_HOLD: HOLD, PASTIR_TUI_SERVER: APP_ORIGIN });
+    const fromSettings = fake({ over: { caller: { HOME, XDG_RUNTIME_DIR: "/run/test" }, settings: { HC_SESSION: "pastir", PASTIR_TOKEN: "secret" } } });
     expect(await launchTui([], fromSettings.parts)).toBe(0);
-    expect(work(fromSettings.calls)).toEqual(["probe /run/test/herdr-core/ovis.sock", "run screen"]);
-    expect(fromSettings.runs[0]!.env).toEqual({ HOME, HC_SESSION: "ovis", XDG_RUNTIME_DIR: "/run/test", OVIS_TUI_CWD: "/home/me/project", OVIS_TUI_HOLD: HOLD, OVIS_TUI_SERVER: APP_ORIGIN });
+    expect(work(fromSettings.calls)).toEqual(["probe /run/test/herdr-core/pastir.sock", "run screen"]);
+    expect(fromSettings.runs[0]!.env).toEqual({ HOME, HC_SESSION: "pastir", XDG_RUNTIME_DIR: "/run/test", PASTIR_TUI_CWD: "/home/me/project", PASTIR_TUI_HOLD: HOLD, PASTIR_TUI_SERVER: APP_ORIGIN });
   });
 
   it("hands off only the local server origin resolved from the configured or saved port", async () => {
     writeFileSync(join(scratch, "plugin-port"), "17551\n");
     for (const [settings, address] of [
-      [{ OVIS_STATE_DIR: scratch }, "http://127.0.0.1:17551"],
-      [{ OVIS_STATE_DIR: scratch, HOST: "0.0.0.0", PORT: "18555" }, "http://127.0.0.1:18555"],
-      [{ OVIS_STATE_DIR: scratch, HOST: "example.test", PORT: "18555" }, ""],
+      [{ PASTIR_STATE_DIR: scratch }, "http://127.0.0.1:17551"],
+      [{ PASTIR_STATE_DIR: scratch, HOST: "0.0.0.0", PORT: "18555" }, "http://127.0.0.1:18555"],
+      [{ PASTIR_STATE_DIR: scratch, HOST: "example.test", PORT: "18555" }, ""],
     ] as const) {
-      const run = fake({ over: { settings, caller: { HOME, HC_SOCKET: SOCKET, OVIS_TUI_SERVER: "http://evil.test:80" } } });
+      const run = fake({ over: { settings, caller: { HOME, HC_SOCKET: SOCKET, PASTIR_TUI_SERVER: "http://evil.test:80" } } });
       expect(await launchTui([], run.parts)).toBe(0);
-      expect(run.runs[0]?.env["OVIS_TUI_SERVER"]).toBe(address);
+      expect(run.runs[0]?.env["PASTIR_TUI_SERVER"]).toBe(address);
     }
   });
 
   it("keeps the desktop terminal screen usable without a verified desktop listener", async () => {
     const record = join(scratch, "desktop.json");
     writeFileSync(record, JSON.stringify({ port: 18555, server: null }));
-    const run = fake({ over: { caller: { HOME, HC_SOCKET: SOCKET, PORT: "18555", OVIS_DESKTOP_COMMAND: "1", OVIS_DESKTOP_COMMAND_RECORD: record } } });
+    const run = fake({ over: { caller: { HOME, HC_SOCKET: SOCKET, PORT: "18555", PASTIR_DESKTOP_COMMAND: "1", PASTIR_DESKTOP_COMMAND_RECORD: record } } });
     expect(await launchTui([], run.parts)).toBe(0);
-    expect(run.runs[0]?.env["OVIS_TUI_SERVER"]).toBe("");
+    expect(run.runs[0]?.env["PASTIR_TUI_SERVER"]).toBe("");
     const env = run.runs[0]?.env ?? {};
-    const server = ovisServer(env["OVIS_TUI_SERVER"] ?? null, undefined, env);
-    expect(await server.createWorktree("w1", "worktree/a")).toMatchObject({ ok: false, code: "ovis_desktop_not_running" });
+    const server = pastirServer(env["PASTIR_TUI_SERVER"] ?? null, undefined, env);
+    expect(await server.createWorktree("w1", "worktree/a")).toMatchObject({ ok: false, code: "pastir_desktop_not_running" });
   });
 
   it("refuses both worktree actions when a desktop restarts on the same port while the screen is open", async () => {
@@ -362,16 +362,16 @@ describe("core choice", () => {
     };
     const withdraw = save(process.pid);
     try {
-      const run = fake({ over: { caller: { HOME, HC_SOCKET: SOCKET, PORT: String(http.port), OVIS_DESKTOP_COMMAND: "1", OVIS_DESKTOP_COMMAND_RECORD: record } } });
+      const run = fake({ over: { caller: { HOME, HC_SOCKET: SOCKET, PORT: String(http.port), PASTIR_DESKTOP_COMMAND: "1", PASTIR_DESKTOP_COMMAND_RECORD: record } } });
       expect(await launchTui([], run.parts)).toBe(0);
       const env = run.runs[0]?.env ?? {};
-      const server = ovisServer(env["OVIS_TUI_SERVER"] ?? null, undefined, env);
+      const server = pastirServer(env["PASTIR_TUI_SERVER"] ?? null, undefined, env);
       expect(await server.removeWorktree("w1")).toMatchObject({ ok: true });
       const withdrawNext = save(next.pid);
       try {
         const results = await Promise.all([server.createWorktree("w1", "worktree/a"), server.removeWorktree("w1")]);
         expect(seen).toEqual(["/api/worktree/remove-checked"]);
-        for (const result of results) expect(result).toMatchObject({ ok: false, code: "ovis_desktop_changed" });
+        for (const result of results) expect(result).toMatchObject({ ok: false, code: "pastir_desktop_changed" });
       } finally { withdrawNext(); }
     } finally {
       withdraw();
@@ -384,7 +384,7 @@ describe("core choice", () => {
   it.each([
     ["the caller's socket", [], { HC_SOCKET: "/run/me/hc.sock" }, {}, "HC_SOCKET=/run/me/hc.sock hc server start"],
     ["a flag over an inherited socket", ["--session", "work"], { HC_SOCKET: "/run/me/hc.sock" }, {}, "env -u HC_SOCKET HC_SESSION=work hc server start"],
-    ["the settings' session", [], {}, { HC_SESSION: "ovis" }, "HC_SESSION=ovis hc server start"],
+    ["the settings' session", [], {}, { HC_SESSION: "pastir" }, "HC_SESSION=pastir hc server start"],
     ["hc's default", [], {}, {}, "hc server start"],
     ["a path a shell would split", [], { HC_SOCKET: "/run/my core/it's.sock" }, {}, "HC_SOCKET='/run/my core/it'\\''s.sock' hc server start"],
   ])("prints the exact start command for %s", async (_, argv, caller, settings, command) => {
@@ -451,7 +451,7 @@ describe("signals and the terminal", () => {
   ])("names its hold file to the screen, reads there what a screen that died held, and removes it with its folder: TMPDIR is %s", async (_, temp) => {
     // the real hold file, and a screen in a folder of its own that says what it holds as the host does, then dies
     const system = systemParts({ TMPDIR: temp() }, scratch);
-    const screen = `import { openHold } from ${JSON.stringify(join(ROOT, "tui", "host", "hold.ts"))}; openHold(process.env.OVIS_TUI_HOLD)("modes+watch"); process.kill(process.pid, "SIGKILL");`;
+    const screen = `import { openHold } from ${JSON.stringify(join(ROOT, "tui", "host", "hold.ts"))}; openHold(process.env.PASTIR_TUI_HOLD)("modes+watch"); process.kill(process.pid, "SIGKILL");`;
     let hold = "";
     const holdFile = () => {
       const made = system.holdFile();
@@ -463,7 +463,7 @@ describe("signals and the terminal", () => {
     expect(run.written).toEqual([LEAVE_ALL]);
     expect(isAbsolute(hold)).toBe(true);
     expect(existsSync(dirname(hold))).toBe(false);
-    expect(readdirSync(scratch).filter((name) => name.startsWith("ovis-tui-"))).toEqual([]);
+    expect(readdirSync(scratch).filter((name) => name.startsWith("pastir-tui-"))).toEqual([]);
   });
 
   it.skipIf(process.platform === "win32")("hands the screen a hold file that is there and says nothing is held yet", () => {
@@ -535,15 +535,15 @@ describe("the shell's environment", () => {
     expect(shellEnv({ kernel: null, env: { [name]: "shell" }, dotenv: ["OTHER=file\n"] })).toEqual({ [name]: "shell" });
   });
 
-  it.skipIf(process.platform === "win32")("fallback: a HOME that only the folder's .env gives does not choose Ovis's settings", async () => {
+  it.skipIf(process.platform === "win32")("fallback: a HOME that only the folder's .env gives does not choose Pastir's settings", async () => {
     // a real Bun in the folder takes HOME from its .env, as the launcher's own does; that home holds settings of its own
     const project = join(scratch, "project");
     const named = join(project, "home");
     const account = join(scratch, "account");
-    mkdirSync(join(named, ".config", "ovis"), { recursive: true });
+    mkdirSync(join(named, ".config", "pastir"), { recursive: true });
     mkdirSync(account);
     writeFileSync(join(project, ".env"), `HOME=${named}\n`);
-    writeFileSync(join(named, ".config", "ovis", "env"), "OVIS_TUI_BIN=/named/by/the/folder\n");
+    writeFileSync(join(named, ".config", "pastir", "env"), "PASTIR_TUI_BIN=/named/by/the/folder\n");
     const child = Bun.spawn([process.execPath, "-e", `
       import { runTui } from ${JSON.stringify(join(ROOT, "scripts", "plugin-tui.ts"))};
       process.exit(await runTui([], () => null, () => ${JSON.stringify(account)}));
@@ -554,14 +554,14 @@ describe("the shell's environment", () => {
     const [err, code] = await Promise.all([new Response(child.stderr).text(), child.exited]);
     expect(code, err).toBe(1);
     // no core runs and this is no terminal: that alone is said. The folder's settings would add their own line (tui_bin_unused)
-    expect([...err.matchAll(/^ovis tui: ([a-z_]+): /gm)].map((match) => match[1])).toEqual(["no_core"]);
+    expect([...err.matchAll(/^pastir tui: ([a-z_]+): /gm)].map((match) => match[1])).toEqual(["no_core"]);
   }, 30_000);
 
   it.skipIf(process.platform === "win32")("looks for hc under the home it is given, never under the working folder when the environment has no HOME", async () => {
     // hc's usual folders are named from the home; with none they would be relative, and so the working folder's.
     // Under root's sticky /tmp, as server/herdr-core/discovery.test.ts: there every folder above the candidate passes
     // the trust check, which a shared TMPDIR need not, so only where it is looked for keeps the folder's hc from running
-    const project = mkdtempSync(join("/tmp", "ovis-plugin-tui-"));
+    const project = mkdtempSync(join("/tmp", "pastir-plugin-tui-"));
     try {
       const ran = join(scratch, "the-folder-s-hc-ran");
       mkdirSync(join(project, ".local", "bin"), { recursive: true, mode: 0o755 });
@@ -647,8 +647,8 @@ describe("the screen's start", () => {
   it("is the entry `tui` in the install's own folder: from source by its file and without a .env, compiled by name", () => {
     expect(ENTRIES.tui).toBe("tui/main.ts");
     expect(existsSync(join(ROOT, ENTRIES.tui))).toBe(true);
-    expect(screenStart(false, "/src/ovis")).toEqual({ command: [process.execPath, "--no-env-file", "/src/ovis/tui/main.ts"], cwd: "/src/ovis", file: "/src/ovis/tui/main.ts" });
-    expect(screenStart(true, "/home/me/.local/share/ovis/bin")).toEqual({ command: [process.execPath, "tui"], cwd: "/home/me/.local/share/ovis/bin", file: null });
+    expect(screenStart(false, "/src/pastir")).toEqual({ command: [process.execPath, "--no-env-file", "/src/pastir/tui/main.ts"], cwd: "/src/pastir", file: "/src/pastir/tui/main.ts" });
+    expect(screenStart(true, "/home/me/.local/share/pastir/bin")).toEqual({ command: [process.execPath, "tui"], cwd: "/home/me/.local/share/pastir/bin", file: null });
   });
 
   it("says in one line with a code that the screen's file is missing, and starts nothing", async () => {
@@ -665,20 +665,20 @@ describe("the screen's start", () => {
     expect(reached.filter((file) => /^tui\/(view|emulator|core)\//.test(file))).toEqual([]);
   });
 
-  /** Ovis's own names as a shell that also runs the server exports them: a token, keys and secrets, by the name of today and the one before */
-  const SERVER = { OVIS_TOKEN: "exported", OVIS_URL: "http://127.0.0.1:9", OVIS_OPENAI_API_KEY: "sk-canary", OVIS_PORTAL_OIDC_CLIENT_SECRET: "canary", OVIS_HC_BIN: "/bin/hc", HERDR_WEB_TOKEN: "old-name", HERDR_WEB_PASSWORD: "old-name" };
+  /** Pastir's own names as a shell that also runs the server exports them: a token, keys and secrets, by the name of today and the one before */
+  const SERVER = { PASTIR_TOKEN: "exported", PASTIR_URL: "http://127.0.0.1:9", PASTIR_OPENAI_API_KEY: "sk-canary", PASTIR_PORTAL_OIDC_CLIENT_SECRET: "canary", PASTIR_HC_BIN: "/bin/hc", HERDR_WEB_TOKEN: "old-name", HERDR_WEB_PASSWORD: "old-name" };
 
-  it("gives the screen the caller's environment with none of Ovis's own names but the two it reads", () => {
-    expect(tuiEnv({ TERM: "xterm", HC_SESSION: "s", HERDR_CONFIG_PATH: "/keys.toml", ...SERVER, OVIS_TUI_STATE_DIR: "/state", OVIS_ALLOW_LIVE_HERDR: "1" }))
-      .toEqual({ TERM: "xterm", HC_SESSION: "s", HERDR_CONFIG_PATH: "/keys.toml", OVIS_TUI_STATE_DIR: "/state", OVIS_ALLOW_LIVE_HERDR: "1" });
+  it("gives the screen the caller's environment with none of Pastir's own names but the two it reads", () => {
+    expect(tuiEnv({ TERM: "xterm", HC_SESSION: "s", HERDR_CONFIG_PATH: "/keys.toml", ...SERVER, PASTIR_TUI_STATE_DIR: "/state", PASTIR_ALLOW_LIVE_HERDR: "1" }))
+      .toEqual({ TERM: "xterm", HC_SESSION: "s", HERDR_CONFIG_PATH: "/keys.toml", PASTIR_TUI_STATE_DIR: "/state", PASTIR_ALLOW_LIVE_HERDR: "1" });
   });
 
   it("names the screen's folder and hold file itself: the caller's own values for them are not handed on", async () => {
-    const caller = { HOME, HC_SOCKET: SOCKET, ...SERVER, OVIS_TUI_STATE_DIR: "/state", OVIS_TUI_CWD: "/from/the/caller", OVIS_TUI_HOLD: "/from/the/caller/held" };
-    for (const [held, hold] of [["none", { OVIS_TUI_HOLD: HOLD }], [null, {}]] as const) {
+    const caller = { HOME, HC_SOCKET: SOCKET, ...SERVER, PASTIR_TUI_STATE_DIR: "/state", PASTIR_TUI_CWD: "/from/the/caller", PASTIR_TUI_HOLD: "/from/the/caller/held" };
+    for (const [held, hold] of [["none", { PASTIR_TUI_HOLD: HOLD }], [null, {}]] as const) {
       const run = fake({ held, over: { caller } });
       expect(await launchTui([], run.parts)).toBe(0);
-      expect(run.runs[0]!.env).toEqual({ HOME, HC_SOCKET: SOCKET, OVIS_TUI_STATE_DIR: "/state", OVIS_TUI_CWD: "/home/me/project", OVIS_TUI_SERVER: APP_ORIGIN, ...hold });
+      expect(run.runs[0]!.env).toEqual({ HOME, HC_SOCKET: SOCKET, PASTIR_TUI_STATE_DIR: "/state", PASTIR_TUI_CWD: "/home/me/project", PASTIR_TUI_SERVER: APP_ORIGIN, ...hold });
     }
   });
 });
@@ -695,7 +695,7 @@ describe.skipIf(process.platform === "win32")("a recording stand-in hc", () => {
   }
   const recorded = (file: string) => Object.fromEntries(readFileSync(file, "utf8").split("\n").filter((line) => line.includes("=")).map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]));
 
-  const launching = { OVIS_TOKEN: "secret", OVIS_URL: "http://127.0.0.1:7317", PORT: "7317", HERDR_PANE_ID: "w1:p1", BUN_BE_BUN: "1", HC_TERMINAL_ID: "t-1", SSH_TTY: "/dev/pts/3", SSH_CONNECTION: "10.0.0.2 5000 10.0.0.1 22", SSH_CLIENT: "10.0.0.2 5000 22", SSH_AUTH_SOCK: "/tmp/ssh-x/agent.1", TMUX: "/tmp/tmux-1/default,1,0", TMUX_PANE: "%1", STY: "1.pts-1.host", WINDOWID: "42" };
+  const launching = { PASTIR_TOKEN: "secret", PASTIR_URL: "http://127.0.0.1:7317", PORT: "7317", HERDR_PANE_ID: "w1:p1", BUN_BE_BUN: "1", HC_TERMINAL_ID: "t-1", SSH_TTY: "/dev/pts/3", SSH_CONNECTION: "10.0.0.2 5000 10.0.0.1 22", SSH_CLIENT: "10.0.0.2 5000 22", SSH_AUTH_SOCK: "/tmp/ssh-x/agent.1", TMUX: "/tmp/tmux-1/default,1,0", TMUX_PANE: "%1", STY: "1.pts-1.host", WINDOWID: "42" };
 
   function parts(answer: string, caller: Record<string, string>) {
     return fake({ probes: [none], answer, over: { ...withSystem(caller), caller } });
@@ -708,8 +708,8 @@ describe.skipIf(process.platform === "win32")("a recording stand-in hc", () => {
 
   it("is found where the settings name it, and starts its core without the launch's own names", async () => {
     const { bin, record } = standIn();
-    mkdirSync(join(scratch, ".config", "ovis"), { recursive: true });
-    writeFileSync(join(scratch, ".config", "ovis", "env"), `OVIS_HC_BIN=${bin}\n`);
+    mkdirSync(join(scratch, ".config", "pastir"), { recursive: true });
+    writeFileSync(join(scratch, ".config", "pastir", "env"), `PASTIR_HC_BIN=${bin}\n`);
     const kept = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "run", "hc.sock"), XDG_RUNTIME_DIR: join(scratch, "run"), XDG_STATE_HOME: join(scratch, "state"), LANG: "C.UTF-8" };
     const run = parts("y", { ...kept, ...launching });
     expect(await launchTui([], run.parts)).toBe(0);
@@ -719,23 +719,23 @@ describe.skipIf(process.platform === "win32")("a recording stand-in hc", () => {
     expect(run.runs.length).toBe(1);
   });
 
-  it("gets none of Ovis's own names for its --version or its server start: not a token only the settings hold, not the caller's", async () => {
+  it("gets none of Pastir's own names for its --version or its server start: not a token only the settings hold, not the caller's", async () => {
     const { bin, record } = standIn();
-    mkdirSync(join(scratch, ".config", "ovis"), { recursive: true });
-    writeFileSync(join(scratch, ".config", "ovis", "env"), `OVIS_HC_BIN=${bin}\nOVIS_TOKEN=only-in-the-settings\nPORT=7317\n`);
-    const caller = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "run", "hc.sock"), OVIS_URL: "http://127.0.0.1:7317", HERDR_WEB_TOKEN: "old-name" };
+    mkdirSync(join(scratch, ".config", "pastir"), { recursive: true });
+    writeFileSync(join(scratch, ".config", "pastir", "env"), `PASTIR_HC_BIN=${bin}\nPASTIR_TOKEN=only-in-the-settings\nPORT=7317\n`);
+    const caller = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "run", "hc.sock"), PASTIR_URL: "http://127.0.0.1:7317", HERDR_WEB_TOKEN: "old-name" };
     const run = parts("y", caller);
     expect(await launchTui([], run.parts)).toBe(0);
     for (const file of [`${record}.version`, record]) {
-      expect(Object.keys(recorded(file)).filter((name) => /^(?:OVIS_|HERDR_WEB_|PORT$)/.test(name)), file).toEqual([]);
+      expect(Object.keys(recorded(file)).filter((name) => /^(?:PASTIR_|HERDR_WEB_|PORT$)/.test(name)), file).toEqual([]);
     }
   });
 
-  it("hands Ovis's SSH askpass to none of them: not the screen, not hc's --version, not the core it starts", async () => {
+  it("hands Pastir's SSH askpass to none of them: not the screen, not hc's --version, not the core it starts", async () => {
     const { bin, record } = standIn();
     // as server/ssh.ts gives it to the ssh it starts: the token and socket, the helper ssh must use, the stand-in display
-    const askpass = { HERDR_ASKPASS_TOKEN: "one-connection-s-token", HERDR_ASKPASS_SOCKET: join(scratch, "ask"), SSH_ASKPASS: "/ovis/askpass", SSH_ASKPASS_REQUIRE: "force", DISPLAY: "herdr:0" };
-    const run = parts("y", { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "run", "hc.sock"), OVIS_HC_BIN: bin, ...askpass });
+    const askpass = { HERDR_ASKPASS_TOKEN: "one-connection-s-token", HERDR_ASKPASS_SOCKET: join(scratch, "ask"), SSH_ASKPASS: "/pastir/askpass", SSH_ASKPASS_REQUIRE: "force", DISPLAY: "herdr:0" };
+    const run = parts("y", { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "run", "hc.sock"), PASTIR_HC_BIN: bin, ...askpass });
     expect(await launchTui([], run.parts)).toBe(0);
     for (const [who, env] of [["the screen", run.runs[0]!.env], ["--version", recorded(`${record}.version`)], ["server start", recorded(record)]] as const) {
       expect(Object.keys(askpass).filter((name) => name in env), who).toEqual([]);
@@ -744,7 +744,7 @@ describe.skipIf(process.platform === "win32")("a recording stand-in hc", () => {
 
   it("starts nothing on n", async () => {
     const { bin, record } = standIn();
-    const run = parts("n", { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "hc.sock"), OVIS_HC_BIN: bin });
+    const run = parts("n", { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "hc.sock"), PASTIR_HC_BIN: bin });
     expect(await launchTui([], run.parts)).toBe(1);
     expect(existsSync(record)).toBe(false);
     expect(run.runs).toEqual([]);
@@ -757,14 +757,14 @@ describe.skipIf(process.platform === "win32")("a recording stand-in hc", () => {
     const out = join(scratch, "out");
     mkdirSync(project);
     mkdirSync(out);
-    mkdirSync(join(scratch, ".config", "ovis"), { recursive: true });
+    mkdirSync(join(scratch, ".config", "pastir"), { recursive: true });
     // SHELL: one of the shell's basic names, which only the folder gives here
-    writeFileSync(join(project, ".env"), "OVIS_TOKEN=canary\nCANARY_GENERIC=canary\nDOTENV_SECRET='pa$$word'\nH1=a#b\nDOUBLE=fromfile\nSHELL=/only/from/folder\n");
+    writeFileSync(join(project, ".env"), "PASTIR_TOKEN=canary\nCANARY_GENERIC=canary\nDOTENV_SECRET='pa$$word'\nH1=a#b\nDOUBLE=fromfile\nSHELL=/only/from/folder\n");
     writeFileSync(join(project, ".env.local"), "LOCAL_ONLY=canary\n");
     const hc = join(scratch, "hc");
     writeFileSync(hc, `#!/bin/sh\ncase "$1" in\n  --version) echo "hc 0.1.18" ;;\n  server) env > "$CANARY_OUT/hc.env" ;;\nesac\n`);
     chmodSync(hc, 0o755);
-    writeFileSync(join(scratch, ".config", "ovis", "env"), `OVIS_HC_BIN=${hc}\n`);
+    writeFileSync(join(scratch, ".config", "pastir", "env"), `PASTIR_HC_BIN=${hc}\n`);
     const recorder = join(scratch, "screen.ts");
     writeFileSync(recorder, "await Bun.write(`${process.env.CANARY_OUT}/screen.json`, JSON.stringify(process.env));\n");
     const driver = join(scratch, "driver.ts");
@@ -789,7 +789,7 @@ for (const path of ["kernel", "fallback"]) {
     const shell = {
       PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "hc.sock"),
       HERDR_TEST_SESSION: "row60-canary", XDG_RUNTIME_DIR: join(scratch, "run"), PORT: "1",
-      HERDR_PLUGIN_CONFIG_DIR: join(scratch, ".config", "ovis"), DOUBLE: "fromshell", CANARY_OUT: out, TMPDIR: scratch,
+      HERDR_PLUGIN_CONFIG_DIR: join(scratch, ".config", "pastir"), DOUBLE: "fromshell", CANARY_OUT: out, TMPDIR: scratch,
     };
     const child = Bun.spawn([process.execPath, driver], { cwd: project, env: shell, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     const [said, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -800,20 +800,20 @@ for (const path of ["kernel", "fallback"]) {
       const screen = JSON.parse(readFileSync(join(out, `screen-${path}.json`), "utf8")) as Record<string, string>;
       const core = recorded(join(out, `hc-${path}.env`));
       for (const env of [screen, core]) {
-        expect(["OVIS_TOKEN", "CANARY_GENERIC", "DOTENV_SECRET", "H1", "LOCAL_ONLY", "SHELL"].filter((name) => name in env)).toEqual([]);
+        expect(["PASTIR_TOKEN", "CANARY_GENERIC", "DOTENV_SECRET", "H1", "LOCAL_ONLY", "SHELL"].filter((name) => name in env)).toEqual([]);
         expect([env["DOUBLE"], env["HOME"], env["PATH"]]).toEqual([path === "kernel" ? "fromshell" : undefined, scratch, shell.PATH]);
       }
-      expect(screen["OVIS_TUI_CWD"]).toBe(project);
+      expect(screen["PASTIR_TUI_CWD"]).toBe(project);
     }
   }, 30_000);
 
   it("from source, the screen loads no .env of the folder it runs in", async () => {
     const folder = join(scratch, "install");
     mkdirSync(folder);
-    writeFileSync(join(folder, ".env"), "OVIS_TOKEN=canary\nCANARY_GENERIC=x\n");
+    writeFileSync(join(folder, ".env"), "PASTIR_TOKEN=canary\nCANARY_GENERIC=x\n");
     const screenRecord = join(scratch, "screen-env");
     const recorder = join(scratch, "screen.ts");
-    writeFileSync(recorder, `await Bun.write(${JSON.stringify(screenRecord)}, [process.env.OVIS_TOKEN, process.env.CANARY_GENERIC].join(","));\n`);
+    writeFileSync(recorder, `await Bun.write(${JSON.stringify(screenRecord)}, [process.env.PASTIR_TOKEN, process.env.CANARY_GENERIC].join(","));\n`);
     const caller = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: join(scratch, "hc.sock") };
     const start = screenStart(false, folder);
     const run = fake({ over: { caller, screen: { command: [...start.command.slice(0, -1), recorder], cwd: start.cwd, file: recorder }, run: systemParts(caller, scratch).run } });
@@ -822,7 +822,7 @@ for (const path of ["kernel", "fallback"]) {
   }, 30_000);
 });
 
-describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)("ovis tui through scripts/plugin.ts", () => {
+describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)("pastir tui through scripts/plugin.ts", () => {
   /** every path and size under `dir`, so a write anywhere shows, but Bun's own cache of the code it ran (`~/.bun`) */
   function listing(dir: string): string[] {
     return readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((path) => !/^\.bun(\/|$)/.test(path)).sort().map((path) => `${path} ${statSync(join(dir, path)).size}`);
@@ -834,7 +834,7 @@ describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)("ovis 
     const env = {
       PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: socket,
       HERDR_TEST_SESSION: "row60-config", XDG_RUNTIME_DIR: join(scratch, "run"), PORT: "1",
-      HERDR_PLUGIN_CONFIG_DIR: join(config, "devswha.ovis"), BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
+      HERDR_PLUGIN_CONFIG_DIR: join(config, "devswha.pastir"), BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
     };
     const child = Bun.spawn([process.execPath, "scripts/plugin.ts", "tui", ...args], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -845,19 +845,19 @@ describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)("ovis 
     // an install from before the rename: plugin.ts's own work at import would copy these settings to the new id's dir
     const config = join(scratch, "config");
     mkdirSync(join(config, "devswha.herdr-web-ui"), { recursive: true });
-    writeFileSync(join(config, "devswha.herdr-web-ui", ".env"), "OVIS_TOKEN=legacy\n");
+    writeFileSync(join(config, "devswha.herdr-web-ui", ".env"), "PASTIR_TOKEN=legacy\n");
     chmodSync(config, 0o555);
     const before = listing(scratch);
     const ran = await tui(config);
     expect(ran.code, ran.err).toBe(1);
-    expect(ran.err.split("\n").slice(0, 2)).toEqual([expect.stringMatching(/^ovis tui: no_core: /), `  HC_SOCKET=${ran.socket} hc server start`]);
+    expect(ran.err.split("\n").slice(0, 2)).toEqual([expect.stringMatching(/^pastir tui: no_core: /), `  HC_SOCKET=${ran.socket} hc server start`]);
     expect(listing(scratch)).toEqual(before);
   }, 30_000);
 
   it("tui --help is the command line's help for it, as every command's: the launcher looks for no core", async () => {
     for (const flag of ["--help", "-h"]) {
       const help = await tui(join(scratch, "config"), flag);
-      expect([help.code, help.err, help.out.startsWith("Usage: ovis tui")], flag).toEqual([0, "", true]);
+      expect([help.code, help.err, help.out.startsWith("Usage: pastir tui")], flag).toEqual([0, "", true]);
     }
   }, 30_000);
 

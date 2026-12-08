@@ -25,23 +25,23 @@ const ENDPOINT = "http://127.0.0.1:4321";
 const PLAYWRIGHT = ["npx", "-y", "@playwright/mcp@0.0.86"];
 
 function host(enabled: boolean, doorAt: string | null | "missing" = "made") {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-builtin-tool-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-builtin-tool-"));
   dirs.push(dir);
   // the app's endpoint file where the app would have written it while its endpoint is open
   const door = doorAt === null ? null : join(dir, "cdp.json");
   if (doorAt === "made") writeFileSync(join(dir, "cdp.json"), JSON.stringify({ port: 4321 }));
   const tokensDir = join(dir, "browser-tokens");
-  readBrowserToolSetting(() => ({ claude: "ovis", codex: "ovis", omo: "ovis" }), join(dir, "browser tools"), { door: () => door, enabled: () => enabled, tokensDir, command: ["/opt/ovis/ovis-server", "browser-cdp"] });
+  readBrowserToolSetting(() => ({ claude: "pastir", codex: "pastir", omo: "pastir" }), join(dir, "browser tools"), { door: () => door, enabled: () => enabled, tokensDir, command: ["/opt/pastir/pastir-server", "browser-cdp"] });
   return { dir, tokensDir };
 }
 
-/** the launch's arguments when Ovis starts `kind` in `pane`, its built-in browser issued as agentLaunch issues it */
+/** the launch's arguments when Pastir starts `kind` in `pane`, its built-in browser issued as agentLaunch issues it */
 const give = (kind: string, args: string[] | undefined, pane: string) => withBrowserTool(kind, args, "linux", builtInBrowserFor(kind, pane));
 
 /** the token file an agent was given, read from its MCP config */
 function tokenOf(args: string[]): string {
   const config = JSON.parse(readFileSync(args[args.indexOf("--mcp-config") + 1]!, "utf8"));
-  const given: string[] = config.mcpServers["ovis-browser"].args;
+  const given: string[] = config.mcpServers["pastir-browser"].args;
   return given[given.indexOf("--token-file") + 1]!;
 }
 
@@ -55,9 +55,9 @@ describe("the built-in browser as an agent's browser tool", () => {
     expect(args.slice(0, 3)).toEqual(["--model", "opus", "--mcp-config"]);
     const token = tokenOf(args);
     expect(token.startsWith(tokensDir)).toBe(true);
-    expect(args[3]).toBe(join(dir, "browser tools", `claude-ovis-${token.slice(tokensDir.length + 1, -".token".length)}.json`));
+    expect(args[3]).toBe(join(dir, "browser tools", `claude-pastir-${token.slice(tokensDir.length + 1, -".token".length)}.json`));
     const config = JSON.parse(readFileSync(args[3]!, "utf8"));
-    expect(config.mcpServers["ovis-browser"]).toEqual({ type: "stdio", command: "/opt/ovis/ovis-server", args: ["browser-cdp", "--endpoint", ENDPOINT, "--token-file", token, "--", ...PLAYWRIGHT] });
+    expect(config.mcpServers["pastir-browser"]).toEqual({ type: "stdio", command: "/opt/pastir/pastir-server", args: ["browser-cdp", "--endpoint", ENDPOINT, "--token-file", token, "--", ...PLAYWRIGHT] });
     // the token itself is in no argument: those are typed into the pane
     expect(JSON.stringify(config)).not.toContain(readFileSync(token, "utf8"));
     expect(token.slice(tokensDir.length + 1)).toMatch(/^claude-[0-9a-f]{32}\.token$/);
@@ -94,8 +94,8 @@ describe("the built-in browser as an agent's browser tool", () => {
     const { tokensDir } = host(true);
     const args = give("codex", ["--", "do it"], "p8")!;
     expect(args[0]).toBe("-c");
-    expect(args[1]).toBe("mcp_servers.ovis-browser.command='/opt/ovis/ovis-server'");
-    expect(args[3]).toMatch(new RegExp(`^mcp_servers\\.ovis-browser\\.args=\\['browser-cdp','--endpoint','${ENDPOINT}','--token-file','${tokensDir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/codex-[0-9a-f]{32}\\.token','--','npx','-y','@playwright/mcp@0\\.0\\.86'\\]$`));
+    expect(args[1]).toBe("mcp_servers.pastir-browser.command='/opt/pastir/pastir-server'");
+    expect(args[3]).toMatch(new RegExp(`^mcp_servers\\.pastir-browser\\.args=\\['browser-cdp','--endpoint','${ENDPOINT}','--token-file','${tokensDir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/codex-[0-9a-f]{32}\\.token','--','npx','-y','@playwright/mcp@0\\.0\\.86'\\]$`));
     expect(args.slice(4)).toEqual(["--", "do it"]);
   });
 
@@ -123,8 +123,8 @@ describe("the built-in browser as an agent's browser tool", () => {
     const { dir, tokensDir } = host(true, "missing");
     const door = join(dir, "cdp.json");
     let opening = false;
-    readBrowserToolSetting(() => ({ claude: "ovis" }), join(dir, "browser tools"), {
-      door: () => door, tokensDir, command: ["/opt/ovis/ovis-server", "browser-cdp"],
+    readBrowserToolSetting(() => ({ claude: "pastir" }), join(dir, "browser tools"), {
+      door: () => door, tokensDir, command: ["/opt/pastir/pastir-server", "browser-cdp"],
       enabled: () => {
         if (!opening) {
           opening = true;
@@ -246,7 +246,7 @@ describe("the built-in browser as an agent's browser tool", () => {
     host(false);
     expect(browserGrantForPane("terminal", "p2")).toBe("off");
     const { dir } = host(true);
-    readBrowserToolSetting(() => ({ codex: "none" }), join(dir, "browser tools"), { door: () => join(dir, "cdp.json"), enabled: () => true, tokensDir: join(dir, "browser-tokens"), command: ["/opt/ovis/ovis-server", "browser-cdp"] });
+    readBrowserToolSetting(() => ({ codex: "none" }), join(dir, "browser tools"), { door: () => join(dir, "cdp.json"), enabled: () => true, tokensDir: join(dir, "browser-tokens"), command: ["/opt/pastir/pastir-server", "browser-cdp"] });
     expect(browserGrantForPane("codex", "p3")).toBe("not_chosen");
     expect(browserGrantForPane("terminal", "p3", { agent: "codex" })).toBe("not_chosen");
     expect(typeof browserGrantForPane("claude", "p3")).toBe("object");
@@ -396,7 +396,7 @@ describe("the built-in browser as an agent's browser tool", () => {
     expect(tokenOwner(tokensDir, readFileSync(tokenFile, "utf8"))?.pane).toBe("w7:p1");
   });
 
-  it("hands an agent Ovis types the start of the endpoint and its token file, never the token", async () => {
+  it("hands an agent Pastir types the start of the endpoint and its token file, never the token", async () => {
     host(true);
     let given: Parameters<typeof herdr.agentStart>[0] | undefined;
     const start = spyOn(herdr, "agentStart").mockImplementation(async (options) => { given = options; return {}; });
@@ -447,9 +447,9 @@ describe("the built-in browser as an agent's browser tool", () => {
       const registered: [string, { args: string[] }][] = [];
       const { default: extension } = await import(args![1]!) as { default: (pi: unknown) => void };
       extension({ registerMcpServer: (name: string, config: { args: string[] }) => registered.push([name, config]) });
-      expect(registered.map(([name]) => name)).toEqual(["ovis-browser"]);
+      expect(registered.map(([name]) => name)).toEqual(["pastir-browser"]);
       expect(registered[0]![1].args.slice(0, 3)).toEqual(["browser-cdp", "--endpoint", ENDPOINT]);
-      expect(options?.env).toMatchObject({ OVIS_BROWSER_CDP_URL: ENDPOINT, OVIS_BROWSER_TOKEN_FILE: expect.stringMatching(/omo-[0-9a-f]{32}\.token$/) });
+      expect(options?.env).toMatchObject({ PASTIR_BROWSER_CDP_URL: ENDPOINT, PASTIR_BROWSER_TOKEN_FILE: expect.stringMatching(/omo-[0-9a-f]{32}\.token$/) });
 
       expect((await agentLaunch("p3", { kind: "omo" }, undefined, undefined, { platform: "linux" })).agent_started).toBe(false);
       const [, , failedArgs] = started.mock.calls[1]!;

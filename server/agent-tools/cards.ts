@@ -101,10 +101,10 @@ export class CrossPcCards {
     }
     for (const row of rows) {
       if (!isRecord(row) || typeof row.id !== "string" || !isRecord(row.ask) || !isRecord(row.state) || typeof row.created !== "number" || this.cards.has(row.id)) continue;
-      const state = row.state.state === "pending" ? { state: "withdrawn" as const, why: "Ovis restarted before a person answered." } : row.state as CardState;
-      // a start that was under way when Ovis stopped is never made again: it may have gone through there
+      const state = row.state.state === "pending" ? { state: "withdrawn" as const, why: "Pastir restarted before a person answered." } : row.state as CardState;
+      // a start that was under way when Pastir stopped is never made again: it may have gone through there
       const outcome = isRecord(row.outcome) ? row.outcome : state.state === "approved"
-        ? { contract: "fap/1", kind: "refusal", error: { code: "unavailable", message: "Ovis restarted while starting on that PC: it may or may not have started there. Look at that PC." } } : null;
+        ? { contract: "fap/1", kind: "refusal", error: { code: "unavailable", message: "Pastir restarted while starting on that PC: it may or may not have started there. Look at that PC." } } : null;
       this.cards.set(row.id, { id: row.id, ask: row.ask as unknown as CardAsk, created: row.created, state, ...(typeof row.grant === "string" && { grant: row.grant }), settledAt: typeof row.settledAt === "number" ? row.settledAt : row.created, outcome, decided: Promise.resolve() });
     }
   }
@@ -225,14 +225,14 @@ const DENY = own("Deny");
 /** The card as the chat draws it: who asks, which PC, which agent, the folder and the task; Deny first, Allow once, Always allow. */
 export function crossPcCard(card: Card): InteractivePrompt {
   const { ask } = card;
-  const reach = own(ask.machine.kind === "hc" ? "no Ovis there: the terminal only" : "its own Ovis runs it");
+  const reach = own(ask.machine.kind === "hc" ? "no Pastir there: the terminal only" : "its own Pastir runs it");
   const body: CardText = own("Asked by: {caller}\nPC: {pc} ({reach})\nAgent: {harness}\nFolder: {folder}\nTask: {task}\n\nAllowing opens one session there; what the agent sends it later needs no card.", {
       caller: ask.caller, pc: ask.machine.name, reach, harness: ask.wire ? `${ask.harness} (${ask.wire})` : ask.harness,
       folder: ask.cwd ?? own("the PC's home folder"), task: ask.task ?? own("(none)") });
   const question = own("Start {harness} on {pc}?", { harness: ask.harness, pc: ask.machine.name });
   const options = [DENY, ALLOW, own("Always allow this agent on {pc}", { pc: ask.machine.name })];
   return {
-    id: card.id, agent: "ovis", kind: "approval", title: englishOf(TITLE), question: englishOf(question), body: englishOf(body),
+    id: card.id, agent: "pastir", kind: "approval", title: englishOf(TITLE), question: englishOf(question), body: englishOf(body),
     options: options.map(label => ({ label: englishOf(label), description: null })), multi_select: false, custom_option_index: null,
     own_text: { title: TITLE, question, body, labels: Object.fromEntries(options.map((label, i) => [i, label])) },
   };

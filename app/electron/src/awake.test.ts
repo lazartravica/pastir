@@ -8,7 +8,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function folder(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-awake-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-awake-"));
   dirs.push(dir);
   return dir;
 }

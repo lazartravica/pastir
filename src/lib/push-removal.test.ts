@@ -19,7 +19,7 @@ beforeEach(() => {
     configurable: true,
     value: {
       isNativePlatform: () => true,
-      PluginHeaders: [{ name: "OvisPush" }],
+      PluginHeaders: [{ name: "PastirPush" }],
       nativePromise: async (_plugin: string, method: string, options: Record<string, unknown>) => {
         if (method === "getSubscription") {
           return { subscription: options.endpointOnly && savedEndpoint ? { endpoint: savedEndpoint } : null };

@@ -8,7 +8,7 @@ import { createPushService } from "./push.ts";
 test("old retirement marks reject equivalent endpoint spellings but not different resources (#2140)", () => {
   const root = process.env["TMPDIR"];
   if (!root) throw new Error("Set TMPDIR for the isolated push fixture");
-  const dir = mkdtempSync(join(root, "ovis-property-retired-"));
+  const dir = mkdtempSync(join(root, "pastir-property-retired-"));
   try {
     const day = 24 * 60 * 60 * 1000;
     fc.assert(fc.property(fc.nat(), fc.integer({ min: 31, max: 730 }), (id, age) => {

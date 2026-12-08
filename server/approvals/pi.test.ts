@@ -104,7 +104,7 @@ describe.skipIf(!posix)("pi's approval hook", () => {
     expect(hub.contextOf("p1", "pi")).toBeNull();
   }, 1500);
 
-  it("answers a shell command from Ovis's card, its own dialog closed", async () => {
+  it("answers a shell command from Pastir's card, its own dialog closed", async () => {
     const { hub, held } = hubIn();
     const pi = await loaded(hub.launchArgs("pi", "p1", undefined, "1.4.0")!);
     for (const [decision, result] of [["allow", undefined], ["deny", { block: true, reason: "The user declined this command." }]] as const) {
@@ -179,7 +179,7 @@ describe.skipIf(!posix)("pi's approval hook", () => {
     started.push(hub);
     expect(hub.launchArgs("pi", "p1", ["--x"], "1.4.0")).toEqual(["--x"]);
     expect(hub.launchArgs("pi", "p1", undefined, "1.4.0")).toBeUndefined();
-    // nor does Ovis tell another agent a pi it starts answers approvals through a hook
+    // nor does Pastir tell another agent a pi it starts answers approvals through a hook
     expect(hub.answers("pi")).toBe(false);
     on = true;
     expect(hub.launchArgs("pi", "p1", ["--x"], "1.4.0")![0]).toBe("-e");

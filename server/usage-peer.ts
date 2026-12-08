@@ -54,7 +54,7 @@ const RECORDERS = new Set<string>(Object.keys(RECORDED_STALE_AFTER_MS));
 
 /** Domain-separated opaque hash of a shareable `<provider>:<accountId>` key for peer intersection. */
 export function usageAccountHash(key: string): string {
-  return createHash("sha256").update(`ovis-usage-peer/1:${key}`).digest("hex");
+  return createHash("sha256").update(`pastir-usage-peer/1:${key}`).digest("hex");
 }
 
 function localObsId(bootId: string, keyHash: string, own: ProviderUsage): string {

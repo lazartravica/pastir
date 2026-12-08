@@ -120,7 +120,7 @@ describe("OpenCode permission card", () => {
     expect(card("edit").own_text?.question?.vars).toEqual({ file: "hello.txt" });
     expect(card("edit").body).toBe((request("edit").metadata!.files as { patch: string }[])[0]!.patch);
     expect(card("webfetch")).toMatchObject({ body: null, own_text: { question: { vars: { url: "https://example.com" } } } });
-    expect(card("ovisfix_echo")).toMatchObject({ body: JSON.stringify({ word: "hello" }, null, 2), own_text: { question: { vars: { tool: "ovisfix_echo" } } } });
+    expect(card("pastirfix_echo")).toMatchObject({ body: JSON.stringify({ word: "hello" }, null, 2), own_text: { question: { vars: { tool: "pastirfix_echo" } } } });
   });
 
   it("offers Always allow, with what it saves, only when OpenCode would save something", () => {

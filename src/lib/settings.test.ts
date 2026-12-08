@@ -38,8 +38,8 @@ describe("saved theme migration", () => {
     if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
     else Reflect.deleteProperty(globalThis, "document");
   });
-  const main = "ovis:settings";
-  const protectedThemes = "ovis:themes";
+  const main = "pastir:settings";
+  const protectedThemes = "pastir:themes";
   const putOld = (record: object) => records.set(main, JSON.stringify(record));
   const readOld = () => oldSanitizeSettings(JSON.parse(records.get(main) ?? "{}"));
 
@@ -134,7 +134,7 @@ describe("saved theme migration", () => {
     saveSettings({ ...loadSettings(), keyBarOwnKeys: own });
     expect(loadSettings().keyBarRevision).toBe(3);
 
-    // Older tabs rewriting ovis:settings or ovis:key-bar whole cannot drop the revision.
+    // Older tabs rewriting pastir:settings or pastir:key-bar whole cannot drop the revision.
     oldSaveSettings({ ...readOld(), terminalFontSize: 20 });
     window.localStorage.setItem(KEY_BAR_STORAGE_KEY, JSON.stringify({ items: DEFAULT_SETTINGS.keyBarItems, custom: null, history: true, controls: true }));
     expect(loadSettings().keyBarRevision).toBe(3);
@@ -171,11 +171,11 @@ describe("saved theme migration", () => {
 
   it("keeps Basic, Lean and a custom bar stored before the Input line switch, Paste and Attach files were keys showing all three where they were", () => {
     for (const layout of [KEY_BAR_FULL_ITEMS, KEY_BAR_LEAN_ITEMS]) {
-      records.set("ovis:key-bar", JSON.stringify({ items: withoutControls(layout), custom: null, history: true }));
+      records.set("pastir:key-bar", JSON.stringify({ items: withoutControls(layout), custom: null, history: true }));
       expect(loadSettings().keyBarItems).toEqual(layout);
     }
     const custom: KeyBarItem[] = [{ type: "key", key: "F5" }, { type: "panel", panel: "replies" }];
-    records.set("ovis:key-bar", JSON.stringify({ items: custom, custom, history: true }));
+    records.set("pastir:key-bar", JSON.stringify({ items: custom, custom, history: true }));
     expect(loadSettings().keyBarItems).toEqual([...CONTROLS, ...custom]);
     expect(loadSettings().keyBarCustomItems).toEqual([...CONTROLS, ...custom]);
   });
@@ -185,14 +185,14 @@ describe("saved theme migration", () => {
     saveSettings(sanitizeSettings({ keyBarItems: moved }));
     expect(loadSettings().keyBarItems).toEqual(moved);
     // that build draws the three itself, and writes the record without them or the mark this build adds
-    records.set("ovis:key-bar", JSON.stringify({ items: withoutControls(moved), custom: null, history: true }));
+    records.set("pastir:key-bar", JSON.stringify({ items: withoutControls(moved), custom: null, history: true }));
     expect(loadSettings().keyBarItems).toEqual([...CONTROLS, ...withoutControls(moved)]);
   });
 
   it("gives a fixed layout stored before the History key that key once, and keeps a bar saved without it", () => {
     const leanBefore: KeyBarItem[] = [{ type: "modifier", modifier: "ctrl" }, { type: "key", key: "Escape" }, { type: "key", key: "Tab" }, { type: "panel", panel: "arrows" }, { type: "panel", panel: "replies" }];
     putOld({ keyBarItems: leanBefore.slice(0, 3) });
-    records.set("ovis:key-bar", JSON.stringify({ items: leanBefore, custom: null }));
+    records.set("pastir:key-bar", JSON.stringify({ items: leanBefore, custom: null }));
     expect(loadSettings().keyBarItems).toEqual(KEY_BAR_LEAN_ITEMS);
     saveSettings(sanitizeSettings({ ...loadSettings(), keyBarItems: leanBefore }));
     expect(loadSettings().keyBarItems).toEqual(leanBefore);
@@ -206,7 +206,7 @@ describe("saved theme migration", () => {
   it("keeps a stored bar whose main record holds no plain keys at all", () => {
     const items: KeyBarItem[] = [...KEY_BAR_FULL_ITEMS, { type: "panel", panel: "arrows" }];
     putOld({ language: "en" });
-    records.set("ovis:key-bar", JSON.stringify({ items, custom: null, history: true }));
+    records.set("pastir:key-bar", JSON.stringify({ items, custom: null, history: true }));
     expect(loadSettings().keyBarItems).toEqual(items);
   });
 
@@ -259,13 +259,13 @@ describe("saved theme migration", () => {
     expect(loadSettings().phoneTabs).toBe("row");
     saveSettings(sanitizeSettings({ phoneTabs: "header" }));
     expect(JSON.parse(records.get(main) ?? "{}")).not.toHaveProperty("phoneTabs");
-    expect(records.get("ovis:phone-tabs")).toBe(JSON.stringify("header"));
+    expect(records.get("pastir:phone-tabs")).toBe(JSON.stringify("header"));
     oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
     expect(loadSettings().phoneTabs).toBe("header");
     expect(loadSettings().terminalFontSize).toBe(18);
     saveSettings({ ...loadSettings(), phoneTabs: "row" });
     expect(loadSettings().phoneTabs).toBe("row");
-    records.set("ovis:phone-tabs", "not json");
+    records.set("pastir:phone-tabs", "not json");
     expect(loadSettings().phoneTabs).toBe("row");
   });
 
@@ -273,13 +273,13 @@ describe("saved theme migration", () => {
     expect(loadSettings().markdownStyle).toBe("editorial");
     saveSettings(sanitizeSettings({ markdownStyle: "tinted" }));
     expect(JSON.parse(records.get(main) ?? "{}")).not.toHaveProperty("markdownStyle");
-    expect(records.get("ovis:markdown-style")).toBe(JSON.stringify("tinted"));
+    expect(records.get("pastir:markdown-style")).toBe(JSON.stringify("tinted"));
     oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
     expect(loadSettings().markdownStyle).toBe("tinted");
     expect(loadSettings().terminalFontSize).toBe(18);
     saveSettings({ ...loadSettings(), markdownStyle: "plain" });
     expect(loadSettings().markdownStyle).toBe("plain");
-    records.set("ovis:markdown-style", "not json");
+    records.set("pastir:markdown-style", "not json");
     expect(loadSettings().markdownStyle).toBe("editorial");
   });
 
@@ -306,10 +306,10 @@ describe("saved theme migration", () => {
     saveSettings({ ...loadSettings(), sidebarFilter: false });
     expect(loadSettings().sidebarFilter).toBe(false);
     expect(sanitizeSettings({ sidebarFilter: "on" }).sidebarFilter).toBe(false);
-    records.set("ovis:sidebar-filter-shown", "not json");
+    records.set("pastir:sidebar-filter-shown", "not json");
     expect(loadSettings().sidebarFilter).toBe(false);
-    records.delete("ovis:sidebar-filter-shown");
-    records.set("ovis:sidebar-filter", "true");
+    records.delete("pastir:sidebar-filter-shown");
+    records.set("pastir:sidebar-filter", "true");
     expect(loadSettings().sidebarFilter).toBe(false);
   });
 
@@ -319,13 +319,13 @@ describe("saved theme migration", () => {
     expect(sanitizeSettings({ sidebarHideAgentsList: "true" }).sidebarHideAgentsList).toBe(false);
     expect(sanitizeSettings({ sidebarHideAgentsList: true }).sidebarHideAgentsList).toBe(true);
     saveSettings(sanitizeSettings({ sidebarHideAgentsList: true }));
-    expect(records.get("ovis:sidebar-hide-agents-list")).toBe("true");
+    expect(records.get("pastir:sidebar-hide-agents-list")).toBe("true");
     expect(JSON.parse(records.get(main) ?? "{}")).not.toHaveProperty("sidebarHideAgentsList");
     oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
     expect(loadSettings().sidebarHideAgentsList).toBe(true);
     saveSettings({ ...loadSettings(), sidebarHideAgentsList: false });
     expect(loadSettings().sidebarHideAgentsList).toBe(false);
-    records.set("ovis:sidebar-hide-agents-list", "invalid");
+    records.set("pastir:sidebar-hide-agents-list", "invalid");
     expect(loadSettings().sidebarHideAgentsList).toBe(false);
   });
 
@@ -338,7 +338,7 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalFontSize).toBe(18);
     saveSettings({ ...loadSettings(), pcLoad: null });
     expect(loadSettings().pcLoad).toBeNull();
-    records.set("ovis:pc-load", "not json");
+    records.set("pastir:pc-load", "not json");
     expect(loadSettings().pcLoad).toBeNull();
   });
 
@@ -384,7 +384,7 @@ describe("saved theme migration", () => {
     oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
     expect(loadSettings().voiceEngine).toBe("browser");
     expect(loadSettings().terminalFontSize).toBe(18);
-    records.set("ovis:voice-engine", "not json");
+    records.set("pastir:voice-engine", "not json");
     expect(loadSettings().voiceEngine).toBe("auto");
   });
 
@@ -408,19 +408,19 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalFontSize).toBe(18);
     saveSettings({ ...loadSettings(), fileFontSize: null });
     expect(loadSettings().fileFontSize).toBeNull();
-    records.set("ovis:file-font-size", "\"20\"");
+    records.set("pastir:file-font-size", "\"20\"");
     expect(loadSettings().fileFontSize).toBeNull();
-    records.set("ovis:file-font-size", "not json");
+    records.set("pastir:file-font-size", "not json");
     expect(loadSettings().fileFontSize).toBeNull();
     const base = { size: 20, chat: 16, ui: 14 };
     saveSettings(sanitizeSettings({ fileFontSize: 20, fileFontBase: base }));
     expect(JSON.parse(records.get(main) ?? "{}")).not.toHaveProperty("fileFontBase");
     oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
     expect(loadSettings()).toMatchObject({ fileFontSize: 20, fileFontBase: base });
-    records.set("ovis:file-font-size", "22");
+    records.set("pastir:file-font-size", "22");
     expect(loadSettings()).toMatchObject({ fileFontSize: 22, fileFontBase: null });
     saveSettings({ ...loadSettings(), fileFontSize: null, fileFontBase: base });
-    expect(records.get("ovis:file-font-base")).toBe("null");
+    expect(records.get("pastir:file-font-base")).toBe("null");
   });
 
   it("keeps Pictures in the terminal in its own key, out of an old tab's whole-record save", () => {
@@ -432,21 +432,21 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalFontSize).toBe(18);
     saveSettings({ ...loadSettings(), terminalImages: false });
     expect(loadSettings().terminalImages).toBe(false);
-    records.set("ovis:terminal-pictures", "\"true\"");
+    records.set("pastir:terminal-pictures", "\"true\"");
     expect(loadSettings().terminalImages).toBe(null);
   });
 
   it("reads an earlier version's pictures key as a choice only when it says on", () => {
-    records.set("ovis:terminal-images", "false");
+    records.set("pastir:terminal-images", "false");
     expect(loadSettings().terminalImages).toBe(null);
-    records.set("ovis:terminal-images", "true");
+    records.set("pastir:terminal-images", "true");
     expect(loadSettings().terminalImages).toBe(true);
-    records.set("ovis:terminal-pictures", "false");
+    records.set("pastir:terminal-pictures", "false");
     expect(loadSettings().terminalImages).toBe(false);
   });
 
   it("keeps a reset of pictures after an earlier version's on", () => {
-    records.set("ovis:terminal-images", "true");
+    records.set("pastir:terminal-images", "true");
     expect(loadSettings().terminalImages).toBe(true);
     saveSettings({ ...loadSettings(), terminalImages: null });
     expect(loadSettings().terminalImages).toBe(null);
@@ -460,7 +460,7 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalAttachButton).toBe(true);
     saveSettings({ ...loadSettings(), terminalAttachButton: false });
     expect(loadSettings().terminalAttachButton).toBe(false);
-    records.set("ovis:terminal-attach-button", "\"true\"");
+    records.set("pastir:terminal-attach-button", "\"true\"");
     expect(loadSettings().terminalAttachButton).toBe(false);
   });
 
@@ -472,7 +472,7 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalFoldKeyBar).toBe(true);
     saveSettings({ ...loadSettings(), terminalFoldKeyBar: false });
     expect(loadSettings().terminalFoldKeyBar).toBe(false);
-    records.set("ovis:terminal-fold-key-bar", "\"true\"");
+    records.set("pastir:terminal-fold-key-bar", "\"true\"");
     expect(loadSettings().terminalFoldKeyBar).toBe(false);
   });
 
@@ -504,7 +504,7 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalKeyboardOnRequest).toBe(true);
     saveSettings({ ...loadSettings(), terminalKeyboardOnRequest: false });
     expect(loadSettings().terminalKeyboardOnRequest).toBe(false);
-    records.set("ovis:terminal-keyboard-on-request", "\"true\"");
+    records.set("pastir:terminal-keyboard-on-request", "\"true\"");
     expect(loadSettings().terminalKeyboardOnRequest).toBe(false);
   });
 
@@ -517,9 +517,9 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalFontSize).toBe(18);
     saveSettings({ ...loadSettings(), composerArtifacts: false });
     expect(loadSettings().composerArtifacts).toBe(false);
-    records.set("ovis:composer-artifacts", "\"true\"");
+    records.set("pastir:composer-artifacts", "\"true\"");
     expect(loadSettings().composerArtifacts).toBe(false);
-    records.set("ovis:composer-artifacts", "not json");
+    records.set("pastir:composer-artifacts", "not json");
     expect(loadSettings().composerArtifacts).toBe(false);
   });
 
@@ -528,12 +528,12 @@ describe("saved theme migration", () => {
     expect(JSON.parse(records.get(main) ?? "{}")).not.toHaveProperty("composerPasteSend");
     oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
     expect(loadSettings().composerPasteSend).toBe(true);
-    records.set("ovis:composer-paste-send", "\"true\"");
+    records.set("pastir:composer-paste-send", "\"true\"");
     expect(loadSettings().composerPasteSend).toBe(false);
   });
 
   it("keeps device-only toggles in their own keys, out of an old tab's whole-record save", () => {
-    for (const [key, stored, initial] of [["expandThinking", "ovis:expand-thinking", false], ["foldWork", "ovis:fold-work", true], ["filesPanel", "ovis:files-panel", false], ["composerAttachLongPaste", "ovis:composer-attach-long-paste", true]] as const) {
+    for (const [key, stored, initial] of [["expandThinking", "pastir:expand-thinking", false], ["foldWork", "pastir:fold-work", true], ["filesPanel", "pastir:files-panel", false], ["composerAttachLongPaste", "pastir:composer-attach-long-paste", true]] as const) {
       expect(loadSettings()[key]).toBe(initial);
       saveSettings(sanitizeSettings({ [key]: !initial }));
       expect(JSON.parse(records.get(main) ?? "{}")).not.toHaveProperty(key);
@@ -552,7 +552,7 @@ describe("saved theme migration", () => {
   it("attaches long pastes on a device that never chose, and keeps an explicit off", () => {
     expect(loadSettings().composerAttachLongPaste).toBe(true);
     expect(sanitizeSettings({}).composerAttachLongPaste).toBe(true);
-    records.set("ovis:composer-attach-long-paste", "false");
+    records.set("pastir:composer-attach-long-paste", "false");
     expect(loadSettings().composerAttachLongPaste).toBe(false);
   });
 
@@ -565,7 +565,7 @@ describe("saved theme migration", () => {
     expect(loadSettings().terminalFontSize).toBe(18);
     saveSettings({ ...loadSettings(), reuseExternalLinkTab: false });
     expect(loadSettings().reuseExternalLinkTab).toBe(false);
-    records.set("ovis:reuse-external-link-tab", "\"true\"");
+    records.set("pastir:reuse-external-link-tab", "\"true\"");
     expect(loadSettings().reuseExternalLinkTab).toBe(false);
   });
 
@@ -727,7 +727,7 @@ it("drops the rows-and-columns choice an older version stored: the split view al
   expect(sanitizeSettings({ splitGrid: false })).not.toHaveProperty("splitGrid");
 });
 
-it("keeps a Codex pane's drag Ovis's until this device hands it to Codex, and keeps that choice its own", () => {
+it("keeps a Codex pane's drag Pastir's until this device hands it to Codex, and keeps that choice its own", () => {
   expect(DEFAULT_SETTINGS.codexDrag).toBe(false);
   expect(sanitizeSettings({}).codexDrag).toBe(false);
   expect(sanitizeSettings({ codexDrag: true }).codexDrag).toBe(true);
@@ -1730,10 +1730,10 @@ describe("default lens", () => {
     expect(sanitizeSettings({ defaultView: "split" }).defaultView).toBe("auto");
   });
   it("forgets every pane's own lens and nothing else", () => {
-    const data = new Map<string, string>([["ovis:view:local:w1:p1", "terminal"], ["ovis:view:remote:pc:w2:p1", "chat"], ["ovis:settings", "{}"]]);
+    const data = new Map<string, string>([["pastir:view:local:w1:p1", "terminal"], ["pastir:view:remote:pc:w2:p1", "chat"], ["pastir:settings", "{}"]]);
     const storage = { get length() { return data.size; }, key: (i: number) => [...data.keys()][i] ?? null, removeItem: (k: string) => { data.delete(k); } };
     expect(forgetPaneViews(storage)).toBe(2);
-    expect([...data.keys()]).toEqual(["ovis:settings"]);
+    expect([...data.keys()]).toEqual(["pastir:settings"]);
   });
 });
 
@@ -1854,7 +1854,7 @@ describe("shared settings", () => {
     try {
       expect(loadSettings().workingStyle).toBe("wool");
       saveSettings(sanitizeSettings({ workingStyle: "spark" }));
-      expect(JSON.parse(records.get("ovis:settings") ?? "{}")).not.toHaveProperty("workingStyle");
+      expect(JSON.parse(records.get("pastir:settings") ?? "{}")).not.toHaveProperty("workingStyle");
       expect(JSON.parse(records.get(WORKING_STYLE_STORAGE_KEY) ?? "null")).toBe("spark");
       expect(loadSettings().workingStyle).toBe("spark");
     } finally {

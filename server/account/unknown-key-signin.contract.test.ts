@@ -30,7 +30,7 @@ async function pcInAccount(service: { url: string; fetch?: (request: Request) =>
   rotateRelayIdentity(fixture.stateDir);
   const identity = fixture.app.context.services.relay.currentIdentity()!;
   await fake.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${fake.issueToken(ACCOUNT)}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   // the start's own pull is over before the test signs in, so no read is under way
   await fixture.app.context.services.accountMailbox.pull();
   const { devices, accountMailbox } = fixture.app.context.services;

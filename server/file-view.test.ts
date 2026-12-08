@@ -300,8 +300,8 @@ describe("file view", () => {
     symlinkSync(join(root, "elsewhere"), join(site, "clips"));
     expect(pageMediaResponse(swapped, "10.0.0.2")).toBeNull();
     // ...unless it leads into a folder the operator named, and then not under a hidden name there
-    const before = process.env["OVIS_MEDIA_ROOTS"];
-    process.env["OVIS_MEDIA_ROOTS"] = ["/nonexistent-share", join(root, "share")].join(delimiter);
+    const before = process.env["PASTIR_MEDIA_ROOTS"];
+    process.env["PASTIR_MEDIA_ROOTS"] = ["/nonexistent-share", join(root, "share")].join(delimiter);
     try {
       const shared = await (await fileResponse(fileInfo(join(site, "report.html"))!, false, true, media)).text();
       expect(shared).toMatch(new RegExp(`<audio id="linked" src="${source}[A-Za-z0-9_-]{32}">`));
@@ -312,8 +312,8 @@ describe("file view", () => {
       expect(shared).toContain(`<video id="private" src="private.mp4">`);
       expect(shared).toContain(`<video id="elsewhere" src="elsewhere.mp4">`);
     } finally {
-      if (before === undefined) delete process.env["OVIS_MEDIA_ROOTS"];
-      else process.env["OVIS_MEDIA_ROOTS"] = before;
+      if (before === undefined) delete process.env["PASTIR_MEDIA_ROOTS"];
+      else process.env["PASTIR_MEDIA_ROOTS"] = before;
     }
     expect(await (await fileResponse(fileInfo(join(site, "report.html"))!, false, true)).text()).toContain(`<video id="big" src="big.mp4"`);
   });
@@ -481,7 +481,7 @@ describe("page files read through the descriptor that was validated", () => {
   beforeEach(trackDescriptors);
   afterEach(() => {
     descriptorsClosed();
-    delete process.env["OVIS_MEDIA_ROOTS"];
+    delete process.env["PASTIR_MEDIA_ROOTS"];
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   });
   const linux = process.platform === "linux";
@@ -677,7 +677,7 @@ describe("page files read through the descriptor that was validated", () => {
     writeFileSync(page, `<img id="pic" src="alias/f.png"><video id="clip" src="take.mp4"></video>`);
     // a link to its own folder draws; one to a folder the operator did not name plays nothing
     expect(drawn(await render(page))).toEqual({ picture: true, tokens: [], outsideBytes: false });
-    process.env["OVIS_MEDIA_ROOTS"] = share;
+    process.env["PASTIR_MEDIA_ROOTS"] = share;
     const [token] = drawn(await render(page)).tokens;
     expect(token).toBeDefined();
     const served = pageMediaResponse(token!, null, new Request("http://x/", { headers: { range: "bytes=0-5" } }))!;
@@ -744,7 +744,7 @@ describe("page files read through the descriptor that was validated", () => {
     writeFileSync(join(share, "take.mp4"), "");
     symlinkSync(join(share, "take.mp4"), join(site, "take.mp4"));
     writeFileSync(page, `<video id="clip" src="take.mp4"></video>`);
-    process.env["OVIS_MEDIA_ROOTS"] = share;
+    process.env["PASTIR_MEDIA_ROOTS"] = share;
     const [token] = drawn(await render(page)).tokens;
     expect(token).toBeDefined();
     for (const range of ["bytes=-1", "bytes=0-"]) {
@@ -1347,16 +1347,16 @@ describe("locateFile", () => {
   it("opens an explicitly named ignored paste", async () => {
     const root = temp();
     expect(Bun.spawnSync(["git", "init", "-q", root]).exitCode).toBe(0);
-    mkdirSync(join(root, ".ovis"));
-    writeFileSync(join(root, ".ovis/.gitignore"), "*\n");
-    const path = join(root, ".ovis/notes-20261021-120000-0123abcd.json");
+    mkdirSync(join(root, ".pastir"));
+    writeFileSync(join(root, ".pastir/.gitignore"), "*\n");
+    const path = join(root, ".pastir/notes-20261021-120000-0123abcd.json");
     writeFileSync(path, '{"a":1}');
     clearFileCache();
     // ignored keeps it out of Git status, not out of reach: the absolute path the upload answered
     // and the project-relative one both open it
     expect(Bun.spawnSync(["git", "-C", root, "check-ignore", "-q", path]).exitCode).toBe(0);
     expect(await locateFile(path, root)).toMatchObject({ info: { path } });
-    expect(await locateFile(".ovis/notes-20261021-120000-0123abcd.json", root)).toMatchObject({ info: { path } });
+    expect(await locateFile(".pastir/notes-20261021-120000-0123abcd.json", root)).toMatchObject({ info: { path } });
   });
 
   it("walks the subfolders of a folder holding thousands of files outside a repository", async () => {
@@ -1653,11 +1653,11 @@ describe("Claude scratch fallback served from what it opened in its folder (#225
     expect(whole.status).toBe(200);
     expect(whole.headers.get("content-type")).toStartWith("text/plain");
     expect(await whole.text()).toBe("0123456789");
-    const range = await fileResponse(found.info, false, false, null, new Request("http://ovis/", { headers: { range: "bytes=2-4" } }), undefined, found.within);
+    const range = await fileResponse(found.info, false, false, null, new Request("http://pastir/", { headers: { range: "bytes=2-4" } }), undefined, found.within);
     expect(range.status).toBe(206);
     expect(range.headers.get("content-range")).toBe("bytes 2-4/10");
     expect(await range.text()).toBe("234");
-    const head = await fileResponse(found.info, false, false, null, new Request("http://ovis/", { method: "HEAD" }), undefined, found.within);
+    const head = await fileResponse(found.info, false, false, null, new Request("http://pastir/", { method: "HEAD" }), undefined, found.within);
     expect(head.headers.get("content-length")).toBe("10");
     expect(head.body).toBeNull();
   });

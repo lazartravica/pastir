@@ -15,8 +15,8 @@ import { SettingsProvider } from "../lib/settings.ts";
 import type { RelayState } from "../lib/useRelay.ts";
 import { RelayTab } from "./ConnectPhoneDialog.tsx";
 
-const SERVICE = "https://account.ovis.example";
-const ONLINE: RelayStatus = { phase: "online", relay: "wss://relay.ovis.example", app: "https://app.ovis.example", sessions: 0, blocked: null, error: null };
+const SERVICE = "https://account.pastir.example";
+const ONLINE: RelayStatus = { phase: "online", relay: "wss://relay.pastir.example", app: "https://app.pastir.example", sessions: 0, blocked: null, error: null };
 const relay: RelayState = { status: ONLINE, unsupported: false, readFailed: false, pending: false, request: async () => ONLINE, reread: () => {} };
 
 interface FakeTab { opener: unknown; closed: boolean; location: { href: string }; close(): void }
@@ -30,7 +30,7 @@ function openSignInPage(url: string, userAgent: string, advertiseService: boolea
   Object.defineProperty(view.window, "isSecureContext", { configurable: true, value: true });
   if (advertiseService) {
     const meta = view.window.document.createElement("meta");
-    meta.name = "ovis-pc-account-service";
+    meta.name = "pastir-pc-account-service";
     meta.content = SERVICE;
     view.window.document.head.append(meta);
   }
@@ -107,7 +107,7 @@ describe("the relay tab's Sign in", () => {
       if (popupBlocked) return null;
       let href = url;
       tab = {
-        opener: "ovis", closed: false, close() { this.closed = true; },
+        opener: "pastir", closed: false, close() { this.closed = true; },
         location: { get href() { return href; }, set href(next: string) { href = next; sent.resolve(next); } },
       };
       return tab;
@@ -117,7 +117,7 @@ describe("the relay tab's Sign in", () => {
       if (String(input).startsWith("/api/health")) return Response.json({ ok: true, auth: { required: false, authenticated: true }, bridge_protocol: 1, ...(ownPort === null ? {} : { own_window: { port: ownPort } }) });
       const url = new URL(String(input instanceof Request ? input.url : input));
       if (url.origin !== SERVICE) return Response.json({ error: { code: "not_found", message: "no" } }, { status: 404 });
-      if (url.pathname === "/v1/signin/ovis/device" && !linkPageAvailable) return Response.json({ error: { code: "not_found", message: "no link page" } }, { status: 404 });
+      if (url.pathname === "/v1/signin/pastir/device" && !linkPageAvailable) return Response.json({ error: { code: "not_found", message: "no link page" } }, { status: 404 });
       if (url.pathname.startsWith("/v1/signin/")) {
         await startGate;
         if (failStart) return Response.json({ error: { code: "invalid_request", message: "refused" } }, { status: 400 });
@@ -141,7 +141,7 @@ describe("the relay tab's Sign in", () => {
     await page.render(<SettingsProvider><RelayTab relay={relay} closesGate={false} signedIn={false} joinBySignIn={false} account={account} phone={false} /></SettingsProvider>);
   };
   const signIn = async () => {
-    const found = buttonNodes().filter((node) => text(node).trim() === "Sign in to Ovis");
+    const found = buttonNodes().filter((node) => text(node).trim() === "Sign in to Pastir");
     expect(found).toHaveLength(1);
     await act(async () => { found[0]!.click(); });
   };
@@ -163,7 +163,7 @@ describe("the relay tab's Sign in", () => {
     if (phase === "starting") return;
     if (phase === "failure") {
       expect(page.one('[role="alert"]')).toBeDefined();
-      expect(page.window.document.activeElement?.textContent).toBe("Sign in to Ovis");
+      expect(page.window.document.activeElement?.textContent).toBe("Sign in to Pastir");
       expect(tab?.closed).toBe(true);
       return;
     }
@@ -171,7 +171,7 @@ describe("the relay tab's Sign in", () => {
     if (phase === "cancel") {
       await act(async () => { buttonNodes().find((node) => text(node) === "Cancel")?.click(); });
     }
-    expect(page.window.document.activeElement?.textContent).toBe(phase === "waiting" ? "Open the sign-in page" : "Sign in to Ovis");
+    expect(page.window.document.activeElement?.textContent).toBe(phase === "waiting" ? "Open the sign-in page" : "Sign in to Pastir");
   });
 
   it.each([
@@ -245,7 +245,7 @@ describe("the relay tab's Sign in", () => {
     fake.offerSignIns(["google"], ["google"]);
     linkPageAvailable = false;
     await mount();
-    expect(buttonNodes().filter((node) => text(node).trim() === "Sign in to Ovis")).toHaveLength(0);
+    expect(buttonNodes().filter((node) => text(node).trim() === "Sign in to Pastir")).toHaveLength(0);
     const google = buttonNodes().filter((node) => text(node).trim() === "Continue with Google");
     expect(google).toHaveLength(1);
     await act(async () => { google[0]!.click(); });
@@ -338,7 +338,7 @@ describe("the relay tab's Sign in on the PC's own window", () => {
     Object.defineProperty(page.window, "open", { configurable: true, value: () => {
       if (popupBlocked) return null;
       let href = "about:blank";
-      tab = { opener: "ovis", closed: false, close() { this.closed = true; }, location: { get href() { return href; }, set href(next: string) { href = next; sent.resolve(next); } } };
+      tab = { opener: "pastir", closed: false, close() { this.closed = true; }, location: { get href() { return href; }, set href(next: string) { href = next; sent.resolve(next); } } };
       return tab;
     } });
     const fetch = async (input: string | URL | Request, init?: RequestInit) => {
@@ -361,7 +361,7 @@ describe("the relay tab's Sign in on the PC's own window", () => {
     const signedIn = Promise.withResolvers<void>();
     await mount(() => signedIn.resolve());
     expect(buttons()).toContain("Continue with Google");
-    expect(buttons()).not.toContain("Sign in to Ovis");
+    expect(buttons()).not.toContain("Sign in to Pastir");
     await press("Continue with Google");
     const start = await sent.promise;
     const back = new URL((await fake.fetch(start)).headers.get("location") ?? "");
@@ -422,7 +422,7 @@ describe("the relay tab's Sign in on the PC's own window", () => {
     });
     const failed = Promise.withResolvers<void>();
     spyOn(console, "warn").mockImplementation((message) => {
-      if (message === "Ovis: the sign-in did not finish") failed.resolve();
+      if (message === "Pastir: the sign-in did not finish") failed.resolve();
     });
     await mount();
     await press("Continue with Google");
@@ -438,9 +438,9 @@ describe("the relay tab's Sign in on the PC's own window", () => {
   });
 
   it("keeps the code in the Mac app, whose sign-in page opens in the system browser", async () => {
-    setUp("Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 OvisMac/0.5.7");
+    setUp("Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 PastirMac/0.5.7");
     await mount();
-    expect(buttons()).toContain("Sign in to Ovis");
+    expect(buttons()).toContain("Sign in to Pastir");
     expect(buttons()).not.toContain("Continue with Google");
   });
 });
@@ -474,7 +474,7 @@ describe("the relay tab's Sign in in the desktop app", () => {
     page = openSignInPage("http://127.0.0.1:7317/", "Mozilla/5.0 (X11; Linux x86_64) Electron/33.0 Chrome/130.0", false);
     Object.defineProperty(page.window, "open", { configurable: true, value: () => null });
     // the desktop app's bridge (app/electron/src/accountSignIn.ts): its loopback server brings the provider's return back
-    Object.defineProperty(page.window, "ovisAccount", { configurable: true, value: {
+    Object.defineProperty(page.window, "pastirAccount", { configurable: true, value: {
       service: SERVICE, providers: ["google"], start: async () => "http://127.0.0.1:53117/callback",
       open: (url: string) => { opened.resolve(url); return answer.promise; },
     } });
@@ -501,7 +501,7 @@ describe("the relay tab's Sign in in the desktop app", () => {
     const signedIn = Promise.withResolvers<void>();
     await mount(() => signedIn.resolve());
     expect(buttons()).toContain("Continue with Google");
-    expect(buttons()).not.toContain("Sign in to Ovis");
+    expect(buttons()).not.toContain("Sign in to Pastir");
     await press("Continue with Google");
     answer.resolve(await returned(await opened.promise));
     await act(async () => { await signedIn.promise; });

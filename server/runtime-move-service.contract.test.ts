@@ -17,31 +17,31 @@ import type { RuntimeService } from "./herdr-core/runtime-choice.ts";
 import { createServer } from "./index.ts";
 import { herdrRpc } from "./herdr/client.ts";
 
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 const TEST_MS = 60_000;
 
 describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "mv-")));
-  const stateDir = join(root, "ovis-state");
+  const stateDir = join(root, "pastir-state");
   // set only once the core's own folders exist: afterAll stops a core only through it
   let env: Record<string, string> = {};
   /** the core and holder this test started, read right after the start */
   let pids: number[] = [];
   let hc: HcConnection | null = null;
   let workspace: string | null = null;
-  const originalHcEnv = process.env["OVIS_HC_ENV"];
-  const originalHcBin = process.env["OVIS_HC_BIN"];
+  const originalHcEnv = process.env["PASTIR_HC_ENV"];
+  const originalHcBin = process.env["PASTIR_HC_BIN"];
 
   beforeAll(async () => {
-    for (const sub of ["state", "config", "run", "ovis-state", "home", "bin"]) mkdirSync(join(root, sub), { mode: 0o700 });
+    for (const sub of ["state", "config", "run", "pastir-state", "home", "bin"]) mkdirSync(join(root, sub), { mode: 0o700 });
     // a stand-in agent first on the core's PATH: an agent the move starts there is never a real CLI
     writeFileSync(join(root, "bin", "claude"), "#!/bin/sh\n[ \"$2\" = refused ] && { sleep 2; exit 1; }\nwhile :; do sleep 60; done\n");
     chmodSync(join(root, "bin", "claude"), 0o755);
     // and on the PATH of the login shell the move's panes start from: Debian's /etc/profile sets a PATH of its own
     writeFileSync(join(root, "home", ".profile"), `export PATH="${join(root, "bin")}:$PATH"\n`);
-    env = isolatedHcEnv(root, { PATH: `${join(root, "bin")}:/usr/bin:/bin`, SHELL: "/bin/bash", OVIS_HC_BIN: bin! });
-    process.env["OVIS_HC_ENV"] = JSON.stringify(env);
-    process.env["OVIS_HC_BIN"] = bin!;
+    env = isolatedHcEnv(root, { PATH: `${join(root, "bin")}:/usr/bin:/bin`, SHELL: "/bin/bash", PASTIR_HC_BIN: bin! });
+    process.env["PASTIR_HC_ENV"] = JSON.stringify(env);
+    process.env["PASTIR_HC_BIN"] = bin!;
     const started = Bun.spawn([bin!, "server", "start"], { env, stdout: "ignore", stderr: "pipe" });
     expect({ exit: await started.exited, stderr: await new Response(started.stderr).text() }).toMatchObject({ exit: 0 });
     pids = await corePids(bin!, env);
@@ -53,8 +53,8 @@ describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
     // a core that had to be killed, a pid left that is not proven its own, or a socket left, is a leak: it fails the suite (the hook outlasts the stop's 10 s wait)
     const { killed, unproven, socketsLeft } = await stopTestCores(bin!, [{ env, pids }]);
     if (workspace) await workspaceClose(workspace);
-    if (originalHcEnv === undefined) delete process.env["OVIS_HC_ENV"]; else process.env["OVIS_HC_ENV"] = originalHcEnv;
-    if (originalHcBin === undefined) delete process.env["OVIS_HC_BIN"]; else process.env["OVIS_HC_BIN"] = originalHcBin;
+    if (originalHcEnv === undefined) delete process.env["PASTIR_HC_ENV"]; else process.env["PASTIR_HC_ENV"] = originalHcEnv;
+    if (originalHcBin === undefined) delete process.env["PASTIR_HC_BIN"]; else process.env["PASTIR_HC_BIN"] = originalHcBin;
     rmSync(root, { recursive: true, force: true });
     expect({ killed, unproven, socketsLeft }).toEqual({ killed: [], unproven: [], socketsLeft: [] });
   }, TEST_MS);
@@ -77,7 +77,7 @@ describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
       workspaces: full.workspaces.filter((entry) => entry.workspace_id === workspace),
       panes: full.panes.filter((pane) => ours.has(pane.pane_id)).map((pane) => ({ ...pane, cwd: pane.pane_id === down.pane_id ? right : pane.cwd, verdict: { kind: "shell" } })),
     };
-    const moved = async (id: string) => (await hc!.call("terminal.list", { labels: { "ovis.move": id }, all: true })).terminals.filter((terminal) => terminal.state === "live");
+    const moved = async (id: string) => (await hc!.call("terminal.list", { labels: { "pastir.move": id }, all: true })).terminals.filter((terminal) => terminal.state === "live");
 
     const refusedDestination = await coreDestination(stateDir, "refused-move");
     try {
@@ -95,8 +95,8 @@ describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
     expect(terminals.map((terminal) => terminal.cwd).sort()).toEqual([left, logs, right].sort());
     const labels = terminals.map((terminal) => terminal.labels ?? {});
     expect(new Set(labels.map((entry) => entry["herdr.space"])).size).toBe(1);
-    expect(labels.map((entry) => entry["ovis.tab"] ?? "").sort()).toEqual(["1", "1", "logs"].sort());
-    const layout = (await hc!.call("doc.get", { name: "ovis-layout" })).value as { workspaces: { tabs: { root: { split?: string } }[] }[] };
+    expect(labels.map((entry) => entry["pastir.tab"] ?? "").sort()).toEqual(["1", "1", "logs"].sort());
+    const layout = (await hc!.call("doc.get", { name: "pastir-layout" })).value as { workspaces: { tabs: { root: { split?: string } }[] }[] };
     expect(layout.workspaces[0]?.tabs[0]?.root.split).toBe("down");
     expect((await sessionSnapshot()).panes.filter((pane) => ours.has(pane.pane_id))).toHaveLength(3);
   }, TEST_MS);
@@ -131,7 +131,7 @@ describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
       await workspaceClose(created.workspace.workspace_id).catch(() => undefined);
     }
   }
-  const live = async () => (await hc!.call("terminal.list", { all: true })).terminals.filter((terminal) => terminal.state === "live" && terminal.labels?.["ovis.move"]);
+  const live = async () => (await hc!.call("terminal.list", { all: true })).terminals.filter((terminal) => terminal.state === "live" && terminal.labels?.["pastir.move"]);
 
   it("waits for a pane at work, goes once it is done, builds everything on herdr-core and switches", async () => {
     const before = new Set((await live()).map((terminal) => terminal.address));
@@ -172,7 +172,7 @@ describe.skipIf(!bin)("move of herdr's session to a real herdr-core", () => {
     const destination = await coreDestination(stateDir, move);
     try {
       const journal = await runMove(stateDir, 7421, move, plan, source, destination, { switchRuntime: () => null });
-      const terminals = (await hc!.call("terminal.list", { labels: { "ovis.move": move }, all: true })).terminals;
+      const terminals = (await hc!.call("terminal.list", { labels: { "pastir.move": move }, all: true })).terminals;
       return { journal, terminals };
     } finally { destination.close(); }
   }

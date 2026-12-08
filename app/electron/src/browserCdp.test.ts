@@ -63,7 +63,7 @@ const connect = (token: string): Promise<Browser> => chromium.connectOverCDP(`ht
 
 beforeAll(async () => {
   if (!linux) return;
-  root = mkdtempSync(join(tmpdir(), "ovis-browser-cdp-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-browser-cdp-"));
   mkdirSync(join(root, "tokens"));
   writeToken(keyA, tokens.a, "pa");
   writeToken(keyB, tokens.b, "pb");
@@ -81,7 +81,7 @@ beforeAll(async () => {
   if (!built.success) throw new Error(built.logs.join("\n"));
   const electron = resolve(import.meta.dir, "..", "node_modules", "electron", "dist", "electron");
   run = Bun.spawn([electron, "--no-sandbox", "--ozone-platform=headless", "--disable-gpu", join(root, "build", "browserCdp.harness.js")], {
-    env: { ...process.env, XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "", OVIS_TEST_ROOT: root, ELECTRON_ENABLE_LOGGING: "" },
+    env: { ...process.env, XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "", PASTIR_TEST_ROOT: root, ELECTRON_ENABLE_LOGGING: "" },
     stdin: "pipe",
     stdout: "pipe",
     stderr: "ignore",
@@ -105,7 +105,7 @@ describe.skipIf(!linux)("the built-in browser's agent endpoint in Electron", () 
     expect((await get("/json/version")).status).toBe(404);
     expect((await get("/json/version", { authorization: `Bearer ${"f".repeat(43)}` })).status).toBe(404);
     expect((await get("/json/version", { authorization: `Bearer ${tokens.a}`, origin: "https://example.com" })).status).toBe(404);
-    expect((await get("/json/version", { authorization: `Bearer ${tokens.a}`, host: `ovis.example:${port}` })).status).toBe(404);
+    expect((await get("/json/version", { authorization: `Bearer ${tokens.a}`, host: `pastir.example:${port}` })).status).toBe(404);
     const version = await (await get(`/${tokens.a}/json/version`)).json() as { webSocketDebuggerUrl: string };
     expect(version.webSocketDebuggerUrl).toBe(`ws://127.0.0.1:${port}/devtools/browser/${tokens.a}`);
     // named in a header, the token is never put in an address the client may print
@@ -160,7 +160,7 @@ describe.skipIf(!linux)("the built-in browser's agent endpoint in Electron", () 
       await page.getByRole("button", { name: "Delete" }).click();
       expect(await within(page.evaluate(() => document.title))).toBe("kept");
       expect(met).toEqual(["alert: Saved!", "confirm: Delete everything?"]);
-      // a tool that answers it itself, after Ovis did (Playwright with no listener of its own): told it did, never an error
+      // a tool that answers it itself, after Pastir did (Playwright with no listener of its own): told it did, never an error
       const raw = new WebSocket(`ws://127.0.0.1:${port}/devtools/browser/${tokens.a}`);
       await new Promise((open, failed) => { raw.onopen = open; raw.onerror = failed; });
       let next = 0;
@@ -308,7 +308,7 @@ describe.skipIf(!linux)("the built-in browser's agent endpoint in Electron", () 
 
 describe("the endpoint's tokens and port", () => {
   it("knows a token only with its pane beside it, and tells each holder's agent by its key", () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-cdp-tokens-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-cdp-tokens-"));
     try {
       writeFileSync(join(dir, `${keyA}.token`), tokens.a);
       writeFileSync(join(dir, `${keyA}.pane`), "w1-p1");
@@ -323,7 +323,7 @@ describe("the endpoint's tokens and port", () => {
   });
 
   it("opens again on the port it had, and forgets it and every token only when turned off", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-cdp-port-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-cdp-port-"));
     const portFile = join(dir, "browser", "cdp.json");
     mkdirSync(join(dir, "tokens"));
     writeFileSync(join(dir, "tokens", `${keyA}.token`), tokens.a);

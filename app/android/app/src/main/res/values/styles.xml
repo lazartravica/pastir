@@ -15,13 +15,13 @@
         <item name="android:background">@null</item>
         <!-- behind the system bars until the page gives its theme-color (MainActivity), and behind the web view
              before a page paints: the app's own page's colour, light or dark as the phone is -->
-        <item name="android:windowBackground">@color/ovis_page</item>
+        <item name="android:windowBackground">@color/pastir_page</item>
     </style>
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <!-- Android 12 and later draw their own launch screen: the icon on this, not on white -->
-        <item name="windowSplashScreenBackground">@color/ovis_background</item>
+        <item name="windowSplashScreenBackground">@color/pastir_background</item>
     </style>
 </resources>

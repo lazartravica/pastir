@@ -4,7 +4,7 @@ import { userMessageImages } from "./chatImages.ts";
 import { rememberUploadedImage, uploadedImagesChanged, uploadedImagesRevision, uploadedImageUrl } from "./uploadedImages.ts";
 
 const t = ((key: string) => key) as Parameters<typeof userMessageImages>[4];
-const path = "/work/.ovis/paste-20261202-080000-0a1b2c3d.png";
+const path = "/work/.pastir/paste-20261202-080000-0a1b2c3d.png";
 
 test("a user turn draws an image this page uploaded from its own copy, and others from the server", () => {
   rememberUploadedImage("local", "p1", path, new Blob(["png"], { type: "image/png" }));
@@ -15,15 +15,15 @@ test("a user turn draws an image this page uploaded from its own copy, and other
 });
 
 test("a file the browser cannot draw is left to the server", () => {
-  rememberUploadedImage("local", "p1", "/work/.ovis/IMG-20261202-080000-0a1b2c3d.heic", new Blob(["heic"], { type: "image/heic" }));
-  rememberUploadedImage("local", "p1", "/work/.ovis/site.zip", new Blob(["zip"], { type: "application/zip" }));
-  expect(uploadedImageUrl("local", "p1", "/work/.ovis/IMG-20261202-080000-0a1b2c3d.heic")).toBeNull();
-  expect(uploadedImageUrl("local", "p1", "/work/.ovis/site.zip")).toBeNull();
+  rememberUploadedImage("local", "p1", "/work/.pastir/IMG-20261202-080000-0a1b2c3d.heic", new Blob(["heic"], { type: "image/heic" }));
+  rememberUploadedImage("local", "p1", "/work/.pastir/site.zip", new Blob(["zip"], { type: "application/zip" }));
+  expect(uploadedImageUrl("local", "p1", "/work/.pastir/IMG-20261202-080000-0a1b2c3d.heic")).toBeNull();
+  expect(uploadedImageUrl("local", "p1", "/work/.pastir/site.zip")).toBeNull();
 });
 
 test("a JPEG is left to the server: the upload sends it re-encoded or without its metadata, not the picked bytes", () => {
-  rememberUploadedImage("local", "p1", "/work/.ovis/photo-20261202-080000-0a1b2c3d.jpg", new Blob(["jpeg"], { type: "image/jpeg" }));
-  expect(uploadedImageUrl("local", "p1", "/work/.ovis/photo-20261202-080000-0a1b2c3d.jpg")).toBeNull();
+  rememberUploadedImage("local", "p1", "/work/.pastir/photo-20261202-080000-0a1b2c3d.jpg", new Blob(["jpeg"], { type: "image/jpeg" }));
+  expect(uploadedImageUrl("local", "p1", "/work/.pastir/photo-20261202-080000-0a1b2c3d.jpg")).toBeNull();
 });
 
 test("letting an upload go tells the turns still showing it, which then draw the server's copy", () => {

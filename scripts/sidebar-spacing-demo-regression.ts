@@ -86,7 +86,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-spacing-demo-", prefix: "/app
       isMobile: mobile,
       hasTouch: mobile,
     });
-    await context.addInitScript(() => { localStorage.removeItem("ovis:pc-collapsed:local"); localStorage.removeItem("ovis:pc-collapsed:work"); });
+    await context.addInitScript(() => { localStorage.removeItem("pastir:pc-collapsed:local"); localStorage.removeItem("pastir:pc-collapsed:work"); });
     const page = await context.newPage();
     await page.goto(baseUrl);
     await page.locator(".conn-live").waitFor({ state: "attached" });

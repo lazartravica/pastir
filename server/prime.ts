@@ -89,9 +89,9 @@ const text = (value: unknown): string | null => typeof value === "string" && val
 const pid = (value: unknown): number | null => typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
 const object = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 
-/** The daemon's `list`, asked under an id of Ovis's own: a TUI's id would make the daemon count this connection as that TUI's. */
+/** The daemon's `list`, asked under an id of Pastir's own: a TUI's id would make the daemon count this connection as that TUI's. */
 export async function listPrimeDaemon(socket: string): Promise<PrimeDaemonList | null> {
-  const id = `ovis-${randomBytes(6).toString("hex")}`;
+  const id = `pastir-${randomBytes(6).toString("hex")}`;
   const { promise, resolve } = Promise.withResolvers<PrimeDaemonList | null>();
   // the whole exchange, connecting included, is bounded in time and bytes
   const timer = setTimeout(() => resolve(null), LIST_MS);

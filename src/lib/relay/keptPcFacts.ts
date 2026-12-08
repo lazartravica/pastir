@@ -15,11 +15,11 @@ import { OFFLINE_AFTER_MS } from "../account/myPcs.ts";
 import type { PcFinding, PcStatus, ProbeTarget } from "./pcStatus.ts";
 import type { RelayFailure } from "./shellState.ts";
 
-const FOUND = "ovis-pc-found:";
-const FAILED = "ovis-pc-open-failed:";
+const FOUND = "pastir-pc-found:";
+const FAILED = "pastir-pc-open-failed:";
 const SERVER_ID = /^[0-9a-f]{32}$/;
 /** told to this document's own readers: a `storage` event comes only to the other documents */
-const CHANGED = "ovis:kept-pc-facts";
+const CHANGED = "pastir:kept-pc-facts";
 
 type Route = Pick<ProbeTarget, "server_public_key" | "relay">;
 /** the PC's key and home relay: what a check of a pairing and of the account's row of the same PC share */

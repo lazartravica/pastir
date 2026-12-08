@@ -114,8 +114,8 @@ async function check(browser: Browser, origin: string, width: number, testCase: 
   try {
     // the demo's other agents finish turns now and then: their in-app alerts stay off over the transcript
     await context.addInitScript(([settings, pane]) => {
-      localStorage.setItem("ovis:settings", settings!);
-      localStorage.setItem(`ovis:view:${pane}`, "chat");
+      localStorage.setItem("pastir:settings", settings!);
+      localStorage.setItem(`pastir:view:${pane}`, "chat");
     }, [JSON.stringify({ language: "en", alertsOn: false, ...testCase.settings }), PANE]);
     const page = await context.newPage();
     const errors: string[] = [];

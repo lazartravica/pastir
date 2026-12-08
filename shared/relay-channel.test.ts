@@ -17,7 +17,7 @@ it.each([
   expect(orderDirectRoutes(carriers, worked)).toEqual([...expected]);
 });
 
-it("includes eligible extraRelays only when stored.relays is absent and the saved relay is Ovis-managed", async () => {
+it("includes eligible extraRelays only when stored.relays is absent and the saved relay is Pastir-managed", async () => {
   const key = generateKeyPair().publicKey;
   const server_public_key = exportPublicKey(key);
   const server_id = deriveServerId(importPublicKey(server_public_key));

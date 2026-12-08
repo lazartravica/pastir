@@ -845,7 +845,7 @@ export function createPendingDelivery({ options, clients, attachments, sight, se
       if ((automatic || queued) && cardWaiting(paneId)) {
         throw new HerdrError("pending_wait", "The agent is waiting for an answer in the terminal");
       }
-      // a Codex on the server Ovis started for it takes plain text at rest as a turn of its thread (sendCodexTextAsData):
+      // a Codex on the server Pastir started for it takes plain text at rest as a turn of its thread (sendCodexTextAsData):
       // nothing joins what is typed in its own box, and the pane's next message waits for that turn's own end
       if (context.identity.agent === "codex" && !context.working && context.agentInFront && !context.collapsed && codexTakesAsData(text, sent)) {
         // the rollout this send's receipt is read from, should Codex not answer (reconcileCodexDeliveries)
@@ -1067,7 +1067,7 @@ export function createPendingDelivery({ options, clients, attachments, sight, se
         });
       }
       if (endsOmpStart) forgetOmpStart(paneId);
-      // This proves only that Ovis committed Enter to Pi, not that Pi accepted, queued or recorded
+      // This proves only that Pastir committed Enter to Pi, not that Pi accepted, queued or recorded
       // the message. Keep a non-resendable receipt until the bound JSONL active branch appends it.
       if (receiptText !== undefined) {
         try { recordPiTyped(owner, paneId, requestId, receiptText, beforeEnter.identity, piAnchor, piReservation, piTemplate); } catch {}

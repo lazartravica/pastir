@@ -55,6 +55,6 @@ diff --git a/include/ghostty/vt/terminal.h b/include/ghostty/vt/terminal.h
 +++ b/include/ghostty/vt/terminal.h
 @@ -3270,2 +3270,4 @@
    GHOSTTY_TERMINAL_DATA_MEMORY_USAGE = 42,
-+  /** Ovis: screen switches, full resets and re-entry into a cleared alternate. Output type: uint64_t *. */
++  /** Pastir: screen switches, full resets and re-entry into a cleared alternate. Output type: uint64_t *. */
 +  GHOSTTY_TERMINAL_DATA_SCREEN_GENERATION = 43,
    GHOSTTY_TERMINAL_DATA_MAX_VALUE = GHOSTTY_ENUM_MAX_VALUE,

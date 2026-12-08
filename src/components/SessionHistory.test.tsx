@@ -12,7 +12,7 @@ describe("SessionHistory", () => {
   const HTMLElementBefore = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
 
   beforeEach(() => {
-    page = openPage("http://ovis.test/");
+    page = openPage("http://pastir.test/");
     Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: page.window.HTMLElement });
     spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (input: string | URL | Request) => String(input).includes("/agents") ? Response.json({ agents: [{ kind: "pi", label: "Pi" }, { kind: "codex", label: "Codex" }] }) : Response.json({ workspace_id: "w1", agent: "pi", cwd: "/repo", sessions: [] }), { preconnect: globalThis.fetch.preconnect }));
   });

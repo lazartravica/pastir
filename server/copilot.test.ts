@@ -1828,7 +1828,7 @@ it.skipIf(process.platform !== "linux")("suggests --ui-server for any failure of
   }
 });
 
-// server/approvals/copilot.ts: the hook Ovis gives a Copilot it starts tells its session, from the Copilot process itself
+// server/approvals/copilot.ts: the hook Pastir gives a Copilot it starts tells its session, from the Copilot process itself
 it.skipIf(process.platform !== "linux")("shows the session the hook of the Copilot in front told, and only while that very process runs it", async () => {
   const own = await logFixture([session]);
   const peer = await logFixture([]);

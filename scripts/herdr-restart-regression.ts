@@ -9,7 +9,7 @@ import { SOCKET_PATH_MAX } from "./check.ts";
 
 // This script stops its herdr, so it must not share even the browser lane's test session.
 const root = mkdtempSync(join(tmpdir(), "herdr-restart-"));
-const session = "ovis-test-restart";
+const session = "pastir-test-restart";
 const config = join(root, "config");
 const state = join(root, "state");
 mkdirSync(config);
@@ -18,7 +18,7 @@ const env = {
   ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(HERDR|OMO|SENPI|PI)_/.test(name))),
   XDG_CONFIG_HOME: config, XDG_STATE_HOME: state, SHELL: "/bin/bash",
 };
-const binary = process.env.OVIS_HERDR_BIN || "herdr";
+const binary = process.env.PASTIR_HERDR_BIN || "herdr";
 const socketPath = join(config, "herdr", "sessions", session, "herdr.sock");
 const socketBytes = Buffer.byteLength(socketPath);
 if (socketBytes > SOCKET_PATH_MAX) {
@@ -87,7 +87,7 @@ try {
     await withBrowserPage(browser, {
       viewport: { width: 1440, height: 900 },
       language: "en",
-      storage: { [`ovis:view:${pane}`]: "terminal" },
+      storage: { [`pastir:view:${pane}`]: "terminal" },
       url: `${origin}/?pane=${encodeURIComponent(pane)}`,
       checkErrors: true,
       beforeGoto: async (page) => {

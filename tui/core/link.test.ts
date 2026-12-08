@@ -15,7 +15,7 @@ const WAIT_MS = 5000;
  * socket transport are loaded only there, so a link that started hc by name, with env or without,
  * at load or later, could only reach a stand-in, never a real hc from this test's own process.
  */
-const standInRun = process.env["OVIS_STANDIN_RUN"];
+const standInRun = process.env["PASTIR_STANDIN_RUN"];
 /** the cases of the first block: the last block checks that the stand-in run passed every one */
 const LINK_CASES = 34;
 /** the cases the plan names (row 22), which the last block finds by name among those that passed */
@@ -172,7 +172,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     for (const call of core.calls()) lines.set(call.line, [...(lines.get(call.line) ?? []), call.method === "doc.get" ? `doc.get ${String(call.params["name"])}` : call.method]);
     return [...lines.values()];
   };
-  const COMING_UP = ["hello", "events.subscribe", "doc.get herdr-app", "doc.get ovis-layout"];
+  const COMING_UP = ["hello", "events.subscribe", "doc.get herdr-app", "doc.get pastir-layout"];
   /** frames a viewer sent on a terminal's stream: an attach, a write, a resize, a close */
   const terminalFrames = (core: FakeHcCore, line: number) => core.log.filter((entry) => entry.what === "frame" && entry.from === "viewer" && entry.terminal !== null && entry.line === line);
   const lastLine = (core: FakeHcCore) => core.calls().at(-1)!.line;
@@ -262,7 +262,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     expect(snapshot).toMatchObject({ type: "snapshot", epoch: 1, cause: "missed", seq: lastSeq });
     expect((snapshot as { terminals: { address: string }[] }).terminals.map((terminal) => terminal.address)).toEqual(["t1", "t2"]);
     // both documents read again, on the same line, after the snapshot
-    expect(callsByLine(core)).toEqual([[...COMING_UP, "terminal.attach", "doc.get herdr-app", "doc.get ovis-layout"]]);
+    expect(callsByLine(core)).toEqual([[...COMING_UP, "terminal.attach", "doc.get herdr-app", "doc.get pastir-layout"]]);
     expect(timeline.slice(timeline.lastIndexOf("snapshot missed"))).toEqual(["snapshot missed", "doc", "doc"]);
     // no stream closed: the attach and the event stream go on
     expect(closed).toBe(0);
@@ -340,7 +340,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     await until("Offline", () => link.state.kind === "Offline");
     const refused = await Promise.all([
       failure(link.call("terminal.list", {})),
-      failure(link.call("doc.get", { name: "ovis-layout" })),
+      failure(link.call("doc.get", { name: "pastir-layout" })),
       failure(link.call("terminal.label", { terminal: "t1", labels: { "herdr.seen": "1" } })),
       failure(link.attach({ terminal: "t1", cols: 80, rows: 24, resumed: true }, { onData: () => {}, onClose: () => {} })),
       failure(link.hello()),
@@ -412,7 +412,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     expect(link.state).toMatchObject({ code: "closed", retryAt: now + RECONNECT_FIRST_MS });
   });
 
-  for (const step of ["hello", "events.subscribe", "herdr-app", "ovis-layout"]) {
+  for (const step of ["hello", "events.subscribe", "herdr-app", "pastir-layout"]) {
     it(`an EOF during ${step}, twice in a row, is one retry chain`, async () => {
       const path = socket();
       const core = new FakeHcCore();
@@ -517,7 +517,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
   });
 
   it("code call_failed: the core refuses events.subscribe, either doc.get, or a re-read", async () => {
-    for (const refused of ["events.subscribe", "doc.get herdr-app", "doc.get ovis-layout"]) {
+    for (const refused of ["events.subscribe", "doc.get herdr-app", "doc.get pastir-layout"]) {
       const { cores, path } = await scripted((method, params, line) => {
         if ((method === "doc.get" ? `doc.get ${String(params["name"])}` : method) === refused) throw new Error("refused here");
         return subscribing()(method, params, line);
@@ -535,15 +535,15 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     });
     const link = start(path);
     await online(link, 1);
-    cores[0]!.notify(1, "event", { seq: 2, type: "doc", data: { name: "ovis-layout", version: 1 } });
+    cores[0]!.notify(1, "event", { seq: 2, type: "doc", data: { name: "pastir-layout", version: 1 } });
     await until("Offline when the re-read is refused", () => link.state.kind === "Offline");
     expect(link.state).toMatchObject({ code: "call_failed" });
-    expect(cores[0]!.calls).toEqual([...COMING_UP, "doc.get ovis-layout"]);
+    expect(cores[0]!.calls).toEqual([...COMING_UP, "doc.get pastir-layout"]);
   });
 
   it("code refused: the test-session guard keeps the user's own core out of reach", async () => {
     const saved = process.env["HERDR_TEST_SESSION"];
-    process.env["HERDR_TEST_SESSION"] = "ovis-test-link";
+    process.env["HERDR_TEST_SESSION"] = "pastir-test-link";
     try {
       // the user's default socket as hc works it out in this run (its XDG_RUNTIME_DIR is this test's own folder)
       const link = start(join(dir, "run", "herdr-core", "default.sock"));
@@ -624,7 +624,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
   });
 
   it("reads a layout document again when hc says it changed, and only then", async () => {
-    const versions: Record<string, number> = { "herdr-app": 0, "ovis-layout": 0 };
+    const versions: Record<string, number> = { "herdr-app": 0, "pastir-layout": 0 };
     const { cores, path } = await scripted((method, params, line) => {
       if (method === "doc.get") return { value: null, version: versions[String(params["name"])] };
       if (method === "machine.list") return { machines: [] };
@@ -636,7 +636,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     const reads = () => core.calls.filter((call) => call.startsWith("doc.get"));
     const docNotices = (name: string) => notices.flatMap((notice) => (notice.type === "doc" && notice.name === name ? [notice.doc.version] : []));
     let seq = 2;
-    for (const name of ["ovis-layout", "herdr-app"]) {
+    for (const name of ["pastir-layout", "herdr-app"]) {
       versions[name] = 2;
       core.notify(1, "event", { seq: seq++, type: "doc", data: { name, version: 2 } });
       await until(`${name} read again`, () => docNotices(name).includes(2));
@@ -649,7 +649,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
       await link.call("machine.list", {});
       expect(docNotices(name)).toEqual([0, 2]);
     }
-    expect(reads()).toEqual(["doc.get herdr-app", "doc.get ovis-layout", "doc.get ovis-layout", "doc.get herdr-app"]);
+    expect(reads()).toEqual(["doc.get herdr-app", "doc.get pastir-layout", "doc.get pastir-layout", "doc.get herdr-app"]);
   });
 
   it("never tells an older layout document after a newer one: a re-read that settles while a missed resync reads", async () => {
@@ -657,7 +657,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     const pending: ((doc: unknown) => void)[] = [];
     const { cores, path } = await scripted((method, params, line) => {
       if (method !== "doc.get") return subscribing()(method, params, line);
-      if (!held) return { value: null, version: params["name"] === "ovis-layout" && pending.length > 0 ? 2 : 0 };
+      if (!held) return { value: null, version: params["name"] === "pastir-layout" && pending.length > 0 ? 2 : 0 };
       const { promise, resolve } = Promise.withResolvers<unknown>();
       pending.push(resolve);
       return promise;
@@ -665,9 +665,9 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     const link = start(path);
     await online(link, 1);
     const core = cores[0]!;
-    const layouts = () => notices.flatMap((notice) => (notice.type === "doc" && notice.name === "ovis-layout" ? [notice.doc.version] : []));
+    const layouts = () => notices.flatMap((notice) => (notice.type === "doc" && notice.name === "pastir-layout" ? [notice.doc.version] : []));
     held = true;
-    core.notify(1, "event", { seq: 2, type: "doc", data: { name: "ovis-layout", version: 1 } });
+    core.notify(1, "event", { seq: 2, type: "doc", data: { name: "pastir-layout", version: 1 } });
     await until("the re-read asked", () => core.calls.filter((call) => call.startsWith("doc.get")).length === 3);
     core.notify(1, "missed", { seq: 3, terminals: [] });
     await until("the resync's reads asked", () => core.calls.filter((call) => call.startsWith("doc.get")).length === 5);
@@ -682,7 +682,7 @@ describe.skipIf(process.platform === "win32" || standInRun === undefined)("the c
     current!({ value: { tag: "current" }, version: 2 });
     expect(await refreshed).toEqual({ ok: true, toldBefore: [0, 2] });
     expect(layouts()).toEqual([0, 2]);
-    expect(notices.filter((notice) => notice.type === "doc" && notice.name === "ovis-layout").at(-1)).toMatchObject({ doc: { version: 2, value: { tag: "current" } } });
+    expect(notices.filter((notice) => notice.type === "doc" && notice.name === "pastir-layout").at(-1)).toMatchObject({ doc: { version: 2, value: { tag: "current" } } });
   });
 
   /** Online in epoch 1, then two `missed` (seq 3, then 4) whose document reads the test answers: `held` holds them in the order asked, the first resync's two before the second's. */
@@ -858,9 +858,9 @@ describe.skipIf(process.platform === "win32" || standInRun !== undefined)("the c
   /** starts hc by name both ways, as a regressed link would */
   const controlScript = join(dir, "control.ts");
   const hcRuns = () => (existsSync(hcLog) ? readFileSync(hcLog, "utf8") : "");
-  /** processes still running from a stand-in run: each inherits its OVIS_STANDIN_RUN, whichever way it was spawned */
+  /** processes still running from a stand-in run: each inherits its PASTIR_STANDIN_RUN, whichever way it was spawned */
   const fromStandInRun = () => readdirSync("/proc").filter((pid) => /^\d+$/.test(pid)).filter((pid) => {
-    try { return readFileSync(`/proc/${pid}/environ`, "latin1").includes(`OVIS_STANDIN_RUN=${dir}\0`); } catch { return false; }
+    try { return readFileSync(`/proc/${pid}/environ`, "latin1").includes(`PASTIR_STANDIN_RUN=${dir}\0`); } catch { return false; }
   });
 
   /**
@@ -872,7 +872,7 @@ describe.skipIf(process.platform === "win32" || standInRun !== undefined)("the c
   const runInStandIns = async (...args: string[]): Promise<{ code: number; out: string }> => {
     const child = Bun.spawn([process.execPath, ...args], {
       cwd: join(import.meta.dir, "..", ".."),
-      env: { PATH: `${join(dir, "bin")}:${process.env["PATH"] ?? "/usr/bin:/bin"}`, HOME: join(dir, "home"), XDG_RUNTIME_DIR: join(dir, "run"), XDG_CONFIG_HOME: join(dir, "config"), TMPDIR: dir, OVIS_STANDIN_RUN: dir, HERDR_TEST_MODE: "unit" },
+      env: { PATH: `${join(dir, "bin")}:${process.env["PATH"] ?? "/usr/bin:/bin"}`, HOME: join(dir, "home"), XDG_RUNTIME_DIR: join(dir, "run"), XDG_CONFIG_HOME: join(dir, "config"), TMPDIR: dir, PASTIR_STANDIN_RUN: dir, HERDR_TEST_MODE: "unit" },
       stdout: "pipe",
       stderr: "pipe",
     });

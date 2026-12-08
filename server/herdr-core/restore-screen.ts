@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 /**
  * hc 0.1.23's `restore_screen`: a kept terminal hc brings back after a loss (its holder died, its program died by a
  * signal) shows the screen it lost above the new shell. It is a key of hc's own settings file, which every hc client of
- * this user reads (the Herdr app, `hc` in a shell): Ovis writes only the choice the person made in its setting.
+ * this user reads (the Herdr app, `hc` in a shell): Pastir writes only the choice the person made in its setting.
  */
 export function restoreScreenSupported(version: string): boolean {
   return Bun.semver.satisfies(version, ">=0.1.23");
@@ -46,7 +46,7 @@ export function writeRestoreScreen(path: string, on: boolean): void {
   if (next === text) return;
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   // hc reads the file at any moment: it sees the old one or the new one, never half of it
-  const partial = `${path}.ovis-${process.pid}`;
+  const partial = `${path}.pastir-${process.pid}`;
   writeFileSync(partial, next);
   renameSync(partial, path);
 }

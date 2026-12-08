@@ -8,7 +8,7 @@ import type { RuntimeService } from "./herdr-core/runtime-choice.ts";
 import { createServer } from "./index.ts";
 import type { HcInstaller } from "./runtime-move-service.ts";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-move-install-")));
+const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-move-install-")));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const SECRET = "test-move-install-secret";
 const auth = { authorization: `Bearer ${SECRET}` };

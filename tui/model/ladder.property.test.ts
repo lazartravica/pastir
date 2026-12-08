@@ -7,10 +7,10 @@ import { charChords, chordId, keyChords, type Keymap } from "./keymap.ts";
 import { OVERLAYS, overlayTarget } from "./overlays.ts";
 import { initialState, type ModelEvent, type ModelState, reduce, type Step } from "./reduce.ts";
 
-// The ladder over random event sequences. MODEL_SEED picks the run; OVIS_TUI_MODEL_SEQUENCES raises the count
+// The ladder over random event sequences. MODEL_SEED picks the run; PASTIR_TUI_MODEL_SEQUENCES raises the count
 // from its default of 500, which keeps the file well inside the unit lane's 60 s per file (evidence runs use 3000).
 const SEED = Number(process.env["MODEL_SEED"] ?? "1");
-const SEQUENCES = Number(process.env["OVIS_TUI_MODEL_SEQUENCES"] ?? "500");
+const SEQUENCES = Number(process.env["PASTIR_TUI_MODEL_SEQUENCES"] ?? "500");
 const EVENTS_PER_SEQUENCE = 40;
 
 function random(seed: number): () => number {

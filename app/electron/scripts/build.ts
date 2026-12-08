@@ -102,11 +102,11 @@ async function stageAll(): Promise<void> {
   if (bun !== BUN_VERSION) throw new Error(`The staged Bun says ${bun}, not ${BUN_VERSION}`);
 
   await sh(["bun", "run", "build"], repo);
-  const tag = process.env["OVIS_RELEASE_TAG"]?.trim();
+  const tag = process.env["PASTIR_RELEASE_TAG"]?.trim();
   const version: string = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).version;
   if (tag && tag !== "v" + version) throw new Error("Release tag does not match package version");
   if (!tag && !windows) await sh(["bun", "scripts/pty-sidecar.ts", "install"], repo);
-  const helpers = windows ? {} : tag ? await releaseHelpers(cache, target, { version, at: "https://github.com/ovis-sh/ovis/releases/download/" + tag }) : installedHelpers(join(repo, "bin"));
+  const helpers = windows ? {} : tag ? await releaseHelpers(cache, target, { version, at: "https://github.com/lazartravica/pastir/releases/download/" + tag }) : installedHelpers(join(repo, "bin"));
   // the app's terminals run in hc; only a private sign-in terminal needs a PTY host of the server's own
   if (!helpers.ptySidecar && !windows) console.log("no Rust PTY host for this version: a sign-in from Settings offers a terminal tab instead of a private one");
   await stageServerArtifact({
@@ -116,8 +116,8 @@ async function stageAll(): Promise<void> {
   });
   for (const file of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) cpSync(join(repo, file), join(stage, file));
   writeFileSync(join(stage, "versions.json"), JSON.stringify({ hc: HC_VERSION, bun: BUN_VERSION }));
-  cpSync(join(repo, "app", "web", "ovis-logo.png"), join(here, "renderer", "ovis-logo.png"));
-  console.log(`staged herdr-core ${HC_VERSION}, Bun ${BUN_VERSION} and the Ovis server for ${target} in ${stage}`);
+  cpSync(join(repo, "app", "web", "pastir-logo.png"), join(here, "renderer", "pastir-logo.png"));
+  console.log(`staged herdr-core ${HC_VERSION}, Bun ${BUN_VERSION} and the Pastir server for ${target} in ${stage}`);
 }
 
 const MIT = `Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -191,16 +191,16 @@ async function dist(): Promise<void> {
   if (windows) await windowsIcon();
   if (target.startsWith("linux-")) await linuxIcons();
   const version = (JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as { version: string }).version;
-  const tag = process.env["OVIS_RELEASE_TAG"]?.trim();
-  if (tag && tag !== `v${version}`) throw new Error(`OVIS_RELEASE_TAG is ${tag}, but package.json says ${version}`);
+  const tag = process.env["PASTIR_RELEASE_TAG"]?.trim();
+  if (tag && tag !== `v${version}`) throw new Error(`PASTIR_RELEASE_TAG is ${tag}, but package.json says ${version}`);
   const [os, arch] = target.split("-") as [string, string];
   const platform = os === "darwin" ? "mac" : windows ? "win" : "linux";
   // the CPU written out, since electron-builder's ${arch} says x86_64 in an AppImage's name and amd64 in a deb's
-  const args = [join(here, "node_modules", ".bin", `electron-builder${windows ? ".exe" : ""}`), `--${platform}`, `--${arch}`, "--publish", "never", `-c.extraMetadata.version=${version}`, `-c.${platform}.artifactName=Ovis-${platform}-${arch}.\${ext}`];
-  const staging = platform === "mac" && process.env["OVIS_BUILD_STAGING"] === "1";
+  const args = [join(here, "node_modules", ".bin", `electron-builder${windows ? ".exe" : ""}`), `--${platform}`, `--${arch}`, "--publish", "never", `-c.extraMetadata.version=${version}`, `-c.${platform}.artifactName=Pastir-${platform}-${arch}.\${ext}`];
+  const staging = platform === "mac" && process.env["PASTIR_BUILD_STAGING"] === "1";
   const feed = updateFeed(process.env, staging);
   if (feed) {
-    if (new URL(feed).protocol !== "https:") throw new Error(`${staging ? "OVIS_PREVIEW_FEED" : "OVIS_UPDATE_FEED"} must be an https address`);
+    if (new URL(feed).protocol !== "https:") throw new Error(`${staging ? "PASTIR_PREVIEW_FEED" : "PASTIR_UPDATE_FEED"} must be an https address`);
     args.push("-c.publish.provider=generic", `-c.publish.url=${feed}`);
   }
   writeStagingMarker(stage, staging);

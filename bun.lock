@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "ovis",
+      "name": "pastir",
       "dependencies": {
         "@legendapp/list": "3.3.5",
         "@noble/ciphers": "2.4.0",

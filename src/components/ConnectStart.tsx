@@ -108,7 +108,7 @@ export interface RelayTabPc {
 /**
  * The relay PCs this phone is on: its own pairings, then, signed in, the account's PCs it can open (one its own page can
  * join) that are not among them, so a PC both paired here and in the account is listed once, as this phone's. What this
- * device knows itself comes before the account's word: a pairing's saved Ovis too old, or what its last check found
+ * device knows itself comes before the account's word: a pairing's saved Pastir too old, or what its last check found
  * (`status`, RelayShell); an account PC's check that settled (`checked`). Then the account: too old needs an update, off
  * is off, and one it heard from in the last 15 minutes was seen recently, never on: only a check says on, which is what
  * the sidebar's rows go by too. That holds whether or not this phone is let into it yet (its own page asks for that), and
@@ -278,7 +278,7 @@ const READ_WAIT_MS = 1_500;
  * way a PC opens by, openWay); `current`, the PC it keeps open while the person
  * chooses another (HerdrShell chooseAnother: `choosing` with `current`, app/web/connect.js showBackToPc), a relay PC by
  * its page on this app's origin and any other by its address; and `sshPort`, the address an SSH PC opens on that another
- * app on the phone took first, so the app did not open it (OvisSshPlugin.listen, getState `kind` "ssh-port").
+ * app on the phone took first, so the app did not open it (PastirSshPlugin.listen, getState `kind` "ssh-port").
  */
 export function phoneShellState(state: ShellAnswer, appOrigin: string): { readonly pcs: PhoneSavedPc[]; readonly recent: readonly string[]; readonly current: CurrentPc | null; readonly sshPort: string | null } {
   let current: CurrentPc | null = null;
@@ -633,7 +633,7 @@ export function SignedOutRelayPanel({ signIn, signingIn, code }: { readonly sign
   const t = useT();
   return (
     <>
-      <p className="relay-shell-copy">{t("Reach your PCs from anywhere with your Ovis account")}</p>
+      <p className="relay-shell-copy">{t("Reach your PCs from anywhere with your Pastir account")}</p>
       {signIn}
       <p className="relay-shell-first-time">{t("First time? Your account is made right away.")}</p>
       <QrOrCode code={code} disabled={signingIn} />
@@ -643,14 +643,14 @@ export function SignedOutRelayPanel({ signIn, signingIn, code }: { readonly sign
 }
 
 /**
- * The relay tab signed in: a PC joins the account from its own Ovis, signed in with the same account, so this says so; a
+ * The relay tab signed in: a PC joins the account from its own Pastir, signed in with the same account, so this says so; a
  * PC in no account pairs by its QR code where the phone app can scan, or by its code in a browser.
  */
 export function AccountRelayPanel({ code }: { readonly code: CodeWays }) {
   const t = useT();
   return (
     <>
-      <p className="relay-shell-copy">{t("Turn on Ovis on the PC and sign in with the same account.")}</p>
+      <p className="relay-shell-copy">{t("Turn on Pastir on the PC and sign in with the same account.")}</p>
       <QrOrCode code={code} />
     </>
   );
@@ -661,7 +661,7 @@ export function AccountlessRelayPanel({ code }: { readonly code: CodeWays }) {
   const t = useT();
   return (
     <>
-      <p className="relay-shell-copy">{t("On the PC, open Settings → PCs & devices → Add a connection → Ovis relay and scan the QR code.")}</p>
+      <p className="relay-shell-copy">{t("On the PC, open Settings → PCs & devices → Add a connection → Pastir relay and scan the QR code.")}</p>
       <QrOrCode code={code} />
     </>
   );
@@ -736,10 +736,10 @@ function SshPanel({ status }: { readonly status: ReactNode }) {
 }
 
 /**
- * Add a PC: the desktop's Add a connection tabs in its order, the Ovis relay chosen, holding only the ways to add or
+ * Add a PC: the desktop's Add a connection tabs in its order, the Pastir relay chosen, holding only the ways to add or
  * open a PC, no list; on a wide screen always open beside My PCs. `relay`: that tab's way in (signed out its sign-in, signed in what to do on the PC); `title`:
  * Connect a PC where this is the front page, Add PC behind My PCs (`onBack`). A browser cannot see the tailnet or reach
- * SSH, so Tailscale and SSH each take a PC's address (RelayAddPc's AddressForm, which opens that PC's own Ovis); the
+ * SSH, so Tailscale and SSH each take a PC's address (RelayAddPc's AddressForm, which opens that PC's own Pastir); the
  * phone app adds what it knows.
  */
 export function AddPcTabs({ title, relay, way, onWay, away, notice, onBack, layout = "page", focus = 0, hidden = false }: {
@@ -758,7 +758,7 @@ export function AddPcTabs({ title, relay, way, onWay, away, notice, onBack, layo
   readonly hidden?: boolean;
 }) {
   const t = useT();
-  const label: Record<ConnectWay, string> = { relay: t("Ovis relay"), tailscale: "Tailscale", ssh: "SSH" };
+  const label: Record<ConnectWay, string> = { relay: t("Pastir relay"), tailscale: "Tailscale", ssh: "SSH" };
   // in the pane on screen only; beside My PCs, why an open started there did not go is said there, on its own here
   const status = hidden ? null : <OpenStatus view="add" anyView={layout !== "side"} />;
   return (

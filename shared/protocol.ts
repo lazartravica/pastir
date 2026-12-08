@@ -3,7 +3,7 @@ import type { ACCOUNT_OPENS_ALL_CAPABILITY, BlockReceipt, DeviceNotice, NoticeAn
 import type { MachineEvent } from "./machines.ts";
 import type { BrowserInput } from "./browser-input.ts";
 /**
- * Ovis's own HTTP/WebSocket contract, shared by the Bun server and the React client.
+ * Pastir's own HTTP/WebSocket contract, shared by the Bun server and the React client.
  *
  * The herdr WIRE types are NOT hand-written here: they are generated from herdr's
  * published API schema into ./herdr-api.generated.ts and re-exported below, so a
@@ -164,8 +164,8 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  * GET /api/health?scope=bridge -> BridgeHealth, never waits for herdr (a driving owner is told herdr_runtime too)
  * GET /api/bridge -> authenticated BridgeIdentity (socket + runtime compatibility)
  * GET /api/bridge?discover=herdr -> owner/bridge-token only; also found_herdr_sessions on this account.
- * SetupRequest.own_ovis chooses a registered Ovis by socket identity, reverified over SSH each time;
- * mutually exclusive with herdr_socket/start_new_herdr. choose_herdr offers found_ovis beside sessions.
+ * SetupRequest.own_pastir chooses a registered Pastir by socket identity, reverified over SSH each time;
+ * mutually exclusive with herdr_socket/start_new_herdr. choose_herdr offers found_pastir beside sessions.
  * Machine/SetupJob.runtime names the verified runtime (herdr or herdr-core); absent until known.
  * GET /api/machines -> MachineRoster { machines: Machine[] }; GET /api/machines/events -> MachineEvent SSE
  * GET /api/machines?verify_source_boot=:id -> MachineRoster with verified_source_boot { machine_id, boot_id }:
@@ -207,7 +207,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *  POST   /api/runtime                   -> 202 { accepted: true }; body { runtime: "herdr" | "herdr-core" | "alt-runtime" }, X-Herdr-Update: 1,
  *         a driving owner only (not watch, not an open install's stranger): saves the choice (runtime-<port>.json) and has
  *         the launcher restart the server on it (server/herdr-core/runtime-choice.ts); 409 runtime_locked (the desktop app,
- *         OVIS_RUNTIME, no launcher, the OS), runtime_unavailable (this PC lacks it, or serves it already; alt-runtime until this Ovis can start it), runtime_switching
+ *         PASTIR_RUNTIME, no launcher, the OS), runtime_unavailable (this PC lacks it, or serves it already; alt-runtime until this Pastir can start it), runtime_switching
  *  GET    /api/herdr-ui                  -> HerdrUiConfig (this server PC's herdr [ui] copy_on_select and
  *         [keys] prefix bindings, for local and remote panes alike), no-store
  *  GET    /api/access                    -> RemoteAccess (how a phone can reach this server: what
@@ -242,12 +242,12 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *  POST   /api/relay/stop                -> RelayStatus; closes sessions with shutdown and WS 1001
  *  POST   /api/relay/offer               -> { url, expires_at }; an offer carrying the active one-time pairing code
  *         (the one Devices shows, else a new one, which replaces the code of the header that follows: no other
- *         offer carries that one); with x-ovis-no-account-only: 1, a code of its own made only
+ *         offer carries that one); with x-pastir-no-account-only: 1, a code of its own made only
  *         while the PC is in no account (409 in_account otherwise) and an account is named for it (409
  *         no_account_named otherwise: RelayStatus.account_named), ended when the PC joins one; a device that
  *         pairs with that code through the relay waits to link (docs/account.md, "Who may admit a device"):
  *         403 link_required for all but its account status and its link, gone after 30 s; 409 relay_off
- *         while off, relay_offline in error. With x-ovis-expect-account: <account id> (on POST /api/relay/code
+ *         while off, relay_offline in error. With x-pastir-expect-account: <account id> (on POST /api/relay/code
  *         too), such a code made for that account, whose waiting devices are taken into it alone, answered
  *         with AccountPairing beside the fields above; the offer carries the code pending for the same account,
  *         else one of its own; 400 invalid_account, 409 in_account (docs/account.md, "A code made for an account").
@@ -258,7 +258,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *  POST   /api/relay/link                -> { url, window_id }; a pairing link without a code, for pairing by comparing
  *         digits (docs/relay.md); 409 relay_off while off
  *  POST   /api/relay/link/close          -> { ok: true }; ends the current window and declines its comparisons.
- *         With `x-ovis-window: <window_id>`, a stale close does nothing. From this PC only (403 through the relay).
+ *         With `x-pastir-window: <window_id>`, a stale close does nothing. From this PC only (403 through the relay).
  *         500 internal_error when the saved window could not be cleared (closed until a restart)
  *  POST   /api/relay/pairing             -> { ok: true }; JSON { id, decision: "approve" | "decline" } for a phone
  *         waiting with the same digits (`relay-pairings` on /api/machines/events); 400 invalid_relay_pairing,
@@ -299,7 +299,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *         each with `installed`: whether its command is on this server's PATH; for the
  *         new-session dialog)
  *  GET    /api/agent-catalog             -> AgentCatalogResponse (shared/agent-catalog.ts: every agent
- *         Ovis can install, with this PC's platform's official commands and whether each is
+ *         Pastir can install, with this PC's platform's official commands and whether each is
  *         installed here, at which version, read from its version flag's stdout when the flag exits
  *         0 (5 s limit, longer where the entry sets detect.version_timeout_ms; kept until the
  *         executable file changes; a flag that fails, version_error "failed", or hangs, "timeout", is
@@ -434,7 +434,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *         (layout.set_split_ratio: a split in that tab, root at [], false follows the first child,
  *         true the second; finite ratio in 0.1..0.9; an absent split answers split_not_found)
  *  POST   /api/pane/image  { pane_id, content_type, data_base64, name? } -> { ok: true, path }
- *         pasted image -> file under <pane cwd>/.ovis/ (under OVIS_PASTE_DIR when the
+ *         pasted image -> file under <pane cwd>/.pastir/ (under PASTIR_PASTE_DIR when the
  *         server's environment sets it), path for the prompt. An image/png, image/jpeg, image/gif or
  *         image/webp upload is named paste-<stamp>.<png|jpg|gif|webp> after the signature of its
  *         bytes, whichever of the four it claims; bytes with none of those signatures answer 400
@@ -461,7 +461,7 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *         asked at once, 410 side_question_gone for a thread thrown away)
  *  POST   /api/pane/side-question/close { thread } -> { ok: true } (the card closed: its copy is thrown away)
  *  GET    /api/pane/model?pane_id=      -> PaneModelState (shared/pane-model.ts: the models and reasoning efforts
- *         the pane's agent offers and runs, read from it as data: an ACP child, a Codex on Ovis's own server, an
+ *         the pane's agent offers and runs, read from it as data: an ACP child, a Codex on Pastir's own server, an
  *         OmO terminal; 404 no_model_control for any other pane)
  *  POST   /api/pane/model { pane_id, model } | { pane_id, effort } -> PaneModelChanged (one of the choices the
  *         GET listed, else 400 invalid_model_choice; what the agent reports after it; 409 model_change_failed when
@@ -578,21 +578,21 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *         refused without force: dirty_worktree_requires_force; a herdr-core server refuses a checkout other
  *         than the confirmed path and git identity: worktree_target_changed; 400 invalid_expected_checkout,
  *         invalid_expected_git_id when they are not an absolute path and a non-empty string)
- *  POST   /api/auth        { token }     -> 204 + Set-Cookie ovis_token (401 invalid_token on mismatch)
+ *  POST   /api/auth        { token }     -> 204 + Set-Cookie pastir_token (401 invalid_token on mismatch)
  *  DELETE /api/auth                      -> 204, clears the token and the device cookies
  *  GET    /api/devices                   -> { devices: PairedDevice[] } (the paired devices, then the account-joined ones
  *         that may sign in here, marked `through_account`; `current` marks the caller's,
  *         `connection` how one with an encrypted session up reaches the PC; `?check=1` measures their round trips first, within 3 s)
  *  POST   /api/devices/pair/start        -> PairingCode: a six-digit code good for ten minutes, replacing any pending one
  *         (X-Herdr-Machine: 1 + same origin, from a client with full access)
- *  POST   /api/devices/pair { code, label?, kind? } -> 204 + Set-Cookie ovis_device (public, like /api/auth;
+ *  POST   /api/devices/pair { code, label?, kind? } -> 204 + Set-Cookie pastir_device (public, like /api/auth;
  *         401 invalid_code when the code is wrong, spent after five tries, or expired, and for the code of an
- *         offer asked for with x-ovis-no-account-only, which is redeemed through the relay only). With
+ *         offer asked for with x-pastir-no-account-only, which is redeemed through the relay only). With
  *         `Accept: application/json` (a script, never the browser app): 200 DevicePairToken + the same
  *         Set-Cookie; the script then sends `Authorization: Device <token>` in place of the cookie,
  *         under the same role, last-seen and revocation
  *  PATCH  /api/devices/:id  { label }    -> PairedDevice;  DELETE /api/devices/:id -> 204 (revoked at its next request)
- *  POST   /api/devices/revoke-all        -> DevicesRevokedAll + Set-Cookie clearing ovis_device and its old name
+ *  POST   /api/devices/revoke-all        -> DevicesRevokedAll + Set-Cookie clearing pastir_device and its old name
  *         (X-Herdr-Machine: 1 + same origin, a client that can drive: 403 invalid_origin / read_only;
  *         500 internal_error when the write fails, and then nothing was revoked)
  *  GET    /api/push                      -> PushKey (the VAPID application server key)
@@ -611,16 +611,16 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *  GET    /api/usage/login              -> usage provider discovery
  *         `providers` is a comma-separated list of usage provider IDs the client knows. These routes
  *         only report IDs in that list that the server knows. Absent means the set from before Devin.
- *  DELETE /api/usage/accounts { account } -> 204 (removed from Ovis, CLI sign-in untouched) | 404 account_not_found
+ *  DELETE /api/usage/accounts { account } -> 204 (removed from Pastir, CLI sign-in untouched) | 404 account_not_found
  *  POST   /api/usage/accounts { account } -> 204 (a removed account listed again)
  *  Errors: non-2xx with { error: { code, message } }
  *
  *  Access: every route above except /api/health, /api/auth and /api/devices/pair, plus the
  *  /ws upgrade, needs the request to be one of: from this PC itself (no proxy in front);
  *  the PC's own Tailscale login, as `tailscale serve` states it — or, where
- *  OVIS_TAILSCALE_SERVE_ONLY=1 declares serve the only ingress on a tailnet one login
+ *  PASTIR_TAILSCALE_SERVE_ONLY=1 declares serve the only ingress on a tailnet one login
  *  owns with no tagged node, a serve request that states no login; a paired device's cookie;
- *  the shared token (OVIS_TOKEN) as cookie or `Authorization: Bearer <token>`; or, where Portal runs
+ *  the shared token (PASTIR_TOKEN) as cookie or `Authorization: Bearer <token>`; or, where Portal runs
  *  with a sign-in of its own, a visitor it vouches for: X-Portal-User and X-Portal-Auth, believed only
  *  beside the X-Portal-Proof of the Portal this server started, so with no token asked. With a
  *  token configured, this PC and its Tailscale login stop counting: only the token, a paired device
@@ -651,7 +651,7 @@ export type RemoteAccess = import("./access.ts").RemoteAccess & { readonly relay
  * "New device paired" notice).
  *
  * - Issuance: an answer to GET /api/machines/events or POST /api/push/subscribe that is served
- *   (2xx) to a request carrying no valid key adds one: `Set-Cookie: ovis_stream_<key>=1;
+ *   (2xx) to a request carrying no valid key adds one: `Set-Cookie: pastir_stream_<key>=1;
  *   Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000` (plus `Secure` over https), `<key>` 32
  *   lowercase hex characters from 16 random bytes. A request that carries one is issued nothing.
  * - Format: the key is in the cookie's NAME and the value is always `1`. Tabs that open at once,
@@ -669,7 +669,7 @@ export type RemoteAccess = import("./access.ts").RemoteAccess & { readonly relay
  *   skips every subscription registered with one, whatever access it came through (token, this
  *   PC, Tailscale or a paired device).
  */
-export const STREAM_COOKIE_PREFIX = "ovis_stream_";
+export const STREAM_COOKIE_PREFIX = "pastir_stream_";
 
 export type { PortalAuth, PortalAuthMethod, PortalInvite, PortalSignIn, PortalStatus } from "./portal.ts";
 
@@ -680,14 +680,14 @@ export type { PortalAuth, PortalAuthMethod, PortalInvite, PortalSignIn, PortalSt
  * - `identity_unreadable`: this PC's relay identity cannot be read (`blocked` says so too); nothing retries.
  * - `relay_unreachable`: the relay did not answer or the connection dropped; the PC tries again.
  * - `server_key_refused`: the relay refused this PC's key for good; the PC does not try again.
- * - `pass_required`: an Ovis relay needs a relay pass and no account names this PC: sign in on it and add it.
+ * - `pass_required`: an Pastir relay needs a relay pass and no account names this PC: sign in on it and add it.
  * - `pass_not_listed`: the account this PC names does not list it: add it to that account.
- * - `pass_limit`: that account has as many PCs on the Ovis relay as it may: remove one from it.
+ * - `pass_limit`: that account has as many PCs on the Pastir relay as it may: remove one from it.
  * - `pass_unavailable`: the relay needs a pass the account service has not given yet; the PC keeps asking.
  * - `pass_refused`: the relay refused the pass this PC holds (a key it does not trust, a PC it revoked); the PC asks
  *   for another now and then.
  * - `pass_unsupported`: the relay needs a pass and this PC asks no account service for one (turned off or
- *   unusable, or a relay that is not Ovis's): waiting brings none; use the same Wi-Fi, Tailscale or another relay.
+ *   unusable, or a relay that is not Pastir's): waiting brings none; use the same Wi-Fi, Tailscale or another relay.
  */
 export type RelayErrorCode = "start_failed" | "identity_unreadable" | "relay_unreachable" | "server_key_refused"
   | "pass_required" | "pass_not_listed" | "pass_limit" | "pass_unavailable" | "pass_refused" | "pass_unsupported";
@@ -717,8 +717,8 @@ export interface RelayStatus {
   readonly error_code?: RelayErrorCode | null;
   /**
    * Whether an account was named for this PC (`POST /api/account/relay-account`: its signed-in owner added it on
-   * its own page, or ran `ovis add`). The relay tab's QR code is made only once one is (`POST /api/relay/offer`
-   * with `x-ovis-no-account-only`). Absent from an older server.
+   * its own page, or ran `pastir add`). The relay tab's QR code is made only once one is (`POST /api/relay/offer`
+   * with `x-pastir-no-account-only`). Absent from an older server.
    */
   readonly account_named?: boolean;
   /** This PC's relay ID (null before it has one), to this PC's own window and CLI only; absent elsewhere and from an older server. */
@@ -733,7 +733,7 @@ export interface RelayStatus {
    */
   readonly direct?: { readonly on: boolean; readonly carriers: readonly string[]; readonly firewall?: DirectFirewall };
   /**
-   * This PC's relay pass, on Ovis's own relays only (docs/relay.md, "Relay pass"): `state` is where
+   * This PC's relay pass, on Pastir's own relays only (docs/relay.md, "Relay pass"): `state` is where
    * getting one stands (server/relay/pass.ts), `relay` what the relay last said of it (null before it
    * said anything, or on a relay that asks for none) and `enforce_at` from when it will be needed.
    */
@@ -901,8 +901,8 @@ export interface ConversationMetadata {
   provider?: string;
   /**
    * Claude Code's permission mode (`default`, `acceptEdits`, `plan`, `auto`, `bypassPermissions`, `dontAsk`), as its
-   * transcript last recorded it or, for a Claude Ovis started, its hooks last told: absent when neither said it. For a
-   * Codex Ovis started, `plan` while its own server says the thread is in Plan mode, else absent.
+   * transcript last recorded it or, for a Claude Pastir started, its hooks last told: absent when neither said it. For a
+   * Codex Pastir started, `plan` while its own server says the thread is in Plan mode, else absent.
    */
   permission_mode?: string;
 }
@@ -1561,7 +1561,7 @@ export interface ClientConnectionTrace {
  * sign-in, sudo in any language, passwd, mysql, gpg, openssl too). A bridge answers `invalid_secret` at a prompt
  * outside what it lists, so the browser types that secret as direct input instead (`input`, never kept), while
  * its own screen still shows the prompt.
- * `account-opens-all/1` (ACCOUNT_OPENS_ALL_CAPABILITY): listed only while OVIS_ACCOUNT_OPENS_ALL is on at the PC (device
+ * `account-opens-all/1` (ACCOUNT_OPENS_ALL_CAPABILITY): listed only while PASTIR_ACCOUNT_OPENS_ALL is on at the PC (device
  * table P10, P15, T57). Only then may the server send `device-notice` and `device-notice-replay`, and only then does a
  * client send `notice-seen` and `notice-answer`.
  */
@@ -1588,7 +1588,7 @@ export type ChromeDownloadState =
   | { state: "installing" }
   | { state: "failed"; error: string };
 
-/** what a browser call did (`ovis_browser_<call>`), a tab call by its action (`tab_new`, `tab_select`, `tab_close`) */
+/** what a browser call did (`pastir_browser_<call>`), a tab call by its action (`tab_new`, `tab_select`, `tab_close`) */
 export type BrowserStepCall = "open" | "back" | "snapshot" | "click" | "hover" | "type" | "press" | "select" | "wait" | "screenshot" | "evaluate" | "tab_new" | "tab_select" | "tab_close";
 
 /**
@@ -1630,8 +1630,8 @@ export type ServerMessage =
    * supports and this socket's `connection` id (the snapshot names the same), and the herdr it reads now
    * (`herdr_lifetime` as a snapshot names it; absent when unproven). A page acts on it before the snapshot only
    * when that herdr is the one it already knows. Older bridges never send it: their features come with the snapshot.
-   * `paste_dir`: the absolute folder `OVIS_PASTE_DIR` sends this PC's uploads to, so the page reads an upload's
-   * path whole through it (src/lib/pasteFolders.ts, #2771); absent when uploads go to each pane's `<cwd>/.ovis` */
+   * `paste_dir`: the absolute folder `PASTIR_PASTE_DIR` sends this PC's uploads to, so the page reads an upload's
+   * path whole through it (src/lib/pasteFolders.ts, #2771); absent when uploads go to each pane's `<cwd>/.pastir` */
   | { type: "features"; features: ServerFeature[]; connection: string; herdr_lifetime?: string; paste_dir?: string; /** this PC's clock (ms) as it sent the frame: a page reckons the PC's times on its own clock from it */ server_time?: number }
   /** `connection`: this socket's id on the PC, for a create request's `first_message_connection`; older bridges send none */
   | { type: "snapshot"; snapshot: SessionSnapshot; features?: ServerFeature[]; connection?: string }

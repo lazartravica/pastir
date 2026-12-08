@@ -65,7 +65,7 @@ describe("the Portal panel's choice of who may open the address", () => {
 
   it("names the variable that holds the secret, and warns when it is not set", () => {
     const set = choice(status({ auth: OIDC }));
-    expect(set).toContain("OVIS_PORTAL_OIDC_CLIENT_SECRET");
+    expect(set).toContain("PASTIR_PORTAL_OIDC_CLIENT_SECRET");
     expect(set).toContain("The secret is set on this PC.");
     expect(set).toContain("me@example.com");
     const idle = choice(status({ oidc_secret: false, auth: OIDC }));

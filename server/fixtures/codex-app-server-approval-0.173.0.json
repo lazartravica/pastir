@@ -8,18 +8,18 @@
     "itemId": "exec-3d999076-ed03-46ac-8315-4f614b9503bc",
     "startedAtMs": 1796221134911,
     "environmentId": "local",
-    "reason": "Do you want to allow touch ovis-probe.txt to run outside the read-only sandbox?",
-    "command": "/bin/bash -lc 'touch ovis-probe.txt'",
+    "reason": "Do you want to allow touch pastir-probe.txt to run outside the read-only sandbox?",
+    "command": "/bin/bash -lc 'touch pastir-probe.txt'",
     "cwd": "/home/user/work",
     "commandActions": [
       {
         "type": "unknown",
-        "command": "touch ovis-probe.txt"
+        "command": "touch pastir-probe.txt"
       }
     ],
     "proposedExecpolicyAmendment": [
       "touch",
-      "ovis-probe.txt"
+      "pastir-probe.txt"
     ],
     "availableDecisions": [
       "accept",
@@ -27,7 +27,7 @@
         "acceptWithExecpolicyAmendment": {
           "execpolicy_amendment": [
             "touch",
-            "ovis-probe.txt"
+            "pastir-probe.txt"
           ]
         }
       },

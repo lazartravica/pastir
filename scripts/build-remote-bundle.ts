@@ -65,11 +65,11 @@ function verifyMachO(path: string): void {
   if (bytes.readUInt32LE(0) !== 0xfeedfacf || bytes.readUInt32LE(4) !== cpu) throw new Error(`Wrong macOS architecture: ${path}`);
 }
 
-/** the ACP keeper `scripts/pty-sidecar.ts build` puts beside the PTY host it names (ovis-acp-keeper-<asset> beside ovis-pty-sidecar-<asset>) */
+/** the ACP keeper `scripts/pty-sidecar.ts build` puts beside the PTY host it names (pastir-acp-keeper-<asset> beside pastir-pty-sidecar-<asset>) */
 function keeperBeside(host: string): string | undefined {
   const name = basename(host);
-  const keeper = join(dirname(host), name.replace(/^ovis-pty-sidecar/, "ovis-acp-keeper"));
-  return name.startsWith("ovis-pty-sidecar") && existsSync(keeper) ? keeper : undefined;
+  const keeper = join(dirname(host), name.replace(/^pastir-pty-sidecar/, "pastir-acp-keeper"));
+  return name.startsWith("pastir-pty-sidecar") && existsSync(keeper) ? keeper : undefined;
 }
 
 try {
@@ -80,8 +80,8 @@ try {
     if (binary && !architectures(binary).includes(want)) throw new Error(`${binary} has no ${want} code: ${architectures(binary).join(", ")}`);
   }
   // the bundle's only PTY host: without it no terminal of the PC could attach
-  if (!ptySidecar && !windows) throw new Error(`${platform}: set HERDR_BUNDLE_PTY_SIDECAR to the Rust PTY host for it (bun scripts/pty-sidecar.ts build <asset> <dir> builds one, or take ovis-pty-sidecar-<asset> from a release)`);
-  if (ptySidecar && !acpKeeper) console.log(`${platform}: no ovis-acp-keeper beside ${ptySidecar}, so this bundle has no ACP keeper`);
+  if (!ptySidecar && !windows) throw new Error(`${platform}: set HERDR_BUNDLE_PTY_SIDECAR to the Rust PTY host for it (bun scripts/pty-sidecar.ts build <asset> <dir> builds one, or take pastir-pty-sidecar-<asset> from a release)`);
+  if (ptySidecar && !acpKeeper) console.log(`${platform}: no pastir-acp-keeper beside ${ptySidecar}, so this bundle has no ACP keeper`);
   // nothing native on Windows: without a PTY host the server mirrors panes (server/pty/sidecar.ts)
   await stageServerArtifact({
     platform: serverPlatform, dir: stage,
@@ -98,8 +98,8 @@ try {
     writeFileSync(join(stage, "bundle.json"), JSON.stringify({ ...bundle, herdr: "0.9.3", pty_sidecar: true, native_smoke_tested: platform === hostPlatform }));
     // the host says it is the host, opens a pty and runs a command on it, as every attach will
     if (platform === hostPlatform) {
-      if (!runsHere(join(stage, "bin/ovis-pty-sidecar"))) throw new Error(`${ptySidecar} does not answer as the Rust PTY host`);
-      command([join(stage, "bin/ovis-pty-sidecar"), "1", "1", "/bin/sh", "-c", ":"], stage);
+      if (!runsHere(join(stage, "bin/pastir-pty-sidecar"))) throw new Error(`${ptySidecar} does not answer as the Rust PTY host`);
+      command([join(stage, "bin/pastir-pty-sidecar"), "1", "1", "/bin/sh", "-c", ":"], stage);
     }
     else console.log(`${platform}: verified binary architecture and checksums; PTY execution is checked on the destination before activation`);
   }

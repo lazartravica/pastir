@@ -1,8 +1,8 @@
-Ovis for Windows includes material from the project below, under its own license.
+Pastir for Windows includes material from the project below, under its own license.
 
 QR Code generator
 https://github.com/nayuki/QR-Code-generator
-The QR code encoder in Ovis for Windows is ported from Project Nayuki's QR Code generator.
+The QR code encoder in Pastir for Windows is ported from Project Nayuki's QR Code generator.
 
 MIT License
 

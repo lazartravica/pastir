@@ -29,7 +29,7 @@ import { logAccess } from "../connection-diagnostics.ts";
 /** The PC a first join waits on, as the phone names it (PAIR_CHALLENGE `approve_on`); any other system is a PC. */
 const APPROVER_OF: Partial<Record<NodeJS.Platform, PairApprover>> = { darwin: "mac", win32: "windows", linux: "linux" };
 
-export const RELAY_ORIGIN = "https://relay.ovis.invalid";
+export const RELAY_ORIGIN = "https://relay.pastir.invalid";
 /** How long a sign-in waits for the account service's word on this PC's listing: with a refused sign-in's pull before it, still inside the device's ADMISSION_MS. */
 export const LISTING_WAIT_MS = 4_000;
 /**
@@ -76,7 +76,7 @@ export const LEAVING_MS = 5_000;
 
 /** What a device that waits to link is answered for everything else. */
 function linkRequired(): Response {
-  return jsonResponse({ error: { code: "link_required", message: "This device paired with a code that adds this PC to an Ovis account. It gets nothing here until it has linked itself into an account: sign in on it, then scan the code again." } }, 403, { "cache-control": "no-store" });
+  return jsonResponse({ error: { code: "link_required", message: "This device paired with a code that adds this PC to an Pastir account. It gets nothing here until it has linked itself into an account: sign in on it, then scan the code again." } }, 403, { "cache-control": "no-store" });
 }
 
 /**
@@ -284,7 +284,7 @@ export class RelaySession {
     this.mux.sendSession({
       type: FrameType.WELCOME, flags: 0, stream_id: 0,
       payload: {
-        protocol: "ovis-mux", version: 1, features, limits: LIMITS_V1,
+        protocol: "pastir-mux", version: 1, features, limits: LIMITS_V1,
         nonce: this.nonce.toString("base64url"), server_version: this.options.serverVersion,
         relay_protocol: RELAY_PROTOCOL, min_supported_client: this.options.minSupportedClient,
         ...(provisional ? { provisional: true as const } : {}),
@@ -409,7 +409,7 @@ export class RelaySession {
         const intents = frame.payload.features.filter((f) => f === PAIR_INTENT_PC || f === PAIR_INTENT_ACCOUNT || f === PAIR_INTENT_VOUCHED);
         if (intents.length > 1) { this.close("protocol_error"); return; }
         // the vouched intent is selected only with pair-pc-proof offered: an older PC that offers it alone reads the
-        // missing intent as this PC being outdated (its "update Ovis on that PC"), and its PAIR_REQUEST is still refused
+        // missing intent as this PC being outdated (its "update Pastir on that PC"), and its PAIR_REQUEST is still refused
         const offered = intents[0] === PAIR_INTENT_VOUCHED && !frame.payload.features.includes(PAIR_PC_PROOF) ? [] : intents;
         const selected = [...this.sasBinding ? [PAIR_SAS_FEATURE, ...offered] : [], ...frame.payload.features.includes(ACCOUNT_FEATURE) ? [ACCOUNT_FEATURE] : [],
           ...this.keyProof && this.options.services.keyProofPairings !== undefined && !this.options.signInOnly ? [KEY_PROOF_FEATURE] : []];

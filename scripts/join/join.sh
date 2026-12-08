@@ -1,11 +1,11 @@
 #!/bin/sh
 # The trial join (scripts/join/README.md): one pasted line runs this script from a kit, on a Linux machine whose account
 # runs classic herdr. It looks (reading only), chooses the herdr session, says in English and Korean what it lets the
-# devices of the person's Ovis account do and waits for yes, fetches the kit's programs and checks each against the
-# kit's SHA256SUMS, installs them in a folder of their own, starts a separate trial Ovis server (`ovis-server serve` on
+# devices of the person's Pastir account do and waits for yes, fetches the kit's programs and checks each against the
+# kit's SHA256SUMS, installs them in a folder of their own, starts a separate trial Pastir server (`pastir-server serve` on
 # 127.0.0.1, with its own state folder, identity and port) as a service of this account, and adds the machine to the
-# person's Ovis account with today's `add` (a sign-in code, then a QR code a phone of the account scans). herdr is never
-# installed, started, stopped or updated, and an Ovis this machine already runs is never read, copied or changed.
+# person's Pastir account with today's `add` (a sign-in code, then a QR code a phone of the account scans). herdr is never
+# installed, started, stopped or updated, and an Pastir this machine already runs is never read, copied or changed.
 #
 #   sh join.sh --kit <address> --sums <sha256 of SHA256SUMS> --relay <wss://...> --account <https://...>
 #              --app <https://...> --trial [--session <name>] [--port <n>] [--yes]
@@ -16,11 +16,11 @@
 # account, 21 no session chosen, 22 not confirmed, 23 herdr too old, 24 terminals do not attach, 25 herdr-core only,
 # 26 the chosen session does not answer (the join, or the trial server), 28 run as root, 29 the kit's server is not the
 # machine profile, 30 installed but not added, 31 a join without --trial, 32 the program of the chosen session's herdr
-# server cannot be read from its process, 33 the trial's state folder resolves into an Ovis default folder, 34 the
+# server cannot be read from its process, 33 the trial's state folder resolves into an Pastir default folder, 34 the
 # pairing gate is not closed after the add (finished, or not finished with the server kept), 35 the kit's server refuses to start here (in its own
 # words, which name the folder or setting), 36 the trial server refuses the chosen session's herdr socket (it names the
-# folder another account could change), 37 the add did not finish while the trial server names an Ovis account it did not name before (removed,
-# on a run again too, unless on a run again its account before the add could not be read: then 39), 38 the add returned and the trial server names an Ovis account this run did not sign in to (kept,
+# folder another account could change), 37 the add did not finish while the trial server names an Pastir account it did not name before (removed,
+# on a run again too, unless on a run again its account before the add could not be read: then 39), 38 the add returned and the trial server names an Pastir account this run did not sign in to (kept,
 # with its pairing gate closed; also after an add that did not finish, in the account it named before), 39 the add did not finish and the trial server's account could not be read, after the add or, on a run again,
 # before it (stopped, the install kept for the undo). A HUP ends it as INT and TERM do (129).
 set -u
@@ -52,13 +52,13 @@ trap 'j_cleanup; exit 129' HUP
 # a HOME holding a line break or another control character, anywhere in it (the value as given: $(...) below would drop
 # a line break at its end): the folders made below are listed one per line, and the trial server's settings file holds
 # one setting per line, so it is refused before anything is made
-case $HOME in *[[:cntrl:]]*) printf 'Ovis: HOME holds a line break or another control character, which the trial cannot use; nothing was changed\n' >&2; exit 2 ;; esac
+case $HOME in *[[:cntrl:]]*) printf 'Pastir: HOME holds a line break or another control character, which the trial cannot use; nothing was changed\n' >&2; exit 2 ;; esac
 j_home_given=$HOME
 HOME=$(j_canonical "$HOME")
 export HOME
-J_HOME="$(j_canonical "$HOME/.local/share")/ovis-machine"
-J_UNIT=ovis-machine.service
-# the port the trial server never takes: an ordinary Ovis listens there by default
+J_HOME="$(j_canonical "$HOME/.local/share")/pastir-machine"
+J_UNIT=pastir-machine.service
+# the port the trial server never takes: an ordinary Pastir listens there by default
 J_RESERVED=" 7317 "
 J_PORTS="17690 17691 17692 17693 17694 17695 17696 17697 17698 17699"
 J_TAB=$(printf '\t')
@@ -68,7 +68,7 @@ J_NL='
 say() { printf '%s\n' "$*"; }
 refuse() {
   [ -z "$j_stage" ] || rm -rf "$j_stage"
-  printf 'Ovis: %s\n' "$2" >&2
+  printf 'Pastir: %s\n' "$2" >&2
   exit "$1"
 }
 j_pause() { sleep "$1" 2>/dev/null || sleep 1; }
@@ -91,22 +91,22 @@ j_missing_dirs() {
 j_systemd_user() { command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; }
 
 # j_servers: the pids of this install's background server, one per line: processes of this account whose program is
-# the trial's bin/ovis-server (also once replaced on disk) and whose command line is exactly `<it> serve`. A pid file is
+# the trial's bin/pastir-server (also once replaced on disk) and whose command line is exactly `<it> serve`. A pid file is
 # not read: one that is gone, or names another process, neither hides the server nor points at anything else. Nothing
-# that is not found here is ever signalled (the undo, every rollback and `ovis-machine stop` use this one rule).
+# that is not found here is ever signalled (the undo, every rollback and `pastir-machine stop` use this one rule).
 # The programs of all processes are read in one listing (ls -l of every /proc/<pid>/exe, which shows only this account's
 # own); only the few whose program is the trial's are then looked at one by one.
 j_servers() {
   j_uid=$(id -u)
   # QUOTING_STYLE=literal and LC_ALL=C: GNU ls prints the names as they are whatever the login sets (busybox ls ignores
   # both)
-  for j_proc in $(QUOTING_STYLE=literal LC_ALL=C ls -l /proc/[0-9]*/exe 2>/dev/null | J_T="$J_HOME/bin/ovis-server" awk '{
+  for j_proc in $(QUOTING_STYLE=literal LC_ALL=C ls -l /proc/[0-9]*/exe 2>/dev/null | J_T="$J_HOME/bin/pastir-server" awk '{
       i = index($0, " -> "); if (i == 0) next
       t = substr($0, i + 4); if (t != ENVIRON["J_T"] && t != ENVIRON["J_T"] " (deleted)") next
       l = substr($0, 1, i - 1); sub(/^.* \/proc\//, "/proc/", l); sub(/\/exe$/, "", l); print l }'); do
-    case $(readlink "$j_proc/exe" 2>/dev/null) in "$J_HOME/bin/ovis-server" | "$J_HOME/bin/ovis-server (deleted)") ;; *) continue ;; esac
+    case $(readlink "$j_proc/exe" 2>/dev/null) in "$J_HOME/bin/pastir-server" | "$J_HOME/bin/pastir-server (deleted)") ;; *) continue ;; esac
     [ "$(stat -c %u "$j_proc" 2>/dev/null)" = "$j_uid" ] || continue
-    [ "$({ tr '\000' '\n' <"$j_proc/cmdline"; } 2>/dev/null)" = "$J_HOME/bin/ovis-server${J_NL}serve" ] || continue
+    [ "$({ tr '\000' '\n' <"$j_proc/cmdline"; } 2>/dev/null)" = "$J_HOME/bin/pastir-server${J_NL}serve" ] || continue
     printf '%s\n' "${j_proc#/proc/}"
   done
 }
@@ -180,7 +180,7 @@ j_unit_path() {
   case $j_manager_config in /*) ;; *) j_manager_config=$HOME/.config ;; esac
   printf '%s/systemd/user/%s' "$j_manager_config" "$J_UNIT"
 }
-J_MARK="# Written by the Ovis trial join for $J_HOME"
+J_MARK="# Written by the Pastir trial join for $J_HOME"
 
 # j_receipt_ok: the receipt only says that a join happened and where its trial folder is; what the undo removes it takes
 # from fixed places, never from the receipt. Refused (nothing removed): a receipt or trial folder that is a link, a
@@ -367,7 +367,7 @@ j_choose() {
   j_count=$(printf '%s\n' "$j_pick" | grep -c .)
   if [ "$j_count" -gt 1 ]; then
     j_tty || refuse 21 "several herdr sessions run here ($j_running) and there is no terminal to ask on: choose one with --session <name>; nothing was changed"
-    printf '\n  Several herdr sessions run on this machine. Which one may Ovis use?\n  이 머신에서 herdr 세션이 여러 개 실행 중입니다. Ovis가 쓸 세션을 고르세요.\n\n'
+    printf '\n  Several herdr sessions run on this machine. Which one may Pastir use?\n  이 머신에서 herdr 세션이 여러 개 실행 중입니다. Pastir가 쓸 세션을 고르세요.\n\n'
     i=0
     printf '%s\n' "$j_pick" | while IFS=$J_TAB read -r e s sock bin; do
       i=$((i + 1))
@@ -402,18 +402,18 @@ j_herdr_version() {
   j_protocol=$(printf '%s\n' "$j_status" | sed -n 's/^private_protocol: *\([0-9][0-9]*\)$/\1/p' | sed -n 1p)
   j_have=$(printf '%s\n' "$j_status" | sed -n 's/^version: *\([^ ]*\)$/\1/p' | sed -n 1p)
   [ -n "$j_protocol" ] || refuse 26 "herdr session $j_session does not answer (it may have stopped): start it, then run the line again; nothing was changed"
-  [ "$j_protocol" -ge 22 ] || refuse 23 "Ovis needs herdr 0.9 or newer (protocol 22); this herdr is ${j_have:-unknown} (protocol $j_protocol). Update it yourself (herdr update), restart it, and run the line again; nothing was changed"
+  [ "$j_protocol" -ge 22 ] || refuse 23 "Pastir needs herdr 0.9 or newer (protocol 22); this herdr is ${j_have:-unknown} (protocol $j_protocol). Update it yourself (herdr update), restart it, and run the line again; nothing was changed"
 }
 
-# An Ovis server this account already runs (the herdr plugin's, an install's), read from process command lines only:
+# An Pastir server this account already runs (the herdr plugin's, an install's), read from process command lines only:
 # its pid in $j_own, or empty. Nothing of it is read beyond that, and nothing changes.
-j_own_ovis() {
+j_own_pastir() {
   j_own=""
   for p in /proc/[0-9]*; do
     [ -O "$p" ] || continue
     cmd=$({ tr '\000' ' ' <"$p/cmdline"; } 2>/dev/null) || continue
     case $cmd in *"$J_HOME/"*) continue ;; esac
-    case $cmd in *server/index.ts* | *server/managed.ts* | *"ovis-server serve"* | *"ovis-server managed"* | *"ovis-server supervisor"* | *ovis-launcher*launch-plan*) j_own=${p#/proc/}; return 0 ;; esac
+    case $cmd in *server/index.ts* | *server/managed.ts* | *"pastir-server serve"* | *"pastir-server managed"* | *"pastir-server supervisor"* | *pastir-launcher*launch-plan*) j_own=${p#/proc/}; return 0 ;; esac
   done
 }
 
@@ -426,7 +426,7 @@ j_listening() {
 # disabled as well as stopped (a stop alone leaves it to start again at the next login or boot)
 j_stop_line() {
   if [ "$j_services" = systemd-user ]; then printf 'systemctl --user disable --now %s' "$J_UNIT"
-  else printf '%s stop' "$(j_quote "$J_HOME/bin/ovis-machine")"; fi
+  else printf '%s stop' "$(j_quote "$J_HOME/bin/pastir-machine")"; fi
 }
 j_choose_port() {
   j_old_port=$(sed -n 's/^port //p' "$J_HOME/trial" 2>/dev/null)
@@ -437,7 +437,7 @@ j_choose_port() {
     for p in $J_PORTS; do case $taken in *" $p "*) ;; *) j_port=$p; break ;; esac; done
     [ -n "$j_port" ] || refuse 14 "ports $J_PORTS are all in use here: choose a free one with --port <n>; nothing was changed"
   fi
-  case $J_RESERVED in *" $j_port "*) refuse 2 "port $j_port is kept for another Ovis: choose another with --port <n>; nothing was changed" ;; esac
+  case $J_RESERVED in *" $j_port "*) refuse 2 "port $j_port is kept for another Pastir: choose another with --port <n>; nothing was changed" ;; esac
   # any port but the one an earlier run's trial server holds is looked at now, before that server is stopped: a run again
   # must not stop and disable a working trial server for a port it then cannot take
   [ "$j_port" = "$j_old_port" ] || ! j_port_taken "$j_port" || refuse 14 "port $j_port is already in use here (another program listens on it): choose a free one with --port <n>; nothing was changed"
@@ -480,21 +480,21 @@ j_consent() {
     j_how_ko="백그라운드 프로그램으로(여기에는 서비스 관리자가 없어 재부팅 뒤에는 이 줄을 다시 실행해야 합니다)"
   fi
   if [ -n "$j_own" ]; then
-    j_own_en="This machine already runs its own Ovis (process $j_own). The trial server is separate from it, with its own
-  identity, state folder and port; that Ovis is not touched and takes no part in this trial."
-    j_own_ko="이 머신에는 이미 Ovis가 실행 중입니다(프로세스 $j_own). 체험용 서버는 그것과 별개로 자기 신원·상태 폴더·포트를
-  씁니다. 기존 Ovis는 건드리지 않으며 이 체험에 참여하지 않습니다."
+    j_own_en="This machine already runs its own Pastir (process $j_own). The trial server is separate from it, with its own
+  identity, state folder and port; that Pastir is not touched and takes no part in this trial."
+    j_own_ko="이 머신에는 이미 Pastir가 실행 중입니다(프로세스 $j_own). 체험용 서버는 그것과 별개로 자기 신원·상태 폴더·포트를
+  씁니다. 기존 Pastir는 건드리지 않으며 이 체험에 참여하지 않습니다."
   else
-    j_own_en="The trial server has its own identity, state folder and port, apart from any other Ovis on this machine."
-    j_own_ko="체험용 서버는 이 머신의 다른 Ovis와 별개로 자기 신원·상태 폴더·포트를 씁니다."
+    j_own_en="The trial server has its own identity, state folder and port, apart from any other Pastir on this machine."
+    j_own_ko="체험용 서버는 이 머신의 다른 Pastir와 별개로 자기 신원·상태 폴더·포트를 씁니다."
   fi
   if [ "$j_plain_ok" = 1 ]; then
-    j_listen_en="  TEST SWITCH (OVIS_JOIN_TEST_PLAIN_SERVER=1): this is the plain Ovis server, not the machine profile.
+    j_listen_en="  TEST SWITCH (PASTIR_JOIN_TEST_PLAIN_SERVER=1): this is the plain Pastir server, not the machine profile.
   Besides 127.0.0.1 port $j_port, once the relay is on it also listens on this machine's home-network and
-  Tailscale addresses, where devices of your Ovis account can reach it directly."
-    j_listen_ko="  테스트 스위치(OVIS_JOIN_TEST_PLAIN_SERVER=1): 머신 프로필이 아닌 일반 Ovis 서버입니다.
+  Tailscale addresses, where devices of your Pastir account can reach it directly."
+    j_listen_ko="  테스트 스위치(PASTIR_JOIN_TEST_PLAIN_SERVER=1): 머신 프로필이 아닌 일반 Pastir 서버입니다.
   릴레이가 켜지면 127.0.0.1 포트 $j_port 외에 이 머신의 홈 네트워크 주소와 Tailscale 주소에서도 연결을 받으며,
-  내 Ovis 계정의 기기가 그곳으로 직접 닿을 수 있습니다."
+  내 Pastir 계정의 기기가 그곳으로 직접 닿을 수 있습니다."
   else
     j_listen_en="  It listens on 127.0.0.1 port $j_port only: nothing else on your network can reach it, and your devices
   reach it through the relay below."
@@ -512,55 +512,55 @@ j_consent() {
   j_undo=$(j_undo_line)
   cat <<EOF
 
-  Ovis trial: add this machine ($j_host) to your Ovis account, as the user "$j_user" on this machine.
+  Pastir trial: add this machine ($j_host) to your Pastir account, as the user "$j_user" on this machine.
 
-  This installs a trial Ovis server in $J_HOME and starts it $j_how_en.
+  This installs a trial Pastir server in $J_HOME and starts it $j_how_en.
 $j_listen_en
   It is a trial server: it talks only to these TEST services:
     app:              $j_app
     account service:  $j_account
     relay:            $j_relay$j_ca_en
-  "Your Ovis account" here is the account you sign in to on that test account service; your real Ovis
+  "Your Pastir account" here is the account you sign in to on that test account service; your real Pastir
   account and the machines in it are not touched.
   $j_own_en
-  Then it adds this machine to your Ovis account: you sign in with a code, then a phone of your account
+  Then it adds this machine to your Pastir account: you sign in with a code, then a phone of your account
   scans the QR code shown here.
 
-  The devices you approve in your Ovis account will be able to use this machine as the user "$j_user":
+  The devices you approve in your Pastir account will be able to use this machine as the user "$j_user":
   - SEE and TYPE IN every terminal of the herdr session "$j_session" of "$j_user", including the terminals running there now.
     Typing in a terminal runs any command as "$j_user".
   - START new terminals there, and CLOSE the terminals, tabs and workspaces of that session
-    (what runs in them ends), and remove git worktrees that Ovis shows (its folder goes, unsaved changes too).
+    (what runs in them ends), and remove git worktrees that Pastir shows (its folder goes, unsaved changes too).
   - READ AND CHANGE the files "$j_user" can reach on this machine: read any file "$j_user" can read,
-    edit the text files "$j_user" can write, and save files and images sent from Ovis (into a .ovis folder).
+    edit the text files "$j_user" can write, and save files and images sent from Pastir (into a .pastir folder).
   - run plugin actions and install agents on it (an agent's installer downloads and runs as "$j_user").
-  A terminal that is open elsewhere (another Ovis on this machine) may show as busy until it is let go.
+  A terminal that is open elsewhere (another Pastir on this machine) may show as busy until it is let go.
   Nothing is installed, updated or restarted of herdr.$j_linger_en
   Undo at any time:  $j_undo
   This undoes the join, not what was changed on this machine through it.
 
-  Ovis 체험: 이 머신($j_host)을 이 머신의 사용자 "$j_user"로 내 Ovis 계정에 추가합니다.
+  Pastir 체험: 이 머신($j_host)을 이 머신의 사용자 "$j_user"로 내 Pastir 계정에 추가합니다.
 
-  $J_HOME 에 체험용 Ovis 서버를 설치하고, $j_how_ko 시작합니다.
+  $J_HOME 에 체험용 Pastir 서버를 설치하고, $j_how_ko 시작합니다.
 $j_listen_ko
   체험용 서버이며, 다음 테스트 서비스에만 연결됩니다:
     앱:            $j_app
     계정 서비스:   $j_account
     릴레이:        $j_relay$j_ca_ko
-  여기서 "내 Ovis 계정"은 이 테스트 계정 서비스에서 로그인하는 계정입니다. 실제 Ovis 계정과 그 안의 머신은
+  여기서 "내 Pastir 계정"은 이 테스트 계정 서비스에서 로그인하는 계정입니다. 실제 Pastir 계정과 그 안의 머신은
   건드리지 않습니다.
   $j_own_ko
-  그다음 이 머신을 내 Ovis 계정에 추가합니다: 코드로 로그인한 뒤, 계정에 있는 휴대폰으로 여기 보이는 QR 코드를 스캔합니다.
+  그다음 이 머신을 내 Pastir 계정에 추가합니다: 코드로 로그인한 뒤, 계정에 있는 휴대폰으로 여기 보이는 QR 코드를 스캔합니다.
 
-  내 Ovis 계정에서 승인한 기기는 이 머신을 사용자 "$j_user"로 쓸 수 있게 됩니다:
+  내 Pastir 계정에서 승인한 기기는 이 머신을 사용자 "$j_user"로 쓸 수 있게 됩니다:
   - 사용자 "$j_user"의 herdr 세션 "$j_session"(지금 켜져 있는 터미널 포함)의 모든 터미널을 보고 입력하기.
     터미널에 입력하면 사용자 "$j_user" 권한으로 어떤 명령이든 실행됩니다.
   - 그곳에 새 터미널 열기, 그 세션의 터미널·탭·워크스페이스 닫기(그 안에서 돌던 것은 끝납니다),
-    Ovis에 보이는 git 워크트리 지우기(폴더째 지워지며 저장하지 않은 변경도 사라집니다).
+    Pastir에 보이는 git 워크트리 지우기(폴더째 지워지며 저장하지 않은 변경도 사라집니다).
   - "$j_user"가 이 머신에서 닿을 수 있는 파일을 읽고 바꾸기: "$j_user"가 읽을 수 있는 파일을 읽고,
-    쓸 수 있는 텍스트 파일을 고치고, Ovis에서 보낸 파일과 이미지를 (.ovis 폴더에) 저장하기.
+    쓸 수 있는 텍스트 파일을 고치고, Pastir에서 보낸 파일과 이미지를 (.pastir 폴더에) 저장하기.
   - 이 머신에서 플러그인 동작을 실행하고 에이전트를 설치하기(에이전트 설치 프로그램은 사용자 "$j_user" 권한으로 내려받아 실행됩니다).
-  다른 곳(이 머신의 다른 Ovis)에서 열려 있는 터미널은 그쪽이 놓을 때까지 사용 중으로 보일 수 있습니다.
+  다른 곳(이 머신의 다른 Pastir)에서 열려 있는 터미널은 그쪽이 놓을 때까지 사용 중으로 보일 수 있습니다.
   herdr는 설치·업데이트·재시작하지 않습니다.$j_linger_ko
   되돌리기:  $j_undo
   이것은 참여를 되돌릴 뿐, 그동안 이 머신에서 바뀐 것은 되돌리지 않습니다.
@@ -576,7 +576,7 @@ EOF
 }
 
 # --- the kit: every file fetched into the stage and checked against SHA256SUMS by its exact name ---
-J_KIT_FILES="bin/ovis-server bin/bin/ovis-pty-sidecar bin/bin/ovis-pty-sidecar.json join.sh"
+J_KIT_FILES="bin/pastir-server bin/bin/pastir-pty-sidecar bin/bin/pastir-pty-sidecar.json join.sh"
 # j_kit_sum <name>: the SHA-256 SHA256SUMS lists for exactly that name, else nothing
 j_kit_sum() { awk -v n="$1" 'NF == 2 && $2 == n { print $1; exit }' "$j_stage/SHA256SUMS"; }
 j_fetch() { curl -q -fsSL --proto '=https,file' --max-time 600 "$j_kit/$1" -o "$2" 2>/dev/null; }
@@ -629,13 +629,13 @@ j_kit_fetch() {
     j_fetch "$name" "$j_stage/$name" || refuse 16 "$name could not be fetched from $j_kit; nothing was changed"
     [ "$(j_sha256 "$j_stage/$name")" = "$want" ] || refuse 16 "$name differs from the kit's SHA256SUMS; nothing was changed"
   done
-  chmod 755 "$j_stage/bin/ovis-server" "$j_stage/bin/bin/ovis-pty-sidecar"
+  chmod 755 "$j_stage/bin/pastir-server" "$j_stage/bin/bin/pastir-pty-sidecar"
 }
 
 # --- the trial server's command and environment: built in this one place, from an argv and NAME=value lines; the
 # unit, the background start and the trial's own command all take them from here ---
-# Not set, and cleared in the unit: OVIS_TOKEN, HOST, OVIS_MANAGED, OVIS_AUTO_UPDATE, OVIS_REMOTE. One addition:
-# OVIS_HERDR_BIN, the session's own
+# Not set, and cleared in the unit: PASTIR_TOKEN, HOST, PASTIR_MANAGED, PASTIR_AUTO_UPDATE, PASTIR_REMOTE. One addition:
+# PASTIR_HERDR_BIN, the session's own
 # herdr program, which the server attaches terminals with (server/core/terminal-process.ts:632) when herdr is not on
 # the login's PATH.
 j_service() {
@@ -644,14 +644,14 @@ j_service() {
   j_trial_env="$J_PROFILE_ENV
 $J_PREVIEW_ENV
 PORT=$j_port
-OVIS_STATE_DIR=$j_state
-OVIS_RUNTIME=herdr
+PASTIR_STATE_DIR=$j_state
+PASTIR_RUNTIME=herdr
 HERDR_SOCKET=$j_socket
-OVIS_HERDR_BIN=$j_herdr
-OVIS_RELAY_URL=$j_relay
-OVIS_ACCOUNT_SERVICE_URL=$j_account
-OVIS_RELAY_APP_URL=$j_app
-OVIS_TELEMETRY=0"
+PASTIR_HERDR_BIN=$j_herdr
+PASTIR_RELAY_URL=$j_relay
+PASTIR_ACCOUNT_SERVICE_URL=$j_account
+PASTIR_RELAY_APP_URL=$j_app
+PASTIR_TELEMETRY=0"
   # a certificate authority the login names for the test services (a private test CA), carried as it is
   case ${NODE_EXTRA_CA_CERTS:-} in /*) j_trial_env="$j_trial_env${J_NL}NODE_EXTRA_CA_CERTS=$NODE_EXTRA_CA_CERTS" ;; esac
   j_env="$j_trial_env
@@ -689,26 +689,26 @@ j_write_files() {
 D=$(cd "$(dirname "$0")" && pwd -P) || exit 2
 set --
 while IFS= read -r kv; do set -- "$@" "$kv"; done <"$D/server.env"
-exec env -i "$@" "$D/bin/ovis-server" serve
+exec env -i "$@" "$D/bin/pastir-server" serve
 EOF
-  j_put "$J_HOME/bin/ovis-machine" 755 <<'EOF'
+  j_put "$J_HOME/bin/pastir-machine" 755 <<'EOF'
 #!/bin/sh
-# ovis-machine: the trial Ovis server's own command. add and status are the plugin's (ovis-server plugin), run against
-# the trial server's state, config and port; stop and start go to its service. Another Ovis here is never reached.
+# pastir-machine: the trial Pastir server's own command. add and status are the plugin's (pastir-server plugin), run against
+# the trial server's state, config and port; stop and start go to its service. Another Pastir here is never reached.
 L=$(cd "$(dirname "$0")/.." && pwd -L) || exit 2
 # the join never makes a link in its folder: with one there (or the folder itself a link), nothing is read, written or
 # signalled through it
 if [ -L "$L" ]; then link=$L; else link=$(find "$L" -type l 2>/dev/null | sed -n 1p); fi
 if [ -n "$link" ]; then
-  printf 'Ovis: %s is a link, and the trial'"'"'s folder %s never holds one; nothing was changed, stopped or started\n' "$link" "$L" >&2
+  printf 'Pastir: %s is a link, and the trial'"'"'s folder %s never holds one; nothing was changed, stopped or started\n' "$link" "$L" >&2
   printf '%s 는 링크입니다. 체험용 서버의 폴더(%s)에는 링크가 있을 수 없습니다. 아무것도 바꾸거나 멈추거나 시작하지 않았습니다.\n' "$link" "$L" >&2
   exit 14
 fi
 D=$(cd "$L" && pwd -P) || exit 2
-# a clean environment: only these names of the login pass, so an OVIS_TOKEN, PORT or HOST exported there cannot reach
+# a clean environment: only these names of the login pass, so an PASTIR_TOKEN, PORT or HOST exported there cannot reach
 # the plugin's commands; the trial's own settings come from its config/env below
 # the clean run is marked by a first argument of its own, not by anything a login could export
-if [ "${1:-}" = --ovis-machine-clean ]; then
+if [ "${1:-}" = --pastir-machine-clean ]; then
   shift
 else
   # the kept NAME=value words are appended after the arguments, each one quoted whole; then the arguments are moved
@@ -718,36 +718,36 @@ else
     eval "isset=\${$name+x} value=\${$name-}"
     [ -z "$isset" ] || set -- "$@" "$name=$value"
   done
-  set -- "$@" sh "$0" --ovis-machine-clean
+  set -- "$@" sh "$0" --pastir-machine-clean
   i=0
   while [ "$i" -lt "$n" ]; do set -- "$@" "$1"; shift; i=$((i + 1)); done
   exec env -i HOME="$HOME" PATH="$PATH" SHELL="${SHELL:-/bin/sh}" TERM="${TERM:-dumb}" "$@"
 fi
-# the plugin's config and state folders are the trial's own: unset, it would read the env files of another Ovis plugin
+# the plugin's config and state folders are the trial's own: unset, it would read the env files of another Pastir plugin
 # here (scripts/plugin.ts:72-76), and those files win over this process's environment (:172)
 export HERDR_PLUGIN_STATE_DIR="$D/plugin-state" HERDR_PLUGIN_CONFIG_DIR="$D/config"
 # the plugin's words name the command to run again by this: the trial's own command, by its absolute path
-export OVIS_CLI_NAME="$D/bin/ovis-machine"
+export PASTIR_CLI_NAME="$D/bin/pastir-machine"
 # the trial server's own settings, from the file it is started with
 while IFS= read -r kv; do
-  case ${kv%%=*} in PORT | OVIS_STATE_DIR | OVIS_PROFILE | OVIS_PREVIEW | OVIS_RUNTIME | HERDR_SOCKET | OVIS_RELAY_URL | OVIS_ACCOUNT_SERVICE_URL | OVIS_RELAY_APP_URL | OVIS_TELEMETRY | NODE_EXTRA_CA_CERTS) export "$kv" ;; esac
+  case ${kv%%=*} in PORT | PASTIR_STATE_DIR | PASTIR_PROFILE | PASTIR_PREVIEW | PASTIR_RUNTIME | HERDR_SOCKET | PASTIR_RELAY_URL | PASTIR_ACCOUNT_SERVICE_URL | PASTIR_RELAY_APP_URL | PASTIR_TELEMETRY | NODE_EXTRA_CA_CERTS) export "$kv" ;; esac
 done <"$D/server.env"
 service=$(sed -n 's/^service //p' "$D/trial")
 case ${1:-status} in
   stop)
-    if [ "$service" = systemd-user ]; then exec systemctl --user stop ovis-machine.service; fi
+    if [ "$service" = systemd-user ]; then exec systemctl --user stop pastir-machine.service; fi
     # the background server is found and stopped as the undo does it (join.sh j_servers, j_stop_background)
     exec sh "$D/join.sh" --stop
     ;;
   start)
-    if [ "$service" = systemd-user ]; then exec systemctl --user start ovis-machine.service; fi
+    if [ "$service" = systemd-user ]; then exec systemctl --user start pastir-machine.service; fi
     # running or not, found as stop and the undo find it (join.sh j_servers), not by its pid file
-    if sh "$D/join.sh" --running; then echo "The trial Ovis server is running."; exit 0; fi
+    if sh "$D/join.sh" --running; then echo "The trial Pastir server is running."; exit 0; fi
     setsid nohup sh "$D/serve.sh" >>"$D/logs/server.log" 2>&1 </dev/null &
     echo $! >"$D/run/server.pid"
-    echo "The trial Ovis server is starting."
+    echo "The trial Pastir server is starting."
     ;;
-  *) exec "$D/bin/ovis-server" plugin "$@" ;;
+  *) exec "$D/bin/pastir-server" plugin "$@" ;;
 esac
 EOF
 }
@@ -762,7 +762,7 @@ j_start_systemd() {
   rm -f "$j_unit_dir/.$J_UNIT.new" || return 1
   {
     printf '%s\n' "$J_MARK"
-    printf '[Unit]\nDescription=Ovis trial server (%s)\nStartLimitIntervalSec=300\nStartLimitBurst=5\n\n[Service]\n' "$(printf '%s' "$J_HOME" | sed 's/%/%%/g')"
+    printf '[Unit]\nDescription=Pastir trial server (%s)\nStartLimitIntervalSec=300\nStartLimitBurst=5\n\n[Service]\n' "$(printf '%s' "$J_HOME" | sed 's/%/%%/g')"
     # serve.sh, as the background start runs it: env -i with exactly server.env, so nothing of the user manager's own
     # environment reaches the server; it execs the server, which stays the unit's main process
     printf 'ExecStart='
@@ -806,8 +806,8 @@ j_start_background() {
 j_probe_is() {
   [ -n "${probe:-}" ] || return 1
   [ "$(stat -c %u "/proc/$probe" 2>/dev/null)" = "$(id -u)" ] || return 1
-  [ "$(readlink "/proc/$probe/exe" 2>/dev/null)" = "$(j_canonical "$j_stage/bin/ovis-server")" ] || return 1
-  [ "$({ tr '\000' '\n' <"/proc/$probe/cmdline"; } 2>/dev/null)" = "$j_stage/bin/ovis-server${J_NL}serve" ]
+  [ "$(readlink "/proc/$probe/exe" 2>/dev/null)" = "$(j_canonical "$j_stage/bin/pastir-server")" ] || return 1
+  [ "$({ tr '\000' '\n' <"/proc/$probe/cmdline"; } 2>/dev/null)" = "$j_stage/bin/pastir-server${J_NL}serve" ]
 }
 # j_probe_state: sets j_run to what /proc/<pid>/stat says of $probe (so it holds without ps): running (a child of this
 # shell that has not ended), ended (a zombie child of this shell, or no process with that pid: `wait` returns at once
@@ -836,13 +836,13 @@ j_look() {
   j_exes=""
   for j_p in $1; do j_exes="${j_exes:+$j_exes, }ls -l /proc/$j_p/exe"; done
   if [ -n "${2:-}" ]; then printf 'look at it first: ps -o pid,user,args -p %s, or %s, which shows its program; stop it only if that is %s or %s (deleted)' "$1" "$j_exes" "$2" "$2"
-  else printf 'look at it first: ps -o pid,user,args -p %s, or %s, which shows its program ("(deleted)" once its temporary folder is gone); stop it only if it is the kit'"'"'s ovis-server serve' "$1" "$j_exes"; fi
+  else printf 'look at it first: ps -o pid,user,args -p %s, or %s, which shows its program ("(deleted)" once its temporary folder is gone); stop it only if it is the kit'"'"'s pastir-server serve' "$1" "$j_exes"; fi
 }
 j_look_ko() {
   j_exes=""
   for j_p in $1; do j_exes="${j_exes:+$j_exes, }ls -l /proc/$j_p/exe"; done
   if [ -n "${2:-}" ]; then printf '먼저 확인하세요: ps -o pid,user,args -p %s 또는 %s (그 프로그램을 보여 줍니다). 그 프로그램이 %s 또는 %s (deleted) 일 때만 멈추세요' "$1" "$j_exes" "$2" "$2"
-  else printf '먼저 확인하세요: ps -o pid,user,args -p %s 또는 %s (그 프로그램을 보여 주며, 임시 폴더가 지워졌으면 "(deleted)"가 붙습니다). 키트의 ovis-server serve 일 때만 멈추세요' "$1" "$j_exes"; fi
+  else printf '먼저 확인하세요: ps -o pid,user,args -p %s 또는 %s (그 프로그램을 보여 주며, 임시 폴더가 지워졌으면 "(deleted)"가 붙습니다). 키트의 pastir-server serve 일 때만 멈추세요' "$1" "$j_exes"; fi
 }
 j_probe_how() {
   if [ -z "$j_signalled" ]; then
@@ -892,9 +892,9 @@ j_probe_profile() {
   mkdir -p "$j_stage/probe/home" || refuse 14 "the temporary folder cannot be filled; nothing was changed"
   probe_sock=$j_stage/probe/state/serve.sock
   # shellcheck disable=SC2086 # J_PROFILE_ENV and J_PREVIEW_ENV are one NAME=value word each
-  env -i HOME="$j_stage/probe/home" PATH="$PATH" SHELL=/bin/sh $J_PROFILE_ENV $J_PREVIEW_ENV PORT="$probe_port" OVIS_STATE_DIR="$j_stage/probe/state" \
-    OVIS_RUNTIME=herdr HERDR_SOCKET="$j_stage/probe/no-herdr.sock" OVIS_RELAY_URL="$j_relay" OVIS_ACCOUNT_SERVICE_URL="$j_account" \
-    OVIS_RELAY_APP_URL="$j_app" OVIS_TELEMETRY=0 "$j_stage/bin/ovis-server" serve >"$j_stage/probe/log" 2>&1 </dev/null &
+  env -i HOME="$j_stage/probe/home" PATH="$PATH" SHELL=/bin/sh $J_PROFILE_ENV $J_PREVIEW_ENV PORT="$probe_port" PASTIR_STATE_DIR="$j_stage/probe/state" \
+    PASTIR_RUNTIME=herdr HERDR_SOCKET="$j_stage/probe/no-herdr.sock" PASTIR_RELAY_URL="$j_relay" PASTIR_ACCOUNT_SERVICE_URL="$j_account" \
+    PASTIR_RELAY_APP_URL="$j_app" PASTIR_TELEMETRY=0 "$j_stage/bin/pastir-server" serve >"$j_stage/probe/log" 2>&1 </dev/null &
   probe=$!
   deadline=$(($(date +%s) + 60))
   answer=""
@@ -911,7 +911,7 @@ j_probe_profile() {
   # a server that does not end is not left to run on unseen: the join stops here and names it
   if ! j_probe_stop; then
     j_probe_how
-    printf 'Ovis: 확인용으로 한 번 실행한 이 키트의 서버(pid %s)는 %s. %s. 아무것도 바꾸지 않았습니다.\n' "$probe" "$j_how_ko" "$(j_look_ko "$probe")" >&2
+    printf 'Pastir: 확인용으로 한 번 실행한 이 키트의 서버(pid %s)는 %s. %s. 아무것도 바꾸지 않았습니다.\n' "$probe" "$j_how_ko" "$(j_look_ko "$probe")" >&2
     refuse 14 "this kit's server, started once for its check (pid $probe), $j_how; $(j_look "$probe"); nothing was changed"
   fi
   probe=""
@@ -927,36 +927,36 @@ j_probe_profile() {
 
 # j_no_links: the join never makes a link in the trial folder, so a link there (or the folder itself a link) was put
 # there by someone else, and anything written, read or signalled through it could reach another file or process. Run
-# first by the join (a run again too) and the undo, as ovis-machine runs it first: refused before anything else, exit 14.
+# first by the join (a run again too) and the undo, as pastir-machine runs it first: refused before anything else, exit 14.
 j_no_links() {
   if [ -L "$J_HOME" ]; then j_link=$J_HOME
   elif [ -d "$J_HOME" ]; then j_link=$(find "$J_HOME" -type l 2>/dev/null | sed -n 1p)
   else j_link=""; fi
   [ -z "$j_link" ] && return 0
-  printf 'Ovis: %s is a link, and the trial'"'"'s folder %s never holds one; nothing was changed, stopped or removed: look at it, then remove %s yourself\n' "$j_link" "$J_HOME" "$J_HOME" >&2
+  printf 'Pastir: %s is a link, and the trial'"'"'s folder %s never holds one; nothing was changed, stopped or removed: look at it, then remove %s yourself\n' "$j_link" "$J_HOME" "$J_HOME" >&2
   printf '%s 는 링크입니다. 체험용 서버의 폴더(%s)에는 링크가 있을 수 없습니다. 아무것도 바꾸거나 멈추거나 지우지 않았습니다: 확인한 뒤 %s 를 직접 지우세요.\n' "$j_link" "$J_HOME" "$J_HOME" >&2
   exit 14
 }
 
 j_stop_mode() {
   j_no_links
-  if [ -z "$(j_servers)" ]; then say "The trial Ovis server is not running."; exit 0; fi
-  j_stop_background || { printf 'The trial Ovis server (pid %s) did not end; it may still be running.\n' "$pid" >&2; exit 1; }
-  say "The trial Ovis server is stopped."
+  if [ -z "$(j_servers)" ]; then say "The trial Pastir server is not running."; exit 0; fi
+  j_stop_background || { printf 'The trial Pastir server (pid %s) did not end; it may still be running.\n' "$pid" >&2; exit 1; }
+  say "The trial Pastir server is stopped."
   exit 0
 }
 
 j_uninstall() {
   j_no_links
   if [ ! -f "$J_HOME/receipt" ]; then
-    say "The Ovis trial is not installed for $(id -un) on this machine (no receipt in $J_HOME); nothing was changed."
-    say "이 머신의 $(id -un) 계정에는 Ovis 체험이 설치되어 있지 않습니다. 아무것도 바꾸지 않았습니다."
+    say "The Pastir trial is not installed for $(id -un) on this machine (no receipt in $J_HOME); nothing was changed."
+    say "이 머신의 $(id -un) 계정에는 Pastir 체험이 설치되어 있지 않습니다. 아무것도 바꾸지 않았습니다."
     exit 0
   fi
   service=""
   # the trial's record is read only when it is not a link
   [ -L "$J_HOME/trial" ] || service=$(sed -n 's/^service //p' "$J_HOME/trial" 2>/dev/null)
-  # whether the trial server was in an Ovis account: its own answer on its owner socket, while it still runs (j_no_links
+  # whether the trial server was in an Pastir account: its own answer on its owner socket, while it still runs (j_no_links
   # has refused any link in the trial folder)
   # an answer counts only when curl ended well and it is whole (j_account_of), as for the join's own reads
   status=$(j_owner -f "$J_HOME/state/serve.sock" /api/account/status) || status=""
@@ -971,37 +971,37 @@ j_uninstall() {
     2) refuse 14 "$J_HOME/receipt, or the unit $(j_unit_path), was not written by this join as it is now; nothing was removed or stopped: look at both, then remove what is yours yourself" ;;
     3) refuse 14 "the trial server was stopped and its service removed, but its folder $J_HOME could not be removed entirely (left there: $(find "$J_HOME" 2>/dev/null | sed -n '2,4p' | tr '\n' ' ')...): remove what is left yourself" ;;
     *)
-      printf 'Ovis: 체험용 서버(pid %s)가 끝나지 않아 아무것도 지우지 않았습니다. %s. 그다음 되돌리기를 다시 실행하세요.\n' "$pid" "$(j_look_ko "$pid" "$J_HOME/bin/ovis-server")" >&2
-      refuse 14 "the trial server (pid $pid) did not end; nothing was removed: $(j_look "$pid" "$J_HOME/bin/ovis-server"), then run the undo again" ;;
+      printf 'Pastir: 체험용 서버(pid %s)가 끝나지 않아 아무것도 지우지 않았습니다. %s. 그다음 되돌리기를 다시 실행하세요.\n' "$pid" "$(j_look_ko "$pid" "$J_HOME/bin/pastir-server")" >&2
+      refuse 14 "the trial server (pid $pid) did not end; nothing was removed: $(j_look "$pid" "$J_HOME/bin/pastir-server"), then run the undo again" ;;
   esac
   j_linger_ko=""
   if [ -n "$j_linger_left" ]; then j_linger_ko=" $j_linger_left 계정의 lingering은 끄지 못했습니다: loginctl disable-linger $j_linger_left 로 직접 끄세요."
   elif [ -n "$linger" ]; then j_linger_ko=" $linger 계정의 lingering도 다시 껐습니다."; fi
-  say "Removed the Ovis trial from this machine:"
+  say "Removed the Pastir trial from this machine:"
   if [ "$service" = systemd-user ]; then say "- stopped the trial server and removed its service ($J_UNIT)"; else say "- stopped the trial server (it ran in the background)"; fi
   say "- removed its folder $J_HOME: its programs, its identity and its state"
   if [ -n "$j_linger_left" ]; then say "- could not turn lingering off for $j_linger_left: turn it off with  loginctl disable-linger $j_linger_left"
   elif [ -n "$linger" ]; then say "- turned lingering off again for $linger"; fi
   say "herdr and its terminals were left as they were."
   case $account in
-    listed) say "This machine was in the Ovis account $account_id. The account's list may still name it, and nothing on this machine can take it off that list today: the Ovis guide says how such an entry goes (docs/guide.md, section \"Through an account\")." ;;
-    none) say "The trial server had not finished joining an Ovis account (no device had scanned its QR code). If the add said this machine is listed in your account, the account's list may still name it: the Ovis guide says how such an entry goes (docs/guide.md, section \"Through an account\")." ;;
-    *) say "Whether your Ovis account names this machine could not be asked (the trial server did not answer). The account's list may still name it: the Ovis guide says how such an entry goes (docs/guide.md, section \"Through an account\")." ;;
+    listed) say "This machine was in the Pastir account $account_id. The account's list may still name it, and nothing on this machine can take it off that list today: the Pastir guide says how such an entry goes (docs/guide.md, section \"Through an account\")." ;;
+    none) say "The trial server had not finished joining an Pastir account (no device had scanned its QR code). If the add said this machine is listed in your account, the account's list may still name it: the Pastir guide says how such an entry goes (docs/guide.md, section \"Through an account\")." ;;
+    *) say "Whether your Pastir account names this machine could not be asked (the trial server did not answer). The account's list may still name it: the Pastir guide says how such an entry goes (docs/guide.md, section \"Through an account\")." ;;
   esac
   say ""
-  say "이 머신에서 Ovis 체험을 지웠습니다: 체험용 서버를 멈추고 그 서비스와 폴더($J_HOME: 프로그램, 신원, 상태)를 지웠습니다.${j_linger_ko}"
+  say "이 머신에서 Pastir 체험을 지웠습니다: 체험용 서버를 멈추고 그 서비스와 폴더($J_HOME: 프로그램, 신원, 상태)를 지웠습니다.${j_linger_ko}"
   say "herdr와 그 터미널은 그대로 두었습니다."
   case $account in
-    listed) say "이 머신은 Ovis 계정 $account_id 에 들어 있었습니다. 계정의 목록에는 아직 남아 있을 수 있으며, 지금은 이 머신에서 목록에서 뺄 방법이 없습니다. 그런 항목이 어떻게 되는지는 Ovis 안내서에 있습니다(docs/guide.md, \"Through an account\" 절)." ;;
-    none) say "체험용 서버는 Ovis 계정에 다 들어가지 않았습니다(QR 코드를 스캔한 기기가 없음). 추가 중에 이 머신이 계정 목록에 올랐다고 나왔다면 목록에는 아직 남아 있을 수 있습니다. 그런 항목이 어떻게 되는지는 Ovis 안내서에 있습니다(docs/guide.md, \"Through an account\" 절)." ;;
-    *) say "내 Ovis 계정 목록에 이 머신이 있는지는 확인하지 못했습니다(체험용 서버가 답하지 않음). 목록에는 아직 남아 있을 수 있습니다. 그런 항목이 어떻게 되는지는 Ovis 안내서에 있습니다(docs/guide.md, \"Through an account\" 절)." ;;
+    listed) say "이 머신은 Pastir 계정 $account_id 에 들어 있었습니다. 계정의 목록에는 아직 남아 있을 수 있으며, 지금은 이 머신에서 목록에서 뺄 방법이 없습니다. 그런 항목이 어떻게 되는지는 Pastir 안내서에 있습니다(docs/guide.md, \"Through an account\" 절)." ;;
+    none) say "체험용 서버는 Pastir 계정에 다 들어가지 않았습니다(QR 코드를 스캔한 기기가 없음). 추가 중에 이 머신이 계정 목록에 올랐다고 나왔다면 목록에는 아직 남아 있을 수 있습니다. 그런 항목이 어떻게 되는지는 Pastir 안내서에 있습니다(docs/guide.md, \"Through an account\" 절)." ;;
+    *) say "내 Pastir 계정 목록에 이 머신이 있는지는 확인하지 못했습니다(체험용 서버가 답하지 않음). 목록에는 아직 남아 있을 수 있습니다. 그런 항목이 어떻게 되는지는 Pastir 안내서에 있습니다(docs/guide.md, \"Through an account\" 절)." ;;
   esac
   exit 0
 }
 
-J_PROFILE_ENV=OVIS_PROFILE=machine
+J_PROFILE_ENV=PASTIR_PROFILE=machine
 # the machine profile is a preview (server/preview.ts): a server refuses to start it without this beside it
-J_PREVIEW_ENV=OVIS_PREVIEW=fleet
+J_PREVIEW_ENV=PASTIR_PREVIEW=fleet
 J_PROFILE_HEALTH='"machine_profile"[[:space:]]*:[[:space:]]*[{]'
 # the start of its health's reason when it will not use the selected herdr socket: a folder on the socket's path that
 # another account could change, which the rest of the reason names (server/machine-profile.ts unsafeSocket)
@@ -1033,10 +1033,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# a trial kit joins only when the line says --trial: a later join of the product reuses an Ovis already on the machine,
-# which here would add that Ovis to the TEST account. The undo needs no --trial
+# a trial kit joins only when the line says --trial: a later join of the product reuses an Pastir already on the machine,
+# which here would add that Pastir to the TEST account. The undo needs no --trial
 if [ "$j_mode" = join ] && [ "$j_trial" != 1 ]; then
-  printf 'Ovis: this kit is a trial kit: run it with --trial (the line you were given carries it); nothing was changed\n' >&2
+  printf 'Pastir: this kit is a trial kit: run it with --trial (the line you were given carries it); nothing was changed\n' >&2
   printf '이 키트는 체험용입니다: --trial 을 붙여 실행하세요(받은 줄에 들어 있습니다). 아무것도 바꾸지 않았습니다.\n' >&2
   exit 31
 fi
@@ -1085,15 +1085,15 @@ fi
 
 j_choose
 j_herdr_version
-j_own_ovis
+j_own_pastir
 j_choose_port
 j_kit_list
-if [ "${OVIS_JOIN_TEST_PLAIN_SERVER:-}" = 1 ] || [ "${OVIS_JOIN_TEST_ADD_DONE:-}" = 1 ]; then
+if [ "${PASTIR_JOIN_TEST_PLAIN_SERVER:-}" = 1 ] || [ "${PASTIR_JOIN_TEST_ADD_DONE:-}" = 1 ]; then
   if [ "$j_test_kit" = 1 ]; then
-    [ "${OVIS_JOIN_TEST_PLAIN_SERVER:-}" != 1 ] || j_plain_ok=1
-    [ "${OVIS_JOIN_TEST_ADD_DONE:-}" != 1 ] || [ "$j_plain_ok" != 1 ] || j_add_done=1
+    [ "${PASTIR_JOIN_TEST_PLAIN_SERVER:-}" != 1 ] || j_plain_ok=1
+    [ "${PASTIR_JOIN_TEST_ADD_DONE:-}" != 1 ] || [ "$j_plain_ok" != 1 ] || j_add_done=1
   else
-    say "OVIS_JOIN_TEST_PLAIN_SERVER or OVIS_JOIN_TEST_ADD_DONE is set, but this kit was not made for tests (it carries no TEST-KIT): both are ignored."
+    say "PASTIR_JOIN_TEST_PLAIN_SERVER or PASTIR_JOIN_TEST_ADD_DONE is set, but this kit was not made for tests (it carries no TEST-KIT): both are ignored."
   fi
 fi
 j_consent
@@ -1106,13 +1106,13 @@ j_interrupted() {
   if [ -n "${probe:-}" ]; then
     if ! j_probe_stop; then
       j_probe_how
-      printf 'Ovis: 중단되었습니다. 확인용으로 한 번 실행한 이 키트의 서버(pid %s)는 %s. %s.\n' "$probe" "$j_how_ko" "$(j_look_ko "$probe")" >&2
-      printf 'Ovis: interrupted; the check of the kit'"'"'s server (pid %s) %s; %s\n' "$probe" "$j_how" "$(j_look "$probe")" >&2
+      printf 'Pastir: 중단되었습니다. 확인용으로 한 번 실행한 이 키트의 서버(pid %s)는 %s. %s.\n' "$probe" "$j_how_ko" "$(j_look_ko "$probe")" >&2
+      printf 'Pastir: interrupted; the check of the kit'"'"'s server (pid %s) %s; %s\n' "$probe" "$j_how" "$(j_look "$probe")" >&2
       exit "$1"
     fi
     probe=""
   fi
-  printf 'Ovis: interrupted; %s\n' "$(j_rolled_back)" >&2
+  printf 'Pastir: interrupted; %s\n' "$(j_rolled_back)" >&2
   # from the add on, a device may have put this machine in an account, whose list nothing here reaches (as the undo says)
   if [ "$j_add_began" = 1 ]; then
     printf '%s\n' "If the add already listed this machine, your account may still show it; see docs/guide.md \"Through an account\"." >&2
@@ -1126,16 +1126,16 @@ trap 'j_interrupted 129' HUP
 
 j_kit_fetch
 j_probe_profile
-# the trial's state folder never resolves (through any link) to an Ovis default folder or into one: a server started on
-# such a folder answers with that Ovis's relay key, and that Ovis loses its relay link. The machine profile refuses this
+# the trial's state folder never resolves (through any link) to an Pastir default folder or into one: a server started on
+# such a folder answers with that Pastir's relay key, and that Pastir loses its relay link. The machine profile refuses this
 # itself (server/machine-profile.ts claimServerState); this is the second lock, before anything is written or stopped
 j_state=$J_HOME/state
-for j_default in "${XDG_CONFIG_HOME:-$HOME/.config}/ovis" "${XDG_CONFIG_HOME:-$HOME/.config}/herdr-web-ui" "$HOME/.config/ovis" "$HOME/.config/herdr-web-ui"; do
+for j_default in "${XDG_CONFIG_HOME:-$HOME/.config}/pastir" "${XDG_CONFIG_HOME:-$HOME/.config}/herdr-web-ui" "$HOME/.config/pastir" "$HOME/.config/herdr-web-ui"; do
   j_default_real=$(realpath -m -- "$j_default" 2>/dev/null || printf '%s' "$j_default")
   case "$(realpath -m -- "$j_state" 2>/dev/null || printf '%s' "$j_state")/" in
     "$j_default_real"/*)
-      printf 'Ovis: the trial'"'"'s state folder %s leads into the folder of an Ovis of this machine (%s); nothing was changed: move it away, then run the line again\n' "$j_state" "$j_default" >&2
-      printf '체험용 서버의 상태 폴더 %s 가 이 머신의 Ovis 폴더(%s)로 이어집니다. 아무것도 바꾸지 않았습니다: 그 폴더를 옮긴 뒤 이 줄을 다시 실행하세요.\n' "$j_state" "$j_default" >&2
+      printf 'Pastir: the trial'"'"'s state folder %s leads into the folder of an Pastir of this machine (%s); nothing was changed: move it away, then run the line again\n' "$j_state" "$j_default" >&2
+      printf '체험용 서버의 상태 폴더 %s 가 이 머신의 Pastir 폴더(%s)로 이어집니다. 아무것도 바꾸지 않았습니다: 그 폴더를 옮긴 뒤 이 줄을 다시 실행하세요.\n' "$j_state" "$j_default" >&2
       exit 33 ;;
   esac
 done
@@ -1175,7 +1175,7 @@ j_put "$J_HOME/join.sh" 700 <"$j_stage/join.sh" || refuse 14 "the undo command c
 # is absent, empty or already its own), and nothing of the join is ever written in it
 mkdir -p "$J_HOME/bin/bin" "$J_HOME/config" "$J_HOME/plugin-state" "$J_HOME/run" "$J_HOME/logs" \
   || refuse 14 "$J_HOME cannot be filled; $(j_rolled_back)"
-for name in bin/ovis-server bin/bin/ovis-pty-sidecar bin/bin/ovis-pty-sidecar.json; do
+for name in bin/pastir-server bin/bin/pastir-pty-sidecar bin/bin/pastir-pty-sidecar.json; do
   case $name in *.json) mode=600 ;; *) mode=755 ;; esac
   # the copy's SHA-256 (sha256sum, checked for above; not cmp, which some minimal systems lack) against the sum
   # SHA256SUMS lists for it, which is never empty: a sha256sum that fails gives nothing, which matches no sum
@@ -1205,8 +1205,8 @@ while :; do
     j_refused=$(j_refusal "$J_HOME/logs/server.log" "$j_log_from")
     [ -z "$j_refused" ] || { j_terminals=refused; break; }
   fi
-  # an answer counts only from the trial's own process: the program listening on the port is its ovis-server
-  if [ -n "$health" ] && [ "$(j_port_exe "$j_port")" != "$J_HOME/bin/ovis-server" ]; then j_terminals=foreign; break; fi
+  # an answer counts only from the trial's own process: the program listening on the port is its pastir-server
+  if [ -n "$health" ] && [ "$(j_port_exe "$j_port")" != "$J_HOME/bin/pastir-server" ]; then j_terminals=foreign; break; fi
   # the interlock: a server whose port answers with no owner socket in its state folder (the machine profile serves that
   # socket before its port answers), or whose health does not name the machine profile, is the plain server, which must
   # not stay
@@ -1238,7 +1238,7 @@ esac
 say ""
 say "Add this machine to your account / 이 머신을 내 계정에 추가"
 j_added=0
-# a test kit only: OVIS_JOIN_TEST_ADD_DONE=1 counts the add as done without a device (the gate check after it is the test)
+# a test kit only: PASTIR_JOIN_TEST_ADD_DONE=1 counts the add as done without a device (the gate check after it is the test)
 # Ctrl+C during the add ends the add only (it ends its code or its QR code itself): the join then goes on as after an
 # add that did not finish (below): removed when the trial server names an account it did not name before (exit 37), kept
 # in the account it named before (38) or read as none (30) only with its pairing gate closed, else stopped (exit 34, or
@@ -1250,7 +1250,7 @@ j_account_read
 j_before=$j_got
 j_add_began=1
 trap ':' INT
-if [ "$j_add_done" = 1 ]; then j_added=1; else "$J_HOME/bin/ovis-machine" add && j_added=1; fi
+if [ "$j_add_done" = 1 ]; then j_added=1; else "$J_HOME/bin/pastir-machine" add && j_added=1; fi
 trap 'j_interrupted 130' INT
 say ""
 # j_gate_closed: with the relay on (the add turns it on, even when it then fails), the pairing gate must be closed: no
@@ -1283,7 +1283,7 @@ j_gate_open() {
     j_why_ko="체험용 서버의 페어링 관문을 읽지 못해(5번 시도, 열려 있을 수 있음)"
   fi
   case $1 in
-    done) j_lead_en="The machine is in the Ovis account $(j_short "$j_after") now, but" j_lead_ko="기기가 지금 Ovis 계정 $(j_short "$j_after") 에 들어 있지만" ;;
+    done) j_lead_en="The machine is in the Pastir account $(j_short "$j_after") now, but" j_lead_ko="기기가 지금 Pastir 계정 $(j_short "$j_after") 에 들어 있지만" ;;
     returned) j_lead_en="The add returned, and" j_lead_ko="추가는 끝났고" ;;
     *) j_lead_en="The add did not finish, and" j_lead_ko="추가가 끝나지 않았고" ;;
   esac
@@ -1299,8 +1299,8 @@ j_gate_open() {
 # j_in_account <account> <why, English> <why, Korean>: the machine is kept in an account no sign-in of this run is known to
 # have put it in: named, never "your", with the undo line; exit 38. Its pairing gate was read closed first
 j_in_account() {
-  say "The trial Ovis server runs, and this machine is in the Ovis account $(j_short "$1"): $2. If that is not your account, undo the join: $(j_undo_line)"
-  say "체험용 Ovis 서버는 실행 중이며 이 머신은 Ovis 계정 $(j_short "$1") 에 들어 있습니다: $3. 내 계정이 아니면 되돌리세요: $(j_undo_line)"
+  say "The trial Pastir server runs, and this machine is in the Pastir account $(j_short "$1"): $2. If that is not your account, undo the join: $(j_undo_line)"
+  say "체험용 Pastir 서버는 실행 중이며 이 머신은 Pastir 계정 $(j_short "$1") 에 들어 있습니다: $3. 내 계정이 아니면 되돌리세요: $(j_undo_line)"
   exit 38
 }
 if [ "$j_added" = 1 ]; then
@@ -1311,26 +1311,26 @@ if [ "$j_added" = 1 ]; then
   if [ "$j_mine" = 1 ]; then j_gate_closed || j_gate_open done; else j_gate_closed || j_gate_open returned; fi
   if [ "$j_mine" = 1 ]; then
     # named, not called yours: a pairing that raced this run's add looks the same from here
-    say "Done: this machine runs the trial Ovis server and is in the Ovis account $(j_short "$j_after") now; on your phone, open it under PCs or Overview in the Ovis app. If that is not your account, undo the join: $(j_undo_line)"
-    say "완료: 이 머신에서 체험용 Ovis 서버가 실행 중이며 지금 Ovis 계정 $(j_short "$j_after") 에 들어 있습니다. 휴대폰의 Ovis 앱에서 PC 또는 개요를 열고 이 머신을 고르세요. 내 계정이 아니면 되돌리세요: $(j_undo_line)"
+    say "Done: this machine runs the trial Pastir server and is in the Pastir account $(j_short "$j_after") now; on your phone, open it under PCs or Overview in the Pastir app. If that is not your account, undo the join: $(j_undo_line)"
+    say "완료: 이 머신에서 체험용 Pastir 서버가 실행 중이며 지금 Pastir 계정 $(j_short "$j_after") 에 들어 있습니다. 휴대폰의 Pastir 앱에서 PC 또는 개요를 열고 이 머신을 고르세요. 내 계정이 아니면 되돌리세요: $(j_undo_line)"
     exit 0
   fi
   if [ -n "$j_after" ] && [ "$j_after" != null ]; then
     if [ "$j_before" = "$j_after" ]; then j_in_account "$j_after" "it was in that account before this run" "이번 실행 전부터 그 계정에 들어 있었습니다"
     else j_in_account "$j_after" "the join could not confirm that a sign-in of this run put it there" "이번 실행의 로그인으로 들어갔는지 확인하지 못했습니다"; fi
   fi
-  if [ "$j_after" = null ]; then j_none_en="the trial Ovis server names no account" j_none_ko="체험용 Ovis 서버가 계정을 밝히지 않아"
-  else j_none_en="the trial Ovis server's account could not be read" j_none_ko="체험용 Ovis 서버의 계정을 읽지 못해"; fi
-  say "The add returned, but $j_none_en, so it could not tell whether the machine is listed in your Ovis account; check with:  $J_HOME/bin/ovis-machine status"
+  if [ "$j_after" = null ]; then j_none_en="the trial Pastir server names no account" j_none_ko="체험용 Pastir 서버가 계정을 밝히지 않아"
+  else j_none_en="the trial Pastir server's account could not be read" j_none_ko="체험용 Pastir 서버의 계정을 읽지 못해"; fi
+  say "The add returned, but $j_none_en, so it could not tell whether the machine is listed in your Pastir account; check with:  $J_HOME/bin/pastir-machine status"
   say "Undo the whole join with:  $(j_undo_line)"
-  say "추가는 끝났지만 $j_none_ko, 이 머신이 내 Ovis 계정 목록에 올라 있는지 알 수 없습니다. $J_HOME/bin/ovis-machine status 로 확인하거나 되돌리세요."
+  say "추가는 끝났지만 $j_none_ko, 이 머신이 내 Pastir 계정 목록에 올라 있는지 알 수 없습니다. $J_HOME/bin/pastir-machine status 로 확인하거나 되돌리세요."
   exit 30
 fi
 # where the machine stands after an add that did not finish (its return is the path above), from the trial server itself
 # (this machine's own, on its owner socket): an account it names means a device paired with it through an add that did
 # not finish: removed, on a run again too (exit 37), unless it is the account named before this run's add (kept, exit 38)
 # or, on a run again, the account before the add could not be read (stopped and kept, exit 39). No account (null):
-# "could not tell", with the server kept for `ovis-machine add` while its pairing gate is closed. No answer: stopped
+# "could not tell", with the server kept for `pastir-machine add` while its pairing gate is closed. No answer: stopped
 # first, the install kept for the undo (exit 39)
 # j_kept_stopped <what could not be read>: exit 39: the trial server is stopped first, and the install kept for the undo
 j_kept_stopped() {
@@ -1344,9 +1344,9 @@ case $j_named in
   null)
     # kept only with its pairing gate closed: the add may have turned the relay on before it ended
     j_gate_closed || j_gate_open unfinished
-    say "The trial Ovis server runs on this machine, but it could not tell whether the machine is listed in your Ovis account; check with:  $J_HOME/bin/ovis-machine status"
-    say "Add it with:  $J_HOME/bin/ovis-machine add      (or undo the whole join: $(j_undo_line))"
-    say "체험용 Ovis 서버는 실행 중이지만, 이 머신이 내 Ovis 계정 목록에 올라 있는지 알 수 없습니다. $J_HOME/bin/ovis-machine status 로 확인하고, 위 명령으로 추가하거나 되돌리세요."
+    say "The trial Pastir server runs on this machine, but it could not tell whether the machine is listed in your Pastir account; check with:  $J_HOME/bin/pastir-machine status"
+    say "Add it with:  $J_HOME/bin/pastir-machine add      (or undo the whole join: $(j_undo_line))"
+    say "체험용 Pastir 서버는 실행 중이지만, 이 머신이 내 Pastir 계정 목록에 올라 있는지 알 수 없습니다. $J_HOME/bin/pastir-machine status 로 확인하고, 위 명령으로 추가하거나 되돌리세요."
     ;;
   "$j_before")
     # the account it named before this run's add, unchanged: the earlier install is kept as after an add that returned
@@ -1359,16 +1359,16 @@ case $j_named in
     # before, and nothing says otherwise, so it is stopped and kept, never removed (exit 39). Only a read that answered
     # null proves that removing loses no account's machine, just an identity in no account
     if [ "$j_fresh" = 0 ] && [ -z "$j_before" ]; then
-      say "체험용 서버가 지금 Ovis 계정 $(j_short "$j_named") 을 밝히지만, 추가 전에는 계정을 읽지 못해 이 설치가 전부터 그 계정에 들어 있었는지 알 수 없어, 설치를 지우지 않고 체험용 서버를 멈춥니다(되돌리기: $(j_undo_line))."
-      j_kept_stopped "the add did not finish; the trial server names the Ovis account $(j_short "$j_named") now, but its account could not be read before this run's add (5 tries), so the join cannot tell whether this install was in that account before"
+      say "체험용 서버가 지금 Pastir 계정 $(j_short "$j_named") 을 밝히지만, 추가 전에는 계정을 읽지 못해 이 설치가 전부터 그 계정에 들어 있었는지 알 수 없어, 설치를 지우지 않고 체험용 서버를 멈춥니다(되돌리기: $(j_undo_line))."
+      j_kept_stopped "the add did not finish; the trial server names the Pastir account $(j_short "$j_named") now, but its account could not be read before this run's add (5 tries), so the join cannot tell whether this install was in that account before"
     fi
     # the add failed while a device's pairing put the trial server in an account it did not name before this run's add
     # (none, or another, or on a fresh install one that could not be read): which account, the join cannot confirm (the
     # add's own words above say what it saw), so neither the server nor its install stays
-    say "체험용 서버가 Ovis 계정($(j_short "$j_named"))에 들어갔지만 추가가 끝나지 않아, 그 계정이 내 계정인지 확인할 수 없습니다. 체험용 서버를 멈추고 되돌립니다."
-    say "That account's list may still name this machine, and nothing on this machine can take it off that list today: the Ovis guide says how such an entry goes (docs/guide.md, section \"Through an account\")."
-    say "그 계정의 목록에는 이 머신이 아직 남아 있을 수 있으며, 지금은 이 머신에서 목록에서 뺄 방법이 없습니다. 그런 항목이 어떻게 되는지는 Ovis 안내서에 있습니다(docs/guide.md, \"Through an account\" 절)."
-    refuse 37 "the add did not finish, but the trial server names an Ovis account ($(j_short "$j_named")), which the join cannot confirm is the one you signed in to (the add's words above say what it saw), so neither the trial server nor its install stays; $(j_rolled_back all)"
+    say "체험용 서버가 Pastir 계정($(j_short "$j_named"))에 들어갔지만 추가가 끝나지 않아, 그 계정이 내 계정인지 확인할 수 없습니다. 체험용 서버를 멈추고 되돌립니다."
+    say "That account's list may still name this machine, and nothing on this machine can take it off that list today: the Pastir guide says how such an entry goes (docs/guide.md, section \"Through an account\")."
+    say "그 계정의 목록에는 이 머신이 아직 남아 있을 수 있으며, 지금은 이 머신에서 목록에서 뺄 방법이 없습니다. 그런 항목이 어떻게 되는지는 Pastir 안내서에 있습니다(docs/guide.md, \"Through an account\" 절)."
+    refuse 37 "the add did not finish, but the trial server names an Pastir account ($(j_short "$j_named")), which the join cannot confirm is the one you signed in to (the add's words above say what it saw), so neither the trial server nor its install stays; $(j_rolled_back all)"
     ;;
 esac
 exit 30

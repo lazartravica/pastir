@@ -145,18 +145,18 @@ export function alertText(alert: Pick<WebhookAlert, "title" | "body" | "pc">): s
 interface Post { url: string; init: RequestInit }
 
 export function buildPost(stored: StoredWebhook, alert: WebhookAlert | null, telegramApi = "https://api.telegram.org"): Post {
-  const text = alert ? alertText(alert) : "Ovis: alerts reach this destination";
+  const text = alert ? alertText(alert) : "Pastir: alerts reach this destination";
   const link = alert && stored.link !== false ? paneLink(stored.link_base, alert) : null;
   const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   switch (stored.preset) {
     case "ntfy":
       return { url: stored.secret, init: { method: "POST", headers: {
-        title: "Ovis",
+        title: "Pastir",
         ...(link ? { click: link } : {}),
         ...(alert?.kind === "input" || alert?.kind === "permission" ? { priority: "high" } : {}),
       }, body: text } };
     case "slack":
-      return { url: stored.secret, init: json({ text: link ? `${text}\n<${link}|Open in Ovis>` : text }) };
+      return { url: stored.secret, init: json({ text: link ? `${text}\n<${link}|Open in Pastir>` : text }) };
     case "discord":
       return { url: stored.secret, init: json({ content: link ? `${text}\n${link}` : text, allowed_mentions: { parse: [] } }) };
     case "telegram":

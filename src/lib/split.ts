@@ -49,7 +49,7 @@ const EDGE_BAND = 0.25;
 
 export const PANE_DRAG_TYPE = "application/x-herdr-pane";
 
-const STORAGE_KEY = "ovis:split";
+const STORAGE_KEY = "pastir:split";
 const SLOT_ID = /^[a-z]$/;
 const FULL: SplitRect = { x: 0, y: 0, w: 1, h: 1 };
 

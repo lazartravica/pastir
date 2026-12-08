@@ -1,9 +1,9 @@
 /**
- * `ovis join`: a new PC joins an Ovis account with a single-use invite that a device signed in to that account made
+ * `pastir join`: a new PC joins an Pastir account with a single-use invite that a device signed in to that account made
  * (docs/relay.md, "A PC with no screen"; docs/account.md, "PC invites"), with no sign-in on the PC. The person at the PC
  * sees which account the invite is for and types yes (or names it with `--account`) before anything is sent: an
  * invite someone else handed over must not attach this PC, and so a terminal on it, to their account unseen. Then the
- * PC lists itself in that account on its own key's proof (POST /v1/pc-invites/redeem), and from there it is `ovis add`
+ * PC lists itself in that account on its own key's proof (POST /v1/pc-invites/redeem), and from there it is `pastir add`
  * (plugin-link.ts addByPress): a plain invite waits for Add on a device of the account, an auto invite is admitted at
  * once, and this PC takes that admission and binds itself through the same route.
  *
@@ -28,7 +28,7 @@ import {
 
 type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
-/** Each way `ovis join` ends, by the name `--json` gives it, and its exit code (docs/relay.md, "ovis join"). */
+/** Each way `pastir join` ends, by the name `--json` gives it, and its exit code (docs/relay.md, "pastir join"). */
 export const JOIN_EXIT = {
   ok: 0,
   not_added: 1,
@@ -54,9 +54,9 @@ export type JoinError = Exclude<keyof typeof JOIN_EXIT, "ok">;
 export interface JoinOptions extends LinkOptions {
   /** standard error: everything but the JSON object with `--json` */
   readonly err: (text: string) => void;
-  /** the Ovis on this PC answered its health check */
+  /** the Pastir on this PC answered its health check */
   readonly running: boolean;
-  /** OVIS_INVITE, read only when no other form names the invite */
+  /** PASTIR_INVITE, read only when no other form names the invite */
   readonly inviteEnv?: string;
   readonly readFile: (path: string) => string;
   readonly readStdin: () => Promise<string>;
@@ -81,7 +81,7 @@ export function readInviteFile(path: string): string {
   } finally { closeSync(fd); }
 }
 
-/** The words after `ovis join` with a relative `--invite-file` made absolute from `cwd`: a release it is handed on to runs elsewhere. */
+/** The words after `pastir join` with a relative `--invite-file` made absolute from `cwd`: a release it is handed on to runs elsewhere. */
 export function absoluteInviteFile(args: readonly string[], cwd: string): string[] {
   return args.map((arg, index) => {
     if (arg.startsWith("--invite-file=")) return `--invite-file=${resolve(cwd, arg.slice("--invite-file=".length))}`;
@@ -94,9 +94,9 @@ const ACCOUNT_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;
 type Source = { readonly kind: "arg"; readonly text: string } | { readonly kind: "file"; readonly path: string } | { readonly kind: "stdin" } | { readonly kind: "env" };
 
 /**
- * The words after `ovis join`. A refusal never repeats a word that is not a flag: any of them may be the invite.
+ * The words after `pastir join`. A refusal never repeats a word that is not a flag: any of them may be the invite.
  */
-export function parseJoinArgs(args: readonly string[], command = "ovis join"): { readonly source: Source | null; readonly account?: string; readonly json: boolean } | { readonly error: string } {
+export function parseJoinArgs(args: readonly string[], command = "pastir join"): { readonly source: Source | null; readonly account?: string; readonly json: boolean } | { readonly error: string } {
   const sources: Source[] = [];
   let account: string | undefined;
   let json = false;
@@ -116,7 +116,7 @@ export function parseJoinArgs(args: readonly string[], command = "ovis join"): {
       if (value === null || value === "") return { error: `${command}: ${name} needs a value` };
       if (arg === name) index++;
       if (name === "--account") {
-        if (!ACCOUNT_SHAPE.test(value)) return { error: `${command}: --account takes the id of the Ovis account the invite is for (letters, digits, _ and -)` };
+        if (!ACCOUNT_SHAPE.test(value)) return { error: `${command}: --account takes the id of the Pastir account the invite is for (letters, digits, _ and -)` };
         account = value;
       } else sources.push({ kind: "file", path: value });
     }
@@ -131,11 +131,11 @@ export function parseJoinArgs(args: readonly string[], command = "ovis join"): {
 
 const USAGE_HINT = (command: string): string => `Run ${command} --invite-file <path> (or ${command} - to read it from standard input). ${command} --help says more.`;
 
-const NOT_AN_INVITE = "That is not an Ovis invite: an invite is one line that starts with ovis-join:1:. Nothing was sent.";
+const NOT_AN_INVITE = "That is not an Pastir invite: an invite is one line that starts with pastir-join:1:. Nothing was sent.";
 
 const INVITE_DEAD = "This invite does not work: it is mistyped, used or expired (an invite works once, for 15 minutes).";
-/** Where a person with no working invite goes: the Ovis apps no longer make one. */
-const withoutInvite = (options: LinkOptions): string => `Without an invite, add this PC with ${cli(options)} login (the Ovis apps no longer make invites).`;
+/** Where a person with no working invite goes: the Pastir apps no longer make one. */
+const withoutInvite = (options: LinkOptions): string => `Without an invite, add this PC with ${cli(options)} login (the Pastir apps no longer make invites).`;
 
 /** Seconds from a retry-after header, as a person reads them. */
 function inTime(seconds: number | null): string {
@@ -192,7 +192,7 @@ function withLeft(outcome: Outcome, off: Unlisted | null): Outcome {
 /** This PC's fresh proof that it is `serverId`, for the `account` role (POST /api/account/pc-proof): single use, a minute long. */
 async function pcProof(api: Api, serverId: string, signal?: AbortSignal): Promise<{ challenge_id: string; proof: string }> {
   const proof = await api<{ server_id?: unknown; challenge_id?: unknown; proof?: unknown }>("POST", "/api/account/pc-proof", signal === undefined ? {} : { signal });
-  if (proof.server_id !== serverId || typeof proof.challenge_id !== "string" || typeof proof.proof !== "string") throw new LocalError("The Ovis on this PC gave no proof that it is this PC.");
+  if (proof.server_id !== serverId || typeof proof.challenge_id !== "string" || typeof proof.proof !== "string") throw new LocalError("The Pastir on this PC gave no proof that it is this PC.");
   return { challenge_id: proof.challenge_id, proof: proof.proof };
 }
 
@@ -224,7 +224,7 @@ export async function join(args: readonly string[], options: JoinOptions): Promi
     const name = error instanceof Error ? error.name : "Error";
     const reason = error instanceof Error ? error.message : String(error);
     if (options.signal.aborted) return end(withLeft(failed("stopped", off === null ? "Stopped. Nothing of the invite was used here." : "Stopped."), off));
-    return end(withLeft(failed("internal", `ovis join stopped on an error of its own (${name}: ${reason.slice(0, 200)}).`), off));
+    return end(withLeft(failed("internal", `pastir join stopped on an error of its own (${name}: ${reason.slice(0, 200)}).`), off));
   }
 }
 
@@ -245,7 +245,7 @@ async function joinRun(args: readonly string[], parsed: ReturnType<typeof parseJ
     // never the path: it could be the invite itself, put where a path goes
     return failed("usage", source.kind === "file" ? "Could not read the file --invite-file names (it must be a file you can read). Nothing was sent." : "Could not read the invite from standard input. Nothing was sent.");
   }
-  if (options.accountService === null) return failed("relay_unavailable", "The account service is off on this PC (OVIS_ACCOUNT_SERVICE_URL=off), so it joins no account. Nothing was sent.");
+  if (options.accountService === null) return failed("relay_unavailable", "The account service is off on this PC (PASTIR_ACCOUNT_SERVICE_URL=off), so it joins no account. Nothing was sent.");
   let invite: JoinLine;
   try {
     if (line.length > INVITE_READ_MAX) throw new JoinLineError("length", "too long");
@@ -256,25 +256,25 @@ async function joinRun(args: readonly string[], parsed: ReturnType<typeof parseJ
     // a refusal names no part of the line; anything else is a fault of this runtime, not the line's
     if (!(error instanceof JoinLineError)) throw error;
     if (error.reason === "other_service") {
-      return failed("invite_invalid", `This invite is for another account service than the one this PC uses (${options.accountService}). Nothing was sent. Check OVIS_ACCOUNT_SERVICE_URL here. ${withoutInvite(options)}`);
+      return failed("invite_invalid", `This invite is for another account service than the one this PC uses (${options.accountService}). Nothing was sent. Check PASTIR_ACCOUNT_SERVICE_URL here. ${withoutInvite(options)}`);
     }
-    // a line made for the account's signed member list, which this Ovis no longer follows: joining by it on the
+    // a line made for the account's signed member list, which this Pastir no longer follows: joining by it on the
     // service's word alone would go around that list
     if (error.reason === "needs_lists") {
-      return failed("not_available", "This invite was made for your account's signed member list, which Ovis no longer uses, so this PC cannot join with it. Nothing was sent.");
+      return failed("not_available", "This invite was made for your account's signed member list, which Pastir no longer uses, so this PC cannot join with it. Nothing was sent.");
     }
     return failed("invite_invalid", NOT_AN_INVITE);
   }
   const account = invite.account;
-  // the account is named by its start as Settings and `ovis status` show it, as `ovis add --account` takes it. A refusal
+  // the account is named by its start as Settings and `pastir status` show it, as `pastir add --account` takes it. A refusal
   // does not name the invite's account: whoever made the invite chose it
   if (parsed.account !== undefined && !pins(parsed.account, account)) {
-    return failed("account_mismatch", `The invite is for another Ovis account than the one --account names. Nothing was sent, and the invite was not used. ${cli(options)} status --json on a PC already in your account shows its full id.`);
+    return failed("account_mismatch", `The invite is for another Pastir account than the one --account names. Nothing was sent, and the invite was not used. ${cli(options)} status --json on a PC already in your account shows its full id.`);
   }
   let host: string;
   try { host = new URL(options.origin).host; } catch { host = ""; }
-  if (!isLoopbackHost(host)) return failed("not_available", `The server at ${options.origin} is not on a loopback address. Run ${command} only on the PC itself, with Ovis listening on 127.0.0.1 (HOST unset).`);
-  if (!options.running) return failed("not_running", `Ovis is not running on this PC. Start it (${cli(options)} start, or open the app), then run this again.`);
+  if (!isLoopbackHost(host)) return failed("not_available", `The server at ${options.origin} is not on a loopback address. Run ${command} only on the PC itself, with Pastir listening on 127.0.0.1 (HOST unset).`);
+  if (!options.running) return failed("not_running", `Pastir is not running on this PC. Start it (${cli(options)} start, or open the app), then run this again.`);
   // the invite came on standard input, which is then no terminal anybody types at
   const terminal = source.kind !== "stdin" && options.terminal === true;
   const flow: LinkOptions = { ...options, out: say, terminal };
@@ -304,12 +304,12 @@ async function joining(options: LinkOptions, api: Api, undo: Undo,
   const command = `${cli(options)} join`;
   let status: { account: string | null };
   try { status = await api<{ account: string | null }>("GET", "/api/account/status"); } catch (error) {
-    if (error instanceof LocalError && error.status === 404) return failed("not_available", `The Ovis running on this PC is older than ${command} needs. Update it in Settings → Updates, then run this again.`);
+    if (error instanceof LocalError && error.status === 404) return failed("not_available", `The Pastir running on this PC is older than ${command} needs. Update it in Settings → Updates, then run this again.`);
     throw error;
   }
   // in that account already: the invite is left for another PC
   if (status.account === account) {
-    return { code: JOIN_EXIT.ok, message: `This PC is already in Ovis account ${account}. The invite was not used.`, json: { ok: true, account, added: false, online: null } };
+    return { code: JOIN_EXIT.ok, message: `This PC is already in Pastir account ${account}. The invite was not used.`, json: { ok: true, account, added: false, online: null } };
   }
   if (status.account !== null) {
     return failed("other_account", `${inAnotherAccount(options, status.account, command)} The invite was not used.`);
@@ -317,11 +317,11 @@ async function joining(options: LinkOptions, api: Api, undo: Undo,
   const takes = await takesPress(api);
   if (takes !== "press") {
     return failed("not_available", takes === "not-own"
-      ? `The Ovis on this PC does not count this terminal as the PC itself (a forwarded port?), so it cannot be added from here. Run ${command} on the PC itself.`
-      : `The Ovis on this PC cannot take an invite (its Step 2 is off, or it is older). Update it in Settings → Updates, then run this again.`);
+      ? `The Pastir on this PC does not count this terminal as the PC itself (a forwarded port?), so it cannot be added from here. Run ${command} on the PC itself.`
+      : `The Pastir on this PC cannot take an invite (its Step 2 is off, or it is older). Update it in Settings → Updates, then run this again.`);
   }
   // nothing has gone to the account service so far, and nothing goes before the person here said this is the account.
-  // Under the fleet preview that is asked at a terminal only, --account or not, as `ovis add` does
+  // Under the fleet preview that is asked at a terminal only, --account or not, as `pastir add` does
   const interactive = options.terminal === true && options.isTty === true;
   const preview = options.preview === true;
   if (preview && (!interactive || invite.json)) {
@@ -335,16 +335,16 @@ async function joining(options: LinkOptions, api: Api, undo: Undo,
   }
   if (!invite.pinned || preview) {
     const asked = [
-      `This invite adds this PC to Ovis account ${account}.`,
+      `This invite adds this PC to Pastir account ${account}.`,
       "Compare this ID with Settings → Manage account → Account ID in your",
-      `Ovis app, or with ${cli(options)} status on a PC you already use.`,
+      `Pastir app, or with ${cli(options)} status on a PC you already use.`,
       "Is this your account? Type yes to add this PC to it: ",
     ].join("\n");
     const answer = await askLine(options, asked);
     if (answer === null || answer.normalize("NFKC").trim().toLowerCase() !== "yes") {
       return failed("not_confirmed", "This PC was not added, and the invite was not used.");
     }
-  } else out(`Ovis account ${account} is the one --account names.\n`);
+  } else out(`Pastir account ${account} is the one --account names.\n`);
   // what this PC had before this run touches it: the relay off or on, and the account named for it (own window only)
   const before = await api<{ phase?: unknown; relay_account?: unknown }>("GET", "/api/relay");
   undo.namedBefore = typeof before.relay_account === "string" || before.relay_account === null ? before.relay_account : undefined;
@@ -418,7 +418,7 @@ async function joining(options: LinkOptions, api: Api, undo: Undo,
     return { code, json: { ok: true, account, added: true, online: outcome.online } };
   }
   if (outcome.kind === "elsewhere") {
-    return { code: JOIN_EXIT.other_account, json: { ok: false, error: "other_account", message: `This PC joined another Ovis account (${shortAccount(outcome.account)}), not the one the invite is for.` } };
+    return { code: JOIN_EXIT.other_account, json: { ok: false, error: "other_account", message: `This PC joined another Pastir account (${shortAccount(outcome.account)}), not the one the invite is for.` } };
   }
   const error: JoinError = outcome.why === "timeout" ? "no_add" : outcome.why === "stopped" ? "stopped" : "not_added";
   const message = outcome.why === "timeout" ? "Not added while its card offered Add: nobody pressed it, or a device declined it."
@@ -445,7 +445,7 @@ async function joining(options: LinkOptions, api: Api, undo: Undo,
       try { proof = await pcProof(api, listing.serverId); } catch (error) {
         if (signal.aborted || !(error instanceof LocalError)) throw error;
         if (error.code === "account_unavailable") return failed("service_unreachable", "The account service did not answer this PC. Try again in a moment: the invite works for 15 minutes.");
-        return failed("not_available", `The Ovis on this PC gave no proof that it is this PC (${error.reason.replace(/[.\s]*$/, "")}). Update it in Settings → Updates, then run this again.`);
+        return failed("not_available", `The Pastir on this PC gave no proof that it is this PC (${error.reason.replace(/[.\s]*$/, "")}). Update it in Settings → Updates, then run this again.`);
       }
       const os = accountOsOfPlatform(invite.platform);
       // signed again for every try: each answers a challenge of its own
@@ -499,24 +499,24 @@ async function joining(options: LinkOptions, api: Api, undo: Undo,
       const header = response.headers.get("retry-after")?.trim() ?? "";
       const retryAfter = /^[0-9]{1,9}$/.test(header) ? Number(header) : null;
       if (response.status === 400 && code === "invite_invalid") return failed("invite_invalid", `${INVITE_DEAD} ${withoutInvite(options)}`);
-      if (response.status === 429 && code === "pc_add_cap") return failed("pc_add_cap", `Your Ovis account has added as many PCs as it may for now: try again in ${inTime(retryAfter)}. The invite was not used.`, { retry_after: retryAfter });
+      if (response.status === 429 && code === "pc_add_cap") return failed("pc_add_cap", `Your Pastir account has added as many PCs as it may for now: try again in ${inTime(retryAfter)}. The invite was not used.`, { retry_after: retryAfter });
       if (response.status === 429) return failed("rate_limited", `The account service asks this PC to wait: try again in ${inTime(retryAfter)}.`, { retry_after: retryAfter });
-      if (response.status === 409 && code === "directory_full") return failed("directory_full", `Your account holds as many PCs as it can. Remove one in the Ovis app, then run ${command} again while the invite works (15 minutes), or add this PC with ${cli(options)} login.`);
+      if (response.status === 409 && code === "directory_full") return failed("directory_full", `Your account holds as many PCs as it can. Remove one in the Pastir app, then run ${command} again while the invite works (15 minutes), or add this PC with ${cli(options)} login.`);
       if (response.status === 404) return failed("not_available", `The account service takes no PC invites for this account. Add this PC with ${cli(options)} add instead.`);
       return failed("not_added", `The account service did not take this PC (${code ?? `HTTP ${response.status}`}). This PC was not added.`);
     }
   }
 }
 
-/** `ovis join`'s words for the press: an invite chose the account, and nothing was signed in to. */
+/** `pastir join`'s words for the press: an invite chose the account, and nothing was signed in to. */
 function joinWords(options: LinkOptions, account: string, auto: boolean): PressWords {
   const command = `${cli(options)} join`;
   return {
-    command, anew: `To try again, add this PC with ${cli(options)} login (the Ovis apps no longer make invites).`, chosen: "the invite is for",
+    command, anew: `To try again, add this PC with ${cli(options)} login (the Pastir apps no longer make invites).`, chosen: "the invite is for",
     closing: `Check: ${cli(options)} status      Undo: ${cli(options)} logout\n`,
     waiting: (name, lasts) => auto
-      ? `This PC is listed in Ovis account ${account} as ${name}, and the invite adds it with no Add to press.\n`
-      : `This PC is listed in Ovis account ${account} as ${name}. Open Ovis on your phone or another device signed in to that account and press Add for ${name} (its card shows for 10 minutes).\nWaiting… (up to ${lasts}, Ctrl+C to stop)\n`,
+      ? `This PC is listed in Pastir account ${account} as ${name}, and the invite adds it with no Add to press.\n`
+      : `This PC is listed in Pastir account ${account} as ${name}. Open Pastir on your phone or another device signed in to that account and press Add for ${name} (its card shows for 10 minutes).\nWaiting… (up to ${lasts}, Ctrl+C to stop)\n`,
     noneWaiting: `The invite's add is no longer there to take: it lasts 10 minutes from the invite's first use. ${withoutInvite(options)}\n`,
   };
 }

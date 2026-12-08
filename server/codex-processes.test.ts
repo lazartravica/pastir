@@ -41,7 +41,7 @@ let ownReads: number;
 const children: ReturnType<typeof Bun.spawn>[] = [];
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "ovis-codex-processes-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-codex-processes-"));
   home = join(root, "codex");
   mkdirSync(join(home, "sessions"), { recursive: true });
   path = join(home, "sessions", `rollout-${thread}.jsonl`);
@@ -142,12 +142,12 @@ it.skipIf(process.platform !== "linux")("reads a project store held by Codex wit
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "CODEX_HOME"));
   const child = Bun.spawn([process.execPath, "-e", `
     const { openSync } = require("node:fs");
-    const files = JSON.parse(process.env.OVIS_TEST_OPEN_FILES);
+    const files = JSON.parse(process.env.PASTIR_TEST_OPEN_FILES);
     const descriptors = files.map(file => openSync(file, "r"));
     console.log("READY");
     await new Response(Bun.stdin).text();
   `], {
-    env: { ...env, OVIS_TEST_OPEN_FILES: JSON.stringify([join(home, "state_5.sqlite"), path]) },
+    env: { ...env, PASTIR_TEST_OPEN_FILES: JSON.stringify([join(home, "state_5.sqlite"), path]) },
     stdin: "pipe", stdout: "pipe", stderr: "ignore",
   });
   children.push(child);
@@ -1452,22 +1452,22 @@ describe("a Codex TUI on the app server its own launcher started (codex --remote
   };
   /** an `ss` that names no unix peer, as on a kernel built without CONFIG_UNIX_DIAG */
   const kernelWithoutUnixDiag = () => ssThrough(`$1 == "u_str" { $NF = 0 } { print }`);
-  /** A folder as Ovis writes one for a Codex launch (approvals/codex.ts launch), which outlives an Ovis restart. */
+  /** A folder as Pastir writes one for a Codex launch (approvals/codex.ts launch), which outlives an Pastir restart. */
   const launchFolder = () => {
-    const dir = join(root, "ovis-codex-a1b2c3");
+    const dir = join(root, "pastir-codex-a1b2c3");
     mkdirSync(dir, { mode: 0o700 });
     writeFileSync(join(dir, "launch"), "#!/bin/sh\n", { mode: 0o700 });
     return join(dir, "codex.sock");
   };
 
-  launchIt("reads the conversation of the server Ovis launched beside it on a kernel that names no unix peers (#5517)", async () => {
+  launchIt("reads the conversation of the server Pastir launched beside it on a kernel that names no unix peers (#5517)", async () => {
     socket = launchFolder();
     await besideOwnServer(socket, `unix://${socket}`, [rollout, lock(served)], [lock(served)]);
     kernelWithoutUnixDiag();
     expect(await resolveHow()).toEqual({ path: rollout, how: "held" });
   });
 
-  launchIt("takes none on a kernel that names no unix peers when no Ovis launch made the server's folder", async () => {
+  launchIt("takes none on a kernel that names no unix peers when no Pastir launch made the server's folder", async () => {
     await besideOwnServer(socket, `unix://${socket}`, [rollout, lock(served)], [lock(served)]);
     kernelWithoutUnixDiag();
     expect(await resolve()).toBeNull();
@@ -3321,10 +3321,10 @@ describe("a Codex pane whose last answer the screen never shows whole binds only
 
   // Codex draws the code of a fenced block, not the fence line
   const fencedPrompt = "How do I run the fast checks?";
-  const fenced = "Run the fast checks from the repository root before every push, with a temp folder of your own:\n\n```bash\nmkdir -p $HOME/.cache/ovis-tmp/checks && TMPDIR=$HOME/.cache/ovis-tmp/checks bun run check fast\n```";
+  const fenced = "Run the fast checks from the repository root before every push, with a temp folder of your own:\n\n```bash\nmkdir -p $HOME/.cache/pastir-tmp/checks && TMPDIR=$HOME/.cache/pastir-tmp/checks bun run check fast\n```";
   const fencedScreen = () => [...header(), `› ${fencedPrompt}`, "", "",
     "• Run the fast checks from the repository root before every push, with a temp folder of your own:", "",
-    "  mkdir -p $HOME/.cache/ovis-tmp/checks && TMPDIR=$HOME/.cache/ovis-tmp/checks bun run check fast", "", footer, ...idle].join("\n");
+    "  mkdir -p $HOME/.cache/pastir-tmp/checks && TMPDIR=$HOME/.cache/pastir-tmp/checks bun run check fast", "", footer, ...idle].join("\n");
   const finishedRecords = (prompt: string, reply: string) => [
     { type: "event_msg", payload: { type: "user_message", message: prompt } },
     { type: "event_msg", payload: { type: "item_completed", turn_id: "turn-0", item: { type: "UserMessage", content: [{ type: "input_text", text: prompt }] } } },

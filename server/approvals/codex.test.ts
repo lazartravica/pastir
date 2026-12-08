@@ -26,7 +26,7 @@ const COMMANDS = JSON.parse(readFileSync(join(import.meta.dir, "..", "fixtures",
   { shape: string; request: { method: string; params: Record<string, unknown> }; executed: string; screen: string }[];
 
 /**
- * What Codex 0.171.0's server sent Ovis's connection while its real TUI, on the same server, asked a question, ran a
+ * What Codex 0.171.0's server sent Pastir's connection while its real TUI, on the same server, asked a question, ran a
  * subagent and titled the thread aside: the question as resuming the thread brought it back to a client that connected
  * while it waited, then the subagent's turn inside the pane's own. Recorded in an isolated CODEX_HOME.
  */
@@ -68,7 +68,7 @@ describe("the command a card shows", () => {
   it("is the script the shell runs, with Codex's /bin/bash -lc and its quoting taken off", () => {
     expect(shellScript("/bin/bash -lc 'ls -la'")).toBe("ls -la");
     expect(shellScript("/bin/bash -c 'touch am-short.flag'")).toBe("touch am-short.flag");
-    expect(shellScript(`/bin/zsh -lc 'echo '"'"'Ovis'"'"' "x"'`)).toBe(`echo 'Ovis' "x"`);
+    expect(shellScript(`/bin/zsh -lc 'echo '"'"'Pastir'"'"' "x"'`)).toBe(`echo 'Pastir' "x"`);
     expect(shellScript("/bin/bash -lc 'cat <<'\\''EOF'\\'' > a.txt\nfirst line\n\tthird\nEOF\nwc -l a.txt'"))
       .toBe("cat <<'EOF' > a.txt\nfirst line\n\tthird\nEOF\nwc -l a.txt");
     // a backslash before a line break joins the lines, in double quotes and out of them
@@ -138,7 +138,7 @@ describe("the command a card shows", () => {
   // the same approval recorded from each later Codex measured, its TUI on its own server (read-only sandbox, on-request)
   it.each(["0.172.0", "0.173.0", "0.174.0"])("comes the same way from Codex %s's request, and answers it the same way", (version) => {
     const recorded = JSON.parse(readFileSync(join(import.meta.dir, "..", "fixtures", `codex-app-server-approval-${version}.json`), "utf8")) as typeof RECORDED;
-    expect(codexCard(recorded.method, recorded.params)).toEqual({ command: "touch ovis-probe.txt", description: `${String(recorded.params["reason"])}\nin /home/user/work`, dialog: "command" });
+    expect(codexCard(recorded.method, recorded.params)).toEqual({ command: "touch pastir-probe.txt", description: `${String(recorded.params["reason"])}\nin /home/user/work`, dialog: "command" });
     expect(codexAnswer(recorded.method, recorded.params, "allow")).toEqual({ decision: "accept" });
     expect(codexAnswer(recorded.method, recorded.params, "deny")).toEqual({ decision: "cancel" });
   });
@@ -187,7 +187,7 @@ describe("a card's answer", () => {
 });
 
 describe("which launches run on their own server", () => {
-  it("takes only the Codex versions measured, and the arguments Ovis launches with", () => {
+  it("takes only the Codex versions measured, and the arguments Pastir launches with", () => {
     expect(supportsCodexServer("0.169.0")).toBe(true);
     expect(supportsCodexServer("0.171.0")).toBe(true);
     expect(supportsCodexServer("0.172.0")).toBe(true);
@@ -368,10 +368,10 @@ if (args[0] === "app-server" && process.env.STUB_NO_SOCKET !== "1") {
   });
 });
 
-describe("Ovis on the pane's Codex server", () => {
+describe("Pastir on the pane's Codex server", () => {
   type Message = Record<string, unknown>;
 
-  /** A Codex app server of `version` on the launch's socket: what Ovis sends comes in order, and the test sends as Codex. */
+  /** A Codex app server of `version` on the launch's socket: what Pastir sends comes in order, and the test sends as Codex. */
   function codexServer(program: string, version = "0.171.0", loaded: string[] = [], threads: Record<string, Message | (() => Message)> = {}) {
     const received: Message[] = [];
     const waiting: { match: (message: Message) => boolean; resolve: (message: Message) => void }[] = [];
@@ -391,7 +391,7 @@ describe("Ovis on the pane's Codex server", () => {
           received.push(message);
           for (const wait of [...waiting]) if (wait.match(message)) { waiting.splice(waiting.indexOf(wait), 1); wait.resolve(message); }
           const params = (message["params"] ?? {}) as Message;
-          if (message["method"] === "initialize") socket.send(JSON.stringify({ id: message["id"], result: { userAgent: `ovis/${version} (Ubuntu; x86_64) xterm (ovis; 0)` } }));
+          if (message["method"] === "initialize") socket.send(JSON.stringify({ id: message["id"], result: { userAgent: `pastir/${version} (Ubuntu; x86_64) xterm (pastir; 0)` } }));
           if (message["method"] === "thread/loaded/list") socket.send(JSON.stringify({ id: message["id"], result: { data: loaded, nextCursor: null } }));
           if (message["method"] === "thread/read") {
             const entry = threads[String(params["threadId"])];
@@ -436,7 +436,7 @@ describe("Ovis on the pane's Codex server", () => {
     return { hub, servers, codex, held, settled, failures, program };
   }
 
-  /** Codex runs thread `id`: Ovis subscribes to it. */
+  /** Codex runs thread `id`: Pastir subscribes to it. */
   async function running(codex: ReturnType<typeof codexServer>, id = "t1") {
     await codex.next((message) => message["method"] === "thread/loaded/list");
     codex.send({ method: "thread/started", params: { thread: { id, parentThreadId: null, ephemeral: false } } });
@@ -489,7 +489,7 @@ describe("Ovis on the pane's Codex server", () => {
     await holding;
     const { id } = hub.held("w1:p1")[0]!;
     codex.send({ method: "serverRequest/resolved", params: { threadId: "t1", requestId: RECORDED.id } });
-    // a request Ovis sends after the notification is read after it
+    // a request Pastir sends after the notification is read after it
     codex.send({ method: "thread/status/changed", params: { threadId: "t9", status: { type: "active", activeFlags: [] } } });
     await codex.next((message) => message["method"] === "thread/resume" && (message["params"] as Message)["threadId"] === "t9");
     expect(hub.held("w1:p1")).toEqual([]);
@@ -516,7 +516,7 @@ describe("Ovis on the pane's Codex server", () => {
     const { codex } = launched();
     await running(codex);
     let subagents = 0;
-    // a subagent's thread runs: Ovis subscribes to it too, and reads it after what came before
+    // a subagent's thread runs: Pastir subscribes to it too, and reads it after what came before
     const subagentRuns = async () => {
       const id = `s${++subagents}`;
       codex.send({ method: "thread/started", params: { thread: { id, parentThreadId: "t1", ephemeral: false } } });
@@ -536,7 +536,7 @@ describe("Ovis on the pane's Codex server", () => {
     expect(servedTurnEnd("w1:p1")).toBe("answered");
   });
 
-  /** Resolves once Ovis has read everything sent before: it subscribes to a subagent's thread only after reading it. */
+  /** Resolves once Pastir has read everything sent before: it subscribes to a subagent's thread only after reading it. */
   let barriers = 0;
   async function read(codex: ReturnType<typeof codexServer>) {
     const id = `b${++barriers}`;
@@ -772,7 +772,7 @@ describe("Ovis on the pane's Codex server", () => {
     const stop = onServedStatus((pane) => {
       if (pane === paneId && servedStatus(pane)?.threadId === other) followed.resolve();
     });
-    const timer = setTimeout(() => followed.reject(new Error("Ovis did not follow the verified idle rollout")), 1_000);
+    const timer = setTimeout(() => followed.reject(new Error("Pastir did not follow the verified idle rollout")), 1_000);
     try {
       show(other);
       await conversation();
@@ -883,7 +883,7 @@ describe("Ovis on the pane's Codex server", () => {
       expect(await sent).toMatchObject({ turn: "started" });
     });
 
-    /** A FAP child's Codex: its TUI starts the thread as Ovis connects, told idle with no turn, and 0.171.0 refuses a resume before that turn. */
+    /** A FAP child's Codex: its TUI starts the thread as Pastir connects, told idle with no turn, and 0.171.0 refuses a resume before that turn. */
     async function fresh() {
       const { codex } = launched("0.171.0", [THREAD]);
       codex.refuseResume(THREAD);
@@ -902,7 +902,7 @@ describe("Ovis on the pane's Codex server", () => {
       expect(await sent).toMatchObject({ turn: "started" });
     });
 
-    it.each(["its idle status", "a first resume answered idle"])("tells that first turn's end by %s where Ovis did not follow the thread, as Codex told its turn/completed to no one Ovis", async (by) => {
+    it.each(["its idle status", "a first resume answered idle"])("tells that first turn's end by %s where Pastir did not follow the thread, as Codex told its turn/completed to no one Pastir", async (by) => {
       const codex = await fresh();
       const turn = await taken(codex);
       if (by === "its idle status") codex.refuseResume(THREAD);
@@ -1084,7 +1084,7 @@ describe("Ovis on the pane's Codex server", () => {
 
     it("tells the end of a turn it was not told the start of by the thread reading idle", async () => {
       const { codex } = launched("0.171.0", [THREAD]);
-      // as for a thread's first turn: Ovis is subscribed once it runs, after its turn/started went out
+      // as for a thread's first turn: Pastir is subscribed once it runs, after its turn/started went out
       await running(codex, THREAD);
       await read(codex);
       const sent = await send();
@@ -1133,7 +1133,7 @@ describe("Ovis on the pane's Codex server", () => {
       cleanups.push(() => { for (const spy of spies) spy.mockRestore(); });
       const proofs = new Map<string, string>();
       const lookup = async () => {
-        // Ovis subscribes to the threads loaded as it connected once it is ready
+        // Pastir subscribes to the threads loaded as it connected once it is ready
         await codex.next((message) => message["method"] === "thread/resume");
         return await rollout.codexTranscriptPath("w1:p1", dirname(home), home, undefined, false, false, proofs);
       };
@@ -1188,7 +1188,7 @@ describe("Ovis on the pane's Codex server", () => {
       expect(await lookup()).toBeNull();
     });
 
-    it("takes none when the server loads another thread while Ovis reads them, as a /new does", async () => {
+    it("takes none when the server loads another thread while Pastir reads them, as a /new does", async () => {
       const { lookup } = pane("afterFirstAnswer", "\u203a Ask Codex to do anything", undefined, (recorded, loaded) => ({
         ...recorded.read, [FIRST]: () => { if (!loaded.includes(NEW)) loaded.push(NEW); return recorded.read[FIRST]!; },
       }));
@@ -1261,7 +1261,7 @@ describe("Ovis on the pane's Codex server", () => {
     const sent = servedPlan("w1:p1", "t1", () => true);
     const modes = await request(codex, "collaborationMode/list");
     const config = await request(codex, "config/read");
-    // the user switched models while Ovis looked Plan up: the update keeps the new one
+    // the user switched models while Pastir looked Plan up: the update keeps the new one
     codex.send({ method: "thread/settings/updated", params: { threadId: "t1", threadSettings: { model: "gpt-6.2-sol" } } });
     await read(codex);
     codex.send({ id: modes["id"], result: { data: [{ name: "Plan", mode: "plan", model: null, reasoning_effort: "medium" }, { name: "Default", mode: "default", model: null, reasoning_effort: null }] } });
@@ -1403,9 +1403,9 @@ describe("Ovis on the pane's Codex server", () => {
     expect(servedStatus("w1:p1")?.settings).toMatchObject({ model: "gpt-5.5", effort: "medium" });
   });
 
-  it("reads back a change to a thread with no turn yet, which Codex subscribes Ovis to and tells nothing of", async () => {
-    // measured on 0.171.0 with the TUI and Ovis as two clients: before its first turn the thread has no rollout, so
-    // Ovis's thread/resume is refused and thread/settings/updated goes to the TUI alone; thread/read says the settings
+  it("reads back a change to a thread with no turn yet, which Codex subscribes Pastir to and tells nothing of", async () => {
+    // measured on 0.171.0 with the TUI and Pastir as two clients: before its first turn the thread has no rollout, so
+    // Pastir's thread/resume is refused and thread/settings/updated goes to the TUI alone; thread/read says the settings
     const thread = { id: "t1", parentThreadId: null, ephemeral: false, status: { type: "idle" }, model: "gpt-6.2-astra", reasoningEffort: "low" };
     const { codex } = launched("0.171.0", ["t1"], { t1: () => ({ thread }) });
     await codex.next((message) => message["method"] === "thread/loaded/list");

@@ -139,14 +139,14 @@ describe.skipIf(!posix)("launchArgs", () => {
   });
 
   // the adversarial review of #4480: Claude runs the hook in the project, where Bun read bunfig.toml and .env
-  it("runs the relay with Ovis's own Bun config and no env file, not the project's", () => {
-    expect(relayCommand("/opt/ovis", true)).toEqual([process.execPath, "approval-hook"]);
-    expect(relayCommand("/opt/ovis", false)).toEqual([process.execPath, "--config=/opt/ovis/bunfig.toml", "--no-env-file", join("/opt/ovis", "server", "approvals", "relay.ts")]);
+  it("runs the relay with Pastir's own Bun config and no env file, not the project's", () => {
+    expect(relayCommand("/opt/pastir", true)).toEqual([process.execPath, "approval-hook"]);
+    expect(relayCommand("/opt/pastir", false)).toEqual([process.execPath, "--config=/opt/pastir/bunfig.toml", "--no-env-file", join("/opt/pastir", "server", "approvals", "relay.ts")]);
     expect(relayCommand()).toEqual([process.execPath, `--config=${join(ROOT, "bunfig.toml")}`, "--no-env-file", join(ROOT, "server", "approvals", "relay.ts")]);
   });
 });
 
-describe.skipIf(!posix)("the status line of a Claude Ovis starts", () => {
+describe.skipIf(!posix)("the status line of a Claude Pastir starts", () => {
   /** what Claude Code 2.1.330 handed its status line at start, in a folder and config directory named /project and /config */
   const PAYLOAD = readFileSync(join(ROOT, "server", "fixtures", "claude-statusline-2.1.330.json"), "utf8");
   const SESSION = (JSON.parse(PAYLOAD) as { session_id: string }).session_id;
@@ -154,7 +154,7 @@ describe.skipIf(!posix)("the status line of a Claude Ovis starts", () => {
   afterEach(() => { if (given === undefined) delete process.env["CLAUDE_CONFIG_DIR"]; else process.env["CLAUDE_CONFIG_DIR"] = given; });
   type StatusLine = { type: string; command: string; padding?: number; refreshInterval?: number };
 
-  /** A home with Claude's config directory and a project, each with the settings given, and Ovis's hub. */
+  /** A home with Claude's config directory and a project, each with the settings given, and Pastir's hub. */
   function claudeIn(settings: { user?: unknown; project?: unknown } = {}) {
     const { hooks, root } = hooksIn();
     const home = join(root, "home"), config = join(home, ".claude"), project = join(root, "project");
@@ -164,10 +164,10 @@ describe.skipIf(!posix)("the status line of a Claude Ovis starts", () => {
     if (settings.project !== undefined) writeFileSync(join(project, ".claude", "settings.json"), JSON.stringify(settings.project));
     process.env["CLAUDE_CONFIG_DIR"] = config;
     const transcript = join(config, "projects", "-project", `${SESSION}.jsonl`);
-    /** The status line of a Claude started in the project (or in no folder Ovis knows) with these arguments. */
+    /** The status line of a Claude started in the project (or in no folder Pastir knows) with these arguments. */
     const statusLine = (args?: string[], cwd: string | null = project): StatusLine | undefined =>
       (settingsOf(hooks.launchArgs("claude", "p1", args, VERSION, cwd)!).settings as unknown as { statusLine?: StatusLine }).statusLine;
-    /** What the status line draws for a payload, run as Claude runs it, and what Ovis then reads of its context window. */
+    /** What the status line draws for a payload, run as Claude runs it, and what Pastir then reads of its context window. */
     const draw = async (line: StatusLine, payload = PAYLOAD.replaceAll("/config", config).replaceAll("/project", project)) => {
       const run = Bun.spawn(["sh", "-c", line.command], { cwd: project, stdin: Buffer.from(payload), stdout: "pipe", stderr: "pipe", env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: config } });
       const drawn = await new Response(run.stdout).text();
@@ -613,7 +613,7 @@ describe("Claude's other tools on a card from the hook's request", () => {
   const cases: { name: string; tool: string; index?: number; title: string; body: string }[] = [
     { name: "edit", tool: "Edit", title: "Edit file", body: "notes.txt\n- line two\n+ line 2 (edited)" },
     { name: "write-outside", tool: "Write", index: 1, title: "Create file", body: "/work/outside-dir/out.txt\nx" },
-    { name: "overwrite", tool: "Write", index: 2, title: "Overwrite file", body: "hello-ovis.txt\nbye" },
+    { name: "overwrite", tool: "Write", index: 2, title: "Overwrite file", body: "hello-pastir.txt\nbye" },
     { name: "webfetch", tool: "WebFetch", title: "Fetch", body: "url: https://example.com/\nprompt: What is the title of this page?" },
     { name: "mcp", tool: "mcp__echo__shout", title: "Tool use", body: 'mcp__echo__shout\nmessage: "hi 안녕 \\"q\\""\ntimes: 2' },
   ];
@@ -869,7 +869,7 @@ describe("Claude's questions on a card from the hook's request", () => {
     expect(showsHeldQuestion(single, { text: "Which color?", options: ["Blue", "Red"] })).toBe(false);
     expect(showsHeldQuestion({ ...single, multi_select: true }, { text: "Which color?", options: ["Red", "Blue"] })).toBe(false);
     expect(heldQuestionAnswer(single, { pane_id: "p", prompt_id: "x", option_index: 1 })).toBe("Blue");
-    expect(heldQuestionAnswer(single, { pane_id: "p", prompt_id: "x", custom_text: "Ovis-free-text" })).toBe("Ovis-free-text");
+    expect(heldQuestionAnswer(single, { pane_id: "p", prompt_id: "x", custom_text: "Pastir-free-text" })).toBe("Pastir-free-text");
     for (const body of [
       { option_index: 2 }, { option_index: 0, custom_text: "also" }, { custom_text: "  " }, { step_back: true }, { option_indices: [0] },
     ]) expect(heldQuestionAnswer(single, { pane_id: "p", prompt_id: "x", ...body }), JSON.stringify(body)).toBeNull();

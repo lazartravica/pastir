@@ -113,7 +113,7 @@ export class FapConversation {
     // before the ack only the session may come: it names the conversation, not a turn
     if (!turn.accepted && raw.type !== "session") return;
     if (raw.type === "turn_ended") {
-      // `canceled` ends the turn as Ovis's interrupted; any other status, or none, ends it as an error (spec: Events, turn_ended)
+      // `canceled` ends the turn as Pastir's interrupted; any other status, or none, ends it as an error (spec: Events, turn_ended)
       const status = raw.status === "success" || raw.status === "error" || raw.status === "interrupted" ? raw.status : raw.status === "canceled" ? "interrupted" : "error";
       const error = typeof raw.error === "string" ? raw.error : status === "error" && raw.status !== "error" ? `the agent ended the turn with status ${shown(raw.status)}` : undefined;
       this.turns.shift();

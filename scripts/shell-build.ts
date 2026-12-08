@@ -1,7 +1,7 @@
 /**
- * The hosted shell: the same client, built for a static host (Cloudflare Pages, app.ovis.sh)
+ * The hosted shell: the same client, built for a static host (Cloudflare Pages, app.pastir.invalid)
  * instead of a PC's own server, `vite build --mode shell` -> dist-shell/. A phone that scanned a
- * pairing code opens it and reaches its PC through the Ovis relay (src/lib/relay/boot.ts).
+ * pairing code opens it and reaches its PC through the Pastir relay (src/lib/relay/boot.ts).
  *
  * Each PC is its own app on that one origin, under `/s/<server_id>/`: an installed app's scope,
  * its service worker and so its push subscription are per PC (one PushSubscription per service
@@ -21,37 +21,37 @@ import { accountServiceOrigin, DEFAULT_ACCOUNT_SERVICE, IMMUTABLE_CACHE, KEPT_PA
 export const SHELL_MODE = "shell";
 export const SHELL_OUT_DIR = "dist-shell";
 
-export const SHELL_META = '<meta name="ovis-shell" content="relay" />';
+export const SHELL_META = '<meta name="pastir-shell" content="relay" />';
 
 const MANIFEST_LINK = /<link rel="manifest" href="\/manifest\.webmanifest(\?[^"]*)?"/;
 
 /**
- * The account metas the shell is built with: `ovis-account-service`, account.ovis.sh unless
- * OVIS_ACCOUNT_SERVICE_URL names another https origin (none when it is `off` or not https, and the
- * shell offers no sign-in), as on the PC's own pages; and `ovis-account-providers` from
- * OVIS_ACCOUNT_PROVIDERS (GitHub alone without it, until the service's own list answers).
+ * The account metas the shell is built with: `pastir-account-service`, account.pastir.invalid unless
+ * PASTIR_ACCOUNT_SERVICE_URL names another https origin (none when it is `off` or not https, and the
+ * shell offers no sign-in), as on the PC's own pages; and `pastir-account-providers` from
+ * PASTIR_ACCOUNT_PROVIDERS (GitHub alone without it, until the service's own list answers).
  */
 export function accountMetas(env: Record<string, string | undefined>): string[] {
-  const origin = accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE);
+  const origin = accountServiceOrigin(env["PASTIR_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE);
   if (origin === null) return [];
-  const providers = (env["OVIS_ACCOUNT_PROVIDERS"] ?? "").split(",").map((name) => name.trim()).filter((name) => name === "github" || name === "google" || name === "apple");
-  return [`<meta name="ovis-account-service" content="${origin}" />`, ...(providers.length > 0 ? [`<meta name="ovis-account-providers" content="${providers.join(",")}" />`] : [])];
+  const providers = (env["PASTIR_ACCOUNT_PROVIDERS"] ?? "").split(",").map((name) => name.trim()).filter((name) => name === "github" || name === "google" || name === "apple");
+  return [`<meta name="pastir-account-service" content="${origin}" />`, ...(providers.length > 0 ? [`<meta name="pastir-account-providers" content="${providers.join(",")}" />`] : [])];
 }
 
 /**
- * The relay meta the shell is built with: `ovis-relay` from OVIS_RELAY_URL, the self-hosted relay a
- * PC that names this copy as its app (OVIS_RELAY_APP_URL) holds typed codes on; none without it or
- * for one of Ovis's relays, whose PCs hold codes on the global one, where the shell looks without a
+ * The relay meta the shell is built with: `pastir-relay` from PASTIR_RELAY_URL, the self-hosted relay a
+ * PC that names this copy as its app (PASTIR_RELAY_APP_URL) holds typed codes on; none without it or
+ * for one of Pastir's relays, whose PCs hold codes on the global one, where the shell looks without a
  * meta. A value the PC refuses (relayEndpoint) fails the build.
  */
 export function relayMetas(env: Record<string, string | undefined>): string[] {
-  const named = env["OVIS_RELAY_URL"];
+  const named = env["PASTIR_RELAY_URL"];
   if (named === undefined) return [];
   let origin: string;
   try { origin = relayEndpoint(named, "wss:"); } catch (error) {
-    throw new Error(`OVIS_RELAY_URL must be a wss origin such as wss://relay.example.com, not ${JSON.stringify(named)}`, { cause: error });
+    throw new Error(`PASTIR_RELAY_URL must be a wss origin such as wss://relay.example.com, not ${JSON.stringify(named)}`, { cause: error });
   }
-  return origin === GLOBAL_RELAY || REGIONAL_RELAYS.includes(origin) ? [] : [`<meta name="ovis-relay" content="${origin}" />`];
+  return origin === GLOBAL_RELAY || REGIONAL_RELAYS.includes(origin) ? [] : [`<meta name="pastir-relay" content="${origin}" />`];
 }
 
 /**
@@ -78,10 +78,10 @@ export function shellManifest(manifest: string): string {
   return `${JSON.stringify({ ...JSON.parse(manifest) as Record<string, unknown>, id: "./", start_url: "./", scope: "./" }, null, 2)}\n`;
 }
 
-export const APP_ID = "sh.ovis.app";
+export const APP_ID = "sh.pastir.app";
 
 /**
- * The certificates an Android app that may open `https://app.ovis.sh/s/` links is signed with:
+ * The certificates an Android app that may open `https://app.pastir.invalid/s/` links is signed with:
  * Google Play's app signing key (Play Console, App integrity), which signs every copy Play
  * installs, and the upload key (the certificate in a bundle built for upload), which signs a
  * release build installed by hand.
@@ -96,7 +96,7 @@ const APPLE_TEAM_ID = "5987KT43TJ";
 export const IOS_APP_ID = `${APPLE_TEAM_ID}.${APP_ID}`;
 
 /**
- * The files that let the phone apps open a PC's page on app.ovis.sh (a pairing link tapped in a
+ * The files that let the phone apps open a PC's page on app.pastir.invalid (a pairing link tapped in a
  * message, or the camera reading the PC's QR code) instead of the browser: Android checks
  * `assetlinks.json` for the app's `autoVerify` link (app/android/app/src/main/AndroidManifest.xml),
  * iOS `apple-app-site-association` for an app whose Associated Domains name this host. Only a PC's
@@ -115,7 +115,7 @@ export function appLinkFiles(): Record<string, string> {
 /**
  * Where Pages serves render.html from: its extensionless address. A rewrite to `/render.html` is
  * answered with Pages' own 308 to `/render`, which leaves the render host's path and so its policy:
- * the shell's then refused render.html's inline script, and no page drew on app.ovis.sh.
+ * the shell's then refused render.html's inline script, and no page drew on app.pastir.invalid.
  */
 export const RENDER_DOCUMENT = "/render";
 
@@ -171,7 +171,7 @@ export function shellHeaders(): string {
     "  Content-Type: application/json",
     "",
     ...["/", "/index.html", "/sw.js", "/manifest.webmanifest", "/s/*"].flatMap((path) => [path, `  Cache-Control: ${REVALIDATE}`, ""]),
-    // the mark that this browser held Ovis, from the host: a browser clearing the page's storage keeps it (src/lib/relay/keptStorage.ts)
+    // the mark that this browser held Pastir, from the host: a browser clearing the page's storage keeps it (src/lib/relay/keptStorage.ts)
     KEPT_PATH,
     `  Set-Cookie: ${KEPT_SET_COOKIE}`,
     "  Cache-Control: no-store",
@@ -200,7 +200,7 @@ export const SHELL_FILE_NAMES = {
   assetFileNames: "assets/[name]-[hash:10][extname]",
 } as const;
 
-export function shellCaddyfile(site: string, root = "/opt/ovis-shell/current"): string {
+export function shellCaddyfile(site: string, root = "/opt/pastir-shell/current"): string {
   if (!/^[a-z0-9.-]+$/.test(site) || !/^\/[\w./-]+$/.test(root)) throw new Error("not a site address or a folder");
   const scope = "^/s/[0-9a-f]{32}";
   return [
@@ -228,7 +228,7 @@ export function shellCaddyfile(site: string, root = "/opt/ovis-shell/current"): 
     `\theader @revalidate Cache-Control "${REVALIDATE}"`,
     `\theader ${KEPT_PATH} Set-Cookie "${KEPT_SET_COOKIE}"`,
     `\theader ${KEPT_PATH} Cache-Control "no-store"`,
-    // as Pages answers it: the first script on app.ovis.sh compares this copy's build with its own
+    // as Pages answers it: the first script on app.pastir.invalid compares this copy's build with its own
     `\theader /build.json Access-Control-Allow-Origin "*"`,
     `\trespond @hidden 404`,
     // a policy that cannot be read is an empty header, so a copy without them is not served at all

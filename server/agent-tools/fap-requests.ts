@@ -12,7 +12,7 @@ export function questionRequest(question: ChildQuestion): FapRequest {
   return {
     request_id: question.id, request_kind: "elicitation", title: question.prompt.text, blocking: true,
     ...(options.length && { options }),
-    ovis: { question },
+    pastir: { question },
   };
 }
 
@@ -27,7 +27,7 @@ export function cardRequest(card: InteractivePrompt, trust: (text: string) => Un
     request_id: card.id, request_kind: permission ? "permission" : "elicitation", title, blocking: true,
     ...(permission && { approval_kind: "permission" }),
     ...(options.length && { options }),
-    ovis: { title: trust(title), ...(card.body && { description: trust(card.body) }),
+    pastir: { title: trust(title), ...(card.body && { description: trust(card.body) }),
       ...(!permission && { multiple: card.multi_select, accepts_text: card.custom_option_index !== null }),
       options: options.map(option => trust(option.name)) },
   };
@@ -63,7 +63,7 @@ export function requestAnswer(params: Json) {
 export function requestRefusal(reply: Json, request_id: string) {
   const refusal = fromRefusal(reply);
   const details: Json = { ...refusal.error.details, request_id };
-  switch (details.ovis_code) {
+  switch (details.pastir_code) {
     case "request_answered": {
       const { reason: outcome, ...known } = details;
       return fail("already_answered", refusal.error.message, undefined, { ...known, outcome });
@@ -72,7 +72,7 @@ export function requestRefusal(reply: Json, request_id: string) {
     case "unknown_session": return fail("not_found", refusal.error.message, undefined, details);
     case "unavailable":
     case "request_unavailable":
-    case "unsupported": return fail("approval_unavailable", refusal.error.message, "Read the thread or open its card in Ovis.", details);
+    case "unsupported": return fail("approval_unavailable", refusal.error.message, "Read the thread or open its card in Pastir.", details);
     case "waiting_human": return fail("scope_denied", refusal.error.message, refusal.error.next_action, details);
     default: return refusal;
   }

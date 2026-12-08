@@ -112,7 +112,7 @@ describe("adding another PC to the account over SSH, from this PC's own window",
       [ONLINE, "added"],
       [{ relay: { phase: "connecting", blocked: null } }, "not-online"],
       [{ relay: { phase: "off", blocked: "serve_only" } }, "not-online"],
-      // an Ovis there from before this says nothing of its relay: in the account, never taken for online
+      // an Pastir there from before this says nothing of its relay: in the account, never taken for online
       [{ relay: null }, "added-unchecked"],
       // the take's answer was lost and a second look found it in the account
       [{ relay: null, unanswered: true }, "added-unanswered"],
@@ -194,7 +194,7 @@ describe("adding another PC to the account over SSH, from this PC's own window",
 });
 
 describe("adding another PC over SSH, on the account service since key proofs", () => {
-  /** this PC's own window, signed in `age` ago; it registers no key of its own (only the phone app and app.ovis.sh do) */
+  /** this PC's own window, signed in `age` ago; it registers no key of its own (only the phone app and app.pastir.invalid do) */
   async function signedIn(age: number) {
     let now = Date.now();
     const fake = new FakeAccountService(() => now);
@@ -240,7 +240,7 @@ describe("where Add a connection's relay tab lists the PCs to add over SSH", () 
     expect(sshAddListed({ ...mine, auth: { via: "token" }, hostname: "localhost" })).toBe(true);
     // a device paired over the LAN, signed in to the same account: not this PC's own window
     expect(sshAddListed({ ...mine, auth: { via: "token" }, hostname: "192.168.1.5" })).toBe(false);
-    expect(sshAddListed({ ...mine, auth: { via: "relay" }, hostname: "app.ovis.sh" })).toBe(false);
+    expect(sshAddListed({ ...mine, auth: { via: "relay" }, hostname: "app.pastir.invalid" })).toBe(false);
     expect(sshAddListed({ ...mine, auth: { via: "tailscale" }, hostname: "desk.tail.ts.net" })).toBe(false);
     expect(sshAddListed({ ...mine, auth: null, hostname: "127.0.0.1" })).toBe(false);
     expect(sshAddListed({ ...mine, auth: { via: "local" }, hostname: "127.0.0.1", signedInAccount: "acct_b" })).toBe(false);

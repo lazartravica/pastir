@@ -8,7 +8,7 @@ import { fromBase64Url, toBase64Url } from "./relay-pair-sas.ts";
 
 const P256 = { name: "ECDSA", namedCurve: "P-256" } as const;
 const SIGN = { name: "ECDSA", hash: "SHA-256" } as const;
-const SERVICE = "https://accounts.ovis.test";
+const SERVICE = "https://accounts.pastir.test";
 const DIR = join(import.meta.dir, "pc-invite-vectors", "invite");
 const READER = { service: SERVICE };
 
@@ -32,7 +32,7 @@ const REDEEM = good.redeem;
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 /** The bytes as this test writes them, with no part of the file under test: the tag, then each value after its length. */
 function written(values: readonly string[]): Uint8Array {
-  const parts: number[] = [...Buffer.from("ovis-invite-redeem/1", "ascii")];
+  const parts: number[] = [...Buffer.from("pastir-invite-redeem/1", "ascii")];
   for (const value of values) {
     const bytes = Buffer.from(value, "utf8");
     parts.push((bytes.length >>> 24) & 0xff, (bytes.length >>> 16) & 0xff, (bytes.length >>> 8) & 0xff, bytes.length & 0xff, ...bytes);
@@ -86,7 +86,7 @@ describe("the vectors of invite/", () => {
 
 describe("the bytes a redeem signature is over", () => {
   test("the tag, then account, server_id, public_key and challenge_id, each after its length in 4 bytes", () => {
-    expect(INVITE_REDEEM_PREFIX).toBe("ovis-invite-redeem/1");
+    expect(INVITE_REDEEM_PREFIX).toBe("pastir-invite-redeem/1");
     expect(hex(inviteRedeemBytes(REDEEM))).toBe(hex(written([REDEEM.account, REDEEM.server_id, REDEEM.public_key, REDEEM.challenge_id])));
     for (let index = 0; index < 50; index++) {
       const redeem = { account: `a${randomHex(index % 32)}`.slice(0, 1 + (index % 64)), server_id: randomHex(16), public_key: randomHex(32), challenge_id: randomHex(16) };
@@ -145,7 +145,7 @@ describe("signing and checking a redeem", () => {
     expect(await verifyInviteRedeem(REDEEM, await sign(bytes), good.key)).toBe(true);
     // The values with no tag, with another tag, and with a tag that only starts the same.
     expect(await verifyInviteRedeem(REDEEM, await sign(bytes.subarray(INVITE_REDEEM_PREFIX.length)), good.key)).toBe(false);
-    for (const tag of ["ovis-pc-add/1", "ovis-list/1", "ovis-invite-redeem/2", "ovis-invite-redeem/10"]) {
+    for (const tag of ["pastir-pc-add/1", "pastir-list/1", "pastir-invite-redeem/2", "pastir-invite-redeem/10"]) {
       const other = Uint8Array.from([...Buffer.from(tag, "ascii"), ...bytes.subarray(INVITE_REDEEM_PREFIX.length)]);
       expect({ tag, verifies: await verifyInviteRedeem(REDEEM, await sign(other), good.key) }).toEqual({ tag, verifies: false });
     }

@@ -18,7 +18,7 @@ describe("file routes", () => {
   const error = async (response: Response) => [response.status, ((await response.json()) as { error: { code: string } }).error.code];
 
   beforeAll(() => {
-    stateDir = mkdtempSync(join(tmpdir(), "ovis-file-routes-"));
+    stateDir = mkdtempSync(join(tmpdir(), "pastir-file-routes-"));
     folder = join(stateDir, "project");
     mkdirSync(join(folder, "public"), { recursive: true });
     mkdirSync(join(folder, "docs"));

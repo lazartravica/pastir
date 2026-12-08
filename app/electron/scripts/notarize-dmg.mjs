@@ -16,7 +16,7 @@
  * Signing takes electron-builder's own: CSC_LINK (a .p12, as a path or base64) with
  * CSC_KEY_PASSWORD, or CSC_NAME for a Developer ID Application identity already in a keychain.
  * Without an identity the build is unsigned. A build without the notary key goes unnotarized,
- * unless OVIS_REQUIRE_NOTARIZATION=1 (a release), which stops it, signed or not; a notary key
+ * unless PASTIR_REQUIRE_NOTARIZATION=1 (a release), which stops it, signed or not; a notary key
  * without a signed dmg stops the build too. Only the API key notarizes: electron-builder's Apple ID
  * or keychain profile credentials stop the build rather than ship it unnotarized.
  */
@@ -73,7 +73,7 @@ function notaryKey(env, file) {
   if (set.length === 0) {
     const other = ["APPLE_ID", "APPLE_KEYCHAIN_PROFILE"].filter((name) => env[name]?.trim());
     if (other.length > 0) throw new Error(`${other.join(" and ")} cannot notarize this build; set ${NOTARY_ENV.join(", ")} to notarize ${file}`);
-    if (env["OVIS_REQUIRE_NOTARIZATION"] === "1") throw new Error(`OVIS_REQUIRE_NOTARIZATION=1, but ${NOTARY_ENV.join(", ")} are not set: ${file} would ship unnotarized`);
+    if (env["PASTIR_REQUIRE_NOTARIZATION"] === "1") throw new Error(`PASTIR_REQUIRE_NOTARIZATION=1, but ${NOTARY_ENV.join(", ")} are not set: ${file} would ship unnotarized`);
     return null;
   }
   if (set.length < NOTARY_ENV.length) throw new Error(`Notarizing needs all of ${NOTARY_ENV.join(", ")}; missing ${NOTARY_ENV.filter((name) => !set.includes(name)).join(", ")}`);
@@ -142,7 +142,7 @@ export async function notarizeApp(app, options = {}) {
     return "skipped";
   }
   tools.log(`notarizing ${app}`);
-  const dir = mkdtempSync(join(tmpdir(), "ovis-notarize-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-notarize-"));
   let id;
   try {
     // notarytool takes an app as a zip; the app itself gets the ticket

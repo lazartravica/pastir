@@ -3,8 +3,8 @@ App/Pods
 App/output
 App/App/public
 DerivedData
-OvisPushCore/.build
-OvisPushCore/.swiftpm
+PastirPushCore/.build
+PastirPushCore/.swiftpm
 xcuserdata
 
 # Cordova plugins for Capacitor
@@ -14,6 +14,6 @@ capacitor-cordova-ios-plugins
 App/App/capacitor.config.json
 App/App/config.xml
 
-OvisSshCore/.build
-OvisHomeCore/.build
-OvisSshCore/.swiftpm
+PastirSshCore/.build
+PastirHomeCore/.build
+PastirSshCore/.swiftpm

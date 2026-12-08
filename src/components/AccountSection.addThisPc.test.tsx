@@ -20,12 +20,12 @@ import { ADDED_POLL_MS, ADDING_MS, AddThisPc, ANSWER_MS, REOPEN_MS, SIGNED_IN_RE
 afterAll(unitHerdrOnly());
 
 const at = Date.parse("2026-11-10T03:00:00Z");
-const MARKER = "ovis-add-pc-waiting";
+const MARKER = "pastir-add-pc-waiting";
 const ACCOUNT = "acct_0123456789abcdef";
 const keys = generateKeyPair();
 const publicKey = exportPublicKey(keys.publicKey);
 const SERVER = deriveServerId(importPublicKey(publicKey));
-const offerOf = (key: string, name: string): string => encodeOffer({ v: 1, server_id: deriveServerId(importPublicKey(key)), server_public_key: key, relay: "wss://relay.ovis.sh", name }, "https://app.ovis.sh");
+const offerOf = (key: string, name: string): string => encodeOffer({ v: 1, server_id: deriveServerId(importPublicKey(key)), server_public_key: key, relay: "wss://relay.pastir.invalid", name }, "https://app.pastir.invalid");
 const otherKey = exportPublicKey(generateKeyPair().publicKey);
 const OTHER_SERVER = deriveServerId(importPublicKey(otherKey));
 const RELIST_MS = 9 * 60_000;
@@ -118,7 +118,7 @@ describe("AddThisPc", () => {
       const url = new URL(String(input instanceof Request ? input.url : input), "http://localhost");
       if (url.hostname === "127.0.0.1" && url.port !== "") return loopbackFetch(input, init);
       const path = url.pathname;
-      asked.push({ path, localOnly: new Headers(init?.headers).get("x-ovis-local-only") === "1" });
+      asked.push({ path, localOnly: new Headers(init?.headers).get("x-pastir-local-only") === "1" });
       if (pc.hang === path) { pc.hang = null; return new Promise<Response>(() => {}); }
       if (path === "/api/account/status" && pc.via === "open") return Response.json({ error: { code: "owner_only", message: "Manage the account from this PC itself, or from a paired device." } }, { status: 403 });
       if (path === "/api/relay/link") await held.link;
@@ -128,10 +128,10 @@ describe("AddThisPc", () => {
       if (path === "/api/account/status" && pc.statusDown) return Response.json({ error: { code: "internal", message: "restarting" } }, { status: 503 });
       if (path === "/api/account/status") return Response.json({ account: pc.account, unlinked: [], removals: [], adds: [], blocked: [], enrolling: pc.enrolling });
       if (path === "/api/relay/start" && pc.start === "broken") return Response.json({ error: { code: "internal", message: "broken" } }, { status: 500 });
-      if (path === "/api/relay/start" && pc.start === "off") return Response.json({ phase: "off", relay: "wss://relay.ovis.sh", app: "https://app.ovis.sh", sessions: 0, blocked: null, error: null });
+      if (path === "/api/relay/start" && pc.start === "off") return Response.json({ phase: "off", relay: "wss://relay.pastir.invalid", app: "https://app.pastir.invalid", sessions: 0, blocked: null, error: null });
       if (path === "/api/relay/start") {
         if (pc.blocked === null) pc.relay = "on";
-        return Response.json({ phase: pc.relay === "on" ? "connecting" : "off", relay: "wss://relay.ovis.sh", app: "https://app.ovis.sh", sessions: 0, blocked: pc.blocked, error: null }, { status: pc.blocked === null ? 200 : 409 });
+        return Response.json({ phase: pc.relay === "on" ? "connecting" : "off", relay: "wss://relay.pastir.invalid", app: "https://app.pastir.invalid", sessions: 0, blocked: pc.blocked, error: null }, { status: pc.blocked === null ? 200 : 409 });
       }
       if (path === "/api/relay/link/close" && !pc.closeMissing) return Response.json({ ok: true });
       if (path === "/api/account/relay-account" && onePress.admits) return new Response(null, { status: 204 });
@@ -146,7 +146,7 @@ describe("AddThisPc", () => {
         const id = pc.healthId === undefined ? decodeOffer(pc.offer)!.server_id : pc.healthId;
         return Response.json({ security: { pairing_gate: pc.gate, token_configured: false }, auth: { required: false, authenticated: true, via: pc.via, role: pc.role }, web_ui: { boot_id: "boot", revision: null, ...(id === null ? {} : { server_id: id }) } });
       }
-      if (path === "/api/relay") return Response.json({ phase: pc.relay === "on" ? "online" : "off", relay: "wss://relay.ovis.sh", app: "https://app.ovis.sh", sessions: 0, blocked: null, error: null });
+      if (path === "/api/relay") return Response.json({ phase: pc.relay === "on" ? "online" : "off", relay: "wss://relay.pastir.invalid", app: "https://app.pastir.invalid", sessions: 0, blocked: null, error: null });
       if (path === "/api/devices") return Response.json({ devices: pc.paired ? [{ id: "dev_1", label: "this browser", current: true }] : [] });
       if (path === "/api/devices/pair/start") return Response.json({ code: "123456", expires_at: at + 60_000 });
       if (path === "/api/devices/pair") { pc.paired = pc.cookieSticks; if (pc.paired) pc.via = "device"; return Response.json({ ok: true }); }
@@ -539,7 +539,7 @@ describe("AddThisPc", () => {
     expect(words(renderer)).toContain("On another device of your account, choose Add on desk.");
   });
 
-  test("a PC without the one-press route (an older Ovis, or the step-2 switch off) keeps today's digit wait", async () => {
+  test("a PC without the one-press route (an older Pastir, or the step-2 switch off) keeps today's digit wait", async () => {
     onePress.admits = true;
     onePress.pcStatus = 404;
     const renderer = await waitingFrom();
@@ -578,7 +578,7 @@ describe("AddThisPc", () => {
     expect(asked.filter((request) => request.path === "/api/account/relay-account").length).toBe(1);
   });
 
-  test("goes on reopening after a refused attempt, as while Ovis restarts", async () => {
+  test("goes on reopening after a refused attempt, as while Pastir restarts", async () => {
     const renderer = await waitingFrom();
     pc.linkError = { status: 503, code: "internal" };
     await advance(REOPEN_MS);
@@ -968,7 +968,7 @@ describe("AddThisPc", () => {
     expect(asked.length).toBe(stopped);
   });
 
-  test("Stop waiting on an Ovis from before the close route stops all the same, without a word", async () => {
+  test("Stop waiting on an Pastir from before the close route stops all the same, without a word", async () => {
     pc.closeMissing = true;
     const renderer = await waitingFrom();
     const warned = (console.warn as unknown as { mock: { calls: unknown[][] } }).mock.calls.length;
@@ -1187,7 +1187,7 @@ describe("AddThisPc", () => {
     pc.blocked = "serve_only";
     const renderer = await mount(ACCOUNT);
     await press(renderer, "Add this PC to my account (relay off)");
-    expect(words(renderer)).toContain("Blocked: OVIS_TAILSCALE_SERVE_ONLY says tailscale serve is the only way in.");
+    expect(words(renderer)).toContain("Blocked: PASTIR_TAILSCALE_SERVE_ONLY says tailscale serve is the only way in.");
     expect(buttons(renderer)).toEqual(["Add this PC to my account (relay off)"]);
     expect(directory).toEqual([]);
     expect(tab.getItem(MARKER)).toBeNull();
@@ -1329,7 +1329,7 @@ describe("AddThisPc", () => {
     expect(puts).toEqual([`${ACCOUNT}/${SERVER}`]);
   });
 
-  test("a PC that left the account (ovis logout) and gave no proof of its own here says to sign in on the PC", async () => {
+  test("a PC that left the account (pastir logout) and gave no proof of its own here says to sign in on the PC", async () => {
     putRefusal = new AccountServiceError(409, "pc_left", "This PC left the account; sign in on the PC to add it again");
     const renderer = await mount(ACCOUNT);
     await settle();
@@ -1445,7 +1445,7 @@ describe("AddThisPc", () => {
     const renderer = await mount();
     pc.linkError = { status: 409, code: "relay_off" };
     await press(renderer, "Add this PC to my account");
-    expect(words(renderer)).toContain("Turn on remote access through the Ovis relay above first.");
+    expect(words(renderer)).toContain("Turn on remote access through the Pastir relay above first.");
     expect(buttons(renderer)).toEqual(["Add this PC to my account"]);
     expect(tab.getItem(MARKER)).toBeNull();
   });

@@ -138,7 +138,7 @@ function AccountDevices({ account, pcHere, settling, onLeave, onSignedOut }: { r
           confirmLabel={t("Disconnect")} onClose={() => setAsked(null)}
           onConfirm={async () => {
             try { await disconnect(asked.account_key!, new AccountService({ store: indexedAccountStore }), true); } catch (error) {
-              console.warn("Ovis: the device was not disconnected", error instanceof Error ? error.name : error);
+              console.warn("Pastir: the device was not disconnected", error instanceof Error ? error.name : error);
               throw new Error(t("{name} could not be disconnected. Try again.", { name: asked.label }));
             }
             setAsked(null);
@@ -180,7 +180,7 @@ function AccountPcs({ account, watching, settling }: { readonly account: string;
     let waiting: readonly DirectoryPc[];
     try {
       const [listed, asking] = await Promise.all([service.listPcs(), service.ownSignIn().then((own) => own ? service.listUnconfirmedPcs() : []).catch((error: unknown) => {
-        console.warn("Ovis: the account's unconfirmed PCs could not be read", error instanceof Error ? error.name : error);
+        console.warn("Pastir: the account's unconfirmed PCs could not be read", error instanceof Error ? error.name : error);
         return [];
       })]);
       shown = listed;
@@ -240,7 +240,7 @@ function AccountPcs({ account, watching, settling }: { readonly account: string;
             const listing = asked.pc.unconfirmed === true && typeof asked.pc.listing_id === "string" ? asked.pc.listing_id : undefined;
             if (listing !== undefined) listingRemovals.current.add(asked.pc.server_id);
             try { await removal.remove(await signInOfAccount(service, account), asked.pc.server_id, listing); } catch (error) {
-              console.warn("Ovis: the PC was not removed from the account", error instanceof Error ? error.name : error);
+              console.warn("Pastir: the PC was not removed from the account", error instanceof Error ? error.name : error);
               throw new Error(pcRemovalFailure(error, t, t("{name} could not be removed. Try again.", { name: asked.name })));
             }
             setAsked(null);

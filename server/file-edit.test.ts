@@ -42,7 +42,7 @@ describe.skipIf(process.platform !== "linux")("editing a text file (#771)", () =
   let paneGet: ReturnType<typeof spyOn>;
 
   beforeAll(() => {
-    stateDir = mkdtempSync(join(tmpdir(), "ovis-file-edit-"));
+    stateDir = mkdtempSync(join(tmpdir(), "pastir-file-edit-"));
     folder = join(stateDir, "project");
     outside = join(stateDir, "outside");
     mkdirSync(folder);
@@ -106,9 +106,9 @@ describe.skipIf(process.platform !== "linux")("editing a text file (#771)", () =
       return got < 0 ? null : buffer.subarray(0, got).toString("hex");
     };
     const tagged = file("tagged.md", "tagged\n");
-    expect(symbols.setxattr(cstring(tagged), cstring("user.ovis"), Buffer.from("kept"), 4, 0)).toBe(0);
+    expect(symbols.setxattr(cstring(tagged), cstring("user.pastir"), Buffer.from("kept"), 4, 0)).toBe(0);
     expect((await save(tagged, sha("tagged\n"), "still tagged\n")).status).toBe(200);
-    expect(read(tagged, "user.ovis")).toBe(Buffer.from("kept").toString("hex"));
+    expect(read(tagged, "user.pastir")).toBe(Buffer.from("kept").toString("hex"));
     if (Bun.which("setfacl") === null) return;
     const listed = file("listed.md", "listed\n", 0o640);
     expect(Bun.spawnSync(["setfacl", "-m", "u:nobody:r--,g::---,o::---,m::r--", listed]).exitCode).toBe(0);
@@ -161,7 +161,7 @@ describe.skipIf(process.platform !== "linux")("editing a text file (#771)", () =
     textSaveHooks.beforeRename = () => writeFileSync(plan, "agent's v2\n");
     expect(await error(await save(plan, sha("v1\n"), "mine\n"))).toEqual([409, "stale_revision"]);
     expect(readFileSync(plan, "utf8")).toBe("agent's v2\n");
-    expect(readdirSync(folder).filter((name) => name.includes(".ovis-"))).toEqual([]);
+    expect(readdirSync(folder).filter((name) => name.includes(".pastir-"))).toEqual([]);
   });
 
   it("refuses every file that is not under the pane's folder, however it is named", async () => {
@@ -249,7 +249,7 @@ describe.skipIf(process.platform !== "linux")("editing a text file (#771)", () =
 
   it("is for a driving device only, over the relay and on the LAN too", async () => {
     const note = file("relay.md", "relay\n");
-    const request = (method: string) => new Request(`https://relay.ovis.invalid/api/fs/text?pane_id=w1:p1&path=${q(note)}`, { method, headers: { origin: "https://relay.ovis.invalid", "content-type": "application/json" }, ...(method === "PUT" ? { body: JSON.stringify({ pane_id: "w1:p1", path: note, revision: sha("relay\n"), text: "x\n" }) } : {}) });
+    const request = (method: string) => new Request(`https://relay.pastir.invalid/api/fs/text?pane_id=w1:p1&path=${q(note)}`, { method, headers: { origin: "https://relay.pastir.invalid", "content-type": "application/json" }, ...(method === "PUT" ? { body: JSON.stringify({ pane_id: "w1:p1", path: note, revision: sha("relay\n"), text: "x\n" }) } : {}) });
     const through = (role: "watch" | "drive"): ServerContext => ({
       ...server.context, peer: { kind: "relay", device: { id: "0123456789abcdef", label: "Phone", role }, sessionId: "s", serverId: "0123456789abcdef0123456789abcdef", key: "" },
       requestIP: () => null, timeout: () => {}, upgrade: () => false,

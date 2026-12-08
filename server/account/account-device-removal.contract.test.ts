@@ -35,9 +35,9 @@ test("a phone removed from PC A's device list leaves the account, and PC B lets 
   // this browser's sign-in registered its key first; the phone signed in after it
   const token = service.issueToken(ACCOUNT, { twoStep: true });
   const signer = await accountKey();
-  const signerNo = service.registerSessionKey(token, signer.spki, "Ovis Desktop");
+  const signerNo = service.registerSessionKey(token, signer.spki, "Pastir Desktop");
   const phone = await accountKey();
-  service.registerDevice(ACCOUNT, phone.spki, "Ovis app (Android)");
+  service.registerDevice(ACCOUNT, phone.spki, "Pastir app (Android)");
   for (const pc of [a, b]) expect(await pc.fixture.app.context.services.accountMailbox.readSnapshot()).toMatchObject({ committed: true });
 
   const onB = { keys: phone.keys, publicKey: phone.spki, id: accountDeviceId(b.serverId, phone.spki) };
@@ -76,10 +76,10 @@ test("a device older than this sign-in's key is not offered for removal from the
   service.opensAll = true;
   service.deviceRemoval = true;
   const phone = await accountKey();
-  service.registerDevice(ACCOUNT, phone.spki, "Ovis app (Android)");
+  service.registerDevice(ACCOUNT, phone.spki, "Pastir app (Android)");
   const token = service.issueToken(ACCOUNT, { twoStep: true });
   const signer = await accountKey();
-  const signerNo = service.registerSessionKey(token, signer.spki, "Ovis Desktop");
+  const signerNo = service.registerSessionKey(token, signer.spki, "Pastir Desktop");
   const store = memoryAccountStore();
   await store.set("session", { service: SERVICE, account: ACCOUNT, provider: "google", access_token: token, refresh_token: "r-desktop", expires_at: Date.now() + 3_600_000, sign_in_id: "desktop" });
   await store.set("signin_key", { account: ACCOUNT, sign_in_id: "desktop", key: { private_key: signer.keys.privateKey, public_spki: signer.spki }, no: signerNo });

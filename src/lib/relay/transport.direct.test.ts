@@ -52,7 +52,7 @@ function screenOwner() {
 
 async function pcFixture(extraCarriers: readonly string[] = [], screen?: ReturnType<typeof screenOwner>) {
   const relay = startBunRelay({ port: 0 });
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-direct-transport-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-direct-transport-"));
   if (screen) PcAccountState.open(stateDir).migrate("acct_proof", true);
   const synced = deferred<void>();
   const toRelay = (url: string): WebSocket => {
@@ -68,13 +68,13 @@ async function pcFixture(extraCarriers: readonly string[] = [], screen?: ReturnT
     },
     direct: { addresses: () => ["127.0.0.1"], peerAllowed: () => true, preferredPort: 0, advertise: (port) => [...extraCarriers, `ws://${LAN}:${port}`] },
   });
-  const previous = process.env["OVIS_ACCOUNT_OPENS_ALL"];
-  process.env["OVIS_ACCOUNT_OPENS_ALL"] = "0";
+  const previous = process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+  process.env["PASTIR_ACCOUNT_OPENS_ALL"] = "0";
   let app: ReturnType<typeof createServer>;
   try { app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, sidecar: false, relay: service, ...(screen ? { platform: "linux" as const, desktopOwner: screen.desktopOwner } : {}) }); }
   finally {
-    if (previous === undefined) delete process.env["OVIS_ACCOUNT_OPENS_ALL"];
-    else process.env["OVIS_ACCOUNT_OPENS_ALL"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+    else process.env["PASTIR_ACCOUNT_OPENS_ALL"] = previous;
   }
   cleanup.push(() => rmSync(stateDir, { recursive: true, force: true }), () => relay.stop(), async () => { await service.shutdown(); await app.stop(); });
   const base = `http://127.0.0.1:${app.port}`;
@@ -340,7 +340,7 @@ describe("racing the relay at the start", () => {
   });
 
   it("keeps a native socket for the PC's Tailscale carrier behind two silent LAN addresses", async () => {
-    // Given a phone away from home whose plugin opens two sockets at most (OvisDirectPlugin MAX_SOCKETS), and a PC
+    // Given a phone away from home whose plugin opens two sockets at most (PastirDirectPlugin MAX_SOCKETS), and a PC
     // that names two LAN addresses, silent from here, before its Tailscale one
     const silent = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request, server) => server.upgrade(request) ? undefined : new Response(null, { status: 426 }),
       websocket: { open: (socket) => { socket.send(JSON.stringify({ type: "assigned", connection_id: "ab".repeat(16) })); }, message() {} } });

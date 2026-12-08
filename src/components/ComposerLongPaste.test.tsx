@@ -11,7 +11,7 @@ import { composerDrafts } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
 const pane = "long-paste-pane";
-const draftKey = `ovis:composer-draft:${pane}`;
+const draftKey = `pastir:composer-draft:${pane}`;
 let page: Page;
 let optIn: boolean;
 const frameGlobals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"] as const;
@@ -19,7 +19,7 @@ const saved = new Map<string, PropertyDescriptor | undefined>();
 
 beforeEach(() => {
   optIn = true;
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const key of frameGlobals) saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
   Object.defineProperty(globalThis, "requestAnimationFrame", { configurable: true, value: () => 1 });
   Object.defineProperty(globalThis, "cancelAnimationFrame", { configurable: true, value: () => {} });
@@ -73,7 +73,7 @@ it("attaches a long paste as a text file chip and restores inline text when 'Pas
     onAbort() {},
     onUploadImage: async (file) => {
       uploaded.push(file as File);
-      return ".ovis/pasted-text-1.txt";
+      return ".pastir/pasted-text-1.txt";
     },
   };
   await page.render(<Composer {...base} />);
@@ -114,7 +114,7 @@ it.each([
       autoFocus={false}
       onSend={() => true}
       onAbort={() => {}}
-      onUploadImage={async (file) => { uploaded.push(file as File); return ".ovis/file.txt"; }}
+      onUploadImage={async (file) => { uploaded.push(file as File); return ".pastir/file.txt"; }}
     />,
   );
   const box = page.one<HTMLTextAreaElement>('textarea[aria-label="Message"]');
@@ -137,7 +137,7 @@ it("replaces selected draft text on long paste and keeps 'Paste as text' free of
       onAbort={() => {}}
       onUploadImage={async (file) => {
         uploaded.push(file as File);
-        return ".ovis/paste.txt";
+        return ".pastir/paste.txt";
       }}
     />,
   );
@@ -157,7 +157,7 @@ it("replaces selected draft text on long paste and keeps 'Paste as text' free of
   expect(uploaded).toHaveLength(1);
   expect(page.container.querySelector(".composer-note.is-info")?.textContent).toContain("Attached 1 line (");
   expect(composerDrafts.read(draftKey).text).not.toContain("REMOVE");
-  expect(composerDrafts.read(draftKey).text).toContain("@.ovis/paste.txt");
+  expect(composerDrafts.read(draftKey).text).toContain("@.pastir/paste.txt");
 
   const inlineBtn = page.one<HTMLButtonElement>(".composer-note-action");
   expect(inlineBtn.textContent).toBe("Paste as text");

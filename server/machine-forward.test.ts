@@ -13,7 +13,7 @@ const origin = "http://127.0.0.1:7317";
 const headers = { origin, "x-herdr-machine": "1", "x-herdr-update": "1", "content-type": "application/json" };
 
 function fixture() {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-machine-forward-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-machine-forward-"));
   const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("local fixture offline"); });
   type Runtime = { machine: Machine; ssh?: SshConnection };
   const internals = manager as unknown as { machines: Map<string, Runtime>; runtime(machine: Machine): Runtime };
@@ -59,7 +59,7 @@ async function refusal(answer: Promise<Response>, status: number, code: string) 
   expect(await response.json()).toMatchObject({ error: { code } });
 }
 
-it("accepts only one valid port from the owning Ovis page for a connected SSH PC", async () => {
+it("accepts only one valid port from the owning Pastir page for a connected SSH PC", async () => {
   await using f = fixture();
   for (const body of [null, {}, { port: "5173" }, { port: 1.5 }, { port: 0 }, { port: 65536 }, { port: 5173, host: "example.com" },
     ...["0.0.0.0", "[::]", "localhost", "127.0.0.999", "127.0.0.1:1234", "example.com"].map((bind) => ({ port: 5173, bind }))]) {

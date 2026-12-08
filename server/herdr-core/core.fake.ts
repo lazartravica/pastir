@@ -38,7 +38,7 @@
  * backlog repaint, history, the screen itself (a test supplies the paint), document size limits,
  * heartbeat timing (a test sends one), `foreground`, `status` and `turn` events, other machines.
  * One rule is the fake's own: every `doc.set` of `herdr-app` fails and is recorded, so a suite can
- * show Ovis never wrote the desktop app's layout.
+ * show Pastir never wrote the desktop app's layout.
  */
 
 import { createServer, type Socket } from "node:net";
@@ -855,7 +855,7 @@ export class FakeHcCore {
     const name = docName(params);
     if (name === "herdr-app") {
       this.herdrAppWrites.push({ ...params });
-      throw new CallError(-32000, "refused", "this fake refuses every doc.set of herdr-app: Ovis never writes the desktop app's layout", "write ovis-layout instead");
+      throw new CallError(-32000, "refused", "this fake refuses every doc.set of herdr-app: Pastir never writes the desktop app's layout", "write pastir-layout instead");
     }
     if (typeof params.version !== "number") throw missing("version");
     const stored = this.docs.get(name) ?? { value: null, version: 0 };

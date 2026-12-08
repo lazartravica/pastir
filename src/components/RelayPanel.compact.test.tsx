@@ -51,7 +51,7 @@ describe("the compact pairing window", () => {
 
   it("shows the QR offer's ID while no code could be had", async () => {
     fetch?.mockImplementation(Object.assign(async () => new Response(null, { status: 500 }), { preconnect: globalThis.fetch.preconnect }));
-    const qr = encodeOffer({ v: 1, server_id: OFFER_ID, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.ovis.example", code: "482913", name: "Workstation" }, "https://app.ovis.example");
+    const qr = encodeOffer({ v: 1, server_id: OFFER_ID, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.pastir.example", code: "482913", name: "Workstation" }, "https://app.pastir.example");
     await page.render(createElement(SettingsProvider, null, createElement(CompactRelay, { qr, qrExpires: null, failure: null, reset: 0, onMinted: () => {} })));
 
     expect(keyIds().map(([id]) => id)).toEqual([OFFER_ID]);
@@ -60,7 +60,7 @@ describe("the compact pairing window", () => {
   it("shows the refreshed typed code's ID while the replacement QR offer is pending", async () => {
     const expires_at = new Date(Date.now() + 600_000).toISOString();
     const offer = (server_id: string) => Response.json({
-      url: encodeOffer({ v: 1, server_id, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.ovis.example", code: "482913", name: "Workstation" }, "https://app.ovis.example"),
+      url: encodeOffer({ v: 1, server_id, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.pastir.example", code: "482913", name: "Workstation" }, "https://app.pastir.example"),
       expires_at,
     });
     const replacement = Promise.withResolvers<Response>();

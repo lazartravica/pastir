@@ -27,7 +27,7 @@ function open(dir: string) {
   return { devices: new DeviceStore(dir, null, null, { pc: PcAccountState.open(dir) }) };
 }
 function pc() {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-block-signer-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-block-signer-"));
   dirs.push(dir);
   return { dir, ...open(dir) };
 }

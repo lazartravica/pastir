@@ -51,7 +51,7 @@ import { setFilePoolOptions } from "./file-pool.ts";
 import { SLEEP } from "../scripts/fixtures/sleep.ts";
 
 /**
- * Contract test for Ovis's HTTP + WS surface.
+ * Contract test for Pastir's HTTP + WS surface.
  * Runs against the REAL herdr server on the developer's machine: these are the
  * integration seams the browser UI depends on, so a mock here would prove nothing.
  * Tests never mutate a user's pane; mutation cases create labeled workspaces and close them in afterAll.
@@ -59,7 +59,7 @@ import { SLEEP } from "../scripts/fixtures/sleep.ts";
  * user's ~/.config/herdr-web-ui holds their real devices, which a test must never page.
  */
 let server: ReturnType<typeof createServer>;
-const stateDir = mkdtempSync(join(tmpdir(), "ovis-contract-"));
+const stateDir = mkdtempSync(join(tmpdir(), "pastir-contract-"));
 
 beforeAll(async () => {
   const started = createServer({ port: 0, stateDir, alertTiming: { short: 0, long: 0, longTurn: 0 }, pushLoopbackHttp: true });
@@ -89,7 +89,7 @@ describe("removed Chat rewind API", () => {
 
 describe("Grok conversation API", () => {
   it.skipIf(process.platform !== "linux")("uses exact process/session evidence, validators and revision-bound output refs", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-grok-contract-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-grok-contract-"));
     const id = "00000000-0000-4000-8000-000000000001";
     const directory = join(root, "sessions", "%2Ffictional", id);
     mkdirSync(directory, { recursive: true });
@@ -109,7 +109,7 @@ describe("Grok conversation API", () => {
     const executable = join(root, "grok");
     const nativeExecutable = join(root, "grok-1.0.52-linux-x86_64");
     copyFileSync(SLEEP, nativeExecutable); symlinkSync("grok-1.0.52-linux-x86_64", executable); chmodSync(executable, 0o755);
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-grok-api" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-grok-api" });
     let app: ReturnType<typeof createServer> | undefined;
     try {
       const paneId = created.root_pane.pane_id;
@@ -173,7 +173,7 @@ describe("Grok conversation API", () => {
 
 describe("Agy conversation API", () => {
   it.skipIf(process.platform !== "linux")("binds the selected held lock, honors saved rewinds and recovers from an unwritten store", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-agy-contract-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-agy-contract-"));
     const id = "00000000-0000-4000-8000-000000000031";
     const path = join(root, "brain", id, ".system_generated", "logs", "transcript_full.jsonl");
     mkdirSync(join(path, ".."), { recursive: true });
@@ -184,7 +184,7 @@ describe("Agy conversation API", () => {
     writeFileSync(join(root, "presence", "00000000-0000-4000-8000-000000000032.lock"), "");
     const executable = join(root, "agy");
     copyFileSync(SLEEP, executable); chmodSync(executable, 0o755);
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-agy-api" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-agy-api" });
     let app: ReturnType<typeof createServer> | undefined, db: Database | undefined;
     let monitor: ConversationMonitor | undefined;
     try {
@@ -252,7 +252,7 @@ describe("Agy conversation API", () => {
 
 describe("Muse conversation API", () => {
   it.skipIf(process.platform === "win32")("binds the session whose lock names the pane's Muse process, and follows a switch to another session", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-muse-contract-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-muse-contract-"));
     // the session Muse 1.4.13 recorded, live: without the `session.end` that its /exit wrote
     const recorded = readFileSync(join(import.meta.dir, "fixtures", "muse", "recorded-1.4.13.jsonl"), "utf8").split("\n");
     const end = recorded.at(-2)!;
@@ -265,7 +265,7 @@ describe("Muse conversation API", () => {
     // a link, not a copy: macOS kills a copied system binary, and argv keeps the name it was run by
     const executable = join(root, "muse");
     symlinkSync(SLEEP, executable);
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-muse-api" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-muse-api" });
     let app: ReturnType<typeof createServer> | undefined;
     try {
       const paneId = created.root_pane.pane_id;
@@ -356,13 +356,13 @@ describe("/api/pane/model", () => {
   const code = async (response: Response) => [response.status, ((await response.json()) as ApiError).error.code] as const;
 
   it("answers a pane whose agent it cannot ask as data 404, and refuses a malformed change before asking herdr", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-pane-model" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-pane-model" });
     const paneId = owned.root_pane.pane_id;
     try {
       expect(await code(await fetch(`${base()}/api/pane/model?pane_id=${paneId}`))).toEqual([404, "no_model_control"]);
       // an agent herdr reports in the pane is not a data path: where agent tools do not run (no FAP terminal driver to
       // type its /model), a terminal Claude Code is picked in its terminal, and the answer says so
-      await herdrRpc("pane.report_agent", { pane_id: paneId, source: "ovis-test", agent: "claude", state: "idle" });
+      await herdrRpc("pane.report_agent", { pane_id: paneId, source: "pastir-test", agent: "claude", state: "idle" });
       expect(await code(await fetch(`${base()}/api/machines/local/pane/model?pane_id=${paneId}`))).toEqual([404, "model_in_terminal"]);
       expect(await code(await post({ pane_id: paneId, model: "opus" }))).toEqual([404, "model_in_terminal"]);
       expect(await code(await post({ pane_id: paneId, model: "opus" }, "/api/machines/local/pane/model"))).toEqual([404, "model_in_terminal"]);
@@ -376,8 +376,8 @@ describe("/api/pane/model", () => {
 
 describe("Devin conversation API", () => {
   it("keeps the terminal fallback rather than guessing a shell pane's session", async () => {
-    const state = mkdtempSync(join(tmpdir(), "ovis-devin-contract-"));
-    const created = await workspaceCreate({ cwd: state, label: "ovis-test-devin-identity" });
+    const state = mkdtempSync(join(tmpdir(), "pastir-devin-contract-"));
+    const created = await workspaceCreate({ cwd: state, label: "pastir-test-devin-identity" });
     const dbPath = join(state, "sessions.db");
     let bridge: ReturnType<typeof createServer> | undefined;
     try {
@@ -750,7 +750,7 @@ describe("voice API", () => {
         return new Response(`data: ${JSON.stringify({ type: "transcript.text.done", text: "git status" })}\n\n`, { headers: { "content-type": "text/event-stream" } });
       },
     });
-    const voice = new VoiceService({ stateDir: voiceState, env: { OVIS_OPENAI_BASE_URL: `http://127.0.0.1:${provider.port}/v1` }, fetch });
+    const voice = new VoiceService({ stateDir: voiceState, env: { PASTIR_OPENAI_BASE_URL: `http://127.0.0.1:${provider.port}/v1` }, fetch });
     const open = createServer({ port: 0, stateDir: voiceState, voice });
     const gated = createServer({ port: 0, stateDir: voiceState, voice, token: "test-voice-token" });
     const at = (path: string) => `http://localhost:${open.port}${path}`;
@@ -1184,7 +1184,7 @@ describe("phone access", () => {
 
 describe("herdr's selection preference", () => {
   it("answers this PC's herdr copy_on_select, read again on each request, uncached and behind the token gate", async () => {
-    const state = mkdtempSync(join(tmpdir(), "ovis-herdr-ui-route-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-herdr-ui-route-"));
     const configPath = join(state, "config.toml");
     writeFileSync(configPath, "[ui]\ncopy_on_select = false\n");
     const gated = createServer({ port: 0, stateDir: state, token: "test-herdr-ui-token", herdrConfigPath: configPath });
@@ -1326,7 +1326,7 @@ describe("pane input serialization and HerdrError status codes", () => {
     fetch(`${base()}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
   it("serializes POST /api/pane/input and POST /api/pane/keys behind in-flight pane lane work", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-pane-input-serialize" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-pane-input-serialize" });
     const paneId = owned.root_pane.pane_id;
     const holdLane = Promise.withResolvers<void>();
     const holdInput = Promise.withResolvers<void>();
@@ -1363,7 +1363,7 @@ describe("pane input serialization and HerdrError status codes", () => {
         order.push("lane:end");
       });
 
-      const inputReq = post("/api/pane/input", { pane_id: paneId, text: "echo OVIS_SERIALIZED_3947" });
+      const inputReq = post("/api/pane/input", { pane_id: paneId, text: "echo PASTIR_SERIALIZED_3947" });
       await Promise.race([waitQueued(2), inputReq]);
       expect(queuedCount).toBe(2);
       expect(order).toEqual(["lane:start"]);
@@ -1373,12 +1373,12 @@ describe("pane input serialization and HerdrError status codes", () => {
       const keysReq = post("/api/pane/keys", { pane_id: paneId, keys: ["Enter"] });
       await Promise.race([waitQueued(3), keysReq]);
       expect(queuedCount).toBe(3);
-      expect(order).toEqual(["lane:start", "lane:end", "input:start:echo OVIS_SERIALIZED_3947"]);
+      expect(order).toEqual(["lane:start", "lane:end", "input:start:echo PASTIR_SERIALIZED_3947"]);
 
       holdInput.resolve();
       const [inputRes, keysRes] = await Promise.all([inputReq, keysReq, held]);
       expect([inputRes.status, keysRes.status]).toEqual([200, 200]);
-      expect(order).toEqual(["lane:start", "lane:end", "input:start:echo OVIS_SERIALIZED_3947", "input:end:echo OVIS_SERIALIZED_3947", "keys:Enter"]);
+      expect(order).toEqual(["lane:start", "lane:end", "input:start:echo PASTIR_SERIALIZED_3947", "input:end:echo PASTIR_SERIALIZED_3947", "keys:Enter"]);
     } finally {
       holdLane.resolve();
       holdInput.resolve();
@@ -1444,7 +1444,7 @@ describe("tab rename and close", () => {
   });
 
   it("renames a tab, closes one beside another, and takes the workspace with its last tab", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-rename-close" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-rename-close" });
     const id = owned.workspace.workspace_id;
     let closed = false;
     try {
@@ -1494,7 +1494,7 @@ describe("tab reorder", () => {
     expect(((await missing.json()) as ApiError).error.code).toBe("tab_not_found");
   });
   it("uses boundaries before removal, preserves focus and IDs, and rejects out-of-range moves", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-reorder" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-reorder" });
     const id = owned.workspace.workspace_id;
     try {
       const second = await tabCreate({ workspaceId: id, label: "build" });
@@ -1540,8 +1540,8 @@ describe("tab to another workspace", () => {
     expect(((await missing.json()) as ApiError).error.code).toBe("tab_not_found");
   });
   it("moves a one-pane tab with its label and process, and refuses a split tab", async () => {
-    const source = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-out" });
-    const target = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-in" });
+    const source = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-out" });
+    const target = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-in" });
     const open = [source.workspace.workspace_id, target.workspace.workspace_id];
     try {
       const named = await tabCreate({ workspaceId: source.workspace.workspace_id, label: "build" });
@@ -1564,8 +1564,8 @@ describe("tab to another workspace", () => {
     } finally { for (const id of open) await workspaceClose(id).catch(() => {}); }
   });
   it("leaves the name herdr gave a tab by its place behind, though the tab's number differs", async () => {
-    const source = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-place-out" });
-    const target = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-place-in" });
+    const source = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-place-out" });
+    const target = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-place-in" });
     const open = [source.workspace.workspace_id, target.workspace.workspace_id];
     try {
       await tabCreate({ workspaceId: source.workspace.workspace_id });
@@ -1593,7 +1593,7 @@ describe("agent rename", () => {
     (await herdrRpc<{ agents: Array<{ pane_id: string; name?: string | null }> }>("agent.list", {})).agents.find((agent) => agent.pane_id === paneId)?.name ?? null;
 
   it("sets, reads back and clears a pane's agent name, and passes herdr's refusals through", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-agent-rename" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-agent-rename" });
     const id = owned.workspace.workspace_id;
     const paneId = owned.root_pane.pane_id;
     try {
@@ -1601,7 +1601,7 @@ describe("agent rename", () => {
       expect(shell.status).toBe(404);
       expect(((await shell.json()) as ApiError).error.code).toBe("agent_not_found");
 
-      await herdrRpc("pane.report_agent", { pane_id: paneId, source: "ovis-test", agent: "claude", state: "idle" });
+      await herdrRpc("pane.report_agent", { pane_id: paneId, source: "pastir-test", agent: "claude", state: "idle" });
       const set = await post({ pane_id: paneId, name: "webui-rename-a" });
       expect(set.status).toBe(200);
       expect(await set.json()).toEqual({ ok: true });
@@ -1619,7 +1619,7 @@ describe("agent rename", () => {
 
       // unique among the session's live agents
       const second = await tabCreate({ workspaceId: id });
-      await herdrRpc("pane.report_agent", { pane_id: second.root_pane.pane_id, source: "ovis-test", agent: "codex", state: "working" });
+      await herdrRpc("pane.report_agent", { pane_id: second.root_pane.pane_id, source: "pastir-test", agent: "codex", state: "working" });
       const taken = await post({ pane_id: second.root_pane.pane_id, name: "webui-rename-a" });
       expect(taken.status).toBe(404);
       expect(((await taken.json()) as ApiError).error.code).toBe("agent_name_taken");
@@ -1635,9 +1635,9 @@ describe("agent rename", () => {
   });
 
   it("forwards a remote rename with the registered bridge token, not the browser's", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-agent-rename-bridge" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-agent-rename-bridge" });
     const paneId = owned.root_pane.pane_id;
-    const state = mkdtempSync(join(tmpdir(), "ovis-agent-rename-bridge-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-agent-rename-bridge-"));
     // the other PC's bridge asks its browsers for a token of its own; the proxy holds only the bridge token it registered
     const bridge = createServer({ port: 0, hostname: "127.0.0.1", token: "test-browser-token", machines: false, registerBridge: true, stateDir: state, tailscaleOwner: null });
     const registered = JSON.parse(readFileSync(descriptorPath(), "utf8")) as BridgeDescriptor;
@@ -1645,7 +1645,7 @@ describe("agent rename", () => {
     const manager = { endpoint: (id: string) => id === "rename-remote" ? { url: endpoint, token: registered.token } : null, trackTerminal: () => () => {} } as unknown as MachineManager;
     try {
       expect(registered.token).not.toBe("test-browser-token");
-      await herdrRpc("pane.report_agent", { pane_id: paneId, source: "ovis-test", agent: "claude", state: "idle" });
+      await herdrRpc("pane.report_agent", { pane_id: paneId, source: "pastir-test", agent: "claude", state: "idle" });
       // the browser token is deliberately absent: the proxy must authenticate with the bridge token
       expect((await fetch(`${endpoint}/api/agent/rename`, { method: "POST", body: "{}" })).status).toBe(401);
       const res = await handleMachineRequest(new Request("http://127.0.0.1/api/machines/rename-remote/agent/rename", {
@@ -1663,7 +1663,7 @@ describe("agent rename", () => {
   });
 
   it("answers the new-tab dialog's agent commands to another PC's registered bridge token", async () => {
-    const state = mkdtempSync(join(tmpdir(), "ovis-agent-commands-bridge-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-agent-commands-bridge-"));
     const bridge = createServer({ port: 0, hostname: "127.0.0.1", token: "test-browser-token", machines: false, registerBridge: true, stateDir: state, tailscaleOwner: null });
     const registered = JSON.parse(readFileSync(descriptorPath(), "utf8")) as BridgeDescriptor;
     const endpoint = `http://127.0.0.1:${bridge.port}`;
@@ -1680,7 +1680,7 @@ describe("agent rename", () => {
   });
 
   it("starts on saved PCs that are not JSON and names the file it set aside in the PC settings, read only", async () => {
-    const state = mkdtempSync(join(tmpdir(), "ovis-machines-set-aside-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-machines-set-aside-"));
     writeFileSync(join(state, "machines.json"), Buffer.alloc(353));
     const error = spyOn(console, "error").mockImplementation(() => {});
     let app: ReturnType<typeof createServer> | undefined;
@@ -1746,8 +1746,8 @@ describe("tab creation", () => {
   });
 
   it("creates a sibling tab with its own cwd and label without adding a workspace", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab" });
-    const cwd = mkdtempSync(join(tmpdir(), "ovis-tab-cwd-"));
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab" });
+    const cwd = mkdtempSync(join(tmpdir(), "pastir-tab-cwd-"));
     try {
       const before = (await herdrRpc<{ snapshot: SessionSnapshot }>("session.snapshot", {})).snapshot;
       const res = await post({ workspace_id: owned.workspace.workspace_id, cwd, label: "second tab", agent: null });
@@ -1780,7 +1780,7 @@ describe("tab creation", () => {
   });
 
   it("supports the authenticated local-PC alias without allowing other tab routes", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-local-alias" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-local-alias" });
     try {
       const res = await fetch(`${base()}/api/machines/local/tab/create`, {
         method: "POST", headers: { "content-type": "application/json", "x-herdr-machine": "1" },
@@ -1795,8 +1795,8 @@ describe("tab creation", () => {
   });
 
   it("forwards remote tab creation using the registered bridge token", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-bridge" });
-    const state = mkdtempSync(join(tmpdir(), "ovis-tab-bridge-"));
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-bridge" });
+    const state = mkdtempSync(join(tmpdir(), "pastir-tab-bridge-"));
     const bridge = createServer({ port: 0, hostname: "127.0.0.1", token: "test-browser-token", machines: false, registerBridge: true, stateDir: state, tailscaleOwner: null });
     const registered = JSON.parse(readFileSync(descriptorPath(), "utf8")) as BridgeDescriptor;
     const endpoint = `http://127.0.0.1:${bridge.port}`;
@@ -1833,7 +1833,7 @@ describe("tab creation", () => {
   it("shares unique agent names across concurrent tabs and preserves a tab when an explicit name collides", async () => {
     const first = await fetch(`${base()}/api/workspace/create`, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ cwd: tmpdir(), label: "ovis-test-tab-agents", agent: { kind: "muse" } }),
+      body: JSON.stringify({ cwd: tmpdir(), label: "pastir-test-tab-agents", agent: { kind: "muse" } }),
     });
     const owned = await first.json() as WorkspaceCreated;
     const nameOf = async (paneId: string) => (await herdrRpc<{ agent: { name: string } }>("agent.get", { target: paneId })).agent.name;
@@ -1860,7 +1860,7 @@ describe("tab creation", () => {
   }, 20_000);
 
   it("refuses a first message without an agent, an empty, oversized or control-laden one, before anything is made", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-first-message" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-first-message" });
     try {
       const before = (await sessionSnapshot()).tabs.length;
       for (const [body, reason] of [
@@ -1881,7 +1881,7 @@ describe("tab creation", () => {
   });
 
   it("refuses launch arguments the dialog never sends, before anything is made: a tab or line break, a model of two words, an effort the agent does not name", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-launch-args" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-launch-args" });
     try {
       const before = (await sessionSnapshot()).tabs.length;
       for (const [agent, reason] of [
@@ -1902,8 +1902,8 @@ describe("tab creation", () => {
   });
 
   it("returns the created tab when a shell agent is unavailable, and queues no first message for an agent that did not start", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-shell" });
-    const bin = mkdtempSync(join(tmpdir(), "ovis-tab-empty-path-"));
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-shell" });
+    const bin = mkdtempSync(join(tmpdir(), "pastir-tab-empty-path-"));
     const path = process.env["PATH"];
     try {
       process.env["PATH"] = bin;
@@ -1921,7 +1921,7 @@ describe("tab creation", () => {
   });
 
   it("says when the agent started but its first message could not be queued, apart from an agent that did not start", async () => {
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-tab-first-not-queued" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-tab-first-not-queued" });
     const made: string[] = [];
     const text = spyOn(PendingInputs.prototype, "enqueue").mockImplementation(() => { throw new HerdrError("invalid_submit_text", "refused by the queue"); });
     try {
@@ -1933,7 +1933,7 @@ describe("tab creation", () => {
     } finally { text.mockRestore(); }
     const enqueue = spyOn(PendingInputs.prototype, "enqueue").mockImplementation(() => { throw new PendingInputError("pending_limit", "the list is full"); });
     try {
-      const res = await fetch(`${base()}/api/workspace/create`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cwd: tmpdir(), label: "ovis-test-ws-first-not-queued", agent: { kind: "muse" }, first_message: "Plan the config file" }) });
+      const res = await fetch(`${base()}/api/workspace/create`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cwd: tmpdir(), label: "pastir-test-ws-first-not-queued", agent: { kind: "muse" }, first_message: "Plan the config file" }) });
       expect(res.status).toBe(200);
       const created = await res.json() as WorkspaceCreated;
       made.push(created.workspace_id);
@@ -1949,9 +1949,9 @@ describe("tab creation", () => {
 describe("workspace and discovery endpoints", () => {
   let workspaceId: string | null = null;
   let paneId: string | null = null;
-  const label = `ovis-test-${Math.random().toString(36).slice(2)}`;
+  const label = `pastir-test-${Math.random().toString(36).slice(2)}`;
   const fileName = `${label}-mention.txt`;
-  const workspaceDir = mkdtempSync(join(tmpdir(), "ovis-discovery-"));
+  const workspaceDir = mkdtempSync(join(tmpdir(), "pastir-discovery-"));
   const filePath = join(workspaceDir, fileName);
 
   afterAll(async () => {
@@ -1985,7 +1985,7 @@ describe("workspace and discovery endpoints", () => {
   });
 
   it("offers omo and gjc, which herdr cannot start, exactly when they are on PATH", async () => {
-    const bin = mkdtempSync(join(tmpdir(), "ovis-shell-agents-"));
+    const bin = mkdtempSync(join(tmpdir(), "pastir-shell-agents-"));
     const path = process.env["PATH"];
     const kinds = async () => ((await (await fetch(`${base()}/api/agents`)).json()) as { agents: AgentKind[] }).agents;
     try {
@@ -2003,7 +2003,7 @@ describe("workspace and discovery endpoints", () => {
   });
 
   it.skipIf(process.platform === "win32")("offers a shell agent found only on its login shell's PATH, starts that same executable, keeps its hits until the next run, and finds a missed one put back on the PATH that run read", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-login-path-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-login-path-"));
     const home = join(root, "home"), serviceBin = join(root, "service bin"), loginBin = join(root, "login bin");
     for (const dir of [home, serviceBin, loginBin]) mkdirSync(dir);
     const gjc = join(loginBin, "gjc");
@@ -2018,12 +2018,12 @@ describe("workspace and discovery endpoints", () => {
     const probe: LoginPathProbe = (signal) => { runs += 1; return real(signal); };
     let clock = 0;
     const shellAgents = new ShellAgentLocator({ servicePath: () => serviceBin, probe, now: () => clock });
-    const state = mkdtempSync(join(tmpdir(), "ovis-login-path-state-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-login-path-state-"));
     const agentDetector = new AgentDetector({ home, locate: catalogLocator({ probe: null, servicePath: () => serviceBin }) });
     const app = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state, shellAgents, agentDetector });
     const url = `http://127.0.0.1:${app.port}`;
     const kinds = async () => ((await (await fetch(`${url}/api/agents`)).json()) as { agents: AgentKind[] }).agents;
-    const owned = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-login-path" });
+    const owned = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-login-path" });
     const within = <T,>(promise: Promise<T>, ms: number, what: string): Promise<T> => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       return Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(what)), ms); })]).finally(() => clearTimeout(timer));
@@ -2086,7 +2086,7 @@ describe("workspace and discovery endpoints", () => {
   }, 60_000);
 
   it("makes one folder for the folder browser, and refuses names, folders and origins it must not", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-mkdir-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-mkdir-"));
     const make = (body: unknown, headers: Record<string, string> = {}) => fetch(`${base()}/api/workspace/directories`, {
       method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body),
     });
@@ -2118,7 +2118,7 @@ describe("workspace and discovery endpoints", () => {
   });
 
   it("lists an agent's commands for a folder before any pane runs it, locally and through the PC proxy, and refuses what it must", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-agent-commands-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-agent-commands-"));
     try {
       mkdirSync(join(root, ".git"));
       mkdirSync(join(root, ".codex", "skills", "contract-skill"), { recursive: true });
@@ -2214,7 +2214,7 @@ describe("workspace and discovery endpoints", () => {
     const socket = await RecordingSocket.connect(`ws://localhost:${server.port}/ws`);
     let closing: Awaited<ReturnType<typeof workspaceCreate>> | null = null;
     try {
-      closing = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-close-push" });
+      closing = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-close-push" });
       await socket.waitFor((frame) => frame.type === "session-changed", "session-changed after create", 5_000);
       const before = new Set(socket.seen);
       const changed = socket.waitFor((frame) => frame.type === "session-changed" && !before.has(frame), "session-changed after close", 5_000).then(() => performance.now());
@@ -2233,8 +2233,8 @@ describe("workspace and discovery endpoints", () => {
   }, 20_000);
 
   it("pushes session-changed when a tab, workspace or worktree create answers, not after the collector's debounce", async () => {
-    const repo = mkdtempSync(join(tmpdir(), "ovis-create-push-"));
-    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=ovis test", "-c", "user.email=test@example.invalid", ...args], { cwd: repo, stdout: "pipe", stderr: "pipe" });
+    const repo = mkdtempSync(join(tmpdir(), "pastir-create-push-"));
+    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=pastir test", "-c", "user.email=test@example.invalid", ...args], { cwd: repo, stdout: "pipe", stderr: "pipe" });
     expect(git("init", "-q", "-b", "main").exitCode).toBe(0);
     writeFileSync(join(repo, "README.md"), "create push fixture\n");
     expect(git("add", "README.md").exitCode).toBe(0);
@@ -2264,14 +2264,14 @@ describe("workspace and discovery endpoints", () => {
       return pushed;
     };
     try {
-      const parent = await workspaceCreate({ cwd: repo, label: "ovis-test-create-push" });
+      const parent = await workspaceCreate({ cwd: repo, label: "pastir-test-create-push" });
       owned.push(parent.workspace.workspace_id);
       await socket.waitFor((frame) => frame.type === "session-changed", "session-changed after setup", 5_000);
       await quiet();
       expect(await pushedOnAnswer("/api/tab/create", { workspace_id: parent.workspace.workspace_id })).toBeLessThan(250);
-      expect(await pushedOnAnswer("/api/workspace/create", { cwd: repo, label: "ovis-test-create-push-2" })).toBeLessThan(250);
+      expect(await pushedOnAnswer("/api/workspace/create", { cwd: repo, label: "pastir-test-create-push-2" })).toBeLessThan(250);
       const checkout = join(`${repo}-checkouts`, "feature");
-      expect(await pushedOnAnswer("/api/worktree/create", { workspace_id: parent.workspace.workspace_id, branch: "ovis-test-create-push", path: checkout })).toBeLessThan(250);
+      expect(await pushedOnAnswer("/api/worktree/create", { workspace_id: parent.workspace.workspace_id, branch: "pastir-test-create-push", path: checkout })).toBeLessThan(250);
       expect(await pushedOnAnswer("/api/worktree/open", { workspace_id: parent.workspace.workspace_id, path: checkout })).toBeLessThan(250);
     } finally {
       socket.close();
@@ -2282,14 +2282,14 @@ describe("workspace and discovery endpoints", () => {
   }, 30_000);
 
   it("says a repository has no commits yet instead of passing git's refusal on", async () => {
-    const repo = mkdtempSync(join(tmpdir(), "ovis-worktree-empty-"));
+    const repo = mkdtempSync(join(tmpdir(), "pastir-worktree-empty-"));
     expect(Bun.spawnSync(["git", "init", "-q", "-b", "main"], { cwd: repo, stdout: "pipe", stderr: "pipe" }).exitCode).toBe(0);
-    const parent = await workspaceCreate({ cwd: repo, label: "ovis-test-worktree-empty" });
+    const parent = await workspaceCreate({ cwd: repo, label: "pastir-test-worktree-empty" });
     const checkout = join(`${repo}-checkouts`, "feature");
     try {
       const create = await fetch(`${base()}/api/worktree/create`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ workspace_id: parent.workspace.workspace_id, branch: "ovis-test-unborn", path: checkout }),
+        body: JSON.stringify({ workspace_id: parent.workspace.workspace_id, branch: "pastir-test-unborn", path: checkout }),
       });
       expect(create.status).toBe(409);
       expect(((await create.json()) as ApiError).error.code).toBe("repository_without_commits");
@@ -2303,13 +2303,13 @@ describe("workspace and discovery endpoints", () => {
 
   it("creates a worktree of an owned repository as a grouped workspace, lists it, and opens it again", async () => {
     // a repository with one commit: a worktree needs a branch to start from
-    const repo = mkdtempSync(join(tmpdir(), "ovis-worktree-"));
-    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=ovis test", "-c", "user.email=test@example.invalid", ...args], { cwd: repo, stdout: "pipe", stderr: "pipe" });
+    const repo = mkdtempSync(join(tmpdir(), "pastir-worktree-"));
+    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=pastir test", "-c", "user.email=test@example.invalid", ...args], { cwd: repo, stdout: "pipe", stderr: "pipe" });
     expect(git("init", "-q", "-b", "main").exitCode).toBe(0);
     writeFileSync(join(repo, "README.md"), "worktree fixture\n");
     expect(git("add", "README.md").exitCode).toBe(0);
     expect(git("commit", "-q", "-m", "fixture").exitCode).toBe(0);
-    const parent = await workspaceCreate({ cwd: repo, label: "ovis-test-worktree-parent" });
+    const parent = await workspaceCreate({ cwd: repo, label: "pastir-test-worktree-parent" });
     const owned = [parent.workspace.workspace_id];
     const checkouts = `${repo}-checkouts`;
     const checkout = join(checkouts, "feature");
@@ -2318,18 +2318,18 @@ describe("workspace and discovery endpoints", () => {
       const missing = await post("/api/worktree/create", { workspace_id: parent.workspace.workspace_id });
       expect(missing.status).toBe(400);
       expect(((await missing.json()) as ApiError).error.code).toBe("missing_branch");
-      const badAgent = await post("/api/worktree/create", { workspace_id: parent.workspace.workspace_id, branch: "ovis-test-feature", path: checkout, agent: { kind: "muse", args: "--help" } });
+      const badAgent = await post("/api/worktree/create", { workspace_id: parent.workspace.workspace_id, branch: "pastir-test-feature", path: checkout, agent: { kind: "muse", args: "--help" } });
       expect(badAgent.status).toBe(400);
       expect(((await badAgent.json()) as ApiError).error.code).toBe("invalid_agent");
       expect(existsSync(checkout)).toBeFalse();
 
-      const create = await post("/api/worktree/create", { workspace_id: parent.workspace.workspace_id, branch: "ovis-test-feature", base: null, label: null, path: checkout });
+      const create = await post("/api/worktree/create", { workspace_id: parent.workspace.workspace_id, branch: "pastir-test-feature", base: null, label: null, path: checkout });
       expect(create.status).toBe(200);
       const opened = (await create.json()) as WorktreeOpened;
       owned.push(opened.workspace_id);
       expect(opened.already_open).toBeFalse();
       expect(opened.agent_started).toBeUndefined();
-      expect(opened.branch).toBe("ovis-test-feature");
+      expect(opened.branch).toBe("pastir-test-feature");
       expect(realpathSync(opened.path)).toBe(realpathSync(checkout));
       const child = (await sessionSnapshot()).workspaces.find((workspace) => workspace.workspace_id === opened.workspace_id);
       expect(child?.worktree?.is_linked_worktree).toBeTrue();
@@ -2337,7 +2337,7 @@ describe("workspace and discovery endpoints", () => {
       const list = await fetch(`${base()}/api/worktree/list?workspace_id=${encodeURIComponent(parent.workspace.workspace_id)}`);
       expect(list.status).toBe(200);
       const listing = (await list.json()) as WorktreeListing;
-      expect(listing.worktrees.some((entry) => entry.branch === "ovis-test-feature" && entry.open_workspace_id === opened.workspace_id)).toBeTrue();
+      expect(listing.worktrees.some((entry) => entry.branch === "pastir-test-feature" && entry.open_workspace_id === opened.workspace_id)).toBeTrue();
 
       const again = await post("/api/worktree/open", { workspace_id: parent.workspace.workspace_id, path: checkout });
       expect(again.status).toBe(200);
@@ -2358,7 +2358,7 @@ describe("workspace and discovery endpoints", () => {
       expect(existsSync(checkout)).toBeFalse();
       expect((await sessionSnapshot()).workspaces.some((workspace) => workspace.workspace_id === opened.workspace_id)).toBeFalse();
 
-      const second = (await (await post("/api/worktree/create", { workspace_id: parent.workspace.workspace_id, branch: "ovis-test-second", path: join(checkouts, "second"), agent: { kind: "muse" } })).json()) as WorktreeOpened;
+      const second = (await (await post("/api/worktree/create", { workspace_id: parent.workspace.workspace_id, branch: "pastir-test-second", path: join(checkouts, "second"), agent: { kind: "muse" } })).json()) as WorktreeOpened;
       owned.push(second.workspace_id);
       expect(second.error).toBeUndefined();
       expect(second.agent_started).toBeTrue();
@@ -2412,32 +2412,32 @@ describe("workspace and discovery endpoints", () => {
   });
 
   it("starts a worktree asked from a workspace on a linked checkout at the repository's own workspace", async () => {
-    const repo = mkdtempSync(join(tmpdir(), "ovis-worktree-linked-"));
-    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=ovis test", "-c", "user.email=test@example.invalid", ...args], { cwd: repo, stdout: "pipe", stderr: "pipe" });
+    const repo = mkdtempSync(join(tmpdir(), "pastir-worktree-linked-"));
+    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=pastir test", "-c", "user.email=test@example.invalid", ...args], { cwd: repo, stdout: "pipe", stderr: "pipe" });
     expect(git("init", "-q", "-b", "main").exitCode).toBe(0);
     writeFileSync(join(repo, "README.md"), "worktree fixture\n");
     expect(git("add", "README.md").exitCode).toBe(0);
     expect(git("commit", "-q", "-m", "fixture").exitCode).toBe(0);
     const checkouts = `${repo}-checkouts`;
     // a checkout git made, opened as a plain workspace: herdr does not mark it as a worktree
-    expect(git("worktree", "add", "-q", "-b", "ovis-test-linked", join(checkouts, "linked")).exitCode).toBe(0);
-    const linked = await workspaceCreate({ cwd: join(checkouts, "linked"), label: "ovis-test-worktree-linked" });
+    expect(git("worktree", "add", "-q", "-b", "pastir-test-linked", join(checkouts, "linked")).exitCode).toBe(0);
+    const linked = await workspaceCreate({ cwd: join(checkouts, "linked"), label: "pastir-test-worktree-linked" });
     const owned = [linked.workspace.workspace_id];
     const post = (path: string, body: unknown) => fetch(`${base()}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     try {
       expect((await sessionSnapshot()).workspaces.find((workspace) => workspace.workspace_id === linked.workspace.workspace_id)?.worktree?.is_linked_worktree).not.toBeTrue();
-      const alone = await post("/api/worktree/create", { workspace_id: linked.workspace.workspace_id, branch: "ovis-test-alone", path: join(checkouts, "alone") });
+      const alone = await post("/api/worktree/create", { workspace_id: linked.workspace.workspace_id, branch: "pastir-test-alone", path: join(checkouts, "alone") });
       expect(alone.status).toBe(404);
       expect(((await alone.json()) as ApiError).error.code).toBe("linked_worktree_source");
       expect(existsSync(join(checkouts, "alone"))).toBeFalse();
 
-      const parent = await workspaceCreate({ cwd: repo, label: "ovis-test-worktree-linked-parent" });
+      const parent = await workspaceCreate({ cwd: repo, label: "pastir-test-worktree-linked-parent" });
       owned.push(parent.workspace.workspace_id);
-      const create = await post("/api/worktree/create", { workspace_id: linked.workspace.workspace_id, branch: "ovis-test-from-linked", path: join(checkouts, "from-linked") });
+      const create = await post("/api/worktree/create", { workspace_id: linked.workspace.workspace_id, branch: "pastir-test-from-linked", path: join(checkouts, "from-linked") });
       expect(create.status).toBe(200);
       const opened = (await create.json()) as WorktreeOpened;
       owned.push(opened.workspace_id);
-      expect(opened.branch).toBe("ovis-test-from-linked");
+      expect(opened.branch).toBe("pastir-test-from-linked");
       expect(existsSync(join(checkouts, "from-linked"))).toBeTrue();
       expect((await sessionSnapshot()).workspaces.find((workspace) => workspace.workspace_id === opened.workspace_id)?.worktree?.is_linked_worktree).toBeTrue();
 
@@ -2524,7 +2524,7 @@ describe("workspace and discovery endpoints", () => {
 
 describe("GET /api/pane/omo-tasks", () => {
   it("answers a busy Claude task-list scan with retryable 503 while bridge health stays available", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-claude-task-busy-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-claude-task-busy-"));
     const path = join(root, "synthetic.jsonl");
     writeFileSync(path, "");
     const original = ClaudeSubagentStatus.prototype.sessionOf;
@@ -2546,7 +2546,7 @@ describe("GET /api/pane/omo-tasks", () => {
   });
 
   it("merges running bash, monitor and eval jobs ahead of ended tasks and jobs", async () => {
-    const cwd = mkdtempSync(join(tmpdir(), "ovis-omo-merged-tasks-"));
+    const cwd = mkdtempSync(join(tmpdir(), "pastir-omo-merged-tasks-"));
     const now = new Date().toISOString();
     const tasks = join(cwd, ".omo", "senpi-task", "tasks");
     mkdirSync(tasks, { recursive: true });
@@ -2620,7 +2620,7 @@ describe("GET /api/session", () => {
     const own = await lifetime(base());
     expect(own).toMatch(/^[0-9a-f]{32}$/);
     let identity: string | null = "a fake herdr";
-    const dirs = [mkdtempSync(join(tmpdir(), "ovis-lifetime-")), mkdtempSync(join(tmpdir(), "ovis-lifetime-"))];
+    const dirs = [mkdtempSync(join(tmpdir(), "pastir-lifetime-")), mkdtempSync(join(tmpdir(), "pastir-lifetime-"))];
     const restarted = createServer({ port: 0, stateDir: dirs[0], machines: false });
     const other = createServer({ port: 0, stateDir: dirs[1], machines: false, herdrIdentity: () => identity });
     try {
@@ -2641,7 +2641,7 @@ describe("POST /api/pane/find viewport results", () => {
   let workspaceId: string;
   let paneId: string;
   beforeAll(async () => {
-    const created = await workspaceCreate({ cwd: stateDir, label: "ovis-test-find-response" });
+    const created = await workspaceCreate({ cwd: stateDir, label: "pastir-test-find-response" });
     workspaceId = created.workspace.workspace_id;
     paneId = created.root_pane.pane_id;
     const ready = herdrRpc("pane.wait_for_output", {
@@ -2795,7 +2795,7 @@ describe("POST /api/pane/close", () => {
   beforeAll(async () => {
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
       "workspace.create",
-      { label: "ovis-test-close", cwd: "/tmp", focus: false },
+      { label: "pastir-test-close", cwd: "/tmp", focus: false },
     );
     workspaceId = created.workspace.workspace_id;
     paneId = created.root_pane.pane_id;
@@ -2865,10 +2865,10 @@ describe("POST /api/pane/image", () => {
     });
 
   beforeAll(async () => {
-    qaCwd = mkdtempSync(join(tmpdir(), "ovis-image-"));
+    qaCwd = mkdtempSync(join(tmpdir(), "pastir-image-"));
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
       "workspace.create",
-      { label: "ovis-test-image", cwd: qaCwd, focus: false },
+      { label: "pastir-test-image", cwd: qaCwd, focus: false },
     );
     qaWorkspaceId = created.workspace.workspace_id;
     qaPaneId = created.root_pane.pane_id;
@@ -2885,7 +2885,7 @@ describe("POST /api/pane/image", () => {
 
   const gitProjects: { cwd: string; workspaceId: string }[] = [];
   const gitProjectPane = async (label: string) => {
-    const cwd = mkdtempSync(join(tmpdir(), "ovis-image-git-"));
+    const cwd = mkdtempSync(join(tmpdir(), "pastir-image-git-"));
     expect(Bun.spawnSync(["git", "init", "-q", cwd]).exitCode).toBe(0);
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
       "workspace.create",
@@ -2905,7 +2905,7 @@ describe("POST /api/pane/image", () => {
     expect(body.ok).toBe(true);
     // the prompt must reference a file the agent can read without leaving its project
     expect(body.path.startsWith(qaCwd!)).toBe(true);
-    expect(body.path.includes(".ovis")).toBe(true);
+    expect(body.path.includes(".pastir")).toBe(true);
     expect(body.path.endsWith(".png")).toBe(true);
     const stored = statSync(body.path);
     expect(stored.size).toBeGreaterThan(0);
@@ -2921,7 +2921,7 @@ describe("POST /api/pane/image", () => {
 
   const bytes = (...parts: (string | number[])[]) => Buffer.concat(parts.map((part) => typeof part === "string" ? Buffer.from(part, "latin1") : Buffer.from(part)));
   const RASTER_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-  const pasted = () => existsSync(join(qaCwd!, ".ovis")) ? readdirSync(join(qaCwd!, ".ovis")).sort() : [];
+  const pasted = () => existsSync(join(qaCwd!, ".pastir")) ? readdirSync(join(qaCwd!, ".pastir")).sort() : [];
 
   it("names each raster after its signature, whichever supported type it claims", async () => {
     for (const [extension, data] of [
@@ -2935,7 +2935,7 @@ describe("POST /api/pane/image", () => {
         const res = await post({ pane_id: qaPaneId, content_type, data_base64: data.toString("base64"), name: "shot.jpeg" });
         expect(res.status).toBe(200);
         const { path } = (await res.json()) as { path: string };
-        expect(dirname(path)).toBe(join(qaCwd!, ".ovis"));
+        expect(dirname(path)).toBe(join(qaCwd!, ".pastir"));
         expect(basename(path)).toMatch(new RegExp(`^paste-\\d{8}-\\d{6}-[0-9a-f]{8}\\.${extension}$`));
         expect(readFileSync(path)).toEqual(data);
       }
@@ -2989,7 +2989,7 @@ describe("POST /api/pane/image", () => {
     const res = await post({ pane_id: qaPaneId, content_type: "image/svg+xml", data_base64: svg, name: "../omo icon.SVG" });
     expect(res.status).toBe(200);
     const { path } = (await res.json()) as { path: string };
-    expect(path.startsWith(join(qaCwd!, ".ovis") + "/")).toBe(true);
+    expect(path.startsWith(join(qaCwd!, ".pastir") + "/")).toBe(true);
     expect(basename(path)).toMatch(/^omo_icon-\d{8}-\d{6}-[0-9a-f]{8}\.svg$/);
     expect(readFileSync(path, "utf8")).toBe('<svg xmlns="http://www.w3.org/2000/svg"/>');
     const bare = (await (await post({ pane_id: qaPaneId, content_type: "", data_base64: svg })).json()) as { path: string };
@@ -2997,7 +2997,7 @@ describe("POST /api/pane/image", () => {
   });
 
   it("keeps a pasted image and a named file out of Git status, each readable by its returned path", async () => {
-    const { cwd, paneId } = await gitProjectPane("ovis-test-image-git");
+    const { cwd, paneId } = await gitProjectPane("pastir-test-image-git");
     const png = Buffer.from(TINY_PNG_BASE64, "base64");
     const json = Buffer.from('{"tool":"herdr","ok":true}\n');
     const answers = await Promise.all([
@@ -3006,7 +3006,7 @@ describe("POST /api/pane/image", () => {
     ]);
     expect(answers.map((res) => res.status)).toEqual([200, 200]);
     const paths = await Promise.all(answers.map(pathOf));
-    expect(readFileSync(join(cwd, ".ovis", ".gitignore"), "utf8")).toBe("*\n");
+    expect(readFileSync(join(cwd, ".pastir", ".gitignore"), "utf8")).toBe("*\n");
     expect(gitStatus(cwd)).toEqual([]);
     for (const [index, path] of paths.entries()) {
       const ignored = git(cwd, "check-ignore", path);
@@ -3027,24 +3027,24 @@ describe("POST /api/pane/image", () => {
       data_base64: Buffer.from(`{"n":${index}}`).toString("base64"),
       name: `n${index}.json`,
     })));
-    const own = await gitProjectPane("ovis-test-image-own-ignore");
-    mkdirSync(join(own.cwd, ".ovis"));
+    const own = await gitProjectPane("pastir-test-image-own-ignore");
+    mkdirSync(join(own.cwd, ".pastir"));
     const rules = "# kept by hand\n*.png\n!keep.txt";
-    writeFileSync(join(own.cwd, ".ovis", ".gitignore"), rules);
+    writeFileSync(join(own.cwd, ".pastir", ".gitignore"), rules);
     expect((await upload(own.paneId)).map((res) => res.status)).toEqual(Array(6).fill(200));
-    expect(readFileSync(join(own.cwd, ".ovis", ".gitignore"), "utf8")).toBe(rules);
+    expect(readFileSync(join(own.cwd, ".pastir", ".gitignore"), "utf8")).toBe(rules);
     expect(gitStatus(own.cwd)).toHaveLength(7);
     if (process.platform === "win32") return; // creating a symlink needs developer mode there
-    const outside = mkdtempSync(join(tmpdir(), "ovis-image-rules-"));
+    const outside = mkdtempSync(join(tmpdir(), "pastir-image-rules-"));
     try {
       writeFileSync(join(outside, "rules"), "shared\n");
       for (const target of [join(outside, "rules"), join(outside, "missing")]) {
-        const linked = await gitProjectPane("ovis-test-image-linked-ignore");
-        mkdirSync(join(linked.cwd, ".ovis"));
-        symlinkSync(target, join(linked.cwd, ".ovis", ".gitignore"));
+        const linked = await gitProjectPane("pastir-test-image-linked-ignore");
+        mkdirSync(join(linked.cwd, ".pastir"));
+        symlinkSync(target, join(linked.cwd, ".pastir", ".gitignore"));
         expect((await upload(linked.paneId)).map((res) => res.status)).toEqual(Array(6).fill(200));
-        expect(lstatSync(join(linked.cwd, ".ovis", ".gitignore")).isSymbolicLink()).toBe(true);
-        expect(readlinkSync(join(linked.cwd, ".ovis", ".gitignore"))).toBe(target);
+        expect(lstatSync(join(linked.cwd, ".pastir", ".gitignore")).isSymbolicLink()).toBe(true);
+        expect(readlinkSync(join(linked.cwd, ".pastir", ".gitignore"))).toBe(target);
       }
       // nothing was written through either link
       expect(readFileSync(join(outside, "rules"), "utf8")).toBe("shared\n");
@@ -3054,13 +3054,13 @@ describe("POST /api/pane/image", () => {
     }
   });
 
-  it("writes no ignore file into a OVIS_PASTE_DIR override, even one naming the default folder", async () => {
-    const { cwd, paneId } = await gitProjectPane("ovis-test-image-override");
-    const previous = process.env["OVIS_PASTE_DIR"];
-    const elsewhere = mkdtempSync(join(tmpdir(), "ovis-image-override-"));
+  it("writes no ignore file into a PASTIR_PASTE_DIR override, even one naming the default folder", async () => {
+    const { cwd, paneId } = await gitProjectPane("pastir-test-image-override");
+    const previous = process.env["PASTIR_PASTE_DIR"];
+    const elsewhere = mkdtempSync(join(tmpdir(), "pastir-image-override-"));
     try {
-      for (const override of [`  ${elsewhere}  `, join(cwd, ".ovis")]) {
-        process.env["OVIS_PASTE_DIR"] = override;
+      for (const override of [`  ${elsewhere}  `, join(cwd, ".pastir")]) {
+        process.env["PASTIR_PASTE_DIR"] = override;
         const answers = await Promise.all([0, 1].map(() => post({ pane_id: paneId, content_type: "image/png", data_base64: TINY_PNG_BASE64 })));
         expect(answers.map((res) => res.status)).toEqual([200, 200]);
         for (const path of await Promise.all(answers.map(pathOf))) expect(path.startsWith(join(override.trim(), "paste-"))).toBe(true);
@@ -3068,22 +3068,22 @@ describe("POST /api/pane/image", () => {
       }
       expect(gitStatus(cwd)).toHaveLength(2);
     } finally {
-      if (previous === undefined) delete process.env["OVIS_PASTE_DIR"]; else process.env["OVIS_PASTE_DIR"] = previous;
+      if (previous === undefined) delete process.env["PASTIR_PASTE_DIR"]; else process.env["PASTIR_PASTE_DIR"] = previous;
       rmSync(elsewhere, { recursive: true, force: true });
     }
   });
 
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("answers an error, not a path, when the ignore file cannot be created", async () => {
-    const { cwd, paneId } = await gitProjectPane("ovis-test-image-unwritable");
-    mkdirSync(join(cwd, ".ovis"));
-    chmodSync(join(cwd, ".ovis"), 0o500);
+    const { cwd, paneId } = await gitProjectPane("pastir-test-image-unwritable");
+    mkdirSync(join(cwd, ".pastir"));
+    chmodSync(join(cwd, ".pastir"), 0o500);
     try {
       const res = await post({ pane_id: paneId, content_type: "image/png", data_base64: TINY_PNG_BASE64 });
       expect(res.status).toBe(500);
       expect(((await res.json()) as { path?: string }).path).toBeUndefined();
-      expect(existsSync(join(cwd, ".ovis", ".gitignore"))).toBe(false);
+      expect(existsSync(join(cwd, ".pastir", ".gitignore"))).toBe(false);
     } finally {
-      chmodSync(join(cwd, ".ovis"), 0o700);
+      chmodSync(join(cwd, ".pastir"), 0o700);
     }
   });
 
@@ -3166,7 +3166,7 @@ describe("WebSocket /ws", () => {
   beforeAll(async () => {
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
       "workspace.create",
-      { label: "ovis-test", cwd: "/tmp", focus: false },
+      { label: "pastir-test", cwd: "/tmp", focus: false },
     );
     qaWorkspaceId = created.workspace.workspace_id;
     qaPaneId = created.root_pane.pane_id;
@@ -3212,7 +3212,7 @@ describe("WebSocket /ws", () => {
   }, 30000);
 
   it("streams a reverse-video cell on the default colours as reverse video, drawn in the viewer's theme (#5136)", async () => {
-    const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-reverse-video" });
+    const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-reverse-video" });
     const paneId = created.root_pane.pane_id;
     const ws = new WebSocket(`ws://localhost:${server.port}/ws`);
     try {
@@ -3325,7 +3325,7 @@ describe("WebSocket roles and status push", () => {
   beforeAll(async () => {
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
       "workspace.create",
-      { label: "ovis-test-roles", cwd: "/tmp", focus: false },
+      { label: "pastir-test-roles", cwd: "/tmp", focus: false },
     );
     qaWorkspaceId = created.workspace.workspace_id;
     qaPaneId = created.root_pane.pane_id;
@@ -3471,7 +3471,7 @@ describe("WebSocket roles and status push", () => {
   }, 60_000);
 
   it("leaves the shared pty's size alone for an attach whose grid the chat lens covers", async () => {
-    const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-keep-size" });
+    const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-keep-size" });
     const paneId = created.root_pane.pane_id;
     const chat = await RecordingSocket.connect(`ws://localhost:${server.port}/ws`);
     const otherChat = await RecordingSocket.connect(`ws://localhost:${server.port}/ws`);
@@ -3506,7 +3506,7 @@ describe("WebSocket roles and status push", () => {
   }, 60_000);
 
   it("applies a resize that arrives while a covered attach is still creating the pty", async () => {
-    const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-keep-size-switch" });
+    const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-keep-size-switch" });
     const paneId = created.root_pane.pane_id;
     const phone = await RecordingSocket.connect(`ws://localhost:${server.port}/ws`);
     try {
@@ -3544,7 +3544,7 @@ describe("WebSocket roles and status push", () => {
       const want = size.replace("x", " ");
       let last = "";
       for (const deadline = Date.now() + 15_000; Date.now() < deadline;) {
-        const file = join(tmpdir(), `ovis-release-size-${process.pid}-${++asks}`);
+        const file = join(tmpdir(), `pastir-release-size-${process.pid}-${++asks}`);
         socket.send({ type: "input", pane_id: paneId, text: `stty size > ${file}.part && mv ${file}.part ${file}\r` });
         for (const answered = Date.now() + 1000; Date.now() < answered && !existsSync(file);) await Bun.sleep(25);
         if (!existsSync(file)) continue;
@@ -3560,7 +3560,7 @@ describe("WebSocket roles and status push", () => {
     };
 
     it("returns the pty to the desktop's grid when the phone leaves the terminal lens", async () => {
-      const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-release-size" });
+      const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-release-size" });
       const paneId = created.root_pane.pane_id;
       const desktop = await ws();
       const phone = await ws();
@@ -3583,7 +3583,7 @@ describe("WebSocket roles and status push", () => {
     }, 60_000);
 
     it("skips a hidden client's grid when another client releases, leaving the size if nobody shows a terminal", async () => {
-      const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-release-size-hidden" });
+      const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-release-size-hidden" });
       const paneId = created.root_pane.pane_id;
       const desktop = await ws();
       const phone = await ws();
@@ -3636,7 +3636,7 @@ describe("WebSocket roles and status push", () => {
     }, 60_000);
 
     it("keeps a grid released during attach creation out of the fallback candidates", async () => {
-      const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-release-size-creating" });
+      const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-release-size-creating" });
       const paneId = created.root_pane.pane_id;
       const hidden = await ws();
       const phone = await ws();
@@ -3663,7 +3663,7 @@ describe("WebSocket roles and status push", () => {
     }, 60_000);
 
     it("never overwrites a resize another client sends after the release", async () => {
-      const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-release-size-race" });
+      const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-release-size-race" });
       const paneId = created.root_pane.pane_id;
       const desktop = await ws();
       const phone = await ws();
@@ -3690,7 +3690,7 @@ describe("WebSocket roles and status push", () => {
     }, 60_000);
 
     it("ignores a release from a client that never drove the grid, as an older server ignores the frame", async () => {
-      const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-release-size-noop" });
+      const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-release-size-noop" });
       const paneId = created.root_pane.pane_id;
       const desktop = await ws();
       const chat = await ws();
@@ -3756,7 +3756,7 @@ describe("WebSocket roles and status push", () => {
 
       const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
         "workspace.create",
-        { label: "ovis-test-exit", cwd: "/tmp", focus: false },
+        { label: "pastir-test-exit", cwd: "/tmp", focus: false },
       );
       exitWorkspaceId = created.workspace.workspace_id;
       const exitPaneId = created.root_pane.pane_id;
@@ -3794,7 +3794,7 @@ describe("WebSocket observer-first attach", () => {
   beforeAll(async () => {
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
       "workspace.create",
-      { label: "ovis-test-observe", cwd: "/tmp", focus: false },
+      { label: "pastir-test-observe", cwd: "/tmp", focus: false },
     );
     observeWorkspaceId = created.workspace.workspace_id;
     observePaneId = created.root_pane.pane_id;
@@ -3842,7 +3842,7 @@ describe("WebSocket concurrent attach", () => {
   beforeAll(async () => {
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
       "workspace.create",
-      { label: "ovis-test-race", cwd: "/tmp", focus: false },
+      { label: "pastir-test-race", cwd: "/tmp", focus: false },
     );
     raceWorkspaceId = created.workspace.workspace_id;
     racePaneId = created.root_pane.pane_id;
@@ -3909,7 +3909,7 @@ describe("WebSocket client leaving mid-attach", () => {
   });
 
   it("never pins the pty for a client that disconnects before its attach is ready", async () => {
-    const { paneId, terminalId } = await createLeavePane("ovis-test-leave-close");
+    const { paneId, terminalId } = await createLeavePane("pastir-test-leave-close");
     expect(attachProcessCount(terminalId)).toBe(0);
     const leaver = await RecordingSocket.connect(`ws://localhost:${server.port}/ws`);
     const stayer = await RecordingSocket.connect(`ws://localhost:${server.port}/ws`);
@@ -3926,7 +3926,7 @@ describe("WebSocket client leaving mid-attach", () => {
   }, 40_000);
 
   it("never pins the pty for a client that detaches before its attach is ready", async () => {
-    const { paneId, terminalId } = await createLeavePane("ovis-test-leave-detach");
+    const { paneId, terminalId } = await createLeavePane("pastir-test-leave-detach");
     expect(attachProcessCount(terminalId)).toBe(0);
     const switcher = await RecordingSocket.connect(`ws://localhost:${server.port}/ws`);
     const stayer = await RecordingSocket.connect(`ws://localhost:${server.port}/ws`);
@@ -3975,7 +3975,7 @@ describe("web push", () => {
     fake = await startFakePushService();
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
       "workspace.create",
-      { label: "ovis-test-push", cwd: "/tmp", focus: false },
+      { label: "pastir-test-push", cwd: "/tmp", focus: false },
     );
     pushWorkspaceId = created.workspace.workspace_id;
     pushPaneId = created.root_pane.pane_id;
@@ -4063,9 +4063,9 @@ describe("web push", () => {
     let bridge: ReturnType<typeof createServer> | undefined;
     let page: RecordingSocket | undefined;
     try {
-      created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-push-presence" });
+      created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-push-presence" });
       const paneId = created.root_pane.pane_id;
-      dir = mkdtempSync(join(tmpdir(), "ovis-push-presence-"));
+      dir = mkdtempSync(join(tmpdir(), "pastir-push-presence-"));
       device = await startFakePushService();
       bridge = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: dir, machines: false, pushLoopbackHttp: true,
         alertTiming: { short: 0, long: 0, longTurn: 0 } });
@@ -4134,11 +4134,11 @@ describe("web push", () => {
     let bridge: ReturnType<typeof createServer> | undefined;
     let watcher: RecordingSocket | undefined;
     try {
-      created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-codex-finish" });
-      probe = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-codex-probe" });
+      created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-codex-finish" });
+      probe = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-codex-probe" });
       const paneId = created.root_pane.pane_id;
       const probeId = probe.root_pane.pane_id;
-      dir = mkdtempSync(join(tmpdir(), "ovis-codex-finish-"));
+      dir = mkdtempSync(join(tmpdir(), "pastir-codex-finish-"));
       const device = await startFakePushService();
       cleanupDevice = device;
       await herdrRpc("pane.report_agent", { pane_id: paneId, source: "manual", agent: "codex", state: "unknown" });
@@ -4225,11 +4225,11 @@ describe("web push", () => {
         cwd: "/tmp",
         focus: false,
       });
-    const watched = await createPane("ovis-test-push-restart");
-    const probe = await createPane("ovis-test-push-probe");
+    const watched = await createPane("pastir-test-push-restart");
+    const probe = await createPane("pastir-test-push-probe");
     const watchedId = watched.root_pane.pane_id;
     const probeId = probe.root_pane.pane_id;
-    const restartDir = mkdtempSync(join(tmpdir(), "ovis-restart-"));
+    const restartDir = mkdtempSync(join(tmpdir(), "pastir-restart-"));
     const device = await startFakePushService();
     let restarted: { port: number; stop: () => void } | null = null;
     let watcher: RecordingSocket | null = null;
@@ -4329,16 +4329,16 @@ describe("pairing and identity", () => {
 
   it("lets the owner's own device in with no login header, where serve is the only ingress and one login owns the tailnet", async () => {
     const state = mkdtempSync(join(tmpdir(), "herdr-sole-user-"));
-    const savedOwner = process.env["OVIS_TAILSCALE_OWNER"];
-    const savedServeOnly = process.env["OVIS_TAILSCALE_SERVE_ONLY"];
-    delete process.env["OVIS_TAILSCALE_OWNER"];
+    const savedOwner = process.env["PASTIR_TAILSCALE_OWNER"];
+    const savedServeOnly = process.env["PASTIR_TAILSCALE_SERVE_ONLY"];
+    delete process.env["PASTIR_TAILSCALE_OWNER"];
     // what `tailscale status --json` says for the reported tailnet: one login, every node untagged
     const NODE = "denisss-macbook-pro-m1.tail5cc90b.ts.net";
     const status = JSON.stringify({ BackendState: "Running", Self: { DNSName: `${NODE}.`, UserID: 7, TailscaleIPs: ["100.101.102.103"] }, Peer: { phone: { DNSName: "phone.tail5cc90b.ts.net.", UserID: 7 } }, User: { "7": { LoginName: OWNER } } });
     const tailnet = new TailnetIdentitySource(async () => status);
-    process.env["OVIS_TAILSCALE_SERVE_ONLY"] = "1";
+    process.env["PASTIR_TAILSCALE_SERVE_ONLY"] = "1";
     const sole = createServer({ port: 0, stateDir: state, tailnet });
-    if (savedServeOnly === undefined) delete process.env["OVIS_TAILSCALE_SERVE_ONLY"]; else process.env["OVIS_TAILSCALE_SERVE_ONLY"] = savedServeOnly;
+    if (savedServeOnly === undefined) delete process.env["PASTIR_TAILSCALE_SERVE_ONLY"]; else process.env["PASTIR_TAILSCALE_SERVE_ONLY"] = savedServeOnly;
     const off = createServer({ port: 0, stateDir: state, tailscaleServeOnly: false, tailnet });
     const named = createServer({ port: 0, stateDir: state, tailscaleOwner: OWNER, tailscaleServeOnly: true, tailnet });
     const other = createServer({ port: 0, stateDir: state, tailscaleOwner: "named@example.com", tailscaleServeOnly: true, tailnet });
@@ -4371,15 +4371,15 @@ describe("pairing and identity", () => {
       off.stop();
       named.stop();
       other.stop();
-      if (savedOwner === undefined) delete process.env["OVIS_TAILSCALE_OWNER"]; else process.env["OVIS_TAILSCALE_OWNER"] = savedOwner;
+      if (savedOwner === undefined) delete process.env["PASTIR_TAILSCALE_OWNER"]; else process.env["PASTIR_TAILSCALE_OWNER"] = savedOwner;
       rmSync(state, { recursive: true, force: true });
     }
   });
 
   it("refuses a serve request inside the cache's TTL once a node is tagged since the cache was read", async () => {
     const state = mkdtempSync(join(tmpdir(), "herdr-stale-identity-"));
-    const savedOwner = process.env["OVIS_TAILSCALE_OWNER"];
-    delete process.env["OVIS_TAILSCALE_OWNER"];
+    const savedOwner = process.env["PASTIR_TAILSCALE_OWNER"];
+    delete process.env["PASTIR_TAILSCALE_OWNER"];
     const NODE = "stale-pc.example.ts.net";
     const self = { DNSName: `${NODE}.`, TailscaleIPs: ["100.101.102.103"], UserID: 7 };
     const sole = JSON.stringify({ BackendState: "Running", Self: self, User: { "7": { LoginName: OWNER } } });
@@ -4393,15 +4393,15 @@ describe("pairing and identity", () => {
       expect(auth).toMatchObject({ authenticated: false, reason: "pairing_required" });
     } finally {
       serveOnly.stop();
-      if (savedOwner === undefined) delete process.env["OVIS_TAILSCALE_OWNER"]; else process.env["OVIS_TAILSCALE_OWNER"] = savedOwner;
+      if (savedOwner === undefined) delete process.env["PASTIR_TAILSCALE_OWNER"]; else process.env["PASTIR_TAILSCALE_OWNER"] = savedOwner;
       rmSync(state, { recursive: true, force: true });
     }
   });
 
   it("regression: lets the owner's login in as soon as Tailscale finishes starting, not five minutes after a boot", async () => {
     const state = mkdtempSync(join(tmpdir(), "herdr-boot-identity-"));
-    const savedOwner = process.env["OVIS_TAILSCALE_OWNER"];
-    delete process.env["OVIS_TAILSCALE_OWNER"];
+    const savedOwner = process.env["PASTIR_TAILSCALE_OWNER"];
+    delete process.env["PASTIR_TAILSCALE_OWNER"];
     writeFileSync(join(state, "devices.json"), JSON.stringify({ gate_closed_at: new Date().toISOString(), devices: [] }));
     // at boot the server asks before tailscaled has logged in: no user yet; every later read is Running
     const starting = JSON.stringify({ BackendState: "NoState", Self: { DNSName: "" } });
@@ -4423,15 +4423,15 @@ describe("pairing and identity", () => {
     } finally {
       clock.mockRestore();
       booted.stop();
-      if (savedOwner === undefined) delete process.env["OVIS_TAILSCALE_OWNER"]; else process.env["OVIS_TAILSCALE_OWNER"] = savedOwner;
+      if (savedOwner === undefined) delete process.env["PASTIR_TAILSCALE_OWNER"]; else process.env["PASTIR_TAILSCALE_OWNER"] = savedOwner;
       rmSync(state, { recursive: true, force: true });
     }
   });
 
-  it("takes the login named in OVIS_TAILSCALE_OWNER for the PC's own, as a tagged node needs", async () => {
+  it("takes the login named in PASTIR_TAILSCALE_OWNER for the PC's own, as a tagged node needs", async () => {
     const state = mkdtempSync(join(tmpdir(), "herdr-named-owner-"));
-    const before = process.env["OVIS_TAILSCALE_OWNER"];
-    process.env["OVIS_TAILSCALE_OWNER"] = " named@example.com ";
+    const before = process.env["PASTIR_TAILSCALE_OWNER"];
+    process.env["PASTIR_TAILSCALE_OWNER"] = " named@example.com ";
     const named = createServer({ port: 0, stateDir: state });
     try {
       const at = async (headers: Record<string, string>) => ((await (await fetch(`http://127.0.0.1:${named.port}/api/health?scope=bridge`, { headers })).json()) as { auth: HealthAuth }).auth;
@@ -4440,7 +4440,7 @@ describe("pairing and identity", () => {
       expect(await at(proxied())).toMatchObject({ authenticated: false, reason: "pairing_required" });
     } finally {
       named.stop();
-      if (before === undefined) delete process.env["OVIS_TAILSCALE_OWNER"]; else process.env["OVIS_TAILSCALE_OWNER"] = before;
+      if (before === undefined) delete process.env["PASTIR_TAILSCALE_OWNER"]; else process.env["PASTIR_TAILSCALE_OWNER"] = before;
       rmSync(state, { recursive: true, force: true });
     }
   });
@@ -4461,7 +4461,7 @@ describe("pairing and identity", () => {
     const paired = await fetch(`${base()}/api/devices/pair`, { method: "POST", headers: { ...guard, ...proxied() }, body: JSON.stringify({ code, label: "  Test  phone " }) });
     expect(paired.status).toBe(204);
     const setCookie = paired.headers.get("set-cookie") ?? "";
-    expect(setCookie).toMatch(/^ovis_device=[0-9a-f]{64}; Path=\/; HttpOnly; SameSite=Strict; Max-Age=/);
+    expect(setCookie).toMatch(/^pastir_device=[0-9a-f]{64}; Path=\/; HttpOnly; SameSite=Strict; Max-Age=/);
     cookie = setCookie.split(";")[0]!;
     // the device is in, from anywhere; a stranger no longer is; this PC still is
     expect(await auth({ ...proxied(), cookie })).toMatchObject({ authenticated: true, via: "device" });
@@ -4494,7 +4494,7 @@ describe("pairing and identity", () => {
     const renamed = await fetch(`${base()}/api/devices/${deviceId}`, { method: "PATCH", headers: guard, body: JSON.stringify({ label: "Kitchen iPad" }) });
     expect(((await renamed.json()) as { label: string }).label).toBe("Kitchen iPad");
     const out = await fetch(`${base()}/api/auth`, { method: "DELETE", headers: { cookie } });
-    expect(out.headers.get("set-cookie") ?? "").toContain("ovis_device=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
+    expect(out.headers.get("set-cookie") ?? "").toContain("pastir_device=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
     expect((await fetch(`${base()}/api/devices/${deviceId}`, { method: "DELETE", headers: guard })).status).toBe(204);
     expect((await fetch(`${base()}/api/devices/${deviceId}`, { method: "DELETE", headers: guard })).status).toBe(404);
     // the revoked device is out, and so are strangers: revoking the last device never reopens the gate
@@ -4562,7 +4562,7 @@ describe("pairing and identity", () => {
     try {
       // spawned asynchronously: a synchronous spawn would block the very server the script asks
       const pairCli = async (port: number) => {
-        const child = Bun.spawn(["bun", "scripts/plugin.ts", "pair"], { cwd: join(import.meta.dir, ".."), env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_TOKEN: "" }, stdout: "pipe", stderr: "pipe" });
+        const child = Bun.spawn(["bun", "scripts/plugin.ts", "pair"], { cwd: join(import.meta.dir, ".."), env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_TOKEN: "" }, stdout: "pipe", stderr: "pipe" });
         const [out, err, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
         return { out, err, exitCode };
       };
@@ -4580,12 +4580,12 @@ describe("pairing and identity", () => {
       const tokenState = mkdtempSync(join(tmpdir(), "herdr-pair-cli-token-"));
       const secured = createServer({ port: 0, stateDir: tokenState, token: "cli-t0k3n", tailscaleOwner: null });
       try {
-        writeFileSync(join(configDir, ".env"), "OVIS_TOKEN=cli-t0k3n\n");
+        writeFileSync(join(configDir, ".env"), "PASTIR_TOKEN=cli-t0k3n\n");
         const withToken = await pairCli(secured.port);
         expect(withToken.exitCode, withToken.err).toBe(0);
         expect(withToken.out).toMatch(/Pairing code: \d{3} \d{3}/);
         // `.env` wins over a stale token in the older `env` file
-        writeFileSync(join(configDir, "env"), "OVIS_TOKEN=stale\n");
+        writeFileSync(join(configDir, "env"), "PASTIR_TOKEN=stale\n");
         const withLegacy = await pairCli(secured.port);
         expect(withLegacy.exitCode, withLegacy.err).toBe(0);
         expect(withLegacy.out).toMatch(/Pairing code: \d{3} \d{3}/);
@@ -4605,8 +4605,8 @@ describe("pairing and identity", () => {
       const ownerAuth: HealthAuth = {
         required: false, authenticated: true, via: "token", role: "drive",
       };
-      expect(await at({ cookie: "ovis_token=t0k3n" })).toEqual(ownerAuth);
-      expect(await at({ cookie: "ovis_token=t0k3n", authorization: "Bearer wrong" })).toEqual(ownerAuth);
+      expect(await at({ cookie: "pastir_token=t0k3n" })).toEqual(ownerAuth);
+      expect(await at({ cookie: "pastir_token=t0k3n", authorization: "Bearer wrong" })).toEqual(ownerAuth);
       // another proxy on this PC can pass a visitor's copy of the login header on: the token is asked for anyway
       expect(await at(proxied(OWNER))).toMatchObject({ authenticated: false, reason: "token_required" });
       expect(await at(proxied("someone@example.com"))).toMatchObject({ authenticated: false, reason: "token_required" });
@@ -4734,7 +4734,7 @@ describe("token auth", () => {
     });
     expect(res.status).toBe(204);
     const cookie = res.headers.get("set-cookie") ?? "";
-    expect(cookie).toContain(`ovis_token=${TOKEN}`);
+    expect(cookie).toContain(`pastir_token=${TOKEN}`);
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("SameSite=Strict");
     expect(cookie).toContain("Max-Age=31536000");
@@ -4742,7 +4742,7 @@ describe("token auth", () => {
 
   it("accepts the session cookie", async () => {
     const res = await fetch(`${securedBase()}/api/session`, {
-      headers: { cookie: `ovis_token=${TOKEN}` },
+      headers: { cookie: `pastir_token=${TOKEN}` },
     });
     expect(res.status).toBe(200);
   });
@@ -4780,7 +4780,7 @@ describe("token auth", () => {
   }, 10000);
 
   it("upgrades a websocket that carries the cookie", async () => {
-    const ws = connectWithCookie(wsUrl(), `ovis_token=${TOKEN}`);
+    const ws = connectWithCookie(wsUrl(), `pastir_token=${TOKEN}`);
     const first = await new Promise<{ type: string }>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("no message within 5000ms")), 5000);
       ws.addEventListener("error", () => {
@@ -4913,7 +4913,7 @@ describe("PC management API", () => {
 describe("terminal lens of a bridge without the PTY sidecar", () => {
   const TOKEN = "sidecar-test-secret";
   const told = async (sidecar: boolean) => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-sidecar-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-sidecar-"));
     const bridge = createServer({ port: 0, stateDir: dir, token: TOKEN, machines: false, sidecar });
     try {
       const get = async (path: string) => {
@@ -4940,10 +4940,10 @@ describe("terminal lens of a bridge without the PTY sidecar", () => {
 });
 
 it("refuses cross-origin changes while allowing same-origin and CLI requests", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-origin-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-origin-"));
   const instance = createServer({ port: 0, stateDir: root, token: "", tailscaleOwner: null, machines: false });
   const base = `http://127.0.0.1:${instance.port}`;
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-origin" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-origin" });
   try {
     for (const path of ["pane/input", "pane/keys", "pane/close", "pane/focus", "layout/ratio", "workspace/create", "tab/create", "tab/rename", "tab/close", "tab/move", "push/subscribe"]) {
       const response = await fetch(`${base}/api/${path}`, { method: "POST", headers: { origin: "http://other.example", "content-type": "text/plain" }, body: JSON.stringify({ pane_id: created.root_pane.pane_id, text: "must not type", keys: ["Enter"] }) });
@@ -4958,7 +4958,7 @@ it("refuses cross-origin changes while allowing same-origin and CLI requests", a
 });
 
 describe("repository diff of a pane's folder", () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-test-repo-diff-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-test-repo-diff-")));
   let workspaceId: string | null = null;
   afterAll(async () => {
     if (workspaceId) await workspaceClose(workspaceId).catch(() => undefined);
@@ -4976,7 +4976,7 @@ describe("repository diff of a pane's folder", () => {
     git("add", ".");
     git("commit", "-q", "-m", "first");
     writeFileSync(join(root, "a.txt"), "two\n");
-    const created = await workspaceCreate({ cwd: join(root, "sub"), label: "ovis-test-repo-diff" });
+    const created = await workspaceCreate({ cwd: join(root, "sub"), label: "pastir-test-repo-diff" });
     workspaceId = created.workspace.workspace_id;
     const pane = `pane_id=${encodeURIComponent(created.root_pane.pane_id)}`;
     const expected: RepoDiffFileList["files"] = [{ path: "a.txt", old_path: null, status: "modified", additions: 1, deletions: 1, binary: false, revision: expect.any(String) }];
@@ -5087,7 +5087,7 @@ describe("GET /api/sessions/history", () => {
         + line({ type: "session_info", name: " Late name " });
       writeFileSync(file, initial);
       process.env["PI_CODING_AGENT_SESSION_DIR"] = store;
-      created = await workspaceCreate({ cwd, label: "ovis-test-pi-history" });
+      created = await workspaceCreate({ cwd, label: "pastir-test-pi-history" });
       app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: join(stateDir, basename(root)), piSessionDeadlineMs });
       const url = `http://127.0.0.1:${app.port}/api/sessions/history?workspace_id=${encodeURIComponent(created.workspace.workspace_id)}&agent=pi`;
       await run({ file, initial, url });
@@ -5102,7 +5102,7 @@ describe("GET /api/sessions/history", () => {
   }
 
   it("streams Pi labels past the old head bound and follows appended renames/clears without changing resume IDs", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-pi-history-contract-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-pi-history-contract-"));
     await withPiHistoryFixture(root, async ({ file, initial, url }) => {
       const listing = async () => {
         const response = await fetch(url);
@@ -5162,7 +5162,7 @@ describe("GET /api/sessions/history", () => {
   it("lists a 202-session Pi store with 50 long transcripts through the real API", async () => {
     // the rows, titles and a later rename are the claim, not how fast this runner reads the store: a busy
     // CI runner hit the two-second listing deadline (503), so the deadline is set past the test's own timeout
-    const root = mkdtempSync(join(tmpdir(), "ovis-pi-large-history-contract-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-pi-large-history-contract-"));
     await withPiHistoryFixture(root, async ({ file, url }) => {
       const cwd = realpathSync(join(root, "project"));
       const block = line({ type: "custom", data: "synthetic extension state ".repeat(45000) });
@@ -5193,7 +5193,7 @@ describe("GET /api/sessions/history", () => {
 
   for (const phase of ["workspace creation", "server creation", "server stop", "workspace close"] as const) {
     it(`cleans up the Pi history fixture when ${phase} fails`, async () => {
-      const root = mkdtempSync(join(tmpdir(), "ovis-pi-history-failure-"));
+      const root = mkdtempSync(join(tmpdir(), "pastir-pi-history-failure-"));
       const previous = process.env["PI_CODING_AGENT_SESSION_DIR"];
       const failure = new Error(`synthetic ${phase} failure`);
       const createWorkspace = herdrClient.workspaceCreate;
@@ -5259,7 +5259,7 @@ describe("GET /api/sessions/history", () => {
   }
 
   it("lists a workspace folder's Codex sessions from the server's store, newest first, and none a link puts outside it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-session-history-contract-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-session-history-contract-"));
     const project = join(root, "project");
     mkdirSync(project);
     const cwd = realpathSync(project);
@@ -5279,8 +5279,8 @@ describe("GET /api/sessions/history", () => {
     const outside = join(root, `rollout-2026-10-03T09-00-00-${escaped}.jsonl`);
     writeFileSync(outside, `${JSON.stringify({ type: "session_meta", payload: { id: escaped, cwd, source: "cli" } })}\n`);
     if (process.platform !== "win32") symlinkSync(outside, join(codexHome, "sessions", "2026", "10", "02", basename(outside)));
-    const created = await workspaceCreate({ cwd, label: "ovis-test-session-history" });
-    const appState = mkdtempSync(join(tmpdir(), "ovis-session-history-state-"));
+    const created = await workspaceCreate({ cwd, label: "pastir-test-session-history" });
+    const appState = mkdtempSync(join(tmpdir(), "pastir-session-history-state-"));
     const app = createServer({ port: 0, stateDir: appState, codexHome });
     try {
       const res = await fetch(`http://localhost:${app.port}/api/sessions/history?workspace_id=${encodeURIComponent(created.workspace.workspace_id)}&agent=codex`);
@@ -5294,7 +5294,7 @@ describe("GET /api/sessions/history", () => {
       const unknown = await fetch(`http://localhost:${app.port}/api/sessions/history?workspace_id=${encodeURIComponent(created.workspace.workspace_id)}&agent=bash`);
       expect(unknown.status).toBe(400);
       // another PC asks with the bridge token this server registered, not a browser's: the proxy's way in
-      const bridgeState = mkdtempSync(join(tmpdir(), "ovis-session-history-bridge-"));
+      const bridgeState = mkdtempSync(join(tmpdir(), "pastir-session-history-bridge-"));
       const bridge = createServer({ port: 0, hostname: "127.0.0.1", token: "test-browser-token", machines: false, registerBridge: true, stateDir: bridgeState, codexHome, tailscaleOwner: null });
       try {
         const registered = JSON.parse(readFileSync(descriptorPath(), "utf8")) as BridgeDescriptor;
@@ -5341,12 +5341,12 @@ describe("workspace order evidence", () => {
   }
 
   it("health, session, websocket and move answers share one order per server lifetime", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-order-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-order-"));
     const state = join(root, "state");
-    const first = await workspaceCreate({ cwd: root, label: "ovis-test-order-first" });
-    const second = await workspaceCreate({ cwd: root, label: "ovis-test-order-second" });
-    const managedBoot = process.env["OVIS_BOOT_ID"];
-    delete process.env["OVIS_BOOT_ID"];
+    const first = await workspaceCreate({ cwd: root, label: "pastir-test-order-first" });
+    const second = await workspaceCreate({ cwd: root, label: "pastir-test-order-second" });
+    const managedBoot = process.env["PASTIR_BOOT_ID"];
+    delete process.env["PASTIR_BOOT_ID"];
     let app = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state });
     try {
       let origin = `http://127.0.0.1:${app.port}`;
@@ -5393,7 +5393,7 @@ describe("workspace order evidence", () => {
       expect(await move(second.workspace.workspace_id)).toEqual({ ok: true, order_epoch: restarted, moved_seq: 1 });
     } finally {
       app.stop();
-      if (managedBoot === undefined) delete process.env["OVIS_BOOT_ID"]; else process.env["OVIS_BOOT_ID"] = managedBoot;
+      if (managedBoot === undefined) delete process.env["PASTIR_BOOT_ID"]; else process.env["PASTIR_BOOT_ID"] = managedBoot;
       await workspaceClose(first.workspace.workspace_id).catch(() => {});
       await workspaceClose(second.workspace.workspace_id).catch(() => {});
       rmSync(root, { recursive: true, force: true });
@@ -5420,7 +5420,7 @@ describe("POST /api/sessions/resume", () => {
   let alternate = "";
   let project = "";
   let socket = "";
-  const herdr = process.env["OVIS_HERDR_BIN"] || Bun.which("herdr") || "herdr";
+  const herdr = process.env["PASTIR_HERDR_BIN"] || Bun.which("herdr") || "herdr";
   const ID = "00000000-0000-4000-8000-0000000000c1";
   const OTHER = "00000000-0000-4000-8000-0000000000c2";
   const WATCH_TOKEN = "f".repeat(64);
@@ -5519,7 +5519,7 @@ describe("POST /api/sessions/resume", () => {
   beforeAll(async () => {
     if (!NATIVE) return;
     config = mkdtempSync(join(tmpdir(), "hwr-"));
-    root = mkdtempSync(join(tmpdir(), "ovis-claude-resume-"));
+    root = mkdtempSync(join(tmpdir(), "pastir-claude-resume-"));
     home = join(root, "home");
     alternate = join(root, "alternate-store");
     project = join(root, "project");
@@ -5565,8 +5565,8 @@ setInterval(() => {}, 1 << 30);
     mkdirSync(appState);
     writeFileSync(join(appState, "devices.json"), JSON.stringify({ gate_closed_at: new Date().toISOString(), devices: [{ id: "0123456789abcdef", label: "Watch fixture", role: "watch", token_hash: createHash("sha256").update(WATCH_TOKEN).digest("hex"), created_at: new Date().toISOString(), last_seen_at: null }] }), { mode: 0o600 });
     app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: appState });
-    workspaceId = (await rpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd, label: "ovis-test-claude-resume", focus: false })).workspace.workspace_id;
-    foreignWorkspace = (await rpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd, label: "ovis-test-claude-resume-other", focus: false })).workspace.workspace_id;
+    workspaceId = (await rpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd, label: "pastir-test-claude-resume", focus: false })).workspace.workspace_id;
+    foreignWorkspace = (await rpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd, label: "pastir-test-claude-resume-other", focus: false })).workspace.workspace_id;
   }, 30_000);
 
   afterAll(async () => {
@@ -5643,7 +5643,7 @@ setInterval(() => {}, 1 << 30);
       expect([status, answer.error?.code]).toEqual(expected);
       expect(await tabsOf(workspaceId)).toBe(tabs);
     };
-    await refused(valid, [403, "read_only"], { "x-forwarded-for": "100.64.0.9", cookie: `ovis_device=${WATCH_TOKEN}` });
+    await refused(valid, [403, "read_only"], { "x-forwarded-for": "100.64.0.9", cookie: `pastir_device=${WATCH_TOKEN}` });
     await refused({ ...valid, pane_id: foreignPane }, [400, "pane_not_in_workspace"]);
     await refused({ ...valid, session_id: "../../outside" }, [400, "invalid_session_id"]);
     await refused({ ...valid, store_key: alternate }, [400, "invalid_store_key"]);
@@ -5704,7 +5704,7 @@ setInterval(() => {}, 1 << 30);
       // a herdr whose own environment exports the alternate store: every new tab of it inherits that
       exported = await startHerdr(exportedSession, exportedConfig, exportedSocket, { CLAUDE_CONFIG_DIR: alternate });
       process.env["HERDR_SOCKET"] = exportedSocket;
-      const workspace = (await exportedRpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd, label: "ovis-test-claude-resume-exported", focus: false })).workspace.workspace_id;
+      const workspace = (await exportedRpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd, label: "pastir-test-claude-resume-exported", focus: false })).workspace.workspace_id;
       const pane = (await exportedRpc<{ root_pane: { pane_id: string } }>("tab.create", { workspace_id: workspace, cwd, focus: false })).root_pane.pane_id;
       await exportedRpc("pane.send_text", { pane_id: pane, text: "exec env -u CLAUDE_CONFIG_DIR /bin/sh -c 'claude; exec /bin/sh'\n" });
       expect(await nextReport()).toMatchObject({ has: false });
@@ -5729,7 +5729,7 @@ setInterval(() => {}, 1 << 30);
     const REMOTE = "00000000-0000-4000-8000-0000000000c3";
     writeSession(alternate, REMOTE, "remote store prompt");
     const source = await sourcePane(alternate);
-    const bridgeState = mkdtempSync(join(tmpdir(), "ovis-claude-resume-bridge-"));
+    const bridgeState = mkdtempSync(join(tmpdir(), "pastir-claude-resume-bridge-"));
     const bridge = createServer({ port: 0, hostname: "127.0.0.1", token: "test-browser-token", machines: false, registerBridge: true, stateDir: bridgeState, tailscaleOwner: null });
     try {
       const registered = JSON.parse(readFileSync(descriptorPath(), "utf8")) as BridgeDescriptor;
@@ -5857,7 +5857,7 @@ describe("shared preferences API", () => {
     const server = createServer({ port: 0, stateDir: root, token: "test-preferences", tailscaleOwner: null });
     const base = `http://127.0.0.1:${server.port}`;
     const driving = { ...guard, authorization: "Bearer test-preferences" };
-    const watching = { ...guard, cookie: `ovis_device=${watch.token}` };
+    const watching = { ...guard, cookie: `pastir_device=${watch.token}` };
     const abort = new AbortController();
     try {
       const events = await openEvents(base, watching, abort);
@@ -5970,7 +5970,7 @@ describe("access facts on /api/health", () => {
       store.match(token);
     } });
     try {
-      const watching = await secured.read({ cookie: `ovis_device=${token}`, "x-forwarded-for": "192.168.0.20" });
+      const watching = await secured.read({ cookie: `pastir_device=${token}`, "x-forwarded-for": "192.168.0.20" });
       expect(watching.body.auth).toMatchObject({ authenticated: true, role: "watch" });
       expect(watching.body.herdr_core).toBeUndefined();
       expect((await secured.read({ authorization: `Bearer ${SECRET}` })).body.herdr_core).toEqual(CORE_FACTS);
@@ -6011,22 +6011,22 @@ describe("access facts on /api/health", () => {
       fetch(`http://127.0.0.1:${secured.port}/api/runtime`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
     try {
       expect((await secured.read(bearer)).body.herdr_runtime).toEqual(facts);
-      expect((await secured.read({ cookie: `ovis_device=${token}`, "x-forwarded-for": "192.168.0.20" })).body.herdr_runtime).toBeUndefined();
+      expect((await secured.read({ cookie: `pastir_device=${token}`, "x-forwarded-for": "192.168.0.20" })).body.herdr_runtime).toBeUndefined();
       expect((await secured.read({})).body.herdr_runtime).toBeUndefined();
       expect((await secured.read(bearer, "?scope=bridge")).body.herdr_runtime).toEqual(facts);
-      expect((await secured.read({ cookie: `ovis_device=${token}`, "x-forwarded-for": "192.168.0.20" }, "?scope=bridge")).body.herdr_runtime).toBeUndefined();
+      expect((await secured.read({ cookie: `pastir_device=${token}`, "x-forwarded-for": "192.168.0.20" }, "?scope=bridge")).body.herdr_runtime).toBeUndefined();
       expect((await secured.read({}, "?scope=bridge")).body.herdr_runtime).toBeUndefined();
       // the connection server reaching this PC with its bridge token shows its move badge from them
       for (const scope of ["", "?scope=bridge"]) expect((await secured.read({ authorization: "Bearer fictional-bridge-token" }, scope)).body.herdr_runtime).toEqual(facts);
       // nobody but a driving owner, and only through the app's own request header
       expect((await post({})).status).toBe(401);
-      expect((await post({ cookie: `ovis_device=${token}`, "x-forwarded-for": "192.168.0.20", "x-herdr-update": "1" })).status).toBe(403);
+      expect((await post({ cookie: `pastir_device=${token}`, "x-forwarded-for": "192.168.0.20", "x-herdr-update": "1" })).status).toBe(403);
       expect((await post(bearer)).status).toBe(403);
       expect(asked).toEqual([]);
       const accepted = await post({ ...bearer, "x-herdr-update": "1" });
       expect([accepted.status, await accepted.json()]).toEqual([202, { accepted: true }]);
       expect(asked).toEqual(["herdr-core"]);
-      answer = { ok: false, status: 409, code: "runtime_locked", message: "OVIS_RUNTIME decides" };
+      answer = { ok: false, status: 409, code: "runtime_locked", message: "PASTIR_RUNTIME decides" };
       const refused = await post({ ...bearer, "x-herdr-update": "1" }, { runtime: "herdr" });
       expect([refused.status, ((await refused.json()) as { error: { code: string } }).error.code]).toEqual([409, "runtime_locked"]);
       expect((await fetch(`http://127.0.0.1:${secured.port}/api/runtime`, { headers: bearer })).status).toBe(400);
@@ -6051,7 +6051,7 @@ describe("access facts on /api/health", () => {
       store.match(token);
     } });
     try {
-      const cookie = `ovis_device=${token}`;
+      const cookie = `pastir_device=${token}`;
       const answer = await secured.read({ cookie, "x-forwarded-for": "192.168.0.20" });
       expect(answer.body.auth).toMatchObject({ authenticated: true, via: "device", role: "watch" });
       expect(answer.body.security).toEqual({ token_configured: true, pairing_gate: "closed", bind_scope: "loopback", observed_ingress: "proxy", public_exposure: "unknown" });

@@ -17,7 +17,7 @@ import { readSavedRuntime, runtimeFile, saveRuntime } from "./runtime-file.ts";
 type Env = Record<string, string | undefined>;
 
 export interface RuntimeTraces {
-  /** herdr's TUI is installed: OVIS_HERDR_BIN's herdr, a herdr on the PATH, in ~/.local/bin or (Windows) %LOCALAPPDATA%\Programs\Herdr\bin, or its config.toml */
+  /** herdr's TUI is installed: PASTIR_HERDR_BIN's herdr, a herdr on the PATH, in ~/.local/bin or (Windows) %LOCALAPPDATA%\Programs\Herdr\bin, or its config.toml */
   tuiInstalled: boolean;
   tuiRunning: boolean;
   appInstalled: boolean;
@@ -48,7 +48,7 @@ export function runtimeTraces(options: TraceOptions = {}): RuntimeTraces {
   const path = env[platform === "win32" ? Object.keys(env).sort().find((key) => key.toLowerCase() === "path") ?? "PATH" : "PATH"] ?? "";
   const herdrOnPath = path.split(platform === "win32" ? ";" : delimiter).filter((dir) => dir !== "")
     .some((dir) => isFile(join(dir, `herdr${exe}`)));
-  const named = env["OVIS_HERDR_BIN"];
+  const named = env["PASTIR_HERDR_BIN"];
   // a bare name is looked up on PATH, as the spawn does (server/core/terminal-process.ts)
   const namedFound = named !== undefined && named !== "" && (/[\\/]/.test(named) ? isFile(named) : Bun.which(named, { PATH: path }) !== null);
   // HERDR_CONFIG_PATH names herdr's config wherever it is kept (herdrConfigPath in server/herdr-sidebar.ts)
@@ -73,10 +73,10 @@ export interface RuntimeChoice {
 }
 
 export function environmentRuntime(env: Env = process.env): Runtime | undefined {
-  const value = env["OVIS_RUNTIME"];
+  const value = env["PASTIR_RUNTIME"];
   if (value === undefined || value === "") return undefined;
   if (value === "herdr" || value === "herdr-core" || value === "alt-runtime") return value;
-  throw new Error(`OVIS_RUNTIME=${value} is not a runtime Ovis knows: use herdr (the default), herdr-core or alt-runtime`);
+  throw new Error(`PASTIR_RUNTIME=${value} is not a runtime Pastir knows: use herdr (the default), herdr-core or alt-runtime`);
 }
 
 export interface ChooseOptions extends TraceOptions {
@@ -88,7 +88,7 @@ export interface ChooseOptions extends TraceOptions {
 export async function chooseRuntime(options: ChooseOptions): Promise<RuntimeChoice> {
   const env = options.env ?? process.env;
   const named = environmentRuntime(env);
-  if (named !== undefined) return { runtime: named, source: "env", reason: `OVIS_RUNTIME=${named}` };
+  if (named !== undefined) return { runtime: named, source: "env", reason: `PASTIR_RUNTIME=${named}` };
   const platform = options.platform ?? process.platform;
   if (!servesCore(platform)) return { runtime: "herdr", source: "detected", reason: `herdr-core is not served on ${platform}` };
   const saved = readSavedRuntime(options.stateDir, options.port);
@@ -104,13 +104,13 @@ export async function chooseRuntime(options: ChooseOptions): Promise<RuntimeChoi
 
 /**
  * `managed`: a launcher that restarts the server on a switch started it, which says so with
- * OVIS_RUNTIME_SWITCH (an older supervisor a release fell back to does not, and would ignore the
+ * PASTIR_RUNTIME_SWITCH (an older supervisor a release fell back to does not, and would ignore the
  * request).
  */
 export function runtimeLock(env: Env = process.env, platform: NodeJS.Platform = process.platform, managed?: boolean, ipc = typeof process.send === "function"): RuntimeLock | null {
-  managed ??= env["OVIS_MANAGED"] === "1" && env["OVIS_RUNTIME_SWITCH"] === "1" && ipc;
-  // the desktop app sets OVIS_RUNTIME=herdr-core for its own server (app/electron/src/children.ts serverEnv)
-  if (env["OVIS_DESKTOP_APP"] === "1") return "desktop";
+  managed ??= env["PASTIR_MANAGED"] === "1" && env["PASTIR_RUNTIME_SWITCH"] === "1" && ipc;
+  // the desktop app sets PASTIR_RUNTIME=herdr-core for its own server (app/electron/src/children.ts serverEnv)
+  if (env["PASTIR_DESKTOP_APP"] === "1") return "desktop";
   if (environmentRuntime(env) !== undefined) return "env";
   if (!managed) return "unmanaged";
   if (!servesCore(platform)) return "platform";
@@ -165,7 +165,7 @@ export function runtimeService(options: RuntimeServiceOptions): RuntimeService {
     request: (target) => {
       if (target !== "herdr" && target !== "herdr-core" && target !== "alt-runtime") return { ok: false, status: 400, code: "invalid_runtime", message: "runtime must be herdr, herdr-core or alt-runtime" };
       const now = facts();
-      if (now.locked !== null) return { ok: false, status: 409, code: "runtime_locked", message: now.locked === "desktop" ? "the desktop app always serves its own herdr-core" : now.locked === "env" ? "OVIS_RUNTIME in the server's environment decides the runtime" : now.locked === "unmanaged" ? "this server was not started by Ovis's launcher, so it cannot restart itself" : `herdr-core is not served on ${platform}` };
+      if (now.locked !== null) return { ok: false, status: 409, code: "runtime_locked", message: now.locked === "desktop" ? "the desktop app always serves its own herdr-core" : now.locked === "env" ? "PASTIR_RUNTIME in the server's environment decides the runtime" : now.locked === "unmanaged" ? "this server was not started by Pastir's launcher, so it cannot restart itself" : `herdr-core is not served on ${platform}` };
       if (requested || options.accepted?.() === false) return { ok: false, status: 409, code: "runtime_switching", message: requested ? "the server is already restarting on another runtime" : "the server is still starting; switch once it is up" };
       if (now.switch_to !== target) return { ok: false, status: 409, code: "runtime_unavailable", message: target === now.serving ? `this server already serves ${target}` : `${target} is not on this PC` };
       const id = randomUUID();

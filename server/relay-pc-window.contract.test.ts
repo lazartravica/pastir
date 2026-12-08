@@ -64,7 +64,7 @@ type SignLine = { ready: true; retained?: string[] } | { id: string; server_id: 
 async function sourceWindow(saved?: { id: string; openChannel?: typeof openRelayChannel; admitted?: true }) {
   const target = await listedTarget();
   const closed = deferred<void>();
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-window-source-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-window-source-"));
   if (saved) {
     const key = await RelayPcKey.create(join(stateDir, "relay-pcs", `${saved.id}.json`), target.offer, () => true);
     const [device] = await key.list();

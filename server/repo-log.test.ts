@@ -13,7 +13,7 @@ import { REPO_LOG_MAX_LIMIT, repoBranches, repoCommit, repoLog } from "./repo-lo
 process.env["GIT_CONFIG_GLOBAL"] = "/dev/null";
 process.env["GIT_CONFIG_NOSYSTEM"] = "1";
 
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "ovis-repo-log-")));
+const scratch = realpathSync(mkdtempSync(join(tmpdir(), "pastir-repo-log-")));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 function git(cwd: string, args: string[], at?: number): string {
@@ -214,7 +214,7 @@ describe("the /api/workspace/git routes over HTTP", () => {
   let server: ReturnType<typeof createServer>;
   let base: string;
   let watchCookie: string;
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-repo-log-state-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-repo-log-state-"));
   const owner = { authorization: "Bearer test-repo-log" };
   beforeAll(() => {
     root = repository("http");
@@ -222,7 +222,7 @@ describe("the /api/workspace/git routes over HTTP", () => {
     const store = new DeviceStore(stateDir);
     const watchToken = store.pair(store.startPairing().code, "Watch", "watch")!.token;
     expect(store.match(watchToken)).not.toBeNull();
-    watchCookie = `ovis_device=${watchToken}`;
+    watchCookie = `pastir_device=${watchToken}`;
     server = createServer({ port: 0, stateDir, token: "test-repo-log", tailscaleOwner: null, machines: false });
     base = `http://127.0.0.1:${server.port}`;
   });

@@ -419,7 +419,7 @@ afterAll(() => {
 });
 const setupCi = Bun.YAML.parse(readFileSync(join(root, ".github/actions/setup-ci/action.yml"), "utf8")) as { inputs: { cache: { default: string } }; runs: { steps: AnyStep[] } };
 
-const LIGHT = "${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '[\"self-hosted\",\"self-hosted-ovis\"]') }}";
+const LIGHT = "${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '[\"self-hosted\",\"self-hosted-pastir\"]') }}";
 const VARIABLE = "${{ vars.CI_SELF_HOSTED_LABELS && fromJSON(vars.CI_SELF_HOSTED_LABELS) || 'ubuntu-24.04' }}";
 const HOSTED_ONLY = "${{ inputs.hosted_only && 'ubuntu-24.04' || fromJSON(vars.CI_SELF_HOSTED_LABELS) }}";
 const DEPLOY: AnyJob = { "runs-on": "ubuntu-24.04", permissions: { pages: "write", "id-token": "write" }, environment: "github-pages", steps: [{ uses: "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" }] };
@@ -520,7 +520,7 @@ describe("jobs that hold a write permission, an environment or a secret", () => 
     ["refuses a runner variable even with a hosted fallback for a write token", one({ "runs-on": VARIABLE, permissions: { contents: "write" } }), 1],
     ["refuses id-token: write alone", one({ "runs-on": VARIABLE, permissions: { "id-token": "write" } }), 1],
     ["refuses write-all", one({ "runs-on": VARIABLE, permissions: "write-all" }), 1],
-    ["refuses self-hosted labels for a job with an environment", one({ "runs-on": ["self-hosted", "self-hosted-ovis"], environment: "production" }), 1],
+    ["refuses self-hosted labels for a job with an environment", one({ "runs-on": ["self-hosted", "self-hosted-pastir"], environment: "production" }), 1],
     ["refuses an input for a job with a secret", one({ "runs-on": "${{ inputs.runner }}", steps: [{ run: "x", env: { KEY: "${{ secrets.KEY }}" } }] }), 1],
     ["refuses a job output for a job that only checks a secret is set", one({ "runs-on": "${{ fromJSON(needs.route.outputs.labels) }}", env: { HAS: "${{ secrets.KEY != '' }}" } }), 1],
     ["refuses a secret its workflow's env hands every job", one({ "runs-on": LIGHT }, { contents: "read" }, { KEY: "${{ secrets.KEY }}" }), 1],
@@ -578,7 +578,7 @@ describe("jobs that hold a write permission, an environment or a secret", () => 
     ["refuses a runs-on that YAML reads as a number", one({ "runs-on": 22.04, permissions: WRITE }), ["x.yml job: runs-on 22.04 with contents: write"]],
     ["reads a runner and permissions a YAML merge key supplies, and refuses them", { "x.yml": Bun.YAML.parse("on: push\npermissions: { contents: read }\nx-base: &base\n  runs-on: [self-hosted]\n  permissions: { contents: write }\njobs:\n  job:\n    <<: *base\n    steps: [{ run: 'true' }]\n") as AnyWorkflow }, ['x.yml job: runs-on ["self-hosted"] with contents: write']],
     ["refuses a call to another repository's workflow", one({ uses: "owner/repo/.github/workflows/deploy.yml@main", secrets: "inherit", permissions: WRITE }), ["x.yml job: calls owner/repo/.github/workflows/deploy.yml@main, which this test cannot read: only a workflow in ./.github/workflows/<name>.yml of this repository"]],
-    ["refuses a full-path call to a workflow of this repository", one({ uses: "ovis-sh/ovis/.github/workflows/ci.yml@main", permissions: WRITE }), ["x.yml job: calls ovis-sh/ovis/.github/workflows/ci.yml@main, which this test cannot read: only a workflow in ./.github/workflows/<name>.yml of this repository"]],
+    ["refuses a full-path call to a workflow of this repository", one({ uses: "lazartravica/pastir/.github/workflows/ci.yml@main", permissions: WRITE }), ["x.yml job: calls lazartravica/pastir/.github/workflows/ci.yml@main, which this test cannot read: only a workflow in ./.github/workflows/<name>.yml of this repository"]],
     ["refuses a call to a .yaml workflow", one({ uses: "./.github/workflows/callee.yaml", secrets: "inherit" }), ["x.yml job: calls ./.github/workflows/callee.yaml, which this test cannot read: only a workflow in ./.github/workflows/<name>.yml of this repository"]],
     ["refuses a call to a workflow that is not there", one({ uses: "./.github/workflows/missing.yml" }), ["x.yml job: calls ./.github/workflows/missing.yml, which this test cannot read: only a workflow in ./.github/workflows/<name>.yml of this repository"]],
   ];

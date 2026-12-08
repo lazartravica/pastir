@@ -14,7 +14,7 @@ export const MAX_CHROME_TMPDIR = 61;
 export function checkChromeTmpdir(tmpdir: string = process.env["TMPDIR"] || "/tmp", platform: NodeJS.Platform = process.platform): void {
   const bytes = Buffer.byteLength(tmpdir);
   if (platform !== "linux" || bytes <= MAX_CHROME_TMPDIR) return;
-  throw new Error(`TMPDIR is ${bytes} bytes (${tmpdir}); Chromium cannot start with more than ${MAX_CHROME_TMPDIR} on Linux. Run browser scripts with a shorter one, such as TMPDIR=/var/tmp/ovis-ui.`);
+  throw new Error(`TMPDIR is ${bytes} bytes (${tmpdir}); Chromium cannot start with more than ${MAX_CHROME_TMPDIR} on Linux. Run browser scripts with a shorter one, such as TMPDIR=/var/tmp/pastir-ui.`);
 }
 
 /**

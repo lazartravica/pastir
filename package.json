@@ -1,13 +1,13 @@
 {
-  "name": "ovis",
+  "name": "pastir",
   "private": true,
   "version": "0.5.15",
   "type": "module",
-  "description": "Ovis, the browser and phone client for herdr - live herdr workspaces, panes and agents in a web UI",
+  "description": "Pastir, the browser and phone client for herdr - live herdr workspaces, panes and agents in a web UI",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ovis-sh/ovis.git"
+    "url": "git+https://github.com/lazartravica/pastir.git"
   },
   "scripts": {
     "dev": "bun --bun vite",

@@ -56,9 +56,9 @@ async function openPane(context: BrowserContext, baseUrl: string, items: readonl
   await context.addInitScript(({ pane, items, main }) => {
     if (sessionStorage.getItem("seeded") !== null) return;
     sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "direct", keyBarItems: main }));
-    localStorage.setItem("ovis:key-bar", JSON.stringify({ items, custom: null, history: true }));
-    localStorage.setItem(`ovis:view:${pane}`, "terminal");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "direct", keyBarItems: main }));
+    localStorage.setItem("pastir:key-bar", JSON.stringify({ items, custom: null, history: true }));
+    localStorage.setItem(`pastir:view:${pane}`, "terminal");
   }, { pane, items, main: plain(items) });
   const page = await context.newPage();
   const errors: string[] = [];
@@ -135,7 +135,7 @@ await withDemoBrowser({ tempPrefix: "herdr-key-bar-pinned-history-", afterTransp
     // History keeps a typed line only once the terminal shows it: Enter waits for the echo
     await page.locator(shownRows(), { hasText: "echo round2" }).waitFor({ timeout: 5_000 });
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => localStorage.getItem("ovis:sent-history")?.includes("echo round2") === true, undefined, { timeout: 5_000 });
+    await page.waitForFunction(() => localStorage.getItem("pastir:sent-history")?.includes("echo round2") === true, undefined, { timeout: 5_000 });
     const history = row.locator('.key[data-key="panel:history"]');
     await history.tap();
     const panel = page.locator(".key-panel-history");
@@ -155,14 +155,14 @@ await withDemoBrowser({ tempPrefix: "herdr-key-bar-pinned-history-", afterTransp
     // terminal again once it is sent
     await page.getByRole("button", { name: "Send to the terminal", exact: true }).tap();
     await field.waitFor({ state: "detached", timeout: 5_000 });
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:settings")!).terminalInputMode), "direct", "the line a bar without the switch opened goes once it is sent");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:settings")!).terminalInputMode), "direct", "the line a bar without the switch opened goes once it is sent");
     console.log("PASS a line Lean's History opened goes away once it is sent, back to Direct typing");
 
     await page.locator(".key-bar").getByRole("button", { name: "History", exact: true }).tap();
     await panel.getByRole("button", { name: "Clear history", exact: true }).tap();
     await page.locator(".key-bar").getByRole("button", { name: "History", exact: true }).tap();
     await panel.locator(".key-panel-empty").waitFor();
-    assert.equal(await page.evaluate(() => localStorage.getItem("ovis:sent-history")), "[]", "Clear history leaves nothing stored");
+    assert.equal(await page.evaluate(() => localStorage.getItem("pastir:sent-history")), "[]", "Clear history leaves nothing stored");
     console.log("PASS Clear history empties the list and its storage");
     noPageErrors(page);
   } finally {
@@ -194,7 +194,7 @@ await withDemoBrowser({ tempPrefix: "herdr-key-bar-pinned-history-", afterTransp
     await page.keyboard.press("Enter");
     // the shell's answer to the line marks that its Enter was handled
     await page.locator(shownRows(), { hasText: "bash: echo: command not found" }).or(page.locator(shownRows(), { hasText: /^desk_only/ })).first().waitFor({ timeout: 5_000 });
-    assert.equal(await page.evaluate(() => localStorage.getItem("ovis:sent-history")), null, "a wide desktop window keeps no History");
+    assert.equal(await page.evaluate(() => localStorage.getItem("pastir:sent-history")), null, "a wide desktop window keeps no History");
     noPageErrors(page);
     console.log("PASS a wide desktop window, with no key bar, keeps no History");
   } finally {

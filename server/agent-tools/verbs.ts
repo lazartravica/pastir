@@ -1,11 +1,11 @@
 import { LEGACY_CONTRACT, type HarnessVerb, type LegacyVerb } from "../../shared/harness-tool.ts";
 
-/** One call in fap/1 terms. `legacy` names the ovis-harness/0 verb it came from, which decides the answer's shape. */
+/** One call in fap/1 terms. `legacy` names the pastir-harness/0 verb it came from, which decides the answer's shape. */
 export interface FapCall { readonly verb: HarnessVerb | "scope"; readonly args: Record<string, unknown>; readonly legacy?: LegacyVerb; readonly request?: Record<string, unknown> }
 
 const pick = (args: Record<string, unknown>, keys: readonly string[]) => Object.fromEntries(keys.filter(k => args[k] !== undefined).map(k => [k, args[k]]));
 /**
- * The ovis-harness/0 verb table: every /0 request is answered by the fap/1 code. `ask` is `open` with `wait_s`, `wait` and
+ * The pastir-harness/0 verb table: every /0 request is answered by the fap/1 code. `ask` is `open` with `wait_s`, `wait` and
  * `result` are `read`, `answer` is the second body of `send`, `stop` is `close`. A /0 wait or ask without a time waits 30 s.
  */
 export function fromLegacy(verb: LegacyVerb, args: Record<string, unknown>): FapCall {

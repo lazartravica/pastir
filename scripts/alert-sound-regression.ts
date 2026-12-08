@@ -9,7 +9,7 @@ import { withLiveBrowser } from "./live-browser-harness.ts";
 import { openSettingsPage } from "./settings-page.ts";
 // machine events stay on SSE here: the page watches its status events on /api/machines/events
 // (the socket transport has its own checks), also when this script runs on its own
-process.env["OVIS_MACHINE_EVENTS_WS"] = "0";
+process.env["PASTIR_MACHINE_EVENTS_WS"] = "0";
 
 /**
  * The alert sound: real herdr status changes make the open tab chime, once a tap let the page
@@ -17,7 +17,7 @@ process.env["OVIS_MACHINE_EVENTS_WS"] = "0";
  * starts suspended like a real one, so what would have sounded is the notes it was asked for.
  */
 export async function checkAlertSound(browser: Browser, origin: string): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "ovis-alert-sound-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-alert-sound-"));
   const evidence = ensureEvidenceDir();
   const workspaces: string[] = [];
   try {
@@ -25,7 +25,7 @@ export async function checkAlertSound(browser: Browser, origin: string): Promise
     for (const suffix of ["open", "other", "third"]) {
       const cwd = join(root, suffix);
       mkdirSync(cwd);
-      const created = await workspaceCreate({ cwd, label: `ovis-test-sound-${suffix}` });
+      const created = await workspaceCreate({ cwd, label: `pastir-test-sound-${suffix}` });
       workspaces.push(created.workspace.workspace_id);
       panes.push(created.root_pane.pane_id);
     }
@@ -159,7 +159,7 @@ export async function checkAlertSound(browser: Browser, origin: string): Promise
       const sound = page.getByRole("switch", { name: "Play sounds", exact: true });
       await sound.click();
       assert.equal(await sound.getAttribute("aria-checked"), "false");
-      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").alertSound), false);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").alertSound), false);
       await sound.click();
       await page.waitForFunction(() => (window as unknown as { chimes: number[] }).chimes.length >= 4);
       assert.deepEqual((await chimes()).slice(2), [880, 660], "turning it on plays a preview");
@@ -274,7 +274,7 @@ export async function checkAlertSound(browser: Browser, origin: string): Promise
 
 if (import.meta.main) {
   await withLiveBrowser({
-    tempPrefix: "ovis-sound-server-",
+    tempPrefix: "pastir-sound-server-",
     args: ["--no-sandbox", "--accept-lang=en-US"],
   }, ({ browser, origin }) => checkAlertSound(browser, origin));
 }

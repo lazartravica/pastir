@@ -3,13 +3,13 @@ import { feedShare, mergeFeeds, ROLLOUT_FULL_AFTER_MS, rolloutStartedAt, schedul
 
 const feed = (arch: string, date: string, version = "0.5.0") => `version: ${version}
 files:
-  - url: Ovis-${version}-${arch}.zip
+  - url: Pastir-${version}-${arch}.zip
     sha512: zip-${arch}==
     size: 100
-  - url: Ovis-${version}-${arch}.dmg
+  - url: Pastir-${version}-${arch}.dmg
     sha512: dmg-${arch}==
     size: 200
-path: Ovis-${version}-${arch}.zip
+path: Pastir-${version}-${arch}.zip
 sha512: zip-${arch}==
 releaseDate: '${date}'
 `;
@@ -21,8 +21,8 @@ describe("mergeFeeds", () => {
       { name: "arm64", text: feed("arm64", "2026-11-05T02:00:00.000Z") },
     ])) as { version: string; files: { url: string }[]; path: string; releaseDate: string };
     expect(merged.version).toBe("0.5.0");
-    expect(merged.files.map((file) => file.url)).toEqual(["Ovis-0.5.0-x64.zip", "Ovis-0.5.0-x64.dmg", "Ovis-0.5.0-arm64.zip", "Ovis-0.5.0-arm64.dmg"]);
-    expect(merged.path).toBe("Ovis-0.5.0-x64.zip");
+    expect(merged.files.map((file) => file.url)).toEqual(["Pastir-0.5.0-x64.zip", "Pastir-0.5.0-x64.dmg", "Pastir-0.5.0-arm64.zip", "Pastir-0.5.0-arm64.dmg"]);
+    expect(merged.path).toBe("Pastir-0.5.0-x64.zip");
     expect(merged.releaseDate).toBe("2026-11-05T02:00:00.000Z");
   });
 

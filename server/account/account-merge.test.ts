@@ -11,7 +11,7 @@ const REMOVAL_FILE = "account-removed.json";
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 function dir(): string {
-  const made = mkdtempSync(join(tmpdir(), "ovis-account-merge-"));
+  const made = mkdtempSync(join(tmpdir(), "pastir-account-merge-"));
   dirs.push(made);
   return made;
 }

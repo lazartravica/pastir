@@ -3,7 +3,7 @@ import type { Osc52Reservation } from "./osc52Clipboard.ts";
 import { getTransport } from "./transport.ts";
 
 /**
- * OS and runtime clipboard adapters. Native iOS and Android shells expose `OvisClipboard`
+ * OS and runtime clipboard adapters. Native iOS and Android shells expose `PastirClipboard`
  * (UIPasteboard / ClipboardManager), bypassing WebView gesture-timeout and plain-HTTP limits;
  * browsers and older app builds without the plugin fall back to the Web Clipboard API and
  * DOM copy command.
@@ -107,7 +107,7 @@ export function selectContents(node: HTMLElement): void {
 }
 
 /**
- * Copies text. Native iOS and Android shells write directly through `OvisClipboard` so focus
+ * Copies text. Native iOS and Android shells write directly through `PastirClipboard` so focus
  * and secure-context limits never interfere. Elsewhere the clipboard API runs first, then the
  * browser's copy command on a plain-HTTP LAN address or denied async permission. If copying is
  * refused, it selects the given node instead, ready for a long press or Ctrl+C.
@@ -165,7 +165,7 @@ export async function copyText(text: string, fallback?: HTMLElement | null): Pro
 
 /**
  * Completes a pane's OSC 52 clipboard write. Native phone apps write directly through
- * `OvisClipboard` without waiting on a WebKit gesture reservation; web browsers fulfill
+ * `PastirClipboard` without waiting on a WebKit gesture reservation; web browsers fulfill
  * a reserved write from the click gesture or fall back to navigator.clipboard.writeText.
  */
 export function writeOsc52Clipboard(text: string, reserved: Osc52Reservation | null): Promise<boolean> | undefined {

@@ -452,7 +452,7 @@ describe("setup job labels", () => {
     coded.stage(job, "installing", { code: "install_bundle", platform: "linux-x64" });
     expect([manager.job("job")?.step, manager.job("job")?.step_code]).toEqual(["Installing verified linux-x64 bundle…", { code: "install_bundle", platform: "linux-x64" }]);
     coded.stage(job, "starting", { code: "own_update_running", target: "0.5.10", stage: "dependencies" });
-    expect([manager.job("job")?.step, manager.job("job")?.step_code]).toEqual(["This PC's own Ovis is updating itself to v0.5.10: installing dependencies…", { code: "own_update_running", target: "0.5.10", stage: "dependencies" }]);
+    expect([manager.job("job")?.step, manager.job("job")?.step_code]).toEqual(["This PC's own Pastir is updating itself to v0.5.10: installing dependencies…", { code: "own_update_running", target: "0.5.10", stage: "dependencies" }]);
     coded.stage(job, "starting", "Waiting for Windows sign-in on this PC.");
     expect([manager.job("job")?.step, manager.job("job")?.step_code]).toEqual(["Waiting for Windows sign-in on this PC.", null]);
   });
@@ -463,7 +463,7 @@ describe("setup job labels", () => {
       { code: "own_update_ask", target: null }, { code: "own_update_running", target: null, stage: "building" }, { code: "own_update_connect" }, { code: "headless" },
       { code: "connected" }, { code: "failed" }, { code: "timed_out" }, { code: "cancelled" }];
     for (const code of codes) expect(setupStepWords(code)).toMatch(/^[\x20-\x7e…]+$/);
-    expect(setupStepWords({ code: "own_update_ask", target: "0.5.10" })).toBe("Asking this PC's own Ovis to update itself to v0.5.10…");
+    expect(setupStepWords({ code: "own_update_ask", target: "0.5.10" })).toBe("Asking this PC's own Pastir to update itself to v0.5.10…");
   });
 
   it("requires current Windows-login consent for each headless start and rejects duplicate or cancelled requests", () => {
@@ -1311,16 +1311,16 @@ describe("bridge verification failures", () => {
     expect(await told(answering(500, "null"))).toBe(GENERIC(500));
   });
 
-  // #1960: an Ovis older than its loopback relay, with HOST set to another address, answers nothing on the PC's 127.0.0.1
+  // #1960: an Pastir older than its loopback relay, with HOST set to another address, answers nothing on the PC's 127.0.0.1
   it("says what to change when nothing answers on the PC's loopback, not the connection's raw error", async () => {
-    expect((await unanswered({})).told).toBe("This PC's Ovis does not answer at 127.0.0.1:18472 through SSH. If it runs with HOST set to another address, update it or set HOST=127.0.0.1 there, restart it, then add the PC again.");
+    expect((await unanswered({})).told).toBe("This PC's Pastir does not answer at 127.0.0.1:18472 through SSH. If it runs with HOST set to another address, update it or set HOST=127.0.0.1 there, restart it, then add the PC again.");
     expect((await unanswered({ managed_remote: true })).told).toBe("The bridge on this PC does not answer at 127.0.0.1:18472 through SSH. Reconnect after checking the remote bridge.");
   });
 
   it("says a bridge that did not answer in time timed out, without HOST advice", async () => {
     const timedOut = spyOn(globalThis, "fetch").mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError"));
     try {
-      expect((await unanswered({})).told).toBe("This PC's Ovis did not answer at 127.0.0.1:18472 through SSH within 15 seconds. Reconnect after checking that it runs.");
+      expect((await unanswered({})).told).toBe("This PC's Pastir did not answer at 127.0.0.1:18472 through SSH within 15 seconds. Reconnect after checking that it runs.");
     } finally { timedOut.mockRestore(); }
   });
 
@@ -1337,7 +1337,7 @@ describe("bridge verification failures", () => {
     const descriptor = { port: 18472, token: TOKEN, pid: process.pid, socket_path: "/s", bridge_protocol: 0, bundle_version: "" } as BridgeDescriptor;
     const verify = (manager as unknown as { verify(ssh: SshConnection, descriptor: BridgeDescriptor, socket: string): Promise<unknown> }).verify.bind(manager);
     try {
-      expect(await verify(ssh, descriptor, "/s").then(() => "verified", (error: Error) => error.message)).toBe("This PC's Ovis did not answer at 127.0.0.1:18472 through SSH within 15 seconds. Reconnect after checking that it runs.");
+      expect(await verify(ssh, descriptor, "/s").then(() => "verified", (error: Error) => error.message)).toBe("This PC's Pastir did not answer at 127.0.0.1:18472 through SSH within 15 seconds. Reconnect after checking that it runs.");
     } finally { short.mockRestore(); }
   });
 

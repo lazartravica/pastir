@@ -36,7 +36,7 @@ function stub(current: () => Promise<unknown>): Stub {
 }
 
 function install(bridge: Stub | undefined): void {
-  Object.defineProperty(page.window, "ovisBrowser", { configurable: true, value: bridge });
+  Object.defineProperty(page.window, "pastirBrowser", { configurable: true, value: bridge });
 }
 
 const opened: number[] = [];
@@ -179,7 +179,7 @@ test("says where to choose this browser for an agent while no agent is told to u
 });
 
 test("names the agents told to browse here while none has a tab", async () => {
-  page.window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ agentBrowserTools: { claude: "ovis", codex: "playwright" } }));
+  page.window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ agentBrowserTools: { claude: "pastir", codex: "playwright" } }));
   install(stub(async () => ({ tabs: [], results: [] })));
   await render();
   expect(emptyTabsLine()).toBe("Claude Code browses here from its next start. Ask it to open a page.");
@@ -187,7 +187,7 @@ test("names the agents told to browse here while none has a tab", async () => {
 
 test.each([
   [{}, "Chrome", "No agent browses in your Chrome yet: choose “Your Chrome” as its browser tool in Settings → Browser."],
-  [{ claude: "ovis" }, "Chrome", "Claude Code browses in your Chrome from its next start. Ask it to open a page."],
+  [{ claude: "pastir" }, "Chrome", "Claude Code browses in your Chrome from its next start. Ask it to open a page."],
   // before the PC's server first held it, which is when it names it
   [{}, null, "No agent browses in your Chrome yet: choose “Your Chrome” as its browser tool in Settings → Browser."],
   // still holding the one chosen before
@@ -207,7 +207,7 @@ test("shows another PC's server browser tabs under its name, each with a picture
     asked.push(new URL(String(input), "http://localhost").pathname);
     return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), { headers: { "content-type": "image/jpeg" } });
   }, { preconnect: globalThis.fetch.preconnect }));
-  const tabs = [{ id: "T1", title: "Ovis test shop", address: "http://shop.localhost:47812/", owner: "w1:p1", agent: "claude" }];
+  const tabs = [{ id: "T1", title: "Pastir test shop", address: "http://shop.localhost:47812/", owner: "w1:p1", agent: "claude" }];
   await page.render(createElement(SettingsProvider, { children: createElement(BrowserSidePanel, { browser: null, server: { machineId: "p620", name: "P620", tabs }, pane: null, agentOf: () => null, onOpen: () => {} }) }));
   // the picture is read from the answer (a FileReader) after it came: its <img> appears once that is done
   const shown = () => page.container.querySelector('article[aria-label="Claude Code"] img');
@@ -218,7 +218,7 @@ test("shows another PC's server browser tabs under its name, each with a picture
   }));
   expect(page.one("#browser-side-tabs").textContent).toContain("P620");
   const card = page.one('article[aria-label="Claude Code"]');
-  expect(card.textContent).toContain("Ovis test shop");
+  expect(card.textContent).toContain("Pastir test shop");
   expect(card.querySelector(".browser-side-card-close")).toBeNull();
   expect(card.querySelector("button")).toBeNull();
   // what its agents did is asked of that PC too
@@ -230,7 +230,7 @@ test("opens another PC's tab large from its card", async () => {
   jest.useRealTimers();
   spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => new Response(null, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
   const asked: string[] = [];
-  const tabs = [{ id: "T1", title: "Ovis test shop", address: "http://shop.localhost:47812/", owner: null, agent: "claude" }];
+  const tabs = [{ id: "T1", title: "Pastir test shop", address: "http://shop.localhost:47812/", owner: null, agent: "claude" }];
   await page.render(createElement(SettingsProvider, { children: createElement(BrowserSidePanel, { browser: null, server: { machineId: "p620", name: "P620", tabs }, pane: null, agentOf: () => null, onOpen: () => {}, onOpenServer: (id: string) => asked.push(id) }) }));
   await act(async () => { page.one<HTMLButtonElement>('article[aria-label="Claude Code"] .browser-side-card-open').click(); });
   expect(asked).toEqual(["T1"]);
@@ -350,7 +350,7 @@ test("pictures the tab of the newest step by its id, two tabs at one address tol
 test("in the desktop app, whose tab numbers are not the ids its agents see, pictures and opens the tab of the newest step by its address and title", async () => {
   opened.length = 0;
   const orders = { tabs: [11, 12].map((id) => ({ id, profile: "agent", address: `https://shop.test/orders?id=${id}`, title: `Order ${id}`, loading: false, held: false, owner: "w1:p1" })), results: [] };
-  answerSteps([{ pane: "w1:p1", agent: "claude", steps: [{ at: Date.now(), call: "tab_select", target: null, title: "Order 12", address: "https://shop.test/orders", tab: "ovis-tab-12" }] }]);
+  answerSteps([{ pane: "w1:p1", agent: "claude", steps: [{ at: Date.now(), call: "tab_select", target: null, title: "Order 12", address: "https://shop.test/orders", tab: "pastir-tab-12" }] }]);
   install(stub(async () => orders));
   await render();
   await act(async () => {});
@@ -365,7 +365,7 @@ test("pictures the tab the agent is on after it closed another", async () => {
   const pages = { tabs: [1, 2, 3].map((id) => ({ id, profile: "agent", address: `https://p${id}.test/`, title: `P${id}`, loading: false, held: false, owner: "w1:p1" })), results: [] };
   answerSteps([{ pane: "w1:p1", agent: "claude", steps: [
     { at: Date.now(), call: "tab_close", target: null, title: "", address: "", tab: null },
-    { at: Date.now() - 1000, call: "tab_select", target: null, title: "P1", address: "https://p1.test/", tab: "ovis-tab-1" },
+    { at: Date.now() - 1000, call: "tab_select", target: null, title: "P1", address: "https://p1.test/", tab: "pastir-tab-1" },
   ] }]);
   install(stub(async () => pages));
   await render();
@@ -396,7 +396,7 @@ test("names the person's own browser on a card's picture beside where its window
     asked.push(`${init?.method ?? "GET"} ${path}`);
     return front();
   }, { preconnect: globalThis.fetch.preconnect }));
-  const tabs = [{ id: "T1", title: "Ovis test shop", address: "https://shop.example/cart", owner: null, agent: "claude" }];
+  const tabs = [{ id: "T1", title: "Pastir test shop", address: "https://shop.example/cart", owner: null, agent: "claude" }];
   const panel = (more: { browser?: string | null; watching?: boolean }) => createElement(SettingsProvider, { children: createElement(BrowserSidePanel, { browser: null, server: { machineId: "p620", name: "P620", tabs, ...more }, pane: null, agentOf: () => null, onOpen: () => {} }) });
   await page.render(panel({ browser: "ego lite" }));
   const show = () => page.container.querySelector<HTMLButtonElement>("article .browser-side-card-show");
@@ -412,7 +412,7 @@ test("names the person's own browser on a card's picture beside where its window
   await act(async () => { show()!.click(); });
   expect(asked).toHaveLength(3);
   expect(page.container.querySelector('article [role="alert"]')).toBeNull();
-  // a device that only watches is offered no action, and the Ovis browser's cards have none to offer
+  // a device that only watches is offered no action, and the Pastir browser's cards have none to offer
   await page.render(panel({ browser: "ego lite", watching: true }));
   expect(page.one("article .browser-side-card-address").textContent).toBe("ego lite · shop.example");
   expect(show()).toBeNull();
@@ -443,19 +443,19 @@ test("sends one request for a window still being brought to the front, however o
   expect(asked).toBe(2);
 });
 
-const started = "This Claude Code was started without the Ovis browser, so it uses its own browser tools. Start a new Claude Code from Ovis to give it this one.";
+const started = "This Claude Code was started without the Pastir browser, so it uses its own browser tools. Start a new Claude Code from Pastir to give it this one.";
 const claudePane: BrowserSidePanelPane = { id: "w1:p1", agent: "claude", status: "idle" };
 
-test("tells that the selected agent told to browse here was started without the Ovis browser", async () => {
-  page.window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ agentBrowserTools: { claude: "ovis" } }));
+test("tells that the selected agent told to browse here was started without the Pastir browser", async () => {
+  page.window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ agentBrowserTools: { claude: "pastir" } }));
   install({ ...stub(async () => ({ tabs: [], results: [] })), agentPanes: async () => [{ pane: "w2-p1", kind: "claude" }] });
   await render(claudePane);
   await act(async () => {});
   expect(page.one('[role="status"]').textContent).toBe(started);
 });
 
-test("says nothing of it for an agent started with the Ovis browser, or one not told to use it", async () => {
-  page.window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ agentBrowserTools: { claude: "ovis" } }));
+test("says nothing of it for an agent started with the Pastir browser, or one not told to use it", async () => {
+  page.window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ agentBrowserTools: { claude: "pastir" } }));
   install({ ...stub(async () => ({ tabs: [], results: [] })), agentPanes: async () => [{ pane: "w1:p1", kind: "claude" }] });
   await render(claudePane);
   await act(async () => {});
@@ -468,7 +468,7 @@ test("says nothing of it for an agent started with the Ovis browser, or one not 
 });
 
 test("does not use the previous pane's browser lookup while the selected pane's lookup is pending", async () => {
-  page.window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ agentBrowserTools: { codex: "ovis" } }));
+  page.window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ agentBrowserTools: { codex: "pastir" } }));
   const next = Promise.withResolvers<{ pane: string; kind: string }[]>();
   let reply = Promise.resolve<{ pane: string; kind: string }[]>([]);
   install({ ...stub(async () => ({ tabs: [], results: [] })), agentPanes: () => reply });

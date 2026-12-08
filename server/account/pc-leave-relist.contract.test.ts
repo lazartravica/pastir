@@ -1,5 +1,5 @@
 /**
- * After `ovis logout` the PC left its account (POST /v1/pcs/{server_id}/leave, account#65): for 30 days the account's
+ * After `pastir logout` the PC left its account (POST /v1/pcs/{server_id}/leave, account#65): for 30 days the account's
  * PUT lists it again only with the PC's own proof. Add this PC on the PC's own window carries that proof
  * (POST /api/account/pc-proof), so the way back is a sign-in on the PC; a PUT without it is refused 409 `pc_left`.
  */
@@ -31,7 +31,7 @@ async function leftPc() {
   const service = new AccountService({ store, fetch: pc.account.fetch });
   const entry = { label: "Desk", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.test" };
   await service.putPc(identity.server_id, entry);
-  // `ovis logout`: the PC leaves the account by its own proof
+  // `pastir logout`: the PC leaves the account by its own proof
   const left = await pc.account.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}/leave`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ account: ACCOUNT, ...await pc.app.context.services.accountMailbox.listingProof() }),
@@ -65,8 +65,8 @@ test("only this PC's own window gets its proof: a device through the relay that 
   const { pc, serverId } = await leftPc();
   const before = pc.account.requests.length;
 
-  const relayed = await handleRequest(new Request("https://relay.ovis.invalid/api/account/pc-proof", {
-    method: "POST", headers: { origin: "https://relay.ovis.invalid", "x-herdr-machine": "1", "content-type": "application/json" }, body: "{}",
+  const relayed = await handleRequest(new Request("https://relay.pastir.invalid/api/account/pc-proof", {
+    method: "POST", headers: { origin: "https://relay.pastir.invalid", "x-herdr-machine": "1", "content-type": "application/json" }, body: "{}",
   }), { ...pc.app.context, peer: { kind: "relay", device: { id: "aaaaaaaaaaaaaaaa", label: "Relay", role: "drive" }, sessionId: "s", serverId, key: "" }, timeout: () => {} });
 
   expect([relayed?.status, ((await relayed!.json()) as { error: { code: string } }).error.code]).toEqual([403, "owner_only"]);

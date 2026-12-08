@@ -1,7 +1,7 @@
 import Foundation
 import Capacitor
-import OvisHomeCore
-import OvisSshCore
+import PastirHomeCore
+import PastirSshCore
 import WebKit
 
 @objc(HerdrShellPlugin)
@@ -101,7 +101,7 @@ public class HerdrShellPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("That is not an http or https address.")
             return
         }
-        if SshPcs.otherLoopbackPort(text, sshPorts: OvisSsh.tunnels.ports()) {
+        if SshPcs.otherLoopbackPort(text, sshPorts: PastirSsh.tunnels.ports()) {
             call.reject("That address on this phone is kept for PCs added over SSH. Open the PC from Your PCs.")
             return
         }
@@ -141,10 +141,10 @@ public class HerdrShellPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func forget(_ call: CAPPluginCall) {
-        // an SSH PC forgotten takes its sealed key and host key with it (OvisSshPlugin): only the app's own pages may,
+        // an SSH PC forgotten takes its sealed key and host key with it (PastirSshPlugin): only the app's own pages may,
         // which the shell a build serves on the same scheme is not (Home.bundledPage)
         let key = call.getString("url").map(PCStore.shellForm)
-        if let key, OvisSsh.pc(key) != nil, !Home.bundledPage(DirectCallGate.sender(call.callbackId)) {
+        if let key, PastirSsh.pc(key) != nil, !Home.bundledPage(DirectCallGate.sender(call.callbackId)) {
             call.reject("Only the app's own pages manage SSH PCs.")
             return
         }
@@ -153,8 +153,8 @@ public class HerdrShellPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// From the hosted app (Add a PC's SSH) or the app's own page: the SSH setup sheet over that page, with `target` (an
-    /// SSH login, user@host[:port], or empty) filled in (OvisSshPlugin.presentSetup). Nothing is added here, and the page
-    /// is given no OvisSsh: the person adds the PC on the sheet, and its Cancel returns to the page as it was.
+    /// SSH login, user@host[:port], or empty) filled in (PastirSshPlugin.presentSetup). Nothing is added here, and the page
+    /// is given no PastirSsh: the person adds the PC on the sheet, and its Cancel returns to the page as it was.
     @objc func openSshSetup(_ call: CAPPluginCall) {
         // only the connect screen and the hosted app (Add a PC's SSH): a PC's own page may not drop the person off it
         // to stage a login of its choosing
@@ -168,12 +168,12 @@ public class HerdrShellPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("That is not an SSH login.")
             return
         }
-        guard OvisSsh.supported else {
+        guard PastirSsh.supported else {
             call.reject("SSH needs iOS 16.4 or later.")
             return
         }
         call.resolve()
-        OvisSshPlugin.presentSetup(target, over: bridge?.viewController)
+        PastirSshPlugin.presentSetup(target, over: bridge?.viewController)
     }
 
     /// Change PC. In the demo the app opened (openDemo) it leaves the demo alone, and the PC it was opened over stays
@@ -231,10 +231,10 @@ public class HerdrShellPlugin: CAPPlugin, CAPBridgedPlugin {
         PCStore.failure = nil
         PCStore.redirects = 0
         call.resolve()
-        let ssh = OvisSsh.pc(PCStore.shown)
+        let ssh = PastirSsh.pc(PCStore.shown)
         Task { @MainActor in
             // a Tailscale check the person has just approved: the PC's tunnel signs in again
-            if let ssh { await OvisSsh.tunnels.resume(ssh.origin) }
+            if let ssh { await PastirSsh.tunnels.resume(ssh.origin) }
             HerdrBridgeViewController.reopen()
         }
     }

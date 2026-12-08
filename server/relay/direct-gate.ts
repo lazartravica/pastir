@@ -18,8 +18,8 @@ const HIGH_BYTES = 1 << 20;
 const LOW_BYTES = 256 * 1024;
 
 /** The header the gate names the peer in, and the one that proves the gate added it. */
-export const PEER_HEADER = "x-ovis-direct-peer";
-export const GATE_HEADER = "x-ovis-direct-gate";
+export const PEER_HEADER = "x-pastir-direct-peer";
+export const GATE_HEADER = "x-pastir-direct-gate";
 
 export interface GateOptions {
   readonly hostname: string;

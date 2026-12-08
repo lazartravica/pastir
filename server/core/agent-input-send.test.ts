@@ -19,7 +19,7 @@ let reads: number;
 let calls: { method: string; params: Record<string, unknown> }[];
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "ovis-agent-input-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-agent-input-"));
   calls = [];
   screens = { visible: "" };
   next = undefined;

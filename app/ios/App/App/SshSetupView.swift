@@ -1,5 +1,5 @@
 import NIOSSH
-import OvisSshCore
+import PastirSshCore
 import SwiftUI
 import UIKit
 
@@ -7,8 +7,8 @@ import UIKit
 /// key that was forgotten on purpose), with the steps and words of the Android app's SshSetupActivity: address and
 /// account, then how the phone signs in (its own key, shown to copy or share into authorized_keys; a password used
 /// once to add that key there; or, under Advanced, a pasted private key). The host key's fingerprint is shown and
-/// confirmed before anything is sent to the machine. The PC's Ovis is found or started, or installed from here when
-/// there is none and the person agrees, then checked to answer as Ovis; then the PC opens.
+/// confirmed before anything is sent to the machine. The PC's Pastir is found or started, or installed from here when
+/// there is none and the person agrees, then checked to answer as Pastir; then the PC opens.
 @MainActor
 final class SshSetupModel: ObservableObject {
     enum Method: String { case phoneKey = "phone-key", password, imported, tailscale }
@@ -98,8 +98,8 @@ final class SshSetupModel: ObservableObject {
 
     func showPhoneKey(renew: Bool) {
         do {
-            if renew { try OvisSsh.store.renewPhoneKey() }
-            keyLine = try OvisSsh.store.phoneKeyLine(model: OvisSsh.model)
+            if renew { try PastirSsh.store.renewPhoneKey() }
+            keyLine = try PastirSsh.store.phoneKeyLine(model: PastirSsh.model)
         } catch {
             keyLine = SshWords.text("ssh_phone_key_failed", SshFailure.from(error).message)
         }
@@ -167,7 +167,7 @@ final class SshSetupModel: ObservableObject {
 
     private func add(address: String, sshPort: Int, account: String, how: String, secret: String, secretPassphrase: String) async {
         let place = account + "@" + address + (sshPort == 22 ? "" : ":\(sshPort)")
-        let store = OvisSsh.store
+        let store = PastirSsh.store
         // a pasted key is read before anything goes to the machine: a wrong passphrase is told at once
         var pasted: SshKeys.Read?
         var publicLine: String?
@@ -245,14 +245,14 @@ final class SshSetupModel: ObservableObject {
                 connection = made
                 if left { throw SshFailure("cancelled", "The screen was closed") }
                 say(SshWords.text("ssh_adding_key", place), working: true)
-                let mine = try OvisSsh.store.phoneKey()
-                try await SshLink.authorizeKey(made, keyLine: try SshKeys.publicLine(NIOSSHPrivateKey(ed25519Key: mine).publicKey, comment: SshPcs.phoneComment(OvisSsh.model)))
+                let mine = try PastirSsh.store.phoneKey()
+                try await SshLink.authorizeKey(made, keyLine: try SshKeys.publicLine(NIOSSHPrivateKey(ed25519Key: mine).publicKey, comment: SshPcs.phoneComment(PastirSsh.model)))
                 made.close()
                 // the key, not the password, is what reconnects: prove it works before the password is gone
                 connection = try await SshConnection.open(host: address, port: sshPort, check: check(), user: account, key: .init(ed25519Key: mine))
                 saveAs = "phone-key"
             } else {
-                let key = how == "imported" ? pasted!.key : NIOSSHPrivateKey(ed25519Key: try OvisSsh.store.phoneKey())
+                let key = how == "imported" ? pasted!.key : NIOSSHPrivateKey(ed25519Key: try PastirSsh.store.phoneKey())
                 connection = try await SshConnection.open(host: address, port: sshPort, check: check(), user: account, key: key)
             }
             guard let signedIn = connection else { throw SshFailure("internal", "No connection") }
@@ -260,8 +260,8 @@ final class SshSetupModel: ObservableObject {
             if left { throw SshFailure("cancelled", "The screen was closed") }
             say(SshWords.text("ssh_looking", address), working: true)
             tell("looking")
-            let ovisPort = try await findOrInstall(signedIn, address: address, place: place)
-            guard try await SshLink.answersAsOvis(signedIn, port: ovisPort) else { throw SshFailure("not-ovis", "Not Ovis") }
+            let pastirPort = try await findOrInstall(signedIn, address: address, place: place)
+            guard try await SshLink.answersAsPastir(signedIn, port: pastirPort) else { throw SshFailure("not-pastir", "Not Pastir") }
             if left { return }
 
             var pc = before ?? SshPcs.Pc()
@@ -282,7 +282,7 @@ final class SshSetupModel: ObservableObject {
             // a new gate each time the PC is set up: the tunnel starts again with what was saved here
             pc = try store.withNewGate(pc)
             try store.put(pc)
-            await OvisSsh.tunnels.closeFor(pc.origin)
+            await PastirSsh.tunnels.closeFor(pc.origin)
             if before == nil { PCStore.names[pc.origin] = place + " (SSH)" }
             PCStore.openSsh(pc.origin)
             say(SshWords.text("ssh_connected"), working: true)
@@ -298,11 +298,11 @@ final class SshSetupModel: ObservableObject {
         }
     }
 
-    /// The port of the PC's Ovis; where none is installed, the official installer runs there once the person agrees.
+    /// The port of the PC's Pastir; where none is installed, the official installer runs there once the person agrees.
     private func findOrInstall(_ connection: SshConnection, address: String, place: String) async throws -> Int {
         do {
-            return try await SshLink.ovisPort(connection)
-        } catch let none as SshFailure where none.kind == "no-ovis" || none.kind == "bridge-only" {
+            return try await SshLink.pastirPort(connection)
+        } catch let none as SshFailure where none.kind == "no-pastir" || none.kind == "bridge-only" {
             let agreed = await confirm(SshWords.text("ssh_install_title", place), SshWords.text("ssh_install_message", SshCommands.installCommand),
                                        yes: SshWords.text("ssh_install_yes"), no: SshWords.text("ssh_install_no"), step: "confirm-install")
             guard agreed else { throw none }

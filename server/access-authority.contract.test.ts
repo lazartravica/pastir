@@ -39,10 +39,10 @@ describe("a rebound name on a loopback server", () => {
   let owned: Server;
   let named: Server;
   beforeAll(() => {
-    const state = () => { const dir = mkdtempSync(join(tmpdir(), "ovis-authority-")); states.push(dir); return dir; };
+    const state = () => { const dir = mkdtempSync(join(tmpdir(), "pastir-authority-")); states.push(dir); return dir; };
     open = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state(), tailscaleOwner: null, tailnet: new TailnetIdentitySource(async () => null) }) as Server;
     owned = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state(), tailnet: new TailnetIdentitySource(async () => status) }) as Server;
-    // a tagged node's owner named in OVIS_TAILSCALE_OWNER: the login still counts only at this PC's tailnet name
+    // a tagged node's owner named in PASTIR_TAILSCALE_OWNER: the login still counts only at this PC's tailnet name
     named = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state(), tailscaleOwner: OWNER, tailnet: new TailnetIdentitySource(async () => status) }) as Server;
   });
   afterAll(() => {

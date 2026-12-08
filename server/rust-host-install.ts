@@ -6,7 +6,7 @@ const RUST_HOST_RETRY_MS = 6 * 60 * 60_000;
 /**
  * How long a stop waits for its Rust PTY host try to end: the try's 2 s SIGTERM grace, then 5 s after
  * its group's SIGKILL. A descendant that left the group, or one the kernel cannot kill yet (D state), may
- * keep the try's pipes open for good; the stop still goes on, or the plugin could never start Ovis again.
+ * keep the try's pipes open for good; the stop still goes on, or the plugin could never start Pastir again.
  */
 const RUST_HOST_STOP_MS = 7_000;
 
@@ -18,8 +18,8 @@ const RUST_HOST_STOP_MS = 7_000;
 export function installMissingRustHost(directory: string, signal: AbortSignal): Promise<void> | null {
   const bin = join(directory, "bin");
   if (process.platform === "win32" || !existsSync(join(directory, "scripts", "pty-sidecar.ts"))
-    || existsSync(join(bin, "ovis-pty-sidecar.json"))) return null;
-  const attempt = join(bin, "ovis-pty-sidecar.attempt");
+    || existsSync(join(bin, "pastir-pty-sidecar.json"))) return null;
+  const attempt = join(bin, "pastir-pty-sidecar.attempt");
   try {
     if (Date.now() - statSync(attempt).mtimeMs < RUST_HOST_RETRY_MS) return null;
   } catch {}

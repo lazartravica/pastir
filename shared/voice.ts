@@ -1,5 +1,5 @@
 /**
- * The key lives only on the server (stateDir/voice.json, mode 0600, or OVIS_OPENAI_API_KEY); no route ever returns it.
+ * The key lives only on the server (stateDir/voice.json, mode 0600, or PASTIR_OPENAI_API_KEY); no route ever returns it.
  */
 
 export type VoiceMode = "chat" | "terminal";
@@ -42,7 +42,7 @@ export type VoiceEvent =
 
 export type VoiceErrorCode =
   | "voice_not_configured" // 409: no key on the server
-  | "key_from_env" // 409: PUT tried to change the key or base_url while OVIS_OPENAI_API_KEY sets the key
+  | "key_from_env" // 409: PUT tried to change the key or base_url while PASTIR_OPENAI_API_KEY sets the key
   | "audio_too_large" // 413
   | "invalid_audio" // 400: no audio part, empty, or not audio/*
   | "invalid_request" // 400: bad mode / keywords / config body

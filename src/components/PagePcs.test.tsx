@@ -37,7 +37,7 @@ async function hosted() {
   const pc = keyIdOf(key)!;
   const desk = { server_id: pc, device_id: "dev", server_public_key: key, relay: "wss://relay.example", name: "Desk", label: "this device" } as unknown as RelayDevice;
   page.window.history.replaceState({}, "", `/s/${"c".repeat(32)}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   const list = spyOn(indexedDeviceStore, "list").mockResolvedValue([desk]);
   const get = spyOn(indexedDeviceStore, "get").mockImplementation(async (id) => id === pc ? desk : undefined);
   const state = { found: { kind: "answered", route: "relay", rttMs: 9 } as PcFinding, checks: [] as PcFinding["kind"][], session: null as OtherPcEvents | null, opens: 0, closed: 0 };
@@ -106,7 +106,7 @@ function ownTree() {
   jest.advanceTimersByTime(ownCheckTime);
   const own = "c".repeat(32);
   page.window.history.replaceState({}, "", `/s/${own}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   const previous = getTransport();
   let opens = 0;
   const requests: string[] = [];

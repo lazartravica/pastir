@@ -192,10 +192,10 @@ async function floors(browser: Browser, server: { port: number }): Promise<strin
   const open = async (width: number, height: number, phone: boolean, settings: Record<string, unknown>, filesPanel: boolean) => {
     const context = await appContext(browser, { viewport: { width, height }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 3 : 1, colorScheme: "dark" });
     await context.addInitScript(([settings, panel]) => {
-      if (localStorage.getItem("ovis:settings") !== null) return;
-      localStorage.setItem("ovis:settings", settings);
-      if (panel) localStorage.setItem("ovis:files-panel", "true");
-      localStorage.setItem("ovis:phone-tabs", JSON.stringify("header"));
+      if (localStorage.getItem("pastir:settings") !== null) return;
+      localStorage.setItem("pastir:settings", settings);
+      if (panel) localStorage.setItem("pastir:files-panel", "true");
+      localStorage.setItem("pastir:phone-tabs", JSON.stringify("header"));
     }, [JSON.stringify({ language: "en", theme: "dark", darkTheme: "codex", defaultView: "chat", alertsOn: false, ...settings }), filesPanel] as const);
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
@@ -266,7 +266,7 @@ async function scenario(browser: Browser, server: { port: number }, width: numbe
   const failures: string[] = [];
   try {
     await context.addInitScript((density) => {
-      if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", darkTheme: "codex", defaultView: "chat", alertsOn: false, voiceInput: "on", showUsage: true, density }));
+      if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", darkTheme: "codex", defaultView: "chat", alertsOn: false, voiceInput: "on", showUsage: true, density }));
       class Recognition { onaudiostart: (() => void) | null = null; onend: (() => void) | null = null; start() { queueMicrotask(() => this.onaudiostart?.()); } stop() { this.onend?.(); } abort() { this.onend?.(); } }
       Object.defineProperty(window, "webkitSpeechRecognition", { value: Recognition, configurable: true });
       Object.defineProperty(window, "SpeechRecognition", { value: Recognition, configurable: true });
@@ -313,7 +313,7 @@ async function scenario(browser: Browser, server: { port: number }, width: numbe
       failures.push(...check(await measure(page, [{ name: "Settings", selector: ".sidebar-footer-settings" }], phone), `${label} sidebar`));
     }
     if (phone) {
-      await page.evaluate(() => localStorage.setItem("ovis:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("ovis:settings") ?? "{}"), terminalInputMode: "line" })));
+      await page.evaluate(() => localStorage.setItem("pastir:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("pastir:settings") ?? "{}"), terminalInputMode: "line" })));
       await page.goto(`${base}?pane=${encodeURIComponent(panes.shell)}&view=terminal`);
       await page.locator(".terminal-input .terminal-input-mic .voice-mic").waitFor();
       await settle(page);
@@ -325,7 +325,7 @@ async function scenario(browser: Browser, server: { port: number }, width: numbe
   return failures;
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-tap-targets-demo-", afterTransport: DEMO_FILE_PREVIEW_SCRIPT }, async ({ browser, port }) => {
+await withDemoBrowser({ tempPrefix: "pastir-tap-targets-demo-", afterTransport: DEMO_FILE_PREVIEW_SCRIPT }, async ({ browser, port }) => {
   const server = { port };
   const failures: string[] = [];
   for (const [width, height, phone, density] of [[390, 844, true, "comfortable"], [412, 915, true, "comfortable"], [390, 844, true, "compact"], [1280, 900, false, "comfortable"]] as const) failures.push(...await scenario(browser, server, width, height, phone, density));

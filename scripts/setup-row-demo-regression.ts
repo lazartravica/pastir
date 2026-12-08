@@ -7,7 +7,7 @@ import { withDemoBrowser } from "./demo-browser.ts";
 
 const evidence = process.env["UI_EVIDENCE_DIR"] ? join(process.env["UI_EVIDENCE_DIR"], "setup-row") : null;
 if (evidence) mkdirSync(evidence, { recursive: true });
-const DIALOG = "Set up Ovis";
+const DIALOG = "Set up Pastir";
 const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime ?? Infinity)).map((animation) => animation.finished.catch(() => undefined))).then(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
 
 const serve = (app: string) => Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
@@ -23,7 +23,7 @@ const serve = (app: string) => Bun.serve({ hostname: "127.0.0.1", port: 0, async
   return (await body.exists()) ? new Response(body) : new Response("not found", { status: 404 });
 } });
 
-await withDemoBrowser({ tempPrefix: "ovis-setup-row-", serve }, async ({ newContext, baseUrl: root }) => {
+await withDemoBrowser({ tempPrefix: "pastir-setup-row-", serve }, async ({ newContext, baseUrl: root }) => {
   const sizes = [
     { width: 1920, height: 1080 },
     { width: 1280, height: 720 },
@@ -39,11 +39,11 @@ await withDemoBrowser({ tempPrefix: "ovis-setup-row-", serve }, async ({ newCont
         ? { viewport: { width: size.width, height: size.height }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: theme }
         : { viewport: { width: size.width, height: size.height }, colorScheme: theme });
       await context.addInitScript(([value]) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: value, palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: value, palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
         if (sessionStorage.getItem("seeded") === null) {
-          localStorage.setItem("ovis:setup-guide", JSON.stringify({ status: "closed" }));
-          localStorage.setItem("ovis:first-hints", "pending");
-          localStorage.setItem("ovis:setup-row", "on");
+          localStorage.setItem("pastir:setup-guide", JSON.stringify({ status: "closed" }));
+          localStorage.setItem("pastir:first-hints", "pending");
+          localStorage.setItem("pastir:setup-row", "on");
           sessionStorage.setItem("seeded", "1");
         }
       }, [theme] as const);
@@ -85,7 +85,7 @@ await withDemoBrowser({ tempPrefix: "ovis-setup-row-", serve }, async ({ newCont
         await second.getByRole("button", { name: "Next", exact: true }).focus();
         await page.keyboard.press("Escape");
         await second.waitFor({ state: "detached" });
-        assert.equal(await page.evaluate(() => localStorage.getItem("ovis:first-hints")), "done", `closed hints stay done ${at}`);
+        assert.equal(await page.evaluate(() => localStorage.getItem("pastir:first-hints")), "done", `closed hints stay done ${at}`);
 
         const row = page.locator(".sidebar-footer .setup-row-open");
         await row.waitFor();
@@ -105,7 +105,7 @@ await withDemoBrowser({ tempPrefix: "ovis-setup-row-", serve }, async ({ newCont
         await connect.waitFor();
         assert.equal(await page.getByRole("dialog", { name: DIALOG, exact: true }).count(), 0, `Connect your phone opens Add a connection, not the guide ${at}`);
         const relayTab = connect.locator('.connect-tabs [data-tab="relay"]');
-        if (await relayTab.count() > 0) assert.equal(await relayTab.getAttribute("aria-pressed"), "true", `Add a connection opens on Ovis relay ${at}`);
+        if (await relayTab.count() > 0) assert.equal(await relayTab.getAttribute("aria-pressed"), "true", `Add a connection opens on Pastir relay ${at}`);
         await settled(page);
         await shot("5-connect-your-phone");
         await page.keyboard.press("Escape");
@@ -124,7 +124,7 @@ await withDemoBrowser({ tempPrefix: "ovis-setup-row-", serve }, async ({ newCont
         if (size.width === 1920) {
           const listed = await context.newPage();
           try {
-            await listed.addInitScript(() => localStorage.setItem("ovis:setup-row", "on"));
+            await listed.addInitScript(() => localStorage.setItem("pastir:setup-row", "on"));
             await listed.goto(`${root}?demo_devices=list`);
             await listed.locator(".sidebar-footer .setup-row-open").filter({ hasText: "Setup: 1 left" }).waitFor();
             await listed.goto(`${root}?demo_devices=computer`);

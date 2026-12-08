@@ -1,9 +1,9 @@
 /**
- * Install Ovis first, then add that PC to the account, end to end over real SSH (docs/account.md, "Adding a PC over SSH"):
+ * Install Pastir first, then add that PC to the account, end to end over real SSH (docs/account.md, "Adding a PC over SSH"):
  * a throwaway OpenSSH server on 127.0.0.1 for this user, whose sessions run in a HOME of their own ("that PC"). The
  * official installer is stood in for by a local artifact fetched with curl from a file:// address (no network): it
- * starts this checkout's server there as that PC's own Ovis. On that PC, `herdr` and `systemctl` are stand-ins, and the
- * user bus is not reachable, so nothing here can reach this machine's own Ovis service or herdr; that PC's Ovis serves
+ * starts this checkout's server there as that PC's own Pastir. On that PC, `herdr` and `systemctl` are stand-ins, and the
+ * user bus is not reachable, so nothing here can reach this machine's own Pastir service or herdr; that PC's Pastir serves
  * the isolated test herdr. The account service is the fake, on loopback.
  */
 import { afterEach, expect, spyOn, test } from "bun:test";
@@ -45,15 +45,15 @@ async function thatPc(root: string, accountService: string, relayPort: number): 
     `[ "$1" = --version ] && { echo "herdr 0.9.5"; exit 0; }`,
     "exit 1",
   ].join("\n") + "\n", { mode: 0o755 });
-  // never this machine's own user services: an installed Ovis service there would be started otherwise
+  // never this machine's own user services: an installed Pastir service there would be started otherwise
   writeFileSync(join(bin, "systemctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-  const state = join(home, "ovis-state");
+  const state = join(home, "pastir-state");
   const installer = join(root, "install.sh");
   writeFileSync(installer, [
     "#!/bin/sh",
-    `mkdir -p "$OVIS_FIXTURE_STATE" && chmod 700 "$OVIS_FIXTURE_STATE" || exit 1`,
-    `setsid nohup "$OVIS_FIXTURE_BUN" "$OVIS_FIXTURE_ENTRY" </dev/null >"$HOME/ovis-fixture.log" 2>&1 &`,
-    `echo "Ovis installed (local fixture artifact)"`,
+    `mkdir -p "$PASTIR_FIXTURE_STATE" && chmod 700 "$PASTIR_FIXTURE_STATE" || exit 1`,
+    `setsid nohup "$PASTIR_FIXTURE_BUN" "$PASTIR_FIXTURE_ENTRY" </dev/null >"$HOME/pastir-fixture.log" 2>&1 &`,
+    `echo "Pastir installed (local fixture artifact)"`,
   ].join("\n") + "\n", { mode: 0o755 });
   const shell = join(root, "remote-shell");
   writeFileSync(shell, [
@@ -61,8 +61,8 @@ async function thatPc(root: string, accountService: string, relayPort: number): 
     `export HOME=${shellQuote(home)}`,
     "unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS SSH_AUTH_SOCK HERDR_PLUGIN_STATE_DIR",
     `export PATH=${shellQuote(`${bin}:/usr/bin:/bin`)}`,
-    `export HERDR_SOCKET=${shellQuote(herdrSocket)} OVIS_FIXTURE_STATE=${shellQuote(state)} OVIS_FIXTURE_ACCOUNT_SERVICE=${shellQuote(accountService)} OVIS_FIXTURE_RELAY_PORT=${relayPort}`,
-    `export OVIS_FIXTURE_BUN=${shellQuote(process.execPath)} OVIS_FIXTURE_ENTRY=${shellQuote(join(import.meta.dir, "account", "ssh-add-pc.child.fixture.ts"))}`,
+    `export HERDR_SOCKET=${shellQuote(herdrSocket)} PASTIR_FIXTURE_STATE=${shellQuote(state)} PASTIR_FIXTURE_ACCOUNT_SERVICE=${shellQuote(accountService)} PASTIR_FIXTURE_RELAY_PORT=${relayPort}`,
+    `export PASTIR_FIXTURE_BUN=${shellQuote(process.execPath)} PASTIR_FIXTURE_ENTRY=${shellQuote(join(import.meta.dir, "account", "ssh-add-pc.child.fixture.ts"))}`,
     `cd "$HOME"`,
     `exec /bin/sh -c "$SSH_ORIGINAL_COMMAND"`,
   ].join("\n") + "\n", { mode: 0o755 });
@@ -87,7 +87,7 @@ async function thatPc(root: string, accountService: string, relayPort: number): 
   } finally { clearTimeout(timeout); }
   if (!said.includes(`Server listening on 127.0.0.1 port ${port}`)) throw new Error(`sshd did not listen: ${said}`);
   void (async () => { for await (const _ of daemon.stderr) { /* drained */ } })().catch(() => {});
-  // that PC's Ovis outlives the SSH session it was started in: it is stopped by the pid it registered
+  // that PC's Pastir outlives the SSH session it was started in: it is stopped by the pid it registered
   cleanups.push(() => {
     const registry = join(home, ".config", "herdr-web-ui", "bridges");
     for (const name of existsSync(registry) ? readdirSync(registry) : []) {
@@ -97,16 +97,16 @@ async function thatPc(root: string, accountService: string, relayPort: number): 
   return { target: { destination: `${userInfo().username}@127.0.0.1`, port, identity_file: join(root, "client") }, home, installer };
 }
 
-test.skipIf(!available)("Ovis is installed on that PC from a local artifact, then the PC is added to the account over the same SSH and completes its add", async () => {
+test.skipIf(!available)("Pastir is installed on that PC from a local artifact, then the PC is added to the account over the same SSH and completes its add", async () => {
   // short: that PC's recovery socket is forwarded by its path, and a Unix socket path has 108 bytes at most
-  const root = realpathSync(mkdtempSync(join(process.platform === "darwin" ? tmpdir() : "/tmp", "ovis-sa-")));
+  const root = realpathSync(mkdtempSync(join(process.platform === "darwin" ? tmpdir() : "/tmp", "pastir-sa-")));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   const fake = new FakeAccountService();
   fake.opensAll = true;
   fake.completions = true;
   const service = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => fake.fetch(request) });
   cleanups.push(() => service.stop(true));
-  // the relay that PC's Ovis links to once its relay is on, on loopback
+  // the relay that PC's Pastir links to once its relay is on, on loopback
   const relay = startBunRelay({ port: 0 });
   cleanups.push(() => relay.stop());
   const pc = await thatPc(root, `http://127.0.0.1:${service.port}`, relay.port);
@@ -136,13 +136,13 @@ test.skipIf(!available)("Ovis is installed on that PC from a local artifact, the
     job = start();
   });
 
-  // 1. no Ovis there: the add asks for Ovis to be installed, after the host key was confirmed; nothing is listed
+  // 1. no Pastir there: the add asks for Pastir to be installed, after the host key was confirmed; nothing is listed
   const first = await settled(() => manager.setup({ ...pc.target, account_add: true }));
-  expect([first.phase, first.action_required]).toEqual(["failed", "install_ovis"]);
+  expect([first.phase, first.action_required]).toEqual(["failed", "install_pastir"]);
   expect(asked).toHaveLength(1);
   expect(existsSync(join(pc.home, ".config", "herdr-web-ui", "bridges"))).toBe(false);
 
-  // 2. the existing installer, over SSH keys only, from the local artifact: that PC's own Ovis starts and connects
+  // 2. the existing installer, over SSH keys only, from the local artifact: that PC's own Pastir starts and connects
   const install = manager.install(pc.target);
   await (manager as unknown as { installer: { finished(id: string): Promise<void> } }).installer.finished(install.id);
   const installed = manager.installJob(install.id)!;
@@ -150,7 +150,7 @@ test.skipIf(!available)("Ovis is installed on that PC from a local artifact, the
   const machineId = manager.job(installed.connect_job!)?.machine_id;
   expect(manager.list().find((machine) => machine.id === machineId)?.state).toBe("connected");
 
-  // 3. the add again, on the PC the install added: it lands on that PC's own Ovis and reads its public fields
+  // 3. the add again, on the PC the install added: it lands on that PC's own Pastir and reads its public fields
   const added = await settled(() => manager.setup({ ...pc.target, machine_id: machineId!, account_add: true }));
   expect([added.phase, added.error]).toEqual(["connected", null]);
   const target = added.account_add!;

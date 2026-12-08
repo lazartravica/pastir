@@ -1,7 +1,7 @@
 import type { Machine } from "../../shared/machines.ts";
 import { readDismissedList, writeDismissedList } from "./dismissedStorage.ts";
 
-const KEY = "ovis:pc-notice-dismissed";
+const KEY = "pastir:pc-notice-dismissed";
 
 export function noticeKey(machine: Pick<Machine, "id" | "action_required">): string {
   return `${machine.id}:${machine.action_required ?? ""}`;

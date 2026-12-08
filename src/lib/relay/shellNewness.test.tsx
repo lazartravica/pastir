@@ -38,7 +38,7 @@ it("does not restore the old PC's hold after its app has closed", async () => {
   const write = localStorage.setItem.bind(localStorage);
   localStorage.setItem = (key, value) => {
     write(key, value);
-    if (key === "ovis-account-pcs") listed.resolve();
+    if (key === "pastir-account-pcs") listed.resolve();
   };
   const tornDown = Promise.withResolvers<void>();
   const fatal = Promise.withResolvers<(error: Error) => void>();
@@ -53,7 +53,7 @@ it("does not restore the old PC's hold after its app has closed", async () => {
         if (url.pathname === "/v1/pcs") { requested.resolve(); return directory.promise; }
         return Response.json({}, { status: 404 });
       },
-      entryUrl: `https://app.ovis.sh/s/${serverId}/`, shellVersion: "1.0.0",
+      entryUrl: `https://app.pastir.invalid/s/${serverId}/`, shellVersion: "1.0.0",
       createRoot: () => ({ render() {}, unmount() {} }),
       renderApp: () => ({ render() {}, unmount: () => tornDown.resolve() }),
       pendingPush: { get: async () => undefined, clear: async () => {} },

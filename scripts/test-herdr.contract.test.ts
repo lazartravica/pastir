@@ -20,10 +20,10 @@ function userWithPlugin() {
   const ran = join(root, "startup-ran");
   const session = "plugins";
   const socket = join(user, "herdr", "sessions", session, "herdr.sock");
-  const herdr = Bun.which(process.env["OVIS_HERDR_BIN"] || "herdr")!;
+  const herdr = Bun.which(process.env["PASTIR_HERDR_BIN"] || "herdr")!;
   const env: Record<string, string> = {
-    ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined && !/^(HERDR_|OVIS_TEST_USER_)/.test(entry[0]))),
-    XDG_CONFIG_HOME: user, XDG_STATE_HOME: join(root, "state"), HERDR_TEST_SESSION: session, OVIS_HERDR_BIN: herdr,
+    ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined && !/^(HERDR_|PASTIR_TEST_USER_)/.test(entry[0]))),
+    XDG_CONFIG_HOME: user, XDG_STATE_HOME: join(root, "state"), HERDR_TEST_SESSION: session, PASTIR_HERDR_BIN: herdr,
   };
   const stop = () => Bun.spawnSync([herdr, "--session", session, "server", "stop"], { env, stdout: "pipe", stderr: "pipe" });
   onTestFinished(async () => {
@@ -52,8 +52,8 @@ function userWithPlugin() {
   return { herdr, env, session, socket, ran, stopped, preload };
 }
 
-// herdr runs every plugin the user installed (its plugins.json) in each server it starts: an installed Ovis's
-// startup hook would start the user's own Ovis from inside the test session. A unit run starts no herdr.
+// herdr runs every plugin the user installed (its plugins.json) in each server it starts: an installed Pastir's
+// startup hook would start the user's own Pastir from inside the test session. A unit run starts no herdr.
 describe.skipIf(process.platform === "win32" || process.env["HERDR_TEST_MODE"] === "unit")("the test herdr", () => {
   it("runs none of the user's installed plugins, and stops as its session", async () => {
     const { socket, ran, stopped, preload } = userWithPlugin();

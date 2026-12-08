@@ -10,7 +10,7 @@
 	<string>development</string>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)sh.ovis.app.push</string>
+		<string>$(AppIdentifierPrefix)sh.pastir.app.push</string>
 	</array>
 </dict>
 </plist>

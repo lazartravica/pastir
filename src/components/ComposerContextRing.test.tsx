@@ -9,7 +9,7 @@ import * as facesModule from "../lib/fontFaces.ts";
 import { composerDrafts } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
-const pane = "ring-pane", draftKey = `ovis:composer-draft:${pane}`;
+const pane = "ring-pane", draftKey = `pastir:composer-draft:${pane}`;
 const NUMBER = "Context 42% left\u00a0· 116k of 200k tokens";
 const frameGlobals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"] as const;
 const saved = new Map<string, PropertyDescriptor | undefined>();
@@ -18,7 +18,7 @@ let touch = true;
 
 beforeEach(() => {
   touch = true;
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   const matchMedia = page.window.matchMedia.bind(page.window);
   Object.defineProperty(page.window, "matchMedia", { configurable: true, value: (query: string) => {
     const media = matchMedia(query);

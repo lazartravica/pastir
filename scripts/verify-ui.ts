@@ -229,7 +229,7 @@ async function probeCells(
           cookies: [],
           origins: [{
             origin,
-            localStorage: [{ name: "ovis:settings", value: JSON.stringify({ theme: cell.colorScheme }) }],
+            localStorage: [{ name: "pastir:settings", value: JSON.stringify({ theme: cell.colorScheme }) }],
           }],
         },
       });
@@ -405,7 +405,7 @@ export async function runVerifyCli(argv: readonly string[]): Promise<number> {
     let baseUrl = options.url ?? "";
     const cells = options.url !== null
       ? await withLiveBrowser(async ({ newContext }) => probeCells(newContext, options.url!, options))
-      : await withDemoBrowser({ tempPrefix: "ovis-verify-ui-", prefix: "/" }, async ({ newContext, baseUrl: demoUrl }) => {
+      : await withDemoBrowser({ tempPrefix: "pastir-verify-ui-", prefix: "/" }, async ({ newContext, baseUrl: demoUrl }) => {
         baseUrl = demoUrl;
         return probeCells(newContext, demoUrl, options);
       });

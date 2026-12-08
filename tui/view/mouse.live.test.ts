@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { coreFolder, IsolatedCore, type StopReport, stoppedCleanly } from "../../scripts/test-hc.ts";
 import { HcConnection } from "../../server/herdr-core/connection.ts";
 import { openEventStream } from "../../server/herdr-core/event-stream.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import { connectCoreSocket } from "../../server/herdr-core/socket-transport.ts";
 import { keyBytes } from "../testing/keys.ts";
@@ -17,9 +17,9 @@ import { selectionColors } from "./chrome.ts";
  * mouse reports typed into the pty as a terminal sends them. In the pane runs a small program that writes every byte it
  * reads to a file and prints its hex: one that asked for mouse reporting gets the click in its own cells; with shift, or
  * from a program that asked for none, a drag sends it nothing and the selection reaches the host as OSC 52. Runs only
- * where OVIS_TEST_HC_BIN names an hc.
+ * where PASTIR_TEST_HC_BIN names an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 const ENTRY = join(import.meta.dir, "..", "main.ts");
 /** how long one step of the real screen and core may take on a pinned, loaded machine */
 const WAIT_MS = 30_000;
@@ -105,7 +105,7 @@ describe.skipIf(!bin || process.platform === "win32")("the mouse at the screen's
 
   /** The entry on a 100x30 pty in the core's environment: its one pane's program shows in cells x 26-98, y 1-29 (no border on a tab's only pane, its scrollbar column at x 99). */
   function screen(isolated: IsolatedCore, root: string): SupervisedRun {
-    const env = { ...isolated.env, TERM: "xterm-256color", COLORTERM: "truecolor", OVIS_TUI_STATE_DIR: join(root, "tui-state"), TMPDIR: root };
+    const env = { ...isolated.env, TERM: "xterm-256color", COLORTERM: "truecolor", PASTIR_TUI_STATE_DIR: join(root, "tui-state"), TMPDIR: root };
     let tail = "";
     const run: SupervisedRun = runSupervised({
       entry: [process.execPath, ENTRY], env, cols: 100, rows: 30, deadlineMs: WAIT_MS * 4,
@@ -164,7 +164,7 @@ describe.skipIf(!bin || process.platform === "win32")("the mouse at the screen's
     let written: (() => void) | null = null;
     const wrote = new Promise<void>((resolve) => { written = resolve; });
     const events = openEventStream(hc, {
-      event: (event) => { if (event.type === "doc" && event.data?.["name"] === OVIS_LAYOUT_DOC) written?.(); },
+      event: (event) => { if (event.type === "doc" && event.data?.["name"] === PASTIR_LAYOUT_DOC) written?.(); },
       resync: () => {},
       tooLong: () => {},
     });
@@ -183,7 +183,7 @@ describe.skipIf(!bin || process.platform === "win32")("the mouse at the screen's
     let bound: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([wrote, new Promise<never>((_, reject) => { bound = setTimeout(() => reject(new Error("no write of the layout document")), WAIT_MS); })]);
     clearTimeout(bound);
-    const doc = await hc.call("doc.get", { name: OVIS_LAYOUT_DOC });
+    const doc = await hc.call("doc.get", { name: PASTIR_LAYOUT_DOC });
     const tab = (doc.value as { workspaces: { tabs: { id: string; root: { ratio?: number } }[] }[] }).workspaces[0]!.tabs.find((one) => one.id === "one")!;
     expect(tab.root.ratio).toBe(27 / 74);
     // the drag reached the divider alone, and no click came after the one the program got
@@ -203,7 +203,7 @@ describe.skipIf(!bin || process.platform === "win32")("the mouse at the screen's
     // the screen writes the layout document only for a divider drag: its event says the drag was taken in
     let written: (() => void) | null = null;
     const events = await openEventStream(hc, {
-      event: (event) => { if (event.type === "doc" && event.data?.["name"] === OVIS_LAYOUT_DOC) written?.(); },
+      event: (event) => { if (event.type === "doc" && event.data?.["name"] === PASTIR_LAYOUT_DOC) written?.(); },
       resync: () => {},
       tooLong: () => {},
     });
@@ -220,7 +220,7 @@ describe.skipIf(!bin || process.platform === "win32")("the mouse at the screen's
         let bound: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([wrote, new Promise<never>((_, reject) => { bound = setTimeout(() => reject(new Error("no write of the layout document")), WAIT_MS); })]);
         clearTimeout(bound);
-        const doc = await hc.call("doc.get", { name: OVIS_LAYOUT_DOC });
+        const doc = await hc.call("doc.get", { name: PASTIR_LAYOUT_DOC });
         expect((doc.value as { workspaces: { tabs: { id: string; root: { ratio?: number } }[] }[] }).workspaces[0]!.tabs.find((one) => one.id === "one")!.root.ratio).toBe(27 / 74);
       }
       written = null;

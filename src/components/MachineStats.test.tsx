@@ -26,7 +26,7 @@ const REPORT: SystemReport = {
 };
 
 const localPc = (patch: Partial<Machine> = {}): Machine =>
-  ({ id: "local", kind: "local", name: "workstation", enabled: true, state: "connected", snapshot: null, error: null, action_required: null, remote_ovis: null, ...patch }) as unknown as Machine;
+  ({ id: "local", kind: "local", name: "workstation", enabled: true, state: "connected", snapshot: null, error: null, action_required: null, remote_pastir: null, ...patch }) as unknown as Machine;
 
 describe("PC load details popover in the desktop status bar (#3447 item 1)", () => {
   let page: Page;
@@ -95,8 +95,8 @@ describe("PC load details popover in the desktop status bar (#3447 item 1)", () 
           machineId: "local",
           workspaceId: "w1",
           machine: "workstation",
-          place: "ovis",
-          path: "/home/dev/ovis",
+          place: "pastir",
+          path: "/home/dev/pastir",
           session: null,
           pcLoad: createElement(PcLoadStatus, { machine: localPc() }),
           watching: false,

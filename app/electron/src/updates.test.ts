@@ -14,9 +14,9 @@ describe("updatePlan", () => {
     expect(updatePlan(packaged)).toEqual({ enabled: true, feed: null, channel: "stable", installer: "default" });
   });
 
-  it("never updates a development run, or with OVIS_UPDATES=0", () => {
+  it("never updates a development run, or with PASTIR_UPDATES=0", () => {
     expect(updatePlan({ ...packaged, packaged: false }).enabled).toBe(false);
-    expect(updatePlan({ ...packaged, env: { OVIS_UPDATES: "0" } }).enabled).toBe(false);
+    expect(updatePlan({ ...packaged, env: { PASTIR_UPDATES: "0" } }).enabled).toBe(false);
   });
 
   it("has nothing to update from without a feed", () => {
@@ -24,17 +24,17 @@ describe("updatePlan", () => {
   });
 
   it("says a Linux package built without a feed has none, since only a build with a feed carries the package-type file", () => {
-    expect(updatePlan({ ...packaged, platform: "linux", builtWithFeed: false, execPath: "/opt/Ovis/ovis" })).toEqual({ enabled: false, reason: "this build has no update feed" });
+    expect(updatePlan({ ...packaged, platform: "linux", builtWithFeed: false, execPath: "/opt/Pastir/pastir" })).toEqual({ enabled: false, reason: "this build has no update feed" });
   });
 
-  it("takes OVIS_UPDATE_URL over the built feed, https only", () => {
-    expect(updatePlan({ ...packaged, env: { OVIS_UPDATE_URL: "https://updates.example/desktop" } })).toEqual({ enabled: true, feed: "https://updates.example/desktop", channel: "stable", installer: "default" });
-    expect(updatePlan({ ...packaged, env: { OVIS_UPDATE_URL: "http://updates.example/desktop" } }).enabled).toBe(false);
-    expect(updatePlan({ ...packaged, env: { OVIS_UPDATE_URL: "not an address" } }).enabled).toBe(false);
+  it("takes PASTIR_UPDATE_URL over the built feed, https only", () => {
+    expect(updatePlan({ ...packaged, env: { PASTIR_UPDATE_URL: "https://updates.example/desktop" } })).toEqual({ enabled: true, feed: "https://updates.example/desktop", channel: "stable", installer: "default" });
+    expect(updatePlan({ ...packaged, env: { PASTIR_UPDATE_URL: "http://updates.example/desktop" } }).enabled).toBe(false);
+    expect(updatePlan({ ...packaged, env: { PASTIR_UPDATE_URL: "not an address" } }).enabled).toBe(false);
   });
 
-  it("leaves a build without a feed off under OVIS_UPDATE_URL, since electron-updater downloads only with app-update.yml", () => {
-    expect(updatePlan({ ...packaged, builtWithFeed: false, env: { OVIS_UPDATE_URL: "https://updates.example/desktop" } })).toEqual({ enabled: false, reason: "this build has no update feed" });
+  it("leaves a build without a feed off under PASTIR_UPDATE_URL, since electron-updater downloads only with app-update.yml", () => {
+    expect(updatePlan({ ...packaged, builtWithFeed: false, env: { PASTIR_UPDATE_URL: "https://updates.example/desktop" } })).toEqual({ enabled: false, reason: "this build has no update feed" });
   });
 
   it("updates on Linux as an AppImage or a .deb install, each with its own installer", () => {
@@ -42,28 +42,28 @@ describe("updatePlan", () => {
     const plan = (installer: "appimage" | "deb") => ({ enabled: true, feed: null, channel: "stable", installer }) as const;
     expect(updatePlan(linux).enabled).toBe(false);
     expect(updatePlan({ ...linux, linuxPackage: "rpm" }).enabled).toBe(false);
-    const appImage = { env: { APPIMAGE: "/home/u/Ovis.AppImage", APPDIR: "/tmp/.mount_OvisAb" }, execPath: "/tmp/.mount_OvisAb/ovis" };
+    const appImage = { env: { APPIMAGE: "/home/u/Pastir.AppImage", APPDIR: "/tmp/.mount_PastirAb" }, execPath: "/tmp/.mount_PastirAb/pastir" };
     expect(updatePlan({ ...linux, ...appImage })).toEqual(plan("appimage"));
-    expect(updatePlan({ ...linux, linuxPackage: "deb", execPath: "/opt/Ovis/ovis" })).toEqual(plan("deb"));
+    expect(updatePlan({ ...linux, linuxPackage: "deb", execPath: "/opt/Pastir/pastir" })).toEqual(plan("deb"));
     // electron-builder may leave the deb's package-type file in the AppImage too: a running AppImage stays one
     expect(updatePlan({ ...linux, ...appImage, linuxPackage: "deb" })).toEqual(plan("appimage"));
     // started from another AppImage (a terminal, an editor): its APPIMAGE and APPDIR are not this program's
     const inherited = { APPIMAGE: "/home/u/Terminal.AppImage", APPDIR: "/tmp/.mount_TermXy" };
-    expect(updatePlan({ ...linux, linuxPackage: "deb", execPath: "/opt/Ovis/ovis", env: inherited })).toEqual(plan("deb"));
-    expect(updatePlan({ ...linux, execPath: "/opt/Ovis/ovis", env: inherited }).enabled).toBe(false);
+    expect(updatePlan({ ...linux, linuxPackage: "deb", execPath: "/opt/Pastir/pastir", env: inherited })).toEqual(plan("deb"));
+    expect(updatePlan({ ...linux, execPath: "/opt/Pastir/pastir", env: inherited }).enabled).toBe(false);
     // an inherited APPDIR of / would contain every program
-    expect(updatePlan({ ...linux, linuxPackage: "deb", execPath: "/opt/Ovis/ovis", env: { APPIMAGE: "/home/u/Other.AppImage", APPDIR: "/" } })).toEqual(plan("deb"));
+    expect(updatePlan({ ...linux, linuxPackage: "deb", execPath: "/opt/Pastir/pastir", env: { APPIMAGE: "/home/u/Other.AppImage", APPDIR: "/" } })).toEqual(plan("deb"));
   });
 
   it("does not update an AppImage in a folder that cannot be written, where it could not replace itself", () => {
-    const appImage = { ...packaged, platform: "linux", env: { APPIMAGE: "/opt/ovis/Ovis.AppImage", APPDIR: "/tmp/.mount_OvisAb" }, execPath: "/tmp/.mount_OvisAb/ovis" };
+    const appImage = { ...packaged, platform: "linux", env: { APPIMAGE: "/opt/pastir/Pastir.AppImage", APPDIR: "/tmp/.mount_PastirAb" }, execPath: "/tmp/.mount_PastirAb/pastir" };
     const asked: string[] = [];
-    expect(updatePlan({ ...appImage, writable: (folder) => { asked.push(folder); return false; } })).toEqual({ enabled: false, reason: "the AppImage is in a folder that cannot be written (/opt/ovis), so it cannot replace itself there" });
-    expect(asked).toEqual(["/opt/ovis"]);
+    expect(updatePlan({ ...appImage, writable: (folder) => { asked.push(folder); return false; } })).toEqual({ enabled: false, reason: "the AppImage is in a folder that cannot be written (/opt/pastir), so it cannot replace itself there" });
+    expect(asked).toEqual(["/opt/pastir"]);
     expect(updatePlan({ ...appImage, writable: () => true })).toEqual({ enabled: true, feed: null, channel: "stable", installer: "appimage" });
     // it stays an AppImage: the deb's package-type file left in it does not make it a .deb install
     expect(updatePlan({ ...appImage, linuxPackage: "deb", writable: () => false }).enabled).toBe(false);
-    expect(updatePlan({ ...appImage, linuxPackage: "deb", execPath: "/opt/Ovis/ovis", writable: () => false })).toEqual({ enabled: true, feed: null, channel: "stable", installer: "deb" });
+    expect(updatePlan({ ...appImage, linuxPackage: "deb", execPath: "/opt/Pastir/pastir", writable: () => false })).toEqual({ enabled: true, feed: null, channel: "stable", installer: "deb" });
   });
 
   it("takes the beta builds from the beta feed only on the beta channel", () => {
@@ -71,7 +71,7 @@ describe("updatePlan", () => {
     expect(updatePlan({ ...packaged, channel: "stable" })).toEqual({ enabled: true, feed: null, channel: "stable", installer: "default" });
     expect(updatePlan({ ...packaged, builtWithFeed: false, channel: "beta" }).enabled).toBe(false);
     expect(updatePlan({ ...packaged, platform: "win32", channel: "beta" })).toEqual({ enabled: true, feed: null, channel: "stable", installer: "default" });
-    expect(updatePlan({ ...packaged, channel: "beta", env: { OVIS_UPDATE_URL: "https://updates.example/desktop" } })).toEqual({ enabled: true, feed: "https://updates.example/desktop", channel: "beta", installer: "default" });
+    expect(updatePlan({ ...packaged, channel: "beta", env: { PASTIR_UPDATE_URL: "https://updates.example/desktop" } })).toEqual({ enabled: true, feed: "https://updates.example/desktop", channel: "beta", installer: "default" });
   });
 });
 
@@ -89,23 +89,23 @@ describe("checkFeeds", () => {
     expect(checkFeeds(enabled(updatePlan(packaged)))).toEqual([{ feed: null, channel: "latest", prerelease: false }]);
     // Windows has no beta builds: its beta channel is the stable one
     expect(checkFeeds(enabled(updatePlan({ ...packaged, platform: "win32", channel: "beta" })))).toEqual([{ feed: null, channel: "latest", prerelease: false }]);
-    // OVIS_UPDATE_URL names the one feed
-    expect(checkFeeds(enabled(updatePlan({ ...packaged, channel: "beta", env: { OVIS_UPDATE_URL: "https://updates.example/desktop" } })))).toEqual([
+    // PASTIR_UPDATE_URL names the one feed
+    expect(checkFeeds(enabled(updatePlan({ ...packaged, channel: "beta", env: { PASTIR_UPDATE_URL: "https://updates.example/desktop" } })))).toEqual([
       { feed: "https://updates.example/desktop", channel: "beta", prerelease: true },
     ]);
   });
 
   it("lets a beta that is behind the stable release take the release, and keeps a beta that is ahead of it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-desktop-feeds-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-desktop-feeds-"));
     try {
       mkdirSync(join(root, "resources"));
       const config = join(root, "resources", "app-update.yml");
-      writeFileSync(config, `provider: generic\nurl: ${STABLE_FEED}\nupdaterCacheDirName: ovis-desktop-updater\n`);
-      const feedFile = (version: string) => `version: ${version}\nfiles:\n  - url: Ovis-linux-x64.deb\n    sha512: c2hhNTEy\n    size: 12\npath: Ovis-linux-x64.deb\nsha512: c2hhNTEy\n`;
+      writeFileSync(config, `provider: generic\nurl: ${STABLE_FEED}\nupdaterCacheDirName: pastir-desktop-updater\n`);
+      const feedFile = (version: string) => `version: ${version}\nfiles:\n  - url: Pastir-linux-x64.deb\n    sha512: c2hhNTEy\n    size: 12\npath: Pastir-linux-x64.deb\nsha512: c2hhNTEy\n`;
       // what each check finds, by the feed it asks: the beta feed's last beta, the stable feed's release
       // (the channel file's name depends on the platform the test runs on: beta-linux.yml, beta.yml on Windows)
       const offered = async (running: string, beta: string, stable: string) => {
-        const app = { version: running, name: "Ovis", isPackaged: true, appUpdateConfigPath: config, userDataPath: join(root, "user-data"),
+        const app = { version: running, name: "Pastir", isPackaged: true, appUpdateConfigPath: config, userDataPath: join(root, "user-data"),
           baseCachePath: join(root, "cache"), whenReady: () => Promise.resolve(), quit() {}, relaunch() {}, onQuit() {} };
         const httpExecutor = {
           request: async (options: { path?: string; hostname?: string }) => {
@@ -144,9 +144,9 @@ describe.skipIf(process.platform === "win32")("debInstallCommand", () => {
   // electron-updater's installerPath (LinuxUpdater) escapes these for one shell, but leaves ' alone
   const electronUpdaterEscaped = (path: string) => path.replace(/\\/g, "\\\\").replace(/([`$!" ;|&()<>])/g, "\\$1");
   const printed = (shellLine: string) => Bun.spawnSync(["/bin/sh", "-c", shellLine]).stdout.toString();
-  const path = "/home/O'Brien/.cache/my app (1)/Ovis-linux-x64.deb";
+  const path = "/home/O'Brien/.cache/my app (1)/Pastir-linux-x64.deb";
 
-  it("hands apt-get the whole path behind the prompt's bash -c '…', and when Ovis already runs as root", () => {
+  it("hands apt-get the whole path behind the prompt's bash -c '…', and when Pastir already runs as root", () => {
     // how electron-updater runs it: `pkexec … /bin/bash -c '<command>'`, or the command alone as root, both through a shell
     const prompted = debInstallCommand(electronUpdaterEscaped(path), true).at(-1);
     expect(printed(`/bin/bash -c 'printf %s ${prompted}'`)).toBe(path);
@@ -157,14 +157,14 @@ describe.skipIf(process.platform === "win32")("debInstallCommand", () => {
 
 describe("checkForUpdates", () => {
   it("leaves a failed download to the updater's error event, never an unhandled rejection", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-desktop-check-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-desktop-check-"));
     try {
-      const app = { version: "0.4.22", name: "Ovis", isPackaged: true, appUpdateConfigPath: join(root, "resources", "app-update.yml"),
+      const app = { version: "0.4.22", name: "Pastir", isPackaged: true, appUpdateConfigPath: join(root, "resources", "app-update.yml"),
         userDataPath: join(root, "user-data"), baseCachePath: join(root, "cache"), whenReady: () => Promise.resolve(), quit() {}, relaunch() {}, onQuit() {} };
       mkdirSync(join(root, "resources"));
-      writeFileSync(app.appUpdateConfigPath, "provider: generic\nurl: https://updates.example/desktop\nupdaterCacheDirName: ovis-desktop-updater\n");
+      writeFileSync(app.appUpdateConfigPath, "provider: generic\nurl: https://updates.example/desktop\nupdaterCacheDirName: pastir-desktop-updater\n");
       const httpExecutor = {
-        request: async () => "version: 99.0.0\nfiles:\n  - url: Ovis-linux-x64.deb\n    sha512: c2hhNTEy\n    size: 12\n",
+        request: async () => "version: 99.0.0\nfiles:\n  - url: Pastir-linux-x64.deb\n    sha512: c2hhNTEy\n    size: 12\n",
         download: async () => { throw new Error("connection reset"); },
       };
       const updater = Object.assign(new DebUpdater(null, app), { httpExecutor, logger: null, autoInstallOnAppQuit: false, autoDownload: false });
@@ -189,18 +189,18 @@ describe("checkForUpdates", () => {
   });
 
   it("offers a staged release only to the share of installs its feed names, and tells the others it is rolling out unless it is paused", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-desktop-rollout-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-desktop-rollout-"));
     try {
       mkdirSync(join(root, "resources"));
       const config = join(root, "resources", "app-update.yml");
-      writeFileSync(config, "provider: generic\nurl: https://updates.example/desktop\nupdaterCacheDirName: ovis-desktop-updater\n");
-      const released = "version: 0.5.4\nfiles:\n  - url: Ovis-linux-x64.deb\n    sha512: c2hhNTEy\n    size: 12\npath: Ovis-linux-x64.deb\nsha512: c2hhNTEy\n";
+      writeFileSync(config, "provider: generic\nurl: https://updates.example/desktop\nupdaterCacheDirName: pastir-desktop-updater\n");
+      const released = "version: 0.5.4\nfiles:\n  - url: Pastir-linux-x64.deb\n    sha512: c2hhNTEy\n    size: 12\npath: Pastir-linux-x64.deb\nsha512: c2hhNTEy\n";
       // electron-updater reads an install's place in the rollout from the last 4 bytes of the id it keeps in .updaterId
       const outcome = async (place: string, feed: string, running = "0.5.3") => {
         const userDataPath = join(root, place);
         mkdirSync(userDataPath, { recursive: true });
         writeFileSync(join(userDataPath, ".updaterId"), `00000000-0000-4000-8000-0000${place}`);
-        const app = { version: running, name: "Ovis", isPackaged: true, appUpdateConfigPath: config, userDataPath, baseCachePath: join(root, "cache"),
+        const app = { version: running, name: "Pastir", isPackaged: true, appUpdateConfigPath: config, userDataPath, baseCachePath: join(root, "cache"),
           whenReady: () => Promise.resolve(), quit() {}, relaunch() {}, onQuit() {} };
         const httpExecutor = { request: async () => feed, download: async () => { throw new Error("not downloaded here"); } };
         const updater = Object.assign(new DebUpdater(null, app), { httpExecutor, logger: null, autoInstallOnAppQuit: false, autoDownload: false });
@@ -256,7 +256,7 @@ describe("checkForUpdates", () => {
   it("checks every hour without downloading the version the app already holds", async () => {
     expect(UPDATE_CHECK_INTERVAL_MS).toBe(60 * 60 * 1000);
     const { updater, asked } = feed("0.5.3");
-    const held = { version: "0.5.3", file: "/cache/pending/Ovis-linux-x64.AppImage" };
+    const held = { version: "0.5.3", file: "/cache/pending/Pastir-linux-x64.AppImage" };
     const versions: string[] = [];
     for (let hour = 0; hour < 3; hour += 1) {
       expect(await checkForUpdates(updater, () => {}, (version) => { versions.push(version); return downloadsUpdate({ found: version, held, failed: false, exists: () => true }); })).toEqual({ is: "skipped" });
@@ -285,7 +285,7 @@ describe("checkForUpdates", () => {
 });
 
 describe("appUpdateState", () => {
-  const v4 = { version: "0.5.4", file: "/cache/pending/Ovis-mac-arm64.zip" };
+  const v4 = { version: "0.5.4", file: "/cache/pending/Pastir-mac-arm64.zip" };
   const phase = (enabled: boolean, check: AppCheck, offer: UpdateOffer) => appUpdateState("0.5.3", enabled, check, offer, "stable");
 
   it("names the running version, and offers no check or channel where the app does not update itself", () => {
@@ -319,7 +319,7 @@ describe("appUpdateState", () => {
 });
 
 describe("downloadsUpdate", () => {
-  const held = { version: "0.5.3", file: "/cache/pending/Ovis-linux-x64.deb" };
+  const held = { version: "0.5.3", file: "/cache/pending/Pastir-linux-x64.deb" };
   const there = () => true;
   const quiet = { failed: false, exists: there };
 
@@ -344,8 +344,8 @@ describe("downloadsUpdate", () => {
 });
 
 describe("nextOffer", () => {
-  const v3 = { version: "0.5.3", file: "/cache/pending/Ovis-mac-arm64.zip" };
-  const v4 = { version: "0.5.4", file: "/cache/pending/Ovis-mac-arm64.zip" };
+  const v3 = { version: "0.5.3", file: "/cache/pending/Pastir-mac-arm64.zip" };
+  const v4 = { version: "0.5.4", file: "/cache/pending/Pastir-mac-arm64.zip" };
   const after = (platform: string, ...events: Parameters<typeof nextOffer>[1][]) => events.reduce((offer, event) => nextOffer(offer, event, platform), NO_OFFER);
 
   it("offers a download at once everywhere but on a Mac", () => {
@@ -385,7 +385,7 @@ describe("nextOffer", () => {
 });
 
 describe("stillHeld", () => {
-  const held = { version: "0.5.3", file: "/cache/pending/Ovis-linux-x64.AppImage", install: () => undefined };
+  const held = { version: "0.5.3", file: "/cache/pending/Pastir-linux-x64.AppImage", install: () => undefined };
 
   it("keeps the update while its file is there, with what installs it", () => {
     expect(stillHeld(held, () => true)).toBe(held);
@@ -412,7 +412,7 @@ describe("updateNotice", () => {
   });
 
   it("remembers what it said across starts, and starts from nothing with no file or a damaged one", () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-desktop-notice-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-desktop-notice-"));
     try {
       const path = join(dir, "user-data", "update-notice.json");
       expect(readUpdateNotices(path)).toEqual(nothing);
@@ -428,27 +428,27 @@ describe("updateNotice", () => {
 });
 
 describe("updateChannel", () => {
-  it("reads OVIS_UPDATE_CHANNEL, then the server state dir's update-channel file, else stable for a release build", () => {
-    const stateDir = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
+  it("reads PASTIR_UPDATE_CHANNEL, then the server state dir's update-channel file, else stable for a release build", () => {
+    const stateDir = mkdtempSync(join(tmpdir(), "pastir-desktop-channel-"));
     try {
       expect(updateChannel({}, stateDir, "0.5.10")).toBe("stable");
       writeFileSync(join(stateDir, "update-channel"), "beta\n");
       expect(updateChannel({}, stateDir, "0.5.10")).toBe("beta");
-      expect(updateChannel({ OVIS_UPDATE_CHANNEL: "stable" }, stateDir, "0.5.10")).toBe("stable");
+      expect(updateChannel({ PASTIR_UPDATE_CHANNEL: "stable" }, stateDir, "0.5.10")).toBe("stable");
     } finally { rmSync(stateDir, { recursive: true, force: true }); }
   });
 
-  it("follows the betas by default in a beta build, built with the stable feed, until the file or OVIS_UPDATE_CHANNEL says stable", () => {
-    const stateDir = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
+  it("follows the betas by default in a beta build, built with the stable feed, until the file or PASTIR_UPDATE_CHANNEL says stable", () => {
+    const stateDir = mkdtempSync(join(tmpdir(), "pastir-desktop-channel-"));
     try {
       expect(updateChannel({}, stateDir, "0.5.11-beta.3")).toBe("beta");
       // a version that only looks like a prerelease is not a beta build
       expect(updateChannel({}, stateDir, "0.5.11-rc.1")).toBe("stable");
-      expect(updateChannel({ OVIS_UPDATE_CHANNEL: "stable" }, stateDir, "0.5.11-beta.3")).toBe("stable");
-      expect(updateChannel({ OVIS_UPDATE_CHANNEL: "beta" }, stateDir, "0.5.10")).toBe("beta");
+      expect(updateChannel({ PASTIR_UPDATE_CHANNEL: "stable" }, stateDir, "0.5.11-beta.3")).toBe("stable");
+      expect(updateChannel({ PASTIR_UPDATE_CHANNEL: "beta" }, stateDir, "0.5.10")).toBe("beta");
       writeFileSync(join(stateDir, "update-channel"), "stable\n");
       expect(updateChannel({}, stateDir, "0.5.11-beta.3")).toBe("stable");
-      expect(updateChannel({ OVIS_UPDATE_CHANNEL: "beta" }, stateDir, "0.5.11-beta.3")).toBe("beta");
+      expect(updateChannel({ PASTIR_UPDATE_CHANNEL: "beta" }, stateDir, "0.5.11-beta.3")).toBe("beta");
       // a damaged file is no choice
       writeFileSync(join(stateDir, "update-channel"), "nightly\n");
       expect(updateChannel({}, stateDir, "0.5.11-beta.3")).toBe("beta");
@@ -457,7 +457,7 @@ describe("updateChannel", () => {
   });
 
   it("plans a beta build's default channel from the beta feed, and stays on the stable feed on Windows", () => {
-    const stateDir = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
+    const stateDir = mkdtempSync(join(tmpdir(), "pastir-desktop-channel-"));
     try {
       const channel = updateChannel({}, stateDir, "0.5.11-beta.3");
       expect(updatePlan({ ...packaged, channel })).toEqual({ enabled: true, feed: BETA_FEED, channel: "beta", installer: "default" });
@@ -468,7 +468,7 @@ describe("updateChannel", () => {
 
 describe("writeUpdateChannel", () => {
   it("writes the choice the next start and updateChannel read, into a state dir that may not exist yet", () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-desktop-channel-"));
     try {
       const stateDir = join(root, "server");
       writeUpdateChannel(stateDir, "stable");
@@ -481,7 +481,7 @@ describe("writeUpdateChannel", () => {
 
 describe("keepBetaChannel", () => {
   it("keeps a beta build on the betas through the release it updates to, which has no switch", () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-desktop-channel-"));
     try {
       const stateDir = join(root, "server");
       expect(keepBetaChannel({}, stateDir, "0.5.11-beta.3")).toBe(true);
@@ -491,12 +491,12 @@ describe("keepBetaChannel", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
-  it("leaves a channel already chosen, OVIS_UPDATE_CHANNEL, and a release build alone", () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-desktop-channel-"));
+  it("leaves a channel already chosen, PASTIR_UPDATE_CHANNEL, and a release build alone", () => {
+    const root = mkdtempSync(join(tmpdir(), "pastir-desktop-channel-"));
     try {
       const stateDir = join(root, "server");
       expect(keepBetaChannel({}, stateDir, "0.5.10")).toBe(false);
-      expect(keepBetaChannel({ OVIS_UPDATE_CHANNEL: "stable" }, stateDir, "0.5.11-beta.3")).toBe(false);
+      expect(keepBetaChannel({ PASTIR_UPDATE_CHANNEL: "stable" }, stateDir, "0.5.11-beta.3")).toBe(false);
       expect(updateChannel({}, stateDir, "0.5.11")).toBe("stable");
       // the switch turned off in the beta build: the release follows the releases
       writeUpdateChannel(stateDir, "stable");
@@ -519,10 +519,10 @@ describe("channelSwitch", () => {
     expect(on(updatePlan({ ...packaged, channel: "beta" }), { version: "0.5.10" })).toBeNull();
   });
 
-  it("offers no switch on Windows, in a staging build, under OVIS_UPDATE_CHANNEL, or in an app that does not update itself", () => {
+  it("offers no switch on Windows, in a staging build, under PASTIR_UPDATE_CHANNEL, or in an app that does not update itself", () => {
     expect(on(updatePlan({ ...packaged, platform: "win32", channel: "beta" }), { platform: "win32" })).toBeNull();
     expect(on(updatePlan(packaged), { staging: true })).toBeNull();
-    expect(on(updatePlan(packaged), { env: { OVIS_UPDATE_CHANNEL: "stable" } })).toBeNull();
+    expect(on(updatePlan(packaged), { env: { PASTIR_UPDATE_CHANNEL: "stable" } })).toBeNull();
     expect(on(updatePlan({ ...packaged, packaged: false }))).toBeNull();
   });
 });

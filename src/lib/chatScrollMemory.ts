@@ -6,7 +6,7 @@ export interface ChatPosition {
 }
 
 const LIMIT = 100;
-const STORAGE_KEY = "ovis:chat-positions";
+const STORAGE_KEY = "pastir:chat-positions";
 const SAVE_AFTER_MS = 250;
 const positions = new Map<string, ChatPosition>();
 let loaded = false;

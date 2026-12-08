@@ -5,7 +5,7 @@ import type { HcMethods, SendResult, Terminal, TerminalRunParams } from "../../h
 
 /**
  * Every herdr-core call FAP makes, and no other (FAP design 2.2). Upstream hc as installed answers all of them; a core
- * of Ovis's own could implement this interface itself without any caller changing.
+ * of Pastir's own could implement this interface itself without any caller changing.
  */
 export interface FapCore {
   run(spec: TerminalRunParams): Promise<Terminal>;

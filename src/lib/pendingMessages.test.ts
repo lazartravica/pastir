@@ -65,10 +65,10 @@ describe("pending message ownership", () => {
     expect(new PendingMessageStore(() => port).read("p").find((row) => row.id === "going")?.state).toBe("uncertain");
     page.publish("p", [], [{ id: "going", outcome: "held", resumed: true, until: Date.now() + 60_000 }], "second");
     expect(page.read("p").find((row) => row.id === "going")?.state).toBe("uncertain");
-    const stale = port.getItem("ovis:pending:p")!;
+    const stale = port.getItem("pastir:pending:p")!;
     page.removeCopy("p", "gone");
     expect(page.read("p").map((row) => row.id)).toEqual(["going"]);
-    port.setItem("ovis:pending:p", stale);
+    port.setItem("pastir:pending:p", stale);
     page.refresh("p");
     expect(page.read("p").find((row) => row.id === "gone")?.state).toBe("uncertain");
   });
@@ -85,7 +85,7 @@ describe("pending message ownership", () => {
     page.suspendScope("A");
     expect(state("pc-a:pane")).toEqual(["uncertain"]);
     expect(state("pc-b:pane")).toEqual(["held"]);
-    port.setItem("ovis:pending:pc-b:later", JSON.stringify({ messages: [message("later")] }));
+    port.setItem("pastir:pending:pc-b:later", JSON.stringify({ messages: [message("later")] }));
     page.refresh("pc-b:later");
     expect(state("pc-b:later")).toEqual(["held"]);
     // saved, a receipt's copy is uncertain whichever connection brought it
@@ -93,7 +93,7 @@ describe("pending message ownership", () => {
     page.suspendScope("B-new");
     expect(state("pc-b:pane")).toEqual(["uncertain"]);
     expect(state("pc-b:later")).toEqual(["uncertain"]);
-    port.setItem("ovis:pending:pc-b:gone", JSON.stringify({ messages: [message("gone")] }));
+    port.setItem("pastir:pending:pc-b:gone", JSON.stringify({ messages: [message("gone")] }));
     page.refresh("pc-b:gone");
     expect(state("pc-b:gone")).toEqual(["uncertain"]);
   });
@@ -102,7 +102,7 @@ describe("pending message ownership", () => {
     const refused = { code: "agent_blocked", message: "The agent is waiting for an answer in the terminal" };
     page.publish("p", [requested("asked"), requested("going"), requested("other")], [], "first");
     page.suspendScope("first");
-    port.setItem("ovis:pending:p", JSON.stringify({ version: 1, messages: [
+    port.setItem("pastir:pending:p", JSON.stringify({ version: 1, messages: [
       { ...requested("asked"), error: refused, resendGeneration: 1 },
       { ...requested("going"), state: "uncertain", resendInFlight: true },
       { ...requested("other", "another text"), error: refused },
@@ -115,7 +115,7 @@ describe("pending message ownership", () => {
       .toEqual([["asked", "held", true], ["going", "uncertain", true], ["other", "uncertain", false]]);
     // one this page discarded is not held again by the older tab's stale copy
     page.removeCopy("p", "asked");
-    port.setItem("ovis:pending:p", JSON.stringify({ version: 1, messages: [{ ...requested("asked"), error: refused }] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ version: 1, messages: [{ ...requested("asked"), error: refused }] }));
     page.refresh("p");
     expect(page.read("p").map(({ id, state }) => [id, state])).toEqual([["asked", "uncertain"]]);
   });
@@ -134,7 +134,7 @@ describe("pending message ownership", () => {
     page.suspendScope("second");
     expect(states(page)).toEqual([["queued", "uncertain"], ["faulted", "uncertain"], ["asked", "held"]]);
     const old = storage();
-    old.setItem("ovis:pending:p", JSON.stringify({ version: 1, messages: [requested("asked"), message("faulted", "held"), message("queued")] }));
+    old.setItem("pastir:pending:p", JSON.stringify({ version: 1, messages: [requested("asked"), message("faulted", "held"), message("queued")] }));
     expect(new PendingMessageStore(() => old).read("p").map(({ id, state, heldByRequest }) => [id, state, heldByRequest ?? false]))
       .toEqual([["asked", "held", true], ["faulted", "uncertain", false], ["queued", "uncertain", false]]);
   });
@@ -147,7 +147,7 @@ describe("pending message ownership", () => {
     expect(store.dismissCopy("p", first.id)).toBe(true);
     expect(store.dismissCopy("p", second.id)).toBe(true);
     expect(store.read("p").map(row => row.id)).toEqual(["another-question"]);
-    expect(JSON.parse(port.getItem("ovis:pending:p")!).dismissed).toEqual(["command", "question"]);
+    expect(JSON.parse(port.getItem("pastir:pending:p")!).dismissed).toEqual(["command", "question"]);
     // Dismissal changes no native delivery state and grants no resend/withdrawal authority.
     expect(first.state).toBe("uncertain"); expect(second.state).toBe("uncertain");
     expect(store.begin("p", first.id)).toBe(false);
@@ -171,11 +171,11 @@ describe("pending message ownership", () => {
     expect(a.read("p").map(({ id, serverOwned }) => [id, serverOwned])).toEqual([["b", true], ["a", true]]);
     a.publish("p", [message("a", "uncertain", "same"), message("c", "held", "other")], [], "scope");
     expect(new PendingMessageStore(() => port).read("p").map(row => row.id)).toEqual(["b", "c"]);
-    expect(JSON.parse(port.getItem("ovis:pending:p")!).dismissed).toEqual(["a"]);
+    expect(JSON.parse(port.getItem("pastir:pending:p")!).dismissed).toEqual(["a"]);
   });
   it("moves a pane's rows when the new pane's dismissal journal is full", () => {
     const port = storage(), ids = Array.from({ length: MAX_DISMISSED_PENDING_IDS }, (_, i) => `dismissed-${i}`);
-    port.setItem("ovis:pending:to", JSON.stringify({ version: 1, dismissed: ids, messages: [] }));
+    port.setItem("pastir:pending:to", JSON.stringify({ version: 1, dismissed: ids, messages: [] }));
     const store = new PendingMessageStore(() => port);
     store.accept("from", message("gone", "uncertain"), "scope");
     expect(store.dismissCopy("from", "gone")).toBe(true);
@@ -197,12 +197,12 @@ describe("pending message ownership", () => {
   });
   it("refuses a new dismissal at capacity without evicting or resurfacing any old exact ID", () => {
     const port = storage(), ids = Array.from({ length: MAX_DISMISSED_PENDING_IDS }, (_, i) => `dismissed-${i}`);
-    port.setItem("ovis:pending:p", JSON.stringify({ version: 1, dismissed: ids, messages: [message("new", "uncertain")] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ version: 1, dismissed: ids, messages: [message("new", "uncertain")] }));
     const store = new PendingMessageStore(() => port);
     expect(store.dismissCopy("p", "new")).toBe(false);
     expect(store.isUnsaved("p")).toBe(true);
     expect(store.read("p").map(row => row.id)).toEqual(["new"]);
-    expect(JSON.parse(port.getItem("ovis:pending:p")!).dismissed).toEqual(ids);
+    expect(JSON.parse(port.getItem("pastir:pending:p")!).dismissed).toEqual(ids);
     store.accept("p", message(ids[0]!, "uncertain"), null);
     expect(store.read("p").map(row => row.id)).toEqual(["new"]);
   });
@@ -210,7 +210,7 @@ describe("pending message ownership", () => {
     const port = storage(), store = new PendingMessageStore(() => port);
     store.accept("p", message("known", "uncertain"), "scope"); store.dismissCopy("p", "known");
     for (const dismissed of [["x".repeat(257)], Array(MAX_DISMISSED_PENDING_IDS + 1).fill("too-many")]) {
-      port.setItem("ovis:pending:p", JSON.stringify({ dismissed, messages: [message("new", "uncertain")] }));
+      port.setItem("pastir:pending:p", JSON.stringify({ dismissed, messages: [message("new", "uncertain")] }));
       store.refresh("p");
       expect(store.dismissCopy("p", "new")).toBe(false);
       expect(store.isUnsaved("p")).toBe(true);
@@ -250,7 +250,7 @@ describe("pending message ownership", () => {
     expect(store.read("p").map((row) => row.id)).toEqual(["delivered", "unproved", "live"]);
     store.publish("p", [], [{ id: "delivered", outcome: "sent", resumed: true }, { id: "live", outcome: "sent", resumed: true }], "new");
     expect(store.read("p").map((row) => row.id)).toEqual(["unproved", "live"]);
-    port.setItem("ovis:pending:p", JSON.stringify({ messages: [message("delivered", "sending", "same")] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ messages: [message("delivered", "sending", "same")] }));
     store.refresh("p");
     store.accept("p", message("delivered", "sending", "same"), "late");
     expect(store.read("p").map((row) => row.id)).toEqual(["live"]);
@@ -261,7 +261,7 @@ describe("pending message ownership", () => {
   it("keeps a resumed receipt that came before another tab saved its copy (#2421)", () => {
     const port = storage(), store = new PendingMessageStore(() => port);
     store.publish("p", [], [{ id: "early", outcome: "sent", resumed: true }], "new");
-    port.setItem("ovis:pending:p", JSON.stringify({ messages: [message("early", "sending"), message("other", "sending")] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ messages: [message("early", "sending"), message("other", "sending")] }));
     store.refresh("p");
     expect(store.read("p").map((row) => row.id)).toEqual(["other"]);
   });
@@ -283,7 +283,7 @@ describe("pending message ownership", () => {
     expect(reloaded.read("p").map(({ id, state, serverOwned }) => [id, state, serverOwned])).toEqual([
       ["queued", "uncertain", false], ["unproved", "uncertain", false],
     ]);
-    port.setItem("ovis:pending:p", JSON.stringify({ messages: [message("queued", "uncertain"), message("early", "queued")] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ messages: [message("queued", "uncertain"), message("early", "queued")] }));
     before.refresh("p");
     expect(before.read("p").map(({ id, state, serverOwned }) => [id, state, serverOwned])).toEqual([
       ["queued", "held", false], ["early", "held", false],
@@ -304,7 +304,7 @@ describe("pending message ownership", () => {
     tab.publish("p", [], [{ id: "saved", outcome: "held", resumed: true, until: Date.now() + 60_000 }], "new");
     expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["saved", "held"]]);
     for (const state of ["sending", "uncertain"] as const) {
-      port.setItem("ovis:pending:p", JSON.stringify({ messages: [{ ...message("saved", state), error: { code: "pasted_not_sent", message: "not confirmed" } }] }));
+      port.setItem("pastir:pending:p", JSON.stringify({ messages: [{ ...message("saved", state), error: { code: "pasted_not_sent", message: "not confirmed" } }] }));
       tab.refresh("p");
       expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["saved", "uncertain"]]);
     }
@@ -317,12 +317,12 @@ describe("pending message ownership", () => {
       const port = storage(), tab = new PendingMessageStore(() => port);
       tab.publish("p", [], [{ id: "late", outcome: "held", resumed: true, until: Date.now() + 60_000 }], "new");
       now += 10 * 60 * 1000 + 1;
-      port.setItem("ovis:pending:p", JSON.stringify({ messages: [message("late", "queued")] }));
+      port.setItem("pastir:pending:p", JSON.stringify({ messages: [message("late", "queued")] }));
       tab.refresh("p");
       expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["late", "uncertain"]]);
       tab.publish("p", [], [{ id: "late", outcome: "held", resumed: true, until: Date.now() + 60_000 }], "newer");
       expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["late", "held"]]);
-      port.setItem("ovis:pending:p", JSON.stringify({ messages: [message("late", "uncertain"), message("other", "uncertain")] }));
+      port.setItem("pastir:pending:p", JSON.stringify({ messages: [message("late", "uncertain"), message("other", "uncertain")] }));
       tab.refresh("p");
       expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["late", "held"], ["other", "uncertain"]]);
       expect(new PendingMessageStore(() => port).read("p").map(({ id, state }) => [id, state])).toEqual([["late", "uncertain"], ["other", "uncertain"]]);
@@ -338,7 +338,7 @@ describe("pending message ownership", () => {
     tab.accept("p", message("late", "held"), null);
     expect(tab.read("p").find((row) => row.id === "late")?.state).toBe("held");
     expect(new PendingMessageStore(() => port).read("p").map(({ id, state }) => [id, state])).toEqual([["late", "uncertain"], ["sent", "uncertain"]]);
-    port.setItem("ovis:pending:p", JSON.stringify({ messages: [{ ...message("late", "held"), state: "uncertain" }, message("sent", "sending")] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ messages: [{ ...message("late", "held"), state: "uncertain" }, message("sent", "sending")] }));
     tab.refresh("p");
     expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["late", "held"], ["sent", "uncertain"]]);
   });
@@ -477,7 +477,7 @@ describe("pending message ownership", () => {
     tab.suspendScope("c2");
     tab.publish("p", [], [], "c3");
     expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["x", "uncertain"]]);
-    port.setItem("ovis:pending:p", JSON.stringify({ messages: [message("x", "uncertain"), message("early", "queued")] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ messages: [message("x", "uncertain"), message("early", "queued")] }));
     tab.refresh("p");
     expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["x", "uncertain"], ["early", "uncertain"]]);
     tab.publish("p", [], frameRemovals(heldFrame({ x: 60_000 })), "c3");
@@ -497,7 +497,7 @@ describe("pending message ownership", () => {
     tab.publish("p", [], [{ id: "saved", outcome: "held", resumed: true, until: Date.now() + 60_000 }], "new");
     tab.removeCopy("p", "saved");
     tab.publish("p", [], [{ id: "saved", outcome: "held", resumed: true, until: Date.now() + 60_000 }], "newer");
-    port.setItem("ovis:pending:p", JSON.stringify({ messages: [message("saved", "queued")] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ messages: [message("saved", "queued")] }));
     tab.refresh("p");
     expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["saved", "uncertain"]]);
     tab.removeCopy("p", "saved");
@@ -505,7 +505,7 @@ describe("pending message ownership", () => {
     tab.accept("p", message("saved", "sending"), null);
     expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["saved", "uncertain"]]);
     tab.removeCopy("p", "saved");
-    port.setItem("ovis:pending:p", JSON.stringify({ messages: [message("saved", "held")] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ messages: [message("saved", "held")] }));
     tab.refresh("p");
     expect(tab.read("p").map(({ id, state }) => [id, state])).toEqual([["saved", "uncertain"]]);
     tab.removeCopy("p", "saved");
@@ -528,7 +528,7 @@ describe("pending message ownership", () => {
     reloaded.publish("other", [], [{ id: "pi:two", outcome: "consumed" }], "new");
     expect(reloaded.read("p")).toHaveLength(2);
     // A stale tab's subsequent storage event or acceptance cannot resurrect a consumed ID.
-    port.setItem("ovis:pending:p", JSON.stringify({ messages: [receipt] }));
+    port.setItem("pastir:pending:p", JSON.stringify({ messages: [receipt] }));
     reloaded.refresh("p");
     expect(reloaded.read("p")).toEqual([]);
     reloaded.accept("p", receipt, "late");
@@ -717,7 +717,7 @@ describe("pending message ownership", () => {
     expect(new PendingMessageStore(() => port).read("pc:pane").map(({ id, state }) => [id, state])).toEqual([["h", "uncertain"]]);
     restored.fail("pc:pane", "h", { code: "agent_blocked", message: "menu" }, false);
     restored.end("pc:pane", "h");
-    expect(JSON.parse(port.getItem("ovis:pending:pc:pane")!).messages.map(({ id, state, resendInFlight }: { id: string; state: string; resendInFlight?: true }) => [id, state, resendInFlight ?? false])).toEqual([["h", "uncertain", false]]);
+    expect(JSON.parse(port.getItem("pastir:pending:pc:pane")!).messages.map(({ id, state, resendInFlight }: { id: string; state: string; resendInFlight?: true }) => [id, state, resendInFlight ?? false])).toEqual([["h", "uncertain", false]]);
     expect(new PendingMessageStore(() => port).read("pc:pane").map(({ id, state }) => [id, state])).toEqual([["h", "uncertain"]]);
   });
   it("keeps a copy being sent again not confirmed through another row's write", () => {
@@ -797,12 +797,12 @@ describe("a pane moved under a new ID (#1503)", () => {
   it("moves its rows to the new ID once, held as they were, with the live connection's proof", () => {
     const port = storage(), store = new PendingMessageStore(() => port);
     store.accept("remote:pc:w1%3Ap1", message("live", "held"), "scope");
-    port.setItem("ovis:pending:remote:pc:w1%3Ap1", JSON.stringify({ messages: [message("live", "held"), message("saved", "held", "saved copy")] }));
+    port.setItem("pastir:pending:remote:pc:w1%3Ap1", JSON.stringify({ messages: [message("live", "held"), message("saved", "held", "saved copy")] }));
     store.refresh("remote:pc:w1%3Ap1");
     store.publish("remote:pc:w2%3Ap1", [message("live", "held")], [], "scope");
     store.move("remote:pc:w1%3Ap1", "remote:pc:w2%3Ap1");
     expect(store.read("remote:pc:w1%3Ap1")).toEqual([]);
-    expect(port.getItem("ovis:pending:remote:pc:w1%3Ap1")).toBeNull();
+    expect(port.getItem("pastir:pending:remote:pc:w1%3Ap1")).toBeNull();
     expect(store.read("remote:pc:w2%3Ap1").map((row) => [row.id, row.state])).toEqual([["live", "held"], ["saved", "uncertain"]]);
     store.publish("remote:pc:w2%3Ap1", [], [{ id: "live", outcome: "sent" }], "scope");
     expect(store.read("remote:pc:w2%3Ap1").map((row) => row.id)).toEqual(["saved"]);
@@ -839,7 +839,7 @@ describe("a pane moved under a new ID (#1503)", () => {
 
   it("brings no row settled under the new ID back with the move", () => {
     const port = storage(), store = new PendingMessageStore(() => port);
-    port.setItem("ovis:pending:w1:p1", JSON.stringify({ messages: [message("sent-copy", "held")] }));
+    port.setItem("pastir:pending:w1:p1", JSON.stringify({ messages: [message("sent-copy", "held")] }));
     store.publish("w2:p1", [], [{ id: "sent-copy", outcome: "sent", resumed: true }], "scope");
     store.move("w1:p1", "w2:p1");
     expect(store.read("w1:p1")).toEqual([]);

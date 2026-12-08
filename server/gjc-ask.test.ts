@@ -12,7 +12,7 @@ import { OmoAskReader, ompAsksAfter, type OmoAsks } from "./omo-ask.ts";
 import { answerKeys, handlePromptRequest } from "./prompt.ts";
 
 /**
- * gjc 0.22.0 in Ovis (200 columns): the screen recorded while its ask selector was open, and the session's call for
+ * gjc 0.22.0 in Pastir (200 columns): the screen recorded while its ask selector was open, and the session's call for
  * it, reduced from the recorded session file to the user message and the assistant message that holds the call
  * (server/fixtures/gjc-ask-0.22.0-*).
  */

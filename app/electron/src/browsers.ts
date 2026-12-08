@@ -372,7 +372,7 @@ export function findProgram(name: string, env: NodeJS.ProcessEnv, home: string, 
 }
 
 export function agentBrowser(program: string): LinkBrowser {
-  return { id: "agent-browser", name: "agent-browser", command: (url) => [program, "--session", "ovis-links", "--headed", "open", url] };
+  return { id: "agent-browser", name: "agent-browser", command: (url) => [program, "--session", "pastir-links", "--headed", "open", url] };
 }
 
 
@@ -405,10 +405,10 @@ export async function findBrowsers(platform: NodeJS.Platform = process.platform,
   return program === null ? found : { ...found, browsers: [...found.browsers, agentBrowser(program)] };
 }
 
-/** What Settings lists: the browsers found, and Ovis's own built-in browser after them while its setting is on (the page names it in its language). */
+/** What Settings lists: the browsers found, and Pastir's own built-in browser after them while its setting is on (the page names it in its language). */
 export function linkBrowserChoices(found: readonly LinkBrowser[], builtIn: boolean): { id: string; name: string }[] {
   const listed = found.map(({ id, name }) => ({ id, name }));
-  return builtIn ? [...listed, { id: BUILT_IN_LINK_BROWSER, name: "Ovis" }] : listed;
+  return builtIn ? [...listed, { id: BUILT_IN_LINK_BROWSER, name: "Pastir" }] : listed;
 }
 
 /** Whether Settings may choose `id`: the system default (null), a browser found, or the built-in one while it is on. */

@@ -5,7 +5,7 @@ import { FapConversation, fapEnvironment, type FapContext } from "./fap-conversa
 import type { NativeSpec } from "../fap-specs.ts";
 
 /** Only the person's environment for finding programs, configuration and temporary files is implicit.
- * Credentials or other variables a driver needs belong in its own spec, not in the Ovis server environment. */
+ * Credentials or other variables a driver needs belong in its own spec, not in the Pastir server environment. */
 function environment(spec: NativeSpec, ctx: FapContext, tools: Record<string, string>) {
   const env: Record<string, string> = {};
   for (const key of ["PATH", "HOME", "USERPROFILE", "SystemRoot", "TMP", "TEMP", "TMPDIR", "LANG", "LC_ALL", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"]) {

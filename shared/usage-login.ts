@@ -25,7 +25,7 @@ export interface UsageLoginAccounts {
   readonly accounts: readonly (string | null)[];
 }
 
-/** DELETE /api/usage/accounts removes a listed account from Ovis, POST restores a removed one: never revokes or deletes CLI credentials. */
+/** DELETE /api/usage/accounts removes a listed account from Pastir, POST restores a removed one: never revokes or deletes CLI credentials. */
 export interface UsageAccountRemoval {
   readonly account: string;
 }

@@ -34,7 +34,7 @@ describe.skipIf(process.platform === "win32")("installing herdr-core for the mov
   const bin = () => join(home, ".local", "bin");
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "ovis-hc-install-"));
+    root = mkdtempSync(join(tmpdir(), "pastir-hc-install-"));
     home = join(root, "home");
     mkdirSync(home);
     fetched = [];

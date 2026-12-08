@@ -12,7 +12,7 @@ const ARCHIVE = new TextEncoder().encode("the archive's bytes");
 const md5 = (bytes: Uint8Array) => createHash("md5").update(bytes).digest("base64");
 
 let dir: string;
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "ovis-cft-")); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "pastir-cft-")); });
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
 /** Google's list and storage, as fetch answers them; `unpack` lays out the build's folder as its archive would */

@@ -30,4 +30,4 @@
  [0m[38;2;175;175;175mmemory[0m        [0m[38;2;175;175;175mCommands for interacting with memory[0m
  [0m[38;2;175;175;175mpermissions[0m   [0m[38;2;175;175;175mManage folder trust settings and other permissions[0m
  [0m[38;2;175;175;175mworkspace (/directory)[0m                                                 [0m[38;2;175;175;175msandbox[0m                                 [0m[38;2;175;175;175m/model[0m
- [0m[38;2;255;255;255m/home/tester0/.cache/ovis-tmp/chat-draft-guard/scratch3[0m                [0m[38;2;255;135;175mno sandbox[0m               [0m[38;2;255;255;255mgemini-3.5-flash-lite[0m
+ [0m[38;2;255;255;255m/home/tester0/.cache/pastir-tmp/chat-draft-guard/scratch3[0m                [0m[38;2;255;135;175mno sandbox[0m               [0m[38;2;255;255;255mgemini-3.5-flash-lite[0m

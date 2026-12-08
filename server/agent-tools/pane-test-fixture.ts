@@ -25,7 +25,7 @@ export function paneRuns(path: string) {
 
 export function paneCallers(state: () => string, opened: (terminal: PaneTerminal) => void) {
   const callerEnv = (hint?: string) => ({
-    PATH: process.env["PATH"] ?? "", HOME: state(), OVIS_STATE_DIR: state(), ...(hint ? { HC_TERMINAL_ID: hint } : {}),
+    PATH: process.env["PATH"] ?? "", HOME: state(), PASTIR_STATE_DIR: state(), ...(hint ? { HC_TERMINAL_ID: hint } : {}),
   });
   const register = (address: string, pid: number) => opened({ address, state: "live", pid, created_ms: pid, labels: {} });
 

@@ -78,7 +78,7 @@ console.log("fixture ready");`);
   await openPage({
     viewport: { width: 1100, height: 800 },
     language: "en",
-    storage: { [`ovis:view:${pane}`]: "chat" },
+    storage: { [`pastir:view:${pane}`]: "chat" },
     timeoutMs: 15_000,
     url: `${origin}/?pane=${encodeURIComponent(pane)}`,
     checkErrors: true,

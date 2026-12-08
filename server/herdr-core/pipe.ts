@@ -16,7 +16,7 @@ export function isCoreAdapterSocket(path: string): boolean {
 export function adapterAddress(stateDir: string, platform: NodeJS.Platform = process.platform): string {
   if (platform !== "win32") return join(stateDir, "herdr-core.sock");
   const digest = createHash("sha256").update(win32.resolve(stateDir).toLowerCase()).digest("hex").slice(0, 32);
-  return `${PIPE_PREFIX}ovis-herdr-core-${digest}`;
+  return `${PIPE_PREFIX}pastir-herdr-core-${digest}`;
 }
 
 /** a Windows named pipe's address, which has no file behind it to read or stat for identity */

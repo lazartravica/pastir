@@ -123,7 +123,7 @@ describe("the fake account service", () => {
     const phone = await client();
     const lost = await client();
     const [a, b] = [pc(), pc()];
-    for (const machine of [a, b]) await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }));
+    for (const machine of [a, b]) await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }));
     const record = await removeRecord("acct_1", phone, lost.spki);
     expect((await service.fetch(post("/v1/records", { server_ids: [a.serverId, b.serverId], record }, token))).status).toBe(200);
 
@@ -139,7 +139,7 @@ describe("the fake account service", () => {
     const token = service.issueToken("acct_1");
     const phone = await client();
     const machine = pc();
-    await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }));
+    await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }));
     const record = await removeRecord("acct_1", phone, (await client()).spki);
     const cases: [Request, string][] = [
       [post("/v1/records", { server_ids: [machine.serverId], record: { ...record, issued_at: "2026-11-05T00:00:00.000Z" } }, token), "signature_invalid"],
@@ -170,7 +170,7 @@ describe("the fake account service", () => {
     const owner = service.issueToken("acct_1");
     const attacker = service.issueToken("acct_evil");
     const machine = pc();
-    for (const token of [owner, attacker]) await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }));
+    for (const token of [owner, attacker]) await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }));
     const evil = await client();
     for (let index = 0; index < 5; index++) await service.fetch(post("/v1/records", { server_ids: [machine.serverId], record: await removeRecord("acct_evil", evil, (await client()).spki) }, attacker));
     const phone = await client();
@@ -188,11 +188,11 @@ describe("the fake account service", () => {
     const token = service.issueToken("acct_1");
     const machine = pc();
     const put = (body: unknown) => service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify(body), headers: { authorization: `Bearer ${token}` } }));
-    expect((await put({ label: "pc", public_key: pc().publicKey, relay: "wss://relay.ovis.sh" })).status).toBe(400);
-    expect((await put({ label: "pc", public_key: machine.publicKey, relay: "https://relay.ovis.sh" })).status).toBe(400);
-    expect((await put({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" })).status).toBe(200);
+    expect((await put({ label: "pc", public_key: pc().publicKey, relay: "wss://relay.pastir.invalid" })).status).toBe(400);
+    expect((await put({ label: "pc", public_key: machine.publicKey, relay: "https://relay.pastir.invalid" })).status).toBe(400);
+    expect((await put({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" })).status).toBe(200);
     const listed = await (await service.fetch(new Request(`${BASE}/v1/pcs`, { headers: { authorization: `Bearer ${token}` } }))).json() as { pcs: FakePc[] };
-    expect(listed.pcs).toEqual([expect.objectContaining({ server_id: machine.serverId, public_key: machine.publicKey, relay: "wss://relay.ovis.sh" })]);
+    expect(listed.pcs).toEqual([expect.objectContaining({ server_id: machine.serverId, public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" })]);
   });
 
   test("an answer given for the account role does not open a relay route", () => {
@@ -209,7 +209,7 @@ describe("the fake account service", () => {
     const service = new FakeAccountService(() => now);
     const [mine, other] = [service.issueToken("acct_1"), service.issueToken("acct_2")];
     const machine = pc();
-    for (const token of [mine, other]) await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }));
+    for (const token of [mine, other]) await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }));
     const waiting = await client();
     expect((await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Mac" }, mine))).status).toBe(400);
     await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Mac", key: waiting.spki }, mine));
@@ -225,7 +225,7 @@ describe("the fake account service", () => {
     const [mine, phone] = [service.issueToken("acct_1"), service.issueToken("acct_1")];
     await service.fetch(new Request(`${BASE}/v1/push`, { method: "PUT", body: JSON.stringify({ endpoint: "https://push.test/1", keys: { p256dh: "B".repeat(87), auth: "A".repeat(22) } }), headers: { authorization: `Bearer ${phone}` } }));
     const machine = pc();
-    await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${mine}` } }));
+    await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${mine}` } }));
     const rings = service.rings().length;
     const [quiet, ordinary] = [await client(), await client()];
     expect((await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Mac", key: quiet.spki, quiet: "yes" }, mine))).status).toBe(400);
@@ -247,7 +247,7 @@ describe("the fake account service", () => {
     service.requestPlace = { country: "KR", city: "Seoul" };
     const token = service.issueToken("acct_1");
     const machine = pc();
-    await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }));
+    await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }));
     const [phone, tablet] = [await client(), await client()];
     await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "iPhone", key: phone.spki, os: "ios" }, token));
     await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Tablet", key: tablet.spki, os: "plan9" }, token));
@@ -263,7 +263,7 @@ describe("the fake account service", () => {
     const service = new FakeAccountService(() => now);
     const [mine, other] = [service.issueToken("acct_1"), service.issueToken("acct_2")];
     const machine = pc();
-    for (const token of [mine, other]) await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }));
+    for (const token of [mine, other]) await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }));
     const waiting = await client();
     await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Mac", key: waiting.spki }, mine));
     await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Other", key: (await client()).spki }, other));
@@ -280,7 +280,7 @@ describe("the fake account service", () => {
     const token = service.issueToken("acct_1");
     const phone = await client();
     const machine = pc();
-    await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }));
+    await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }));
     await service.fetch(post("/v1/records", { server_ids: [machine.serverId], record: await removeRecord("acct_1", phone, (await client()).spki) }, token));
     now += MAILBOX_TTL_MS + 1;
     expect((await pull(service, machine, null)).body.records).toEqual([]);
@@ -322,7 +322,7 @@ describe("signing in to the fake account service", () => {
     const flow = await signIn(service);
     expect(flow.answer.status).toBe(302);
     expect(flow.back.origin + flow.back.pathname).toBe(flow.redirect);
-    // on the web the code comes back in the fragment, which never reaches app.ovis.sh
+    // on the web the code comes back in the fragment, which never reaches app.pastir.invalid
     expect(flow.back.search).toBe("");
     expect(flow.params.get("state")).toBe("s1");
     const wrong = await token(service, { grant_type: "authorization_code", code: flow.code, code_verifier: (await pkce()).verifier, redirect_uri: flow.redirect });
@@ -344,9 +344,9 @@ describe("signing in to the fake account service", () => {
   });
 
   test("only the listed redirects are allowed, exactly", () => {
-    for (const ok of ["https://app.ovis.sh/", "ovis://account/callback", "http://127.0.0.1:53117/callback"]) expect(isAllowedRedirect(ok)).toBe(true);
-    for (const bad of ["https://app.ovis.sh/account/callback", "https://app.ovis.sh", "https://app.ovis.sh/s/x/", "https://evil.example/account/callback", "http://localhost:53117/callback",
-      "http://127.0.0.1:53117/other", "http://127.0.0.1:53117/callback/elsewhere", "http://127.0.0.1:99999/callback", "https://app.ovis.sh/account/callback?x=1"]) expect(isAllowedRedirect(bad)).toBe(false);
+    for (const ok of ["https://app.pastir.invalid/", "pastir://account/callback", "http://127.0.0.1:53117/callback"]) expect(isAllowedRedirect(ok)).toBe(true);
+    for (const bad of ["https://app.pastir.invalid/account/callback", "https://app.pastir.invalid", "https://app.pastir.invalid/s/x/", "https://evil.example/account/callback", "http://localhost:53117/callback",
+      "http://127.0.0.1:53117/other", "http://127.0.0.1:53117/callback/elsewhere", "http://127.0.0.1:99999/callback", "https://app.pastir.invalid/account/callback?x=1"]) expect(isAllowedRedirect(bad)).toBe(false);
   });
 
   test("a refresh token rotates, and using an old one again ends the whole family", async () => {
@@ -463,7 +463,7 @@ describe("signing in to the fake account service", () => {
     expect(loopback.back.searchParams.get("code")).toBe(loopback.code);
     expect((await signIn(service, "http://127.0.0.1:53117/callback", "fragment")).answer.status).toBe(400);
     expect((await signIn(service, WEB_REDIRECT, "query")).answer.status).toBe(400);
-    const app = await signIn(service, "ovis://account/callback", "fragment");
+    const app = await signIn(service, "pastir://account/callback", "fragment");
     expect(app.back.search).toBe("");
     expect(app.params.get("code")).toBe(app.code);
   });
@@ -473,8 +473,8 @@ describe("signing in to the fake account service", () => {
     const { challenge } = await pkce();
     for (const query of [
       `redirect_uri=${encodeURIComponent("https://evil.example/cb")}&state=s&code_challenge=${challenge}&code_challenge_method=S256`,
-      `redirect_uri=${encodeURIComponent("ovis://account/callback")}&state=s&code_challenge=${challenge}&code_challenge_method=plain`,
-      `redirect_uri=${encodeURIComponent("ovis://account/callback")}&code_challenge=${challenge}&code_challenge_method=S256`,
+      `redirect_uri=${encodeURIComponent("pastir://account/callback")}&state=s&code_challenge=${challenge}&code_challenge_method=plain`,
+      `redirect_uri=${encodeURIComponent("pastir://account/callback")}&code_challenge=${challenge}&code_challenge_method=S256`,
     ]) expect((await service.fetch(new Request(`${BASE}/v1/signin/github?${query}`))).status).toBe(400);
   });
 });
@@ -488,15 +488,15 @@ describe("the fake account service's doorbell and limits", () => {
   test("other signed-in devices are rung, with no content, when a PC joins the directory or a device waits at one", async () => {
     const service = new FakeAccountService();
     const [phone, laptop] = [service.issueToken("acct_1"), service.issueToken("acct_1")];
-    expect((await put(service, phone, "/v1/push", { endpoint: "https://push.ovis.sh/p/1", keys: { p256dh, auth } })).status).toBe(204);
+    expect((await put(service, phone, "/v1/push", { endpoint: "https://push.pastir.invalid/p/1", keys: { p256dh, auth } })).status).toBe(204);
     const machine = pc();
-    await put(service, laptop, `/v1/pcs/${machine.serverId}`, { label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" });
-    await put(service, laptop, `/v1/pcs/${machine.serverId}`, { label: "renamed", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" });
+    await put(service, laptop, `/v1/pcs/${machine.serverId}`, { label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" });
+    await put(service, laptop, `/v1/pcs/${machine.serverId}`, { label: "renamed", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" });
     await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Mac", key: (await client()).spki }, laptop));
     await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Mac", key: (await client()).spki }, phone));
     expect(service.rings()).toEqual([
-      { account: "acct_1", endpoint: "https://push.ovis.sh/p/1", payload: ACCOUNT_RING },
-      { account: "acct_1", endpoint: "https://push.ovis.sh/p/1", payload: ACCOUNT_RING },
+      { account: "acct_1", endpoint: "https://push.pastir.invalid/p/1", payload: ACCOUNT_RING },
+      { account: "acct_1", endpoint: "https://push.pastir.invalid/p/1", payload: ACCOUNT_RING },
     ]);
     expect((await put(service, phone, "/v1/push", undefined, "DELETE")).status).toBe(204);
     await service.fetch(post("/v1/admissions", { server_id: machine.serverId, label: "Mac", key: (await client()).spki }, laptop));
@@ -509,10 +509,10 @@ describe("the fake account service's doorbell and limits", () => {
     let last = pc();
     for (let index = 0; index < DIRECTORY_MAX; index++) {
       last = pc();
-      expect((await put(service, token, `/v1/pcs/${last.serverId}`, { label: "pc", public_key: last.publicKey, relay: "wss://relay.ovis.sh" })).status).toBe(200);
+      expect((await put(service, token, `/v1/pcs/${last.serverId}`, { label: "pc", public_key: last.publicKey, relay: "wss://relay.pastir.invalid" })).status).toBe(200);
     }
     const extra = pc();
-    expect(((await (await put(service, token, `/v1/pcs/${extra.serverId}`, { label: "pc", public_key: extra.publicKey, relay: "wss://relay.ovis.sh" })).json()) as { error: { code: string } }).error.code).toBe("directory_full");
+    expect(((await (await put(service, token, `/v1/pcs/${extra.serverId}`, { label: "pc", public_key: extra.publicKey, relay: "wss://relay.pastir.invalid" })).json()) as { error: { code: string } }).error.code).toBe("directory_full");
     for (let index = 0; index < ADMISSIONS_PER_WINDOW; index++) expect((await service.fetch(post("/v1/admissions", { server_id: last.serverId, label: "Mac", key: (await client()).spki }, token))).status).toBe(200);
     expect((await service.fetch(post("/v1/admissions", { server_id: last.serverId, label: "Mac", key: (await client()).spki }, token))).status).toBe(429);
   });
@@ -522,7 +522,7 @@ describe("the fake's snapshot wire (device table P6, G1, P16)", () => {
   async function read(service: FakeAccountService, machine: ReturnType<typeof pc>, ask: { snapshot?: string; page?: number }, listed = true) {
     // only a PC the account lists reads its snapshot
     if (listed) {
-      const body = JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" });
+      const body = JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" });
       await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body, headers: { authorization: `Bearer ${service.issueToken("acct_1")}` } }));
     }
     const challenge = await (await service.fetch(post("/v1/pc/challenge", { server_id: machine.serverId, public_key: machine.publicKey }))).json() as { challenge_id: string; frame: string };
@@ -594,7 +594,7 @@ describe("the fake's snapshot wire (device table P6, G1, P16)", () => {
     const response = await service.fetch(post("/v1/safety-records", { record: early }, token));
     expect({ status: response.status, code: ((await response.json()) as { error?: { code: string } }).error?.code }).toEqual({ status: 403, code: "not_eligible" });
     const machine = pc();
-    const body = JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" });
+    const body = JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" });
     await service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body, headers: { authorization: `Bearer ${token}` } }));
     expect(parseSnapshotPage((await read(service, machine, {})).body).freezes.map((line) => line.block)).toEqual([block.id]);
   });
@@ -760,7 +760,7 @@ describe("a PC's own leave (account#65)", () => {
     return { challenge_id: challenge.challenge_id, proof: answerServerChallenge(challenge.frame, machine.keys.secretKey, { server_id: machine.serverId, role: "account", connection_id: challenge.challenge_id }) };
   }
   const put = (service: FakeAccountService, token: string, machine: ReturnType<typeof pc>, extra: Record<string, unknown> = {}) =>
-    service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh", ...extra }), headers: { authorization: `Bearer ${token}` } }));
+    service.fetch(new Request(`${BASE}/v1/pcs/${machine.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid", ...extra }), headers: { authorization: `Bearer ${token}` } }));
   const listed = async (service: FakeAccountService, token: string) =>
     ((await (await service.fetch(new Request(`${BASE}/v1/pcs`, { headers: { authorization: `Bearer ${token}` } }))).json()) as { pcs: { server_id: string }[] }).pcs.map((entry) => entry.server_id);
 
@@ -950,7 +950,7 @@ describe("PC invites (POST /v1/pc-invites, /v1/pc-invites/redeem)", () => {
     const read = await readJoinLine(line, READER);
     const proof = await proofOf(service, machine);
     const invite_signature = await signInviteRedeem(read, { server_id: machine.serverId, public_key: machine.publicKey, challenge_id: proof.challenge_id, ...signed });
-    return answer(await service.fetch(post("/v1/pc-invites/redeem", { invite_key: read.key, invite_signature, server_id: machine.serverId, public_key: machine.publicKey, relay: "wss://relay.ovis.sh", label: "Desk", os: "linux", ...proof, ...extra })));
+    return answer(await service.fetch(post("/v1/pc-invites/redeem", { invite_key: read.key, invite_signature, server_id: machine.serverId, public_key: machine.publicKey, relay: "wss://relay.pastir.invalid", label: "Desk", os: "linux", ...proof, ...extra })));
   };
   const admission = async (service: FakeAccountService, machine: ReturnType<typeof pc>, account = "acct_1") =>
     answer(await service.fetch(post("/v1/pc/admission", { server_id: machine.serverId, account, with_listing_id: true, ...await proofOf(service, machine) })));
@@ -1027,7 +1027,7 @@ describe("PC invites (POST /v1/pc-invites, /v1/pc-invites/redeem)", () => {
     expect((await redeem(service, line, pc(), { invite: line })).body.error?.code).toBe("invalid_request");
     expect((await redeem(service, line, pc(), { proof: "x".repeat(86) })).body.error?.code).toBe("proof_invalid");
     expect((await redeem(service, line, pc(), { public_key: pc().publicKey })).body.error?.code).toBe("server_key_mismatch");
-    expect((await redeem(service, line, pc(), { relay: "https://relay.ovis.sh" })).body.error?.code).toBe("invalid_relay");
+    expect((await redeem(service, line, pc(), { relay: "https://relay.pastir.invalid" })).body.error?.code).toBe("invalid_relay");
     expect((await redeem(service, line, pc(), { label: "a\u0007b" })).body.error?.code).toBe("invalid_label");
     expect((await redeem(service, line, pc(), { os: "beos" })).body.error?.code).toBe("invalid_request");
     // none of those spent it
@@ -1082,7 +1082,7 @@ describe("PC invites (POST /v1/pc-invites, /v1/pc-invites/redeem)", () => {
     const refused = await service.fetch(post("/v1/pc-invites", { invite_key: (await newInvite(BASE, "acct_1", null)).key, auto: true }, service.issueToken("acct_1")));
     expect([refused.status, ((await refused.clone().json()) as { error: { code: string } }).error.code]).toEqual([429, "pc_add_cap"]);
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
-    expect(await invite(service)).toStartWith("ovis-join:1:");
+    expect(await invite(service)).toStartWith("pastir-join:1:");
     const late = pc();
     const response = await redeem(service, early, late);
     expect(response.body.error?.code).toBe("pc_add_cap");
@@ -1129,13 +1129,13 @@ describe("PC invites (POST /v1/pc-invites, /v1/pc-invites/redeem)", () => {
     const token = service.issueToken("acct_1");
     for (let index = 0; index < DIRECTORY_MAX; index++) {
       const other = pc();
-      expect((await service.fetch(new Request(`${BASE}/v1/pcs/${other.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: other.publicKey, relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }))).status).toBe(200);
+      expect((await service.fetch(new Request(`${BASE}/v1/pcs/${other.serverId}`, { method: "PUT", body: JSON.stringify({ label: "pc", public_key: other.publicKey, relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }))).status).toBe(200);
     }
     const line = await invite(service);
     const machine = pc();
     expect((await redeem(service, line, machine)).body.error?.code).toBe("directory_full");
     for (let tries = 1; tries < 10; tries++) await redeem(service, line, machine, { label: "" });
-    const limited = await service.fetch(post("/v1/pc-invites/redeem", { invite_key: "x", invite_signature: "y", server_id: machine.serverId, public_key: machine.publicKey, relay: "wss://relay.ovis.sh", label: "Desk", ...await proofOf(service, machine) }));
+    const limited = await service.fetch(post("/v1/pc-invites/redeem", { invite_key: "x", invite_signature: "y", server_id: machine.serverId, public_key: machine.publicKey, relay: "wss://relay.pastir.invalid", label: "Desk", ...await proofOf(service, machine) }));
     expect([limited.status, limited.headers.get("retry-after")]).toEqual([429, "60"]);
   });
 
@@ -1187,7 +1187,7 @@ describe("what a PC moving between accounts reads of the service", () => {
     const machine = pc();
     const send = (method: string, path: string, body?: unknown) => service.fetch(new Request(BASE + path, { method,
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
-    expect((await send("PUT", `/v1/pcs/${machine.serverId}`, { label: "pc", public_key: machine.publicKey, relay: "wss://relay.ovis.sh" })).status).toBe(200);
+    expect((await send("PUT", `/v1/pcs/${machine.serverId}`, { label: "pc", public_key: machine.publicKey, relay: "wss://relay.pastir.invalid" })).status).toBe(200);
     const first = await (await send("POST", `/v1/pcs/${machine.serverId}/admit`, {})).json() as { admitted_at: string };
     expect((await proved(service, machine, "/v1/pc/admission", { account: "acct_1", with_listing_id: true })).status).toBe(200);
     const admitted = async () => (await (await proved(service, machine, "/v1/pc/mailbox", { account: "acct_1", with_listing_id: true })).json() as { listing_admitted: boolean }).listing_admitted;

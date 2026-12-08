@@ -38,7 +38,7 @@ export interface RelayPairCodesOptions {
   readonly offer: (code: string) => RelayOffer;
   /** this PC's relay key, which it proves to hold a nameplate (relay/pair-room.ts) */
   readonly identity: () => RelayIdentity;
-  /** this PC's relay pass, sent in a header on Ovis's relays only */
+  /** this PC's relay pass, sent in a header on Pastir's relays only */
   readonly pass?: () => string | null;
   readonly connect?: (url: string, headers?: Record<string, string>) => WebSocket;
   readonly attemptMs?: number;

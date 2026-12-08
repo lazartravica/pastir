@@ -52,7 +52,7 @@ function withTabMenuPage<T>(
     contextOptions: options.contextOptions,
     language: "en",
     settings: { defaultView: "terminal", alertsOn: false },
-    storage: { "ovis:phone-tabs": JSON.stringify("header") },
+    storage: { "pastir:phone-tabs": JSON.stringify("header") },
     timeoutMs: 10_000,
     url: `${origin}/?pane=${encodeURIComponent(paneId)}`,
     waitForLive: true,
@@ -624,7 +624,7 @@ async function checkPhone(browser: Browser, origin: string, first: string, secon
     await name.waitFor();
     await page.keyboard.press("Escape");
     await name.waitFor({ state: "detached" });
-    const tabList = page.getByRole("dialog", { name: "Tabs of ovis-test-tab-menu", exact: true });
+    const tabList = page.getByRole("dialog", { name: "Tabs of pastir-test-tab-menu", exact: true });
     const listTabs = async (): Promise<void> => {
       await page.locator(".app-header .header-tabs-sheet").tap();
       await tabList.waitFor();
@@ -732,10 +732,10 @@ async function checkTouchTablet(browser: Browser, origin: string, first: string,
 }
 
 export async function checkTabMenu(browser: Browser, origin: string): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-tab-menu-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-tab-menu-")));
   let workspaceId: string | null = null;
   try {
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-tab-menu" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-tab-menu" });
     workspaceId = created.workspace.workspace_id;
     const first = created.root_pane.pane_id;
     const second = (await paneSplit(first, "right", false)).pane_id;
@@ -752,7 +752,7 @@ export async function checkTabMenu(browser: Browser, origin: string): Promise<vo
 }
 
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-tab-menu-state-" }, async ({ browser, origin }) => {
+  await withLiveBrowser({ tempPrefix: "pastir-tab-menu-state-" }, async ({ browser, origin }) => {
     await checkTabMenu(browser, origin);
   });
 }

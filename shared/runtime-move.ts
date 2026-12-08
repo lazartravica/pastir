@@ -2,7 +2,7 @@ import type { SessionHistoryAgent } from "./session-history.ts";
 
 /**
  * The move of this PC's whole herdr session to herdr-core (docs/runtime-move.md): all of it or
- * nothing. herdr itself is never closed or changed by a move; agents Ovis ends there are reopened on
+ * nothing. herdr itself is never closed or changed by a move; agents Pastir ends there are reopened on
  * their own conversation in their own pane if the move cannot finish.
  */
 
@@ -16,7 +16,7 @@ export type MoveNode = { pane: string } | { split: "right" | "down"; ratio: numb
  * - `fresh`: an idle agent whose conversation cannot be told; it is ended in herdr and starts new in the same folder.
  * - `shell`: a shell with nothing running in front; a new shell starts in the same folder.
  * - `busy`: an agent at work or waiting for an answer, or a shell running a command: nothing moves until it is done.
- * - `needs_you`: an agent Ovis cannot end by itself (its input line cannot be read, so the exit could send
+ * - `needs_you`: an agent Pastir cannot end by itself (its input line cannot be read, so the exit could send
  *   text typed there); the person ends it, then the move can go and reopens its conversation.
  */
 export type MoveVerdict =
@@ -64,7 +64,7 @@ export type MoveUnavailable = "not_herdr" | "no_herdr_core" | "runtime_locked" |
 /**
  * Where the move is: `idle` (none asked for), `waiting` (asked for; it goes by itself once no pane is
  * busy), `moving` (ending agents, then building everything on herdr-core), `done` (the runtime is
- * switching to herdr-core), `rolled_back` (it could not finish: everything Ovis did is undone, `reason`
+ * switching to herdr-core), `rolled_back` (it could not finish: everything Pastir did is undone, `reason`
  * says why; `left` names the agents it could not reopen in herdr and why), `interrupted` (a server
  * stopped mid-move: see `left`).
  */
@@ -76,7 +76,7 @@ export type MoveStatus =
   | { state: "rolled_back" | "interrupted"; reason: string; left: { pane_id: string; agent: string; why: string }[] };
 
 /**
- * `install`: no herdr-core is on this PC, and Ovis can install that version itself
+ * `install`: no herdr-core is on this PC, and Pastir can install that version itself
  * (POST /api/runtime/move/install); once it is in, the move is offered.
  */
 export type MovePlanResponse = ({ available: true; plan: MovePlan } | { available: false; reason: MoveUnavailable; install?: { version: string } }) & { status: MoveStatus };

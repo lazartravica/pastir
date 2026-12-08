@@ -98,7 +98,7 @@ export type Leftover =
   | { kind: "codex"; id: string; home?: string; proof: Proof }
   | { kind: "omo"; dir: string; proof: Proof }
   | { kind: "agy"; id: string; root: string; proof: Proof }
-  /** agy's own side conversation, which its terminal's card keeps: nothing of Ovis's to throw away */
+  /** agy's own side conversation, which its terminal's card keeps: nothing of Pastir's to throw away */
   | { kind: "none" };
 
 /**
@@ -438,7 +438,7 @@ interface Kept {
   runner: CommandRunner;
 }
 
-const SCRATCH_PREFIX = "ovis-side-";
+const SCRATCH_PREFIX = "pastir-side-";
 const IDLE_MS = 30 * 60_000;
 const MAX_KEPT = 8;
 const kept = new Map<string, Kept>();

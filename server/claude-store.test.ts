@@ -163,7 +163,7 @@ describe("a claude attach pane's job (#1645)", () => {
     forgetClaudeSessions();
   });
   function store(): string {
-    const root = mkdtempSync(join(tmpdir(), "ovis-claude-job-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-claude-job-"));
     roots.push(root);
     mkdirSync(join(root, "jobs", JOB), { recursive: true });
     return root;
@@ -416,7 +416,7 @@ describe("a claude attach pane's job (#1645)", () => {
   });
 
   it.skipIf(Boolean(process.env["CLAUDE_CONFIG_DIR"]))("pins queued input to the session of the job an attach client opened (#1876)", async () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-claude-attach-home-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-claude-attach-home-"));
     roots.push(home);
     const dir = join(home, ".claude");
     job(dir, JOB, { sessionId: `${JOB}-6228-4376-a66c-ad9820b26f37`, resumeSessionId: SESSION });
@@ -1021,7 +1021,7 @@ describe("CLAUDE_CONFIG_DIR", () => {
   });
 
   it.skipIf(process.platform === "win32")("rejects foreign ownership in a pane HOME store (#4618)", async () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-claude-ownership-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-claude-ownership-"));
     const paneHome = join(home, "pane-home");
     const store = join(paneHome, ".claude");
     const cwd = join(home, "project");
@@ -1059,7 +1059,7 @@ describe("CLAUDE_CONFIG_DIR", () => {
   });
 
   it.skipIf(process.platform === "win32")("reads a store whose root is the user's own link to their own directory (#4866)", async () => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), "ovis-claude-linked-")));
+    const home = realpathSync(mkdtempSync(join(tmpdir(), "pastir-claude-linked-")));
     const paneHome = join(home, "pane-home");
     const target = join(home, "dotfiles", "claude");
     const store = join(paneHome, ".claude");

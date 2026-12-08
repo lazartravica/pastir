@@ -43,7 +43,7 @@ function find(rows: readonly string[], needle: string): { col: number; row: numb
 }
 
 /** The screen's picture of a scene: a fresh run of the world, the scene's keys, the frames it then draws. */
-export async function ovisPicture(world: WorldName, scene: Scene, cols: number, rows: number, palette: PaletteName): Promise<Cells> {
+export async function pastirPicture(world: WorldName, scene: Scene, cols: number, rows: number, palette: PaletteName): Promise<Cells> {
   await Screen.load();
   const core = new FakeHcCore();
   const addresses = new Map<string, string>();
@@ -85,7 +85,7 @@ export async function ovisPicture(world: WorldName, scene: Scene, cols: number, 
       core.program(addresses.get("RIGHT")!).exit(0);
       await run.advance(200);
     }
-    if (scene.ovis) await apply(run, scene.ovis, addresses, WORLDS[world].panes);
+    if (scene.pastir) await apply(run, scene.pastir, addresses, WORLDS[world].panes);
     // the mouse program prints what it read as the capture's does: `GOT`, then od's characters
     for (const pane of WORLDS[world].panes.filter((one) => one.mouse)) {
       const read = Buffer.from(core.program(addresses.get(pane.name)!).receivedHex(), "hex").toString("latin1");
@@ -207,7 +207,7 @@ const sameColor = (a: Written, b: Written): boolean => JSON.stringify(a) === JSO
  * C2: herdr's words and the screen's own for the same thing (the screen keeps its words). With `shift`, what follows the
  * word on its row moves by the difference, as on the mode bar, and the cells left with no known text are holes.
  */
-export interface Word { readonly herdr: string; readonly ovis: string; readonly align?: "right"; readonly shift?: true; readonly row?: number; readonly col?: number }
+export interface Word { readonly herdr: string; readonly pastir: string; readonly align?: "right"; readonly shift?: true; readonly row?: number; readonly col?: number }
 
 /**
  * A rectangle of cells a kept, owner's, part-2 or forced line covers, with that line's id, in the coordinates of the
@@ -220,7 +220,7 @@ export interface Hole { readonly line: string; readonly x: number; readonly y: n
 export interface Decisions {
   readonly words: readonly Word[];
   readonly holes: readonly Hole[];
-  readonly ovisHoles?: readonly Hole[];
+  readonly pastirHoles?: readonly Hole[];
   /**
    * Where herdr's colours are compared as values, not by role (the sidebar: the screen draws herdr's own colours there):
    * no background where herdr writes none, and each colour herdr writes, exactly.
@@ -228,7 +228,7 @@ export interface Decisions {
   readonly exact?: readonly Omit<Hole, "line">[];
 }
 
-export interface Difference { readonly x: number; readonly y: number; readonly what: string; readonly herdr: string; readonly ovis: string }
+export interface Difference { readonly x: number; readonly y: number; readonly what: string; readonly herdr: string; readonly pastir: string }
 
 const describe = (cell: Cell): string => `${JSON.stringify(cell.ch)} fg=${JSON.stringify(cell.look.fg)} bg=${JSON.stringify(cell.look.bg)} flags=${cell.look.flags}`;
 
@@ -244,19 +244,19 @@ function withWords(grid: Cells, words: readonly Word[]): { cells: Cell[]; holes:
       if (word.col !== undefined) {
         // a word at its place: each of its cells herdr still shows (an overlay may cover some) takes the screen's word
         const herdrChars = [...word.herdr];
-        const ovisChars = [...word.ovis];
-        const start = word.align === "right" ? word.col - ovisChars.length + 1 : word.col;
+        const pastirChars = [...word.pastir];
+        const start = word.align === "right" ? word.col - pastirChars.length + 1 : word.col;
         const herdrStart = word.align === "right" ? word.col - herdrChars.length + 1 : word.col;
         if (herdrChars.findIndex((ch, i) => cells[y * grid.cols + herdrStart + i]?.ch === ch) < 0) continue;
         const look = cells[y * grid.cols + herdrStart + (word.herdr.startsWith(" ") ? 1 : 0)]!.look;
         const blankLook = cells[y * grid.cols + (word.align === "right" ? herdrStart - 1 : herdrStart + herdrChars.length)]?.look ?? look;
-        for (let x = Math.min(start, herdrStart); x < Math.max(start + ovisChars.length, herdrStart + herdrChars.length); x++) {
+        for (let x = Math.min(start, herdrStart); x < Math.max(start + pastirChars.length, herdrStart + herdrChars.length); x++) {
           const at = y * grid.cols + x;
           const was = herdrChars[x - herdrStart] ?? " ";
           if (x < 0 || x >= grid.cols || cells[at]!.ch !== was) continue;
           // the same letter of an overlay drawn over the word (its own look) is the overlay's, not the word's
           if (was !== " " && JSON.stringify(cells[at]!.look) !== JSON.stringify(look)) continue;
-          const ch = ovisChars[x - start];
+          const ch = pastirChars[x - start];
           cells[at] = ch === undefined ? { ch: " ", look: blankLook } : { ch, look: ch === " " ? cells[at]!.look : look };
         }
         continue;
@@ -276,7 +276,7 @@ function withWords(grid: Cells, words: readonly Word[]): { cells: Cell[]; holes:
         }
         if (at < 0) continue;
         const look = row[at]!.look;
-        const next = [...row.slice(0, at), ...[...word.ovis].map((ch) => ({ ch, look })), ...(cut ? [] : row.slice(at + word.herdr.length, end))];
+        const next = [...row.slice(0, at), ...[...word.pastir].map((ch) => ({ ch, look })), ...(cut ? [] : row.slice(at + word.herdr.length, end))];
         known.set(y, Math.min(grid.cols, next.length));
         while (next.length < grid.cols) next.push({ ch: " ", look: row[grid.cols - 1]!.look });
         for (let x = 0; x < grid.cols; x++) cells[y * grid.cols + x] = next[x]!;
@@ -287,8 +287,8 @@ function withWords(grid: Cells, words: readonly Word[]): { cells: Cell[]; holes:
       if (at < 0) continue;
       const look = cells[y * grid.cols + at]!.look;
       const after = cells[y * grid.cols + at + word.herdr.length]?.look ?? look;
-      const start = word.align === "right" ? at + word.herdr.length - word.ovis.length : at;
-      const span = [...word.ovis];
+      const start = word.align === "right" ? at + word.herdr.length - word.pastir.length : at;
+      const span = [...word.pastir];
       for (let x = Math.min(start, at); x < Math.max(start + span.length, at + word.herdr.length); x++) {
         if (x < 0 || x >= grid.cols) continue;
         const inWord = x >= start && x < start + span.length;
@@ -323,16 +323,16 @@ export interface Comparison { readonly differences: Difference[]; readonly compa
  * Every cell where the screen's picture differs from herdr's carried through the decisions, and the host cursor:
  * shown or hidden always, and where when herdr's cursor stands on a compared cell.
  */
-export function compare(herdr: Cells, ovis: Cells, palette: PaletteName, decisions: Decisions): Comparison {
+export function compare(herdr: Cells, pastir: Cells, palette: PaletteName, decisions: Decisions): Comparison {
   const theme = TUI_THEMES[palette];
   const { cells: expected, holes: shifted } = withWords(herdr, decisions.words);
   const herdrHeld = held([...decisions.holes, ...shifted], herdr.cols, herdr.rows);
   const exact = held((decisions.exact ?? []).map((rect) => ({ ...rect, line: "C1" })), herdr.cols, herdr.rows);
-  const ovisHeld = held(decisions.ovisHoles ?? [], ovis.cols, ovis.rows);
+  const pastirHeld = held(decisions.pastirHoles ?? [], pastir.cols, pastir.rows);
   const placeOf = (x: number, y: number): readonly [number, number] | null => {
     const hold = herdrHeld.get(y * herdr.cols + x);
     if (hold === "all") return null;
-    return x >= ovis.cols || y >= ovis.rows || ovisHeld.get(y * ovis.cols + x) === "all" ? null : [x, y] as const;
+    return x >= pastir.cols || y >= pastir.rows || pastirHeld.get(y * pastir.cols + x) === "all" ? null : [x, y] as const;
   };
   const out: Difference[] = [];
   let compared = 0;
@@ -342,11 +342,11 @@ export function compare(herdr: Cells, ovis: Cells, palette: PaletteName, decisio
     const at = placeOf(x, y);
     if (!at) continue;
     compared++;
-    const j = at[1] * ovis.cols + at[0];
-    const hold = herdrHeld.get(i) ?? ovisHeld.get(j);
+    const j = at[1] * pastir.cols + at[0];
+    const hold = herdrHeld.get(i) ?? pastirHeld.get(j);
     const want = expected[i]!;
-    const got = ovis.cells[j]!;
-    const differ = (what: string) => out.push({ x, y, what, herdr: describe(want), ovis: `(${at[0]},${at[1]}) ${describe(got)}` });
+    const got = pastir.cells[j]!;
+    const differ = (what: string) => out.push({ x, y, what, herdr: describe(want), pastir: `(${at[0]},${at[1]}) ${describe(got)}` });
     if (hold !== "glyph" && want.ch !== got.ch) { differ("text"); continue; }
     const blank = (want.ch === " " || want.ch === "") && (want.look.flags & (LOOK_UNDERLINE | LOOK_REVERSE | LOOK_STRIKE)) === 0;
     // on a blank cell only underline, reverse and strikethrough show: bold, dim and italic change nothing there
@@ -370,8 +370,8 @@ export function compare(herdr: Cells, ovis: Cells, palette: PaletteName, decisio
   }
   const cursor = herdr.cursor;
   const where = cursor.visible ? placeOf(cursor.x, cursor.y) : null;
-  if (cursor.visible !== ovis.cursor.visible || (where && (ovis.cursor.x !== where[0] || ovis.cursor.y !== where[1]))) {
-    out.push({ x: cursor.x, y: cursor.y, what: "cursor", herdr: JSON.stringify(cursor), ovis: JSON.stringify(ovis.cursor) });
+  if (cursor.visible !== pastir.cursor.visible || (where && (pastir.cursor.x !== where[0] || pastir.cursor.y !== where[1]))) {
+    out.push({ x: cursor.x, y: cursor.y, what: "cursor", herdr: JSON.stringify(cursor), pastir: JSON.stringify(pastir.cursor) });
   }
   return { differences: out, compared };
 }
@@ -434,10 +434,10 @@ export function comparedScene(scene: string, cols: number): boolean {
  * the theme's background where herdr writes none (C1 wins over S9 and P2 there). `base`: the world's first picture
  * on each side.
  */
-export function decisionsFor(world: WorldName, scene: string, cols: number, rows: number, herdr: Cells, ovis: Cells, base: { herdr: Cells; ovis: Cells } | null): Decisions {
-  const words: Word[] = [{ herdr: "copied to clipboard", ovis: STRINGS.noticeText("copied", {}) }];
+export function decisionsFor(world: WorldName, scene: string, cols: number, rows: number, herdr: Cells, pastir: Cells, base: { herdr: Cells; pastir: Cells } | null): Decisions {
+  const words: Word[] = [{ herdr: "copied to clipboard", pastir: STRINGS.noticeText("copied", {}) }];
   const holes: Hole[] = [];
-  const ovisHoles: Hole[] = [];
+  const pastirHoles: Hole[] = [];
   const narrow = cols <= NARROW;
   const collapsed = scene === "collapsed" || scene === "agents-collapsed";
   const agents = world === "agents";
@@ -448,12 +448,12 @@ export function decisionsFor(world: WorldName, scene: string, cols: number, rows
     // herdr's narrow header (L6): the shown workspace's state mark is the screen's (S8), so are its words for no agents
     // and for each state with its mark in the agents' summary (C2, S8)
     holes.push({ line: "S8", x: 1, y: 0, width: 1, height: 1, glyph: true });
-    words.push({ herdr: " no agents", ovis: ` ${STRINGS.noAgents}`, row: 1, col: 0 });
+    words.push({ herdr: " no agents", pastir: ` ${STRINGS.noAgents}`, row: 1, col: 0 });
     if (agents) holes.push({ line: "C2", x: 0, y: 1, width: cols - 10, height: 1 });
     // herdr's switcher (L8): each workspace's state mark is the screen's, and the help's name in its menu (C2)
     if (scene === "navigate" || scene === "menu" || scene === "agents-menu") {
       holes.push({ line: "S8", x: 3, y: 3, width: 1, height: rows - 3, glyph: true });
-      words.push({ herdr: "keybinds", ovis: STRINGS.menuEntries.help.padEnd("keybinds".length) }, { herdr: " agents ", ovis: ` ${STRINGS.agentsSection} `, row: 3, col: 1 });
+      words.push({ herdr: "keybinds", pastir: STRINGS.menuEntries.help.padEnd("keybinds".length) }, { herdr: " agents ", pastir: ` ${STRINGS.agentsSection} `, row: 3, col: 1 });
       const text = gridText(herdr);
       // S7: the agents' entries keep the screen's order and words; each is two rows under the agents' heading
       const agentRows = text.slice(4).findIndex((line) => !/^.  (\S \S|\S.* · )/.test(line) || line.slice(1).startsWith(" spaces"));
@@ -472,7 +472,7 @@ export function decisionsFor(world: WorldName, scene: string, cols: number, rows
   // is compared by role: its cells are those with a background herdr's sidebar never writes, and a dialog's rectangle
   const exact = narrow ? [] : sidebarCells(herdr, collapsed ? RAIL : SIDEBAR, rect);
   if (BAR_SCENES.has(scene)) {
-    words.push({ herdr: "workspace nav", ovis: STRINGS.modeHints.workspaceNav, shift: true, row: rows - 1 }, { herdr: "keybinds", ovis: STRINGS.modeHints.keybinds, shift: true, row: rows - 1 });
+    words.push({ herdr: "workspace nav", pastir: STRINGS.modeHints.workspaceNav, shift: true, row: rows - 1 }, { herdr: "keybinds", pastir: STRINGS.modeHints.keybinds, shift: true, row: rows - 1 });
   }
   if (rect) {
     // herdr's dialogs keep the bold of the cell they were drawn over (a panel sets colours on the old cell's style, as its
@@ -491,10 +491,10 @@ export function decisionsFor(world: WorldName, scene: string, cols: number, rows
     }
     if (scene.startsWith("help")) {
       // C2: the help's title, and its own row's words, are the screen's (herdr says `keybinds` for both)
-      words.push({ herdr: "keybinds", ovis: STRINGS.helpTitle, row: rect.y + 1 }, { herdr: "keybinds", ovis: STRINGS.helpWords.help.padEnd("keybinds".length) });
+      words.push({ herdr: "keybinds", pastir: STRINGS.helpTitle, row: rect.y + 1 }, { herdr: "keybinds", pastir: STRINGS.helpWords.help.padEnd("keybinds".length) });
     }
-    if (scene === "rename") words.push({ herdr: "rename tab", ovis: STRINGS.textRenameTab, row: rect.y + 1 });
-    if (scene === "newtab") words.push({ herdr: "new tab", ovis: STRINGS.textNewTab, row: rect.y + 1 });
+    if (scene === "rename") words.push({ herdr: "rename tab", pastir: STRINGS.textRenameTab, row: rect.y + 1 });
+    if (scene === "newtab") words.push({ herdr: "new tab", pastir: STRINGS.textNewTab, row: rect.y + 1 });
   }
   if (scene === "toast") {
     // C2: the copy toast says the screen's `Copied`, so its box is narrower than herdr's: each box's cells are left out
@@ -507,27 +507,27 @@ export function decisionsFor(world: WorldName, scene: string, cols: number, rows
       return { line: "C2", x: at, width: text.indexOf("│", at + 1) - at + 1, y: row - 1, height: 3 };
     };
     const herdrSpan = span(herdr);
-    const ovisSpan = span(ovis);
+    const pastirSpan = span(pastir);
     if (herdrSpan) holes.push(herdrSpan);
-    if (ovisSpan) ovisHoles.push(ovisSpan);
+    if (pastirSpan) pastirHoles.push(pastirSpan);
   }
-  if (scene === "picker" || scene === "agents-picker") holes.push(...pickerHoles(herdr, ovisHoles, cols, rows));
+  if (scene === "picker" || scene === "agents-picker") holes.push(...pickerHoles(herdr, pastirHoles, cols, rows));
   // R4: herdr's name dialogs say `rename pane` and `rename workspace`; the screen keeps its words (C2)
-  if (scene === "rc-rename-pane") words.push({ herdr: "rename pane", ovis: STRINGS.textRenamePane });
-  if (scene === "rc-rename-workspace") words.push({ herdr: "rename workspace", ovis: STRINGS.textRenameWorkspace });
+  if (scene === "rc-rename-pane") words.push({ herdr: "rename pane", pastir: STRINGS.textRenamePane });
+  if (scene === "rc-rename-workspace") words.push({ herdr: "rename workspace", pastir: STRINGS.textRenameWorkspace });
   // R7: each checkout's folder in Open worktree..., New worktree and Delete worktree checkout... is the scratch folder of
   // the run that made it, and New worktree's branch is drawn at random (herdr's words, the web's helper)
   if (scene === "rc-open-worktree" || scene === "rc-new-worktree" || scene === "rc-delete-worktree") {
-    for (const grid of [herdr, ovis]) {
+    for (const grid of [herdr, pastir]) {
       gridText(grid).forEach((text, y) => {
         const at = Math.max(text.indexOf("│ /"), text.indexOf("│ worktree/"));
-        if (at >= 0) (grid === herdr ? holes : ovisHoles).push({ line: "R7", x: at + 1, y, width: text.lastIndexOf("│") - at - 1, height: 1 });
+        if (at >= 0) (grid === herdr ? holes : pastirHoles).push({ line: "R7", x: at + 1, y, width: text.lastIndexOf("│") - at - 1, height: 1 });
       });
     }
   }
   // R7: herdr's question names its own product; the screen says "The workspace will close." (C2)
-  if (scene === "rc-delete-worktree") words.push({ herdr: "The Herdr workspace will close.", ovis: STRINGS.removeWorktreeKept.slice(STRINGS.removeWorktreeKept.indexOf("The workspace")) });
-  if (scene === "menu" || scene === "agents-menu") words.push({ herdr: "keybinds", ovis: STRINGS.menuEntries.help.padEnd("keybinds".length) });
+  if (scene === "rc-delete-worktree") words.push({ herdr: "The Herdr workspace will close.", pastir: STRINGS.removeWorktreeKept.slice(STRINGS.removeWorktreeKept.indexOf("The workspace")) });
+  if (scene === "menu" || scene === "agents-menu") words.push({ herdr: "keybinds", pastir: STRINGS.menuEntries.help.padEnd("keybinds".length) });
   if (scene === "toast-agent") {
     // N2: the agent scenes were captured with herdr's toasts switched on (`ui.toast.delivery = "herdr"`); the screen
     // follows herdr's default, off, and shows none, so herdr's card is left out and every other cell is compared
@@ -540,7 +540,7 @@ export function decisionsFor(world: WorldName, scene: string, cols: number, rows
       holes.push(boxed ? { line: "N2", x: left, y: row - 1, width: line.indexOf("│", left + 1) - left + 1, height: 4 } : { line: "N2", x: 0, y: row, width: cols, height: 1 });
     }
   }
-  return { words, holes, ovisHoles, exact };
+  return { words, holes, pastirHoles, exact };
 }
 
 /**
@@ -548,7 +548,7 @@ export function decisionsFor(world: WorldName, scene: string, cols: number, rows
  * for a state), the foot's path and folder (herdr's pane ids and its scratch folder are not the screen's), and its keys
  * row from where herdr lists its state filters (a/b/w/i/d), which the screen has not.
  */
-function pickerHoles(herdr: Cells, ovisHoles: Hole[], cols: number, rows: number): Hole[] {
+function pickerHoles(herdr: Cells, pastirHoles: Hole[], cols: number, rows: number): Hole[] {
   const box = dialog(cols, rows, cols, rows);
   const holes: Hole[] = [];
   const text = gridText(herdr);
@@ -558,16 +558,16 @@ function pickerHoles(herdr: Cells, ovisHoles: Hole[], cols: number, rows: number
   if (box.width - 2 >= 70) {
     const state = { line: "C2", x: box.x + box.width - 1 - 11, y: box.y + 3, width: 11, height: Math.max(0, box.height - 7) };
     holes.push(state);
-    ovisHoles.push(state);
+    pastirHoles.push(state);
   }
   const foot = box.y + box.height - 4;
   holes.push({ line: "O7", x: box.x + 1, y: foot, width: box.width - 2, height: 2 });
-  ovisHoles.push({ line: "O7", x: box.x + 1, y: foot, width: box.width - 2, height: 2 });
+  pastirHoles.push({ line: "O7", x: box.x + 1, y: foot, width: box.width - 2, height: 2 });
   const keys = (text[foot + 2] ?? "").indexOf(" · a/b/w/i/d");
   if (keys >= 0) {
     const cut = { line: "O7", x: keys, y: foot + 2, width: box.x + box.width - 1 - keys, height: 1 };
     holes.push(cut);
-    ovisHoles.push(cut);
+    pastirHoles.push(cut);
   }
   return holes;
 }
@@ -577,15 +577,15 @@ function pickerHoles(herdr: Cells, ovisHoles: Hole[], cols: number, rows: number
  * centre of the panes, framed in the done colour on the panel background, its mark in the done colour and its text
  * bold. Answers what is wrong, or null.
  */
-export function copyToastShape(ovis: Cells, palette: PaletteName, panes: { x: number; width: number }): string | null {
+export function copyToastShape(pastir: Cells, palette: PaletteName, panes: { x: number; width: number }): string | null {
   const theme = TUI_THEMES[palette];
-  const rows = gridText(ovis);
+  const rows = gridText(pastir);
   const y = rows.findIndex((text) => text.includes(`● ${STRINGS.noticeText("copied", {})}`));
-  if (y !== ovis.rows - 2) return `the toast's text is on row ${y}, not on row ${ovis.rows - 2}`;
+  if (y !== pastir.rows - 2) return `the toast's text is on row ${y}, not on row ${pastir.rows - 2}`;
   const x = rows[y]!.indexOf("●") - 1;
   const width = `● ${STRINGS.noticeText("copied", {})}`.length + 2;
   if (x !== panes.x + Math.floor((panes.width - width) / 2)) return `the toast starts at column ${x}, not in the middle of the panes`;
-  const at = (dx: number, dy: number) => ovis.cells[(y + dy) * ovis.cols + x + dx]!;
+  const at = (dx: number, dy: number) => pastir.cells[(y + dy) * pastir.cols + x + dx]!;
   const frame = [at(0, -1), at(width - 1, -1), at(0, 1), at(width - 1, 1), at(0, 0), at(width - 1, 0)];
   if (frame.map((cell) => cell.ch).join("") !== "┌┐└┘││") return "the toast is not framed in box lines";
   if (!frame.every((cell) => sameColor(cell.look.fg, theme.statusDone) && sameColor(cell.look.bg, theme.bgPanel))) return "the toast's frame is not the done colour on the panel";
@@ -595,7 +595,7 @@ export function copyToastShape(ovis: Cells, palette: PaletteName, panes: { x: nu
 }
 
 /** A short report of the first differences, with both pictures' text, for a failing case. */
-export function report(herdr: Cells, ovis: Cells, differences: readonly Difference[], limit = 12): string {
-  const lines = differences.slice(0, limit).map((d) => `(${d.x},${d.y}) ${d.what}: herdr ${d.herdr} | ovis ${d.ovis}`);
-  return [`${differences.length} cells differ`, ...lines, "--- herdr", ...gridText(herdr), "--- ovis", ...gridText(ovis)].join("\n");
+export function report(herdr: Cells, pastir: Cells, differences: readonly Difference[], limit = 12): string {
+  const lines = differences.slice(0, limit).map((d) => `(${d.x},${d.y}) ${d.what}: herdr ${d.herdr} | pastir ${d.pastir}`);
+  return [`${differences.length} cells differ`, ...lines, "--- herdr", ...gridText(herdr), "--- pastir", ...gridText(pastir)].join("\n");
 }

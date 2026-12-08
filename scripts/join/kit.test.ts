@@ -17,10 +17,10 @@ afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: tru
 function programs(): { server: string; pty: string; at: string } {
   const at = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "join-kit-"));
   dirs.push(at);
-  const server = join(at, "ovis-server");
-  const pty = join(at, "ovis-pty-sidecar");
-  writeFileSync(server, `#!/bin/sh\n# version ${JSON.stringify(packageVersion)}\necho 'usage: ovis-server <serve|plugin>' >&2\nexit 2\n`);
-  writeFileSync(pty, "#!/bin/sh\necho 'pty-sidecar: usage: ovis-pty-sidecar <cols> <rows> <command>' >&2\nexit 2\n");
+  const server = join(at, "pastir-server");
+  const pty = join(at, "pastir-pty-sidecar");
+  writeFileSync(server, `#!/bin/sh\n# version ${JSON.stringify(packageVersion)}\necho 'usage: pastir-server <serve|plugin>' >&2\nexit 2\n`);
+  writeFileSync(pty, "#!/bin/sh\necho 'pty-sidecar: usage: pastir-pty-sidecar <cols> <rows> <command>' >&2\nexit 2\n");
   chmodSync(server, 0o755);
   chmodSync(pty, 0o755);
   return { server, pty, at };
@@ -52,7 +52,7 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("kit lin
   test("the line refuses a system other than Linux, limits its download, reads no curl config file, and removes its folder on INT, TERM or HUP", () => {
     const { server, pty, at } = programs();
     const { line } = makeKit({ server, pty, out: join(at, "kit"), ...origins });
-    expect(line).toContain('[ "$(uname -s)" = Linux ] || { echo "Ovis: the join runs on Linux only; nothing was changed" >&2; exit 17; }; d=$(mktemp -d)');
+    expect(line).toContain('[ "$(uname -s)" = Linux ] || { echo "Pastir: the join runs on Linux only; nothing was changed" >&2; exit 17; }; d=$(mktemp -d)');
     expect(line).toContain('trap "rm -rf \\"\\$d\\"; exit 130" INT TERM HUP; curl -q -fsSL --max-time 120 --proto "=https,file" ');
   });
 
@@ -131,7 +131,7 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("kit lin
     chmodSync(join(at, "bin", "uname"), 0o755);
     const { ended } = pasted(join(at, "kit"), "#!/bin/sh\necho ran\n", tmp, `${join(at, "bin")}:`);
     const result = await ended;
-    expect([result.code, result.out, readdirSync(tmp)]).toEqual([17, "Ovis: the join runs on Linux only; nothing was changed\n", []]);
+    expect([result.code, result.out, readdirSync(tmp)]).toEqual([17, "Pastir: the join runs on Linux only; nothing was changed\n", []]);
   });
 
   test("join.sh parses as POSIX sh (sh -n), as every kit carries it", () => {
@@ -149,8 +149,8 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("kit lin
     });
     try {
       const made = makeKit({ server, pty, out: join(at, "kit"), ...origins });
-      const record = JSON.parse(readFileSync(join(made.dir, "bin", "bin", "ovis-pty-sidecar.json"), "utf8")) as { sha256: string };
-      expect([spy.mock.calls.length > 0, record.sha256]).toEqual([true, createHash("sha256").update(readFileSync(join(made.dir, "bin", "bin", "ovis-pty-sidecar"))).digest("hex")]);
+      const record = JSON.parse(readFileSync(join(made.dir, "bin", "bin", "pastir-pty-sidecar.json"), "utf8")) as { sha256: string };
+      expect([spy.mock.calls.length > 0, record.sha256]).toEqual([true, createHash("sha256").update(readFileSync(join(made.dir, "bin", "bin", "pastir-pty-sidecar"))).digest("hex")]);
     } finally { spy.mockRestore(); }
   });
 
@@ -190,7 +190,7 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("kit lin
     const { server, pty, at } = programs();
     expect(() => makeKit({ server, pty, out: join(at, "no", "such", "kit"), ...origins })).toThrow(KitError);
     const other = join(at, "other-server");
-    writeFileSync(other, "#!/bin/sh\n# version \"0.0.0-other\"\necho 'usage: ovis-server <serve|plugin>' >&2\nexit 2\n");
+    writeFileSync(other, "#!/bin/sh\n# version \"0.0.0-other\"\necho 'usage: pastir-server <serve|plugin>' >&2\nexit 2\n");
     chmodSync(other, 0o755);
     expect(() => makeKit({ server: other, pty, out: join(at, "kit-other"), ...origins })).toThrow(/was not built from this checkout's version/);
     expect(readdirSync(at)).not.toContain("kit-other");
@@ -231,7 +231,7 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("kit lin
     writeFileSync(join(at, "kit", "extra"), "x");
     expect(() => kitLine(join(at, "kit"), origins)).toThrow(KitError);
     rmSync(join(at, "kit", "extra"));
-    appendFileSync(join(at, "kit", "bin", "ovis-server"), "x");
+    appendFileSync(join(at, "kit", "bin", "pastir-server"), "x");
     expect(() => kitLine(join(at, "kit"), origins)).toThrow(KitError);
   });
 });

@@ -331,7 +331,7 @@ describe("settings across tabs", () => {
     await open();
     writeRecord(SETTINGS_STORAGE_KEY, JSON.stringify({ shortcutOverrides: { palette: "ctrl+k" } }));
 
-    await storage("ovis:unrelated");
+    await storage("pastir:unrelated");
 
     expect(settings.shortcutOverrides).toEqual({});
   });

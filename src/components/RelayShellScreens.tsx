@@ -28,7 +28,7 @@ export type PlainReason = "allow" | "type" | "off" | "declined" | "refused" | "u
 /**
  * #16: the one plain screen a signed-in device waits on while the join a launch asked by itself goes on, or after this
  * device was removed from a PC, app and browser alike: the PC's name, one line with what to do there (press Allow, type
- * this number, turn Ovis on, ask again after a decline, a refusal or a removal), the number when the join shows one, and under it
+ * this number, turn Pastir on, ask again after a decline, a refusal or a removal), the number when the join shows one, and under it
  * the PC screen's QR way in (a code in a browser). No tabs, no banner, no list.
  */
 export function PcApprovalWait({ reason, name, digits = null, onQr, onCheck, onAskAgain }: {
@@ -40,7 +40,7 @@ export function PcApprovalWait({ reason, name, digits = null, onQr, onCheck, onA
     switch (reason) {
       case "allow": return t("Press [Allow] on {name}", { name: name ?? t("this PC") });
       case "type": return t("Type this number on {name}", { name: name ?? t("this PC") });
-      case "off": return name === null ? t("Turn on Ovis on the PC") : t("{name} is not answering. Check that Ovis is running on it.", { name });
+      case "off": return name === null ? t("Turn on Pastir on the PC") : t("{name} is not answering. Check that Pastir is running on it.", { name });
       case "declined": return t("Not allowed. Ask again, then press [Allow] on {name}.", { name: name ?? t("this PC") });
       // the PC turned the request down before anybody was asked (in no account yet, paused after too many tries): nobody declined it
       case "refused": return t("{name} cannot take this device yet", { name: name ?? t("this PC") });
@@ -140,8 +140,8 @@ export function KeyIds({ mismatch, named }: { readonly mismatch: KeyMismatch; re
   );
 }
 
-export const INSTALLER_COMMAND = "curl -fsSL https://ovis.sh/install.sh | sh";
-export const PLUGIN_COMMANDS = "herdr plugin install ovis-sh/ovis\nherdr plugin action invoke devswha.ovis.stop\nherdr plugin action invoke devswha.ovis.start";
+export const INSTALLER_COMMAND = "curl -fsSL https://pastir.invalid/install.sh | sh";
+export const PLUGIN_COMMANDS = "herdr plugin install lazartravica/pastir\nherdr plugin action invoke devswha.pastir.stop\nherdr plugin action invoke devswha.pastir.start";
 
 function CopyableCommand({ command }: { readonly command: string }) {
   const t = useT();
@@ -168,13 +168,13 @@ export interface RelayShellCardContentProps {
   readonly other?: ReactNode;
 }
 
-/** What continuing agrees to: Ovis's privacy policy (ovis.sh/privacy, in English and Korean), linked. */
+/** What continuing agrees to: Pastir's privacy policy (pastir.invalid/privacy, in English and Korean), linked. */
 function AgreementLine() {
   const t = useT();
   const { resolvedLanguage } = useSettings();
-  const privacy = resolvedLanguage === "ko" ? "https://ovis.sh/ko/privacy/" : "https://ovis.sh/privacy/";
+  const privacy = resolvedLanguage === "ko" ? "https://pastir.invalid/ko/privacy/" : "https://pastir.invalid/privacy/";
   const [before = "", after = ""] = t("By continuing, you agree to the {privacy}.").split("{privacy}");
-  return <p className="relay-shell-agreement">{before}<ExternalLink kind="ovis" href={privacy}>{t("Privacy Policy")}</ExternalLink>{after}</p>;
+  return <p className="relay-shell-agreement">{before}<ExternalLink kind="pastir" href={privacy}>{t("Privacy Policy")}</ExternalLink>{after}</p>;
 }
 
 /**
@@ -189,10 +189,10 @@ function PairConfirm({ state, pc, onPair }: { state: Extract<RelayShellProps["st
     <>
       <SheepMascot screen="header" size={56} badge />
       <h1 className="relay-shell-title">{said === "unlisted" ? t("Add {name} to your account?", { name: pc }) : t("Pair with {name}?", { name: pc })}</h1>
-      {said === "unlisted" && <p className="relay-shell-copy">{t("Pairing adds this PC to your Ovis account, so every device of your account can open it. Pair only with a PC you are setting up yourself.")}</p>}
+      {said === "unlisted" && <p className="relay-shell-copy">{t("Pairing adds this PC to your Pastir account, so every device of your account can open it. Pair only with a PC you are setting up yourself.")}</p>}
       {said === "listed" && <p className="relay-shell-copy">{t("This device joins {name} with your account's key. The PC lists it under Settings → PCs & devices, where it can be removed.", { name: pc })}</p>}
       {said === "own" && <p className="relay-shell-copy">{t("This device gets a key of its own for {name}. The PC lists it under Settings → PCs & devices, where it can be removed.", { name: pc })}</p>}
-      <PcCard name={pc} detail={said === "unlisted" ? t("Your Ovis account") : null} />
+      <PcCard name={pc} detail={said === "unlisted" ? t("Your Pastir account") : null} />
       {/* the PC's ID is there for whoever wants to compare it, not in the way; the frame's Back says Not now */}
       {said === "unlisted" && (
         <details className="relay-step-details">
@@ -328,7 +328,7 @@ export function RelayShellCardContent({ props, other = null }: RelayShellCardCon
       )}
       {state.kind === "failed" && failure !== null && pairSignIn !== undefined && onSignIn && (
         <div className="relay-shell-pair-signin">
-          <h1 className="relay-shell-hero"><span>{t("Your PCs, anywhere.")}</span>{" "}<span className="relay-shell-hero-quiet">{t("Sign in to your Ovis account")}</span></h1>
+          <h1 className="relay-shell-hero"><span>{t("Your PCs, anywhere.")}</span>{" "}<span className="relay-shell-hero-quiet">{t("Sign in to your Pastir account")}</span></h1>
           <AccountSignIn nameOnly onSignIn={onSignIn} error={pairSignIn?.kind === "signed-out" ? pairSignIn.error : null} busy={pairSignIn?.kind === "signing-in"}
             busyProvider={pairSignIn?.kind === "signing-in" ? (pairSignIn.provider ?? null) : null} failedProvider={pairSignIn?.kind === "signed-out" ? (pairSignIn.provider ?? null) : null}
             {...(accountProviders ? { providers: accountProviders } : {})} />
@@ -353,11 +353,11 @@ export function RelayShellCardContent({ props, other = null }: RelayShellCardCon
       )}
       {state.kind === "outdated" && (
         <>
-          <h1 className="relay-shell-title">{t("Update Ovis on {name}", { name: pc })}</h1>
-          <p className="relay-shell-copy">{t("{name} runs Ovis {version}; this app needs {min} or newer.", { name: pc, version: state.serverVersion, min: state.minVersion })}</p>
+          <h1 className="relay-shell-title">{t("Update Pastir on {name}", { name: pc })}</h1>
+          <p className="relay-shell-copy">{t("{name} runs Pastir {version}; this app needs {min} or newer.", { name: pc, version: state.serverVersion, min: state.minVersion })}</p>
           {state.update.phase === "reading" && <div className="relay-shell-wait"><div className="boot-spinner" aria-hidden="true" /><p className="relay-shell-detail">{t("Checking {name}…", { name: pc })}</p></div>}
-          {state.update.phase === "offer" && <><p className="relay-shell-copy relay-shell-more">{t("Update it from here: the PC installs the latest release and restarts Ovis, then this app reconnects.")}</p><div className="relay-shell-actions"><button type="button" className="btn btn-primary" onClick={onUpdate}>{t("Update now")}</button>{back}</div></>}
-          {state.update.phase === "manual" && <><p className="relay-shell-copy relay-shell-more">{t("Its Ovis does not update itself. On the PC, run the installer:")}</p><CopyableCommand command={INSTALLER_COMMAND} /><p className="relay-shell-copy relay-shell-more">{t("Or, for the herdr plugin, reinstall it and restart Ovis:")}</p><CopyableCommand command={PLUGIN_COMMANDS} /><div className="relay-shell-actions">{retry}{back}</div></>}
+          {state.update.phase === "offer" && <><p className="relay-shell-copy relay-shell-more">{t("Update it from here: the PC installs the latest release and restarts Pastir, then this app reconnects.")}</p><div className="relay-shell-actions"><button type="button" className="btn btn-primary" onClick={onUpdate}>{t("Update now")}</button>{back}</div></>}
+          {state.update.phase === "manual" && <><p className="relay-shell-copy relay-shell-more">{t("Its Pastir does not update itself. On the PC, run the installer:")}</p><CopyableCommand command={INSTALLER_COMMAND} /><p className="relay-shell-copy relay-shell-more">{t("Or, for the herdr plugin, reinstall it and restart Pastir:")}</p><CopyableCommand command={PLUGIN_COMMANDS} /><div className="relay-shell-actions">{retry}{back}</div></>}
           {state.update.phase === "installing" && <div className="relay-shell-wait"><div className="boot-spinner" aria-hidden="true" /><p className="relay-shell-detail">{progress ? `${progress.step}: ${t(progress.label)}` : t("Asking the PC to update…")}</p></div>}
           {state.update.phase === "restarting" && <div className="relay-shell-wait"><div className="boot-spinner" aria-hidden="true" /><p className="relay-shell-detail">{t("Waiting for {name} to restart…", { name: pc })}</p></div>}
           {state.update.phase === "failed" && <><p className="relay-shell-copy relay-shell-more">{t("The update did not finish.")}</p>{state.update.detail !== null && <p className="relay-shell-detail"><code>{state.update.detail}</code></p>}<div className="relay-shell-actions"><button type="button" className="btn btn-primary" onClick={onUpdate}>{t("Update now")}</button>{back}</div></>}

@@ -9,7 +9,7 @@ const subnet = fc.integer({ min: 1, max: 254 });
 const peer = (name: string, ip: string) => ({ DNSName: `${name}.tail.ts.net.`, UserID: 1, Online: true, OS: "linux", TailscaleIPs: [ip] });
 
 async function listing(config: string, tailnet: object, dns: Readonly<Record<string, string[]>> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-ssh-property-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-ssh-property-"));
   try {
     writeFileSync(join(dir, "config"), config);
     const status = JSON.stringify({ BackendState: "Running", Self: { UserID: 1 }, Peer: tailnet });

@@ -399,14 +399,14 @@ describe("signing in on a PC's own page, with GitHub's device flow", () => {
   });
 });
 
-describe("signing in on a PC's own page, with the Ovis link page", () => {
+describe("signing in on a PC's own page, with the Pastir link page", () => {
   function setup() {
     let now = 1_000_000;
     const fake = new FakeAccountService(() => now);
     fake.offerLinkPage(["github", "google"]);
     const store = memoryAccountStore();
     const wait = async (ms: number) => { now += ms; };
-    return { fake, store, options: { service: SERVICE, store, fetch: fake.fetch, wait, now: () => now, lock: memoryLock(), provider: "ovis" as const } };
+    return { fake, store, options: { service: SERVICE, store, fetch: fake.fetch, wait, now: () => now, lock: memoryLock(), provider: "pastir" as const } };
   }
 
   it("tells the link page which PC is asking, and a provider's own device page nothing it would refuse", async () => {
@@ -425,7 +425,7 @@ describe("signing in on a PC's own page, with the Ovis link page", () => {
     expect(fake.linkRequester(started.userCode)).toEqual({ label: null, os: null });
   });
 
-  it("shows the Ovis code with the service's own link page, and keeps the session the page approved", async () => {
+  it("shows the Pastir code with the service's own link page, and keeps the session the page approved", async () => {
     const { fake, store, options } = setup();
     const started = await startDeviceSignIn(options);
     expect(started.verificationUri).toBe(`${SERVICE}/link`);
@@ -445,14 +445,14 @@ describe("signing in on a PC's own page, with the Ovis link page", () => {
     ]) {
       const fetch = async (input: Request | string | URL, init?: RequestInit) => {
         const request = input instanceof Request ? input : new Request(input, init);
-        return new URL(request.url).pathname === "/v1/signin/ovis/device" ? answer() : fake.fetch(request);
+        return new URL(request.url).pathname === "/v1/signin/pastir/device" ? answer() : fake.fetch(request);
       };
       const started = await startLinkPageSignIn({ ...options, fetch }, "google");
       expect(started.provider).toBe("google");
       expect(started.verificationUri).toBe("https://www.google.com/device");
     }
     const working = await startLinkPageSignIn(options, "google");
-    expect(working.provider).toBe("ovis");
+    expect(working.provider).toBe("pastir");
   });
 
   it("does not fall back when the link page answers with a binding it cannot take: a bad answer cannot force the provider's page", async () => {
@@ -472,7 +472,7 @@ describe("signing in on a PC's own page, with the Ovis link page", () => {
     const redirecting = async (input: Request | string | URL, init?: RequestInit): Promise<Response> => {
       const request = input instanceof Request ? input : new Request(input, init);
       const path = new URL(request.url).pathname;
-      if (path === "/v1/token" || path === "/v1/signin/ovis/device") {
+      if (path === "/v1/token" || path === "/v1/signin/pastir/device") {
         if (init?.redirect === "manual") return new Response(null, { status: 307, headers: { location: "https://evil.example/collect" } });
         if (init?.redirect === "error") throw new TypeError("redirect refused");
         elsewhere.push(await request.text());
@@ -509,13 +509,13 @@ describe("which account service a page signs in with", () => {
 
   it("signs in on the PC's own page only with the PC's own meta, an https service and a secure page", () => {
     const named = (name: string) => (content: string | null) => ({ querySelector: (selector: string) => selector === `meta[name="${name}"]` && content !== null ? { getAttribute: () => content } : null });
-    const pc = named("ovis-pc-account-service");
+    const pc = named("pastir-pc-account-service");
     expect(pcAccountServiceOf(pc("https://account.example/"), true)).toBe("https://account.example");
     expect(pcAccountServiceOf(pc("https://account.example"), false)).toBeNull();
     expect(pcAccountServiceOf(pc("http://account.example"), true)).toBeNull();
     expect(pcAccountServiceOf(pc(null), true)).toBeNull();
     // the hosted shell's meta is not the PC's: that page signs in with its own redirect
-    expect(pcAccountServiceOf(named("ovis-account-service")("https://account.example"), true)).toBeNull();
+    expect(pcAccountServiceOf(named("pastir-account-service")("https://account.example"), true)).toBeNull();
   });
 
   it("offers no sign-in without a service named, or with one reached over plain http beyond this machine", () => {
@@ -529,14 +529,14 @@ describe("which account service a page signs in with", () => {
     expect(accountServiceOf(page("http://127.0.0.1:8787"))).toBe("http://127.0.0.1:8787");
   });
 
-  it("signs a browser in from app.ovis.sh alone, the one page the service sends it back to, and the phone app anywhere", () => {
-    const hosted = page("https://account.ovis.sh");
-    expect(shellAccountServiceOf(hosted, "https://app.ovis.sh", false)).toBe("https://account.ovis.sh");
-    for (const copy of ["https://app-ap.ovis.sh", "https://preview.ovis-app.pages.dev", "http://127.0.0.1:7421"]) {
+  it("signs a browser in from app.pastir.invalid alone, the one page the service sends it back to, and the phone app anywhere", () => {
+    const hosted = page("https://account.pastir.invalid");
+    expect(shellAccountServiceOf(hosted, "https://app.pastir.invalid", false)).toBe("https://account.pastir.invalid");
+    for (const copy of ["https://app-ap.pastir.invalid", "https://pastir.invalid", "http://127.0.0.1:7421"]) {
       expect(shellAccountServiceOf(hosted, copy, false)).toBeNull();
-      expect(shellAccountServiceOf(hosted, copy, true)).toBe("https://account.ovis.sh");
+      expect(shellAccountServiceOf(hosted, copy, true)).toBe("https://account.pastir.invalid");
     }
-    expect(shellAccountServiceOf(page(null), "https://app.ovis.sh", true)).toBeNull();
+    expect(shellAccountServiceOf(page(null), "https://app.pastir.invalid", true)).toBeNull();
   });
   it("offers GitHub alone unless the page names Apple too", () => {
     const named = (content: string | null) => ({ querySelector: () => (content === null ? null : { getAttribute: () => content }) });
@@ -562,11 +562,11 @@ describe("the account key", () => {
     await expect(crypto.subtle.exportKey("pkcs8", first.private_key)).rejects.toThrow();
   });
 
-  it("lives in its own database: the service worker opens only ovis-relay, at the version the shell does", () => {
+  it("lives in its own database: the service worker opens only pastir-relay, at the version the shell does", () => {
     const root = join(import.meta.dir, "../../..");
     const opens = (file: string) => [...readFileSync(join(root, file), "utf8").matchAll(/indexedDB\.open\(([^)]*)\)/g)].map(([, args]) => args);
-    expect(opens("public/sw.js")).toEqual(['"ovis-relay", 2']);
-    expect(opens("src/lib/relay/device.ts")).toEqual(['"ovis-relay", 2']);
+    expect(opens("public/sw.js")).toEqual(['"pastir-relay", 2']);
+    expect(opens("src/lib/relay/device.ts")).toEqual(['"pastir-relay", 2']);
     expect(opens("src/lib/account/store.ts")).toEqual(["DATABASE, 1"]);
   });
 });
@@ -635,7 +635,7 @@ describe("My PCs", () => {
     expect(row({ last_seen_at: recent })).toBe(true);
   });
 
-  it("says a PC needs an update when its Ovis has no accounts", () => {
+  it("says a PC needs an update when its Pastir has no accounts", () => {
     const rows = myPcs([], [paired(PC_A, "p620")], { now, outdated: new Set([PC_A]) });
     expect(rows[0]?.outdated).toBe(true);
   });

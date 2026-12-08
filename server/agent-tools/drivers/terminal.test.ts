@@ -23,7 +23,7 @@ class FakeCore implements FapCore {
   sendAnswer: SendResult | Error = { turn: 0, status: "idle", started: true };
   /** what the TUI's hook tells while hc is still pasting */
   duringSend: () => void = () => {};
-  constructor() { this.terminals.set("t1", this.make("t1", { [SPACE]: "w1", [TAB]: "tab1", "ovis.workspace": "Repo" })); }
+  constructor() { this.terminals.set("t1", this.make("t1", { [SPACE]: "w1", [TAB]: "tab1", "pastir.workspace": "Repo" })); }
   private make(address: string, labels: Record<string, string>): Terminal {
     return { address, argv: [], cols: 120, created_ms: 0, cwd: "/", labels, pid: 7, reported: false, status: null, turn: 0, rows: 40, foreground: { argv: ["claude"], cwd: "/", name: "claude", pid: 7 } } as unknown as Terminal;
   }
@@ -84,7 +84,7 @@ function make(guards?: ConstructorParameters<typeof TerminalDriver>[0]["guards"]
   return new TerminalDriver({ core, ledger, runs, now: () => now, address: join(dir, "hub.sock"), which: binary => `/bin/${binary}`, version: async () => versionOut,
     approvals,
     servers: { codex: {
-      launch: () => "/state/ovis-codex-x/launch", rebind: () => {}, forget: () => {}, serving: () => server.serving, lastEnd: () => server.end,
+      launch: () => "/state/pastir-codex-x/launch", rebind: () => {}, forget: () => {}, serving: () => server.serving, lastEnd: () => server.end,
       startTurn: async (_pane, input, _id, mayWrite, outputSchema) => {
         if (server.answer === "unsent" || !mayWrite()) return "unsent";
         server.typed.push(input); (server.schemas ??= []).push(outputSchema);
@@ -120,17 +120,17 @@ it.skipIf(process.platform === "win32")("types a private chat-style image mentio
   const content = ContentMessage.parse([{ type: "text", text: "look" }, { type: "image", mime_type: "image/png", data: bytes.toString("base64") }]);
   expect(content).toBeInstanceOf(ContentMessage);
   const args = { task: "look", key: "picture", content };
-  const previous = process.env["OVIS_PASTE_DIR"];
-  delete process.env["OVIS_PASTE_DIR"];
+  const previous = process.env["PASTIR_PASTE_DIR"];
+  delete process.env["PASTIR_PASTE_DIR"];
   try {
     expect(await driver.send(row, args)).toMatchObject({ kind: "accepted", duplicate: false });
     expect(await driver.send(row, args)).toMatchObject({ kind: "accepted", duplicate: true });
   } finally {
-    if (previous !== undefined) process.env["OVIS_PASTE_DIR"] = previous;
+    if (previous !== undefined) process.env["PASTIR_PASTE_DIR"] = previous;
   }
-  const files = readdirSync(join(dir, ".ovis")).filter(file => file.endsWith(".png"));
+  const files = readdirSync(join(dir, ".pastir")).filter(file => file.endsWith(".png"));
   expect(files).toHaveLength(1);
-  const path = join(dir, ".ovis", files[0]!);
+  const path = join(dir, ".pastir", files[0]!);
   expect(readFileSync(path)).toEqual(bytes);
   expect(statSync(path).mode & 0o777).toBe(0o600);
   expect(core.sent).toEqual([{ terminal: row.terminal, text: `look @${path} ` }]);
@@ -140,7 +140,7 @@ describe("open", () => {
   it("runs the real TUI under its parent, pinned to its ordinary mode, with no note typed into the parent", async () => {
     const row = await opened();
     expect(core.runs[0]).toMatchObject({ argv: ["/bin/claude", "--settings", "/hooks.json", "--permission-mode", "default"], parent: "t1", no_notify: true,
-      labels: { "ovis.fap": row.id, "ovis.fap-run": row.run, "ovis.owner": "agent" } });
+      labels: { "pastir.fap": row.id, "pastir.fap-run": row.run, "pastir.owner": "agent" } });
     expect(row.hooked).toBeTrue();
     expect(rebound).toEqual([[`fap-${row.id}`, row.terminal]]);
     expect(driver.ref(row)).toMatchObject({ drive: "terminal", tier: "B", real_tui: "attached", owner: "agent", place: { workspace_id: "w1", tab_id: "tab1" }, version: "2.1.330", agent_session_id: "s1" });
@@ -164,7 +164,7 @@ describe("open", () => {
   it("places a child in a new tab of the caller's own workspace, and nowhere else", async () => {
     const row = await open({ place: { workspace: "w1", name: "reviewer" } });
     if ("error" in row) throw new Error("refused");
-    expect(core.runs[0]!.labels).toMatchObject({ [SPACE]: "w1", "ovis.workspace": "Repo", "ovis.tab": "reviewer" });
+    expect(core.runs[0]!.labels).toMatchObject({ [SPACE]: "w1", "pastir.workspace": "Repo", "pastir.tab": "reviewer" });
     expect(row.place).toEqual({ workspace_id: "w1", tab_id: core.runs[0]!.labels![TAB]! });
     expect(await open({ place: { workspace: "w2" } })).toMatchObject({ error: { code: "not_granted" } });
     expect(await open({ place: { in: "other" } })).toMatchObject({ error: { code: "not_granted" } });
@@ -565,7 +565,7 @@ describe("events", () => {
     await started;
     core.report(row.terminal, "working", 0);
     await driver.observe(row);
-    // at rest with no hook end (Ovis restarted and lost the hook, or the run was stopped in the terminal); hc tells nothing more
+    // at rest with no hook end (Pastir restarted and lost the hook, or the run was stopped in the terminal); hc tells nothing more
     core.report(row.terminal, "idle", 1);
     await driver.observe(row);
     expect(row.turns[0]!.end).toBeNull();
@@ -667,7 +667,7 @@ describe("a Codex child on its own server", () => {
   };
   it("runs on the server, sends as data, and only the server's word for that turn ends it", async () => {
     const row = await codex();
-    expect(core.runs[0]!.argv).toEqual(["/state/ovis-codex-x/launch"]);
+    expect(core.runs[0]!.argv).toEqual(["/state/pastir-codex-x/launch"]);
     expect(driver.ref(row)).toMatchObject({ tier: "A" });
     expect(await driver.send(row, { task: "fix it" })).toMatchObject({ kind: "accepted", receipt: { delivery: "confirmed" } });
     expect([server.typed, core.sent]).toEqual([["fix it"], []]);

@@ -28,7 +28,7 @@ it("can claim and key a draft on HTTP without crypto.randomUUID", () => {
 
 it.each(["continue", "> reply\ncontinue"])("another tab retries the unchanged draft with the original key: %s", (message) => {
   const { storage, store } = fixture(), other = new ComposerDraftStore(() => storage);
-  const key = "ovis:composer-draft:p";
+  const key = "pastir:composer-draft:p";
   store.set(key, "continue", "replace");
   expect(store.claim(key, "continue")).toBe(true);
   const sent = store.commandKey(key, message);
@@ -41,7 +41,7 @@ it.each(["continue", "> reply\ncontinue"])("another tab retries the unchanged dr
 
 it("recognizes an identical draft replaced by another tab before storage events run", () => {
   const { storage, store } = fixture(), other = new ComposerDraftStore(() => storage);
-  const key = "ovis:composer-draft:p";
+  const key = "pastir:composer-draft:p";
   store.set(key, "continue", "replace");
   expect(store.claim(key, "continue")).toBe(true);
   const sent = store.commandKey(key, "continue");
@@ -54,7 +54,7 @@ it("recognizes an identical draft replaced by another tab before storage events 
 
 it("uses a fresh command for an explicit retry of a confirmed incomplete send", () => {
   const { storage, store } = fixture();
-  const key = "ovis:composer-draft:p";
+  const key = "pastir:composer-draft:p";
   store.set(key, "continue", "replace");
   expect(store.claim(key, "continue")).toBe(true);
   const first = store.commandKey(key, "continue")!;
@@ -98,7 +98,7 @@ it("does not edit another tab's saved held copy without authoritative withdrawal
     spyOn(storage, "setItem").mockImplementation((key, value) => { data.set(key, value); }),
     spyOn(storage, "removeItem").mockImplementation((key) => { data.delete(key); }),
   ];
-  const owner = "edit-unowned", key = `ovis:composer-draft:${owner}`;
+  const owner = "edit-unowned", key = `pastir:composer-draft:${owner}`;
   const original = new PendingMessageStore(() => storage);
   const message = { id: "another-tabs-held-id", request_id: 1, text: "withdraw me", state: "held" as const, created_at: "2026-10-27T00:00:00Z", error: { code: "pending_lease_lost", message: "The pane connection changed; send this message explicitly after reviewing it" } };
   try {
@@ -135,7 +135,7 @@ it.each(["sent", "discarded", "dismissed"] as const)("restores an edited row onl
     spyOn(storage, "setItem").mockImplementation((key, value) => { data.set(key, value); }),
     spyOn(storage, "removeItem").mockImplementation((key) => { data.delete(key); }),
   ];
-  const owner = `edit-receipt-${outcome}`, key = `ovis:composer-draft:${owner}`;
+  const owner = `edit-receipt-${outcome}`, key = `pastir:composer-draft:${owner}`;
   const message = { id: `held-${outcome}`, request_id: 1, text: "withdraw me", state: "held" as const, created_at: "2026-10-27T00:00:00Z" };
   const listeners = new Set<(frame: ServerMessage) => void>();
   const other = new PendingMessageStore(() => storage);
@@ -232,7 +232,7 @@ it("does not restore an already-editing row after another tab's ambiguous resend
     spyOn(storage, "setItem").mockImplementation((key, value) => { data.set(key, value); }),
     spyOn(storage, "removeItem").mockImplementation((key) => { data.delete(key); }),
   ];
-  const owner = "edit-ambiguous-resend", key = `ovis:composer-draft:${owner}`;
+  const owner = "edit-ambiguous-resend", key = `pastir:composer-draft:${owner}`;
   const listeners = new Set<(frame: ServerMessage) => void>(), removals: string[] = [];
   const other = new PendingMessageStore(() => storage);
   const server = new PendingInputs<string, null>((_owner, pane, messages, removed) => {
@@ -385,7 +385,7 @@ it("refuses a second tab's send while the first is still on its way", () => {
 });
 it("honours another tab's send as a lease, not forever", () => {
   const { data, store } = fixture();
-  data.set("ovis:composer-sending:a", JSON.stringify({ sent: "x", at: Date.now() - SEND_LEASE_MS - 1 }));
+  data.set("pastir:composer-sending:a", JSON.stringify({ sent: "x", at: Date.now() - SEND_LEASE_MS - 1 }));
   store.read("a");
   store.refresh("a");
   expect(store.read("a").sending).toBe(false);
@@ -393,7 +393,7 @@ it("honours another tab's send as a lease, not forever", () => {
 });
 it("ignores a hand-edited sending record instead of blocking the pane", () => {
   const { data, store } = fixture();
-  data.set("ovis:composer-sending:a", "not json");
+  data.set("pastir:composer-sending:a", "not json");
   store.read("a");
   store.refresh("a");
   expect(store.begin("a")).toBe(true);
@@ -408,10 +408,10 @@ it("still reconciles another tab's text when no send is in flight", () => {
 });
 
 it("names the draft another tab's edit or send concerns, and nothing else", () => {
-  const key = "ovis:composer-draft:local:w1:p1";
+  const key = "pastir:composer-draft:local:w1:p1";
   expect(storageEventDraft(key)).toBe(key);
-  expect(storageEventDraft(`ovis:composer-sending:${key}`)).toBe(key);
-  expect(storageEventDraft("ovis:settings")).toBeNull();
+  expect(storageEventDraft(`pastir:composer-sending:${key}`)).toBe(key);
+  expect(storageEventDraft("pastir:settings")).toBeNull();
   expect(storageEventDraft(null)).toBeNull();
 });
 
@@ -421,7 +421,7 @@ it("lets a tab send again once another tab's abandoned lease runs out, and tells
   const wakeUps: Array<{ run: () => void; ms: number }> = [];
   const closed = new ComposerDraftStore(() => storage);
   const other = new ComposerDraftStore(() => storage, (run, ms) => { wakeUps.push({ run, ms }); return 0; });
-  const key = "ovis:composer-draft:local:w1:p1";
+  const key = "pastir:composer-draft:local:w1:p1";
   const start = Date.now();
   try {
     setSystemTime(start);

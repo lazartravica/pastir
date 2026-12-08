@@ -129,7 +129,7 @@ it("refuses a file over the attachment limit before any of it is sent, and sends
   const requests: string[] = [];
   globalThis.fetch = (async (url: string) => {
     requests.push(url);
-    return Response.json({ ok: true, path: "/work/.ovis/site.zip" });
+    return Response.json({ ok: true, path: "/work/.pastir/site.zip" });
   }) as typeof fetch;
 
   const over = new File([new Uint8Array(MAX_ATTACHMENT_BYTES + 1)], "site.zip", { type: "application/zip" });
@@ -139,7 +139,7 @@ it("refuses a file over the attachment limit before any of it is sent, and sends
   expect(requests).toEqual([]);
 
   const atLimit = new File([new Uint8Array(MAX_ATTACHMENT_BYTES)], "site.zip", { type: "application/zip" });
-  expect(await uploadPaneImage("p1", atLimit)).toBe("/work/.ovis/site.zip");
+  expect(await uploadPaneImage("p1", atLimit)).toBe("/work/.pastir/site.zip");
   expect(requests).toEqual(["/api/pane/image"]);
 });
 
@@ -155,7 +155,7 @@ it("uploads an iPhone's HEIC or JPEG photo as the JPEG the browser drew, scaled 
   const bodies: { content_type: string; name: string; data_base64: string }[] = [];
   globalThis.fetch = (async (_url: string, init?: RequestInit) => {
     bodies.push(JSON.parse(String(init?.body)));
-    return Response.json({ ok: true, path: "/work/.ovis/paste-20261123-212127-ee17a8b2.jpg" });
+    return Response.json({ ok: true, path: "/work/.pastir/paste-20261123-212127-ee17a8b2.jpg" });
   }) as typeof fetch;
   const drawn: number[][] = [], encoded: unknown[][] = [], revoked: string[] = [];
   const sizes: [number, number][] = [[8064, 6048], [4032, 3024], [1024, 768]];
@@ -178,7 +178,7 @@ it("uploads an iPhone's HEIC or JPEG photo as the JPEG the browser drew, scaled 
       await uploadPaneImage("p1", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], "IMG_3718.jpeg", { type: "image/jpeg" })),
       await uploadPaneImage("p1", new File([stillHeic], "IMG_0002.HEIC", { type: "image/heic" })),
     ];
-    expect(paths).toEqual(Array(3).fill("/work/.ovis/paste-20261123-212127-ee17a8b2.jpg"));
+    expect(paths).toEqual(Array(3).fill("/work/.pastir/paste-20261123-212127-ee17a8b2.jpg"));
   } finally {
     Object.assign(globalThis, { Image: saved.Image, document: saved.document });
     URL.createObjectURL = saved.createObjectURL;
@@ -195,7 +195,7 @@ it("falls back to the original HEIC file without encoding a blank JPEG when canv
   let toBlobCalls = 0;
   globalThis.fetch = (async (_url: string, init?: RequestInit) => {
     bodies.push(JSON.parse(String(init?.body)));
-    return Response.json({ ok: true, path: "/work/.ovis/IMG_0001.heic" });
+    return Response.json({ ok: true, path: "/work/.pastir/IMG_0001.heic" });
   }) as typeof fetch;
   const saved = { Image: globalThis.Image, document: globalThis.document, createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
   Object.assign(globalThis, {
@@ -210,7 +210,7 @@ it("falls back to the original HEIC file without encoding a blank JPEG when canv
   URL.revokeObjectURL = () => {};
   const stillHeic = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63, 0, 0, 0, 0, 0x6d, 0x69, 0x66, 0x31, 0x68, 0x65, 0x69, 0x63]);
   try {
-    expect(await uploadPaneImage("p1", new File([stillHeic], "IMG_0001.HEIC", { type: "image/heic" }))).toBe("/work/.ovis/IMG_0001.heic");
+    expect(await uploadPaneImage("p1", new File([stillHeic], "IMG_0001.HEIC", { type: "image/heic" }))).toBe("/work/.pastir/IMG_0001.heic");
   } finally {
     Object.assign(globalThis, { Image: saved.Image, document: saved.document });
     URL.createObjectURL = saved.createObjectURL;

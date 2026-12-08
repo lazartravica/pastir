@@ -9,7 +9,7 @@ import { keyIdOf } from "./shellState.ts";
 const socket = (() => { throw new Error("unused"); }) as (url: string) => RelaySocket;
 const device = (change: Partial<RelayDevice> = {}): RelayDevice => ({
   server_id: "12".repeat(16), device_id: "0123456789abcdef", private_key: {} as CryptoKey, public_spki: "spki", label: "Phone",
-  server_public_key: "key", relay: "wss://relay-ap.ovis.sh", ...change,
+  server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", ...change,
 });
 
 function probes(answers: Record<string, PcProbe>) {
@@ -31,47 +31,47 @@ describe("checking a saved PC", () => {
   });
 
   it("goes through the relay where it has no direct socket (a browser), and names the relay", async () => {
-    const { asked, probe } = probes({ "wss://relay-ap.ovis.sh": { kind: "answered", ms: 48 } });
-    expect(await checkPc(device({ direct: ["ws://192.168.0.9:7319"] }), { relay: socket }, probe)).toEqual({ kind: "answered", route: "relay", relay: "wss://relay-ap.ovis.sh", rttMs: 48 });
-    expect(asked).toEqual(["wss://relay-ap.ovis.sh"]);
+    const { asked, probe } = probes({ "wss://relay-ap.pastir.invalid": { kind: "answered", ms: 48 } });
+    expect(await checkPc(device({ direct: ["ws://192.168.0.9:7319"] }), { relay: socket }, probe)).toEqual({ kind: "answered", route: "relay", relay: "wss://relay-ap.pastir.invalid", rttMs: 48 });
+    expect(asked).toEqual(["wss://relay-ap.pastir.invalid"]);
   });
 
   it("falls back from a regional relay that does not answer to the global one", async () => {
-    const { probe } = probes({ "wss://relay.ovis.sh": { kind: "answered", ms: 140 } });
-    expect(await checkPc(device(), { relay: socket }, probe)).toEqual({ kind: "answered", route: "relay", relay: "wss://relay.ovis.sh", rttMs: 140 });
+    const { probe } = probes({ "wss://relay.pastir.invalid": { kind: "answered", ms: 140 } });
+    expect(await checkPc(device(), { relay: socket }, probe)).toEqual({ kind: "answered", route: "relay", relay: "wss://relay.pastir.invalid", rttMs: 140 });
   });
 
   it("falls back to the global relay from a regional one with nobody for the PC, as opening it does", async () => {
-    const { probe } = probes({ "wss://relay-ap.ovis.sh": { kind: "silent" }, "wss://relay.ovis.sh": { kind: "answered", ms: 140 } });
-    expect(await checkPc(device(), { relay: socket }, probe)).toEqual({ kind: "answered", route: "relay", relay: "wss://relay.ovis.sh", rttMs: 140 });
+    const { probe } = probes({ "wss://relay-ap.pastir.invalid": { kind: "silent" }, "wss://relay.pastir.invalid": { kind: "answered", ms: 140 } });
+    expect(await checkPc(device(), { relay: socket }, probe)).toEqual({ kind: "answered", route: "relay", relay: "wss://relay.pastir.invalid", rttMs: 140 });
   });
 
   it("calls the PC offline when the relay has nobody for it, and the relay unreachable when none answers", async () => {
-    expect(await checkPc(device(), { relay: socket }, probes({ "wss://relay-ap.ovis.sh": { kind: "silent" }, "wss://relay.ovis.sh": { kind: "silent" } }).probe)).toEqual({ kind: "offline", reason: "pc", at: expect.any(Number) });
+    expect(await checkPc(device(), { relay: socket }, probes({ "wss://relay-ap.pastir.invalid": { kind: "silent" }, "wss://relay.pastir.invalid": { kind: "silent" } }).probe)).toEqual({ kind: "offline", reason: "pc", at: expect.any(Number) });
     expect(await checkPc(device({ relay: "wss://relay.example" }), { relay: socket }, probes({}).probe)).toEqual({ kind: "offline", reason: "relay", at: expect.any(Number) });
-    expect(await checkPc(device(), { relay: socket }, probes({ "wss://relay-ap.ovis.sh": { kind: "silent" } }).probe)).toEqual({ kind: "offline", reason: "relay", at: expect.any(Number) });
+    expect(await checkPc(device(), { relay: socket }, probes({ "wss://relay-ap.pastir.invalid": { kind: "silent" } }).probe)).toEqual({ kind: "offline", reason: "relay", at: expect.any(Number) });
   });
 
   it("passes a relay's refusal on as a refusal, not as a relay this device could not reach", async () => {
     expect(await checkPc(device({ relay: "wss://relay.example" }), { relay: socket }, probes({ "wss://relay.example": { kind: "refused" } }).probe)).toEqual({ kind: "offline", reason: "refused", at: expect.any(Number) });
   });
 
-  it("probes Ovis relay hints when the saved relay is global, and never trades a self-hosted relay", async () => {
-    const regional = probes({ "wss://relay.ovis.sh": { kind: "silent" }, "wss://relay-ap.ovis.sh": { kind: "answered", ms: 19 } });
-    expect(await checkPc(device({ relay: "wss://relay.ovis.sh", relays: ["wss://relay-ap.ovis.sh", "wss://relay.ovis.sh"] }), { relay: socket }, regional.probe))
-      .toEqual({ kind: "answered", route: "relay", relay: "wss://relay-ap.ovis.sh", rttMs: 19 });
-    expect(regional.asked).toEqual(["wss://relay.ovis.sh", "wss://relay-ap.ovis.sh"]);
+  it("probes Pastir relay hints when the saved relay is global, and never trades a self-hosted relay", async () => {
+    const regional = probes({ "wss://relay.pastir.invalid": { kind: "silent" }, "wss://relay-ap.pastir.invalid": { kind: "answered", ms: 19 } });
+    expect(await checkPc(device({ relay: "wss://relay.pastir.invalid", relays: ["wss://relay-ap.pastir.invalid", "wss://relay.pastir.invalid"] }), { relay: socket }, regional.probe))
+      .toEqual({ kind: "answered", route: "relay", relay: "wss://relay-ap.pastir.invalid", rttMs: 19 });
+    expect(regional.asked).toEqual(["wss://relay.pastir.invalid", "wss://relay-ap.pastir.invalid"]);
 
-    const selfHosted = probes({ "wss://relay.example": { kind: "silent" }, "wss://relay-ap.ovis.sh": { kind: "answered", ms: 10 } });
-    expect(await checkPc(device({ relay: "wss://relay.example", relays: ["wss://relay-ap.ovis.sh"] }), { relay: socket }, selfHosted.probe))
+    const selfHosted = probes({ "wss://relay.example": { kind: "silent" }, "wss://relay-ap.pastir.invalid": { kind: "answered", ms: 10 } });
+    expect(await checkPc(device({ relay: "wss://relay.example", relays: ["wss://relay-ap.pastir.invalid"] }), { relay: socket }, selfHosted.probe))
       .toEqual({ kind: "offline", reason: "pc", at: expect.any(Number) });
     expect(selfHosted.asked).toEqual(["wss://relay.example"]);
   });
 
   it("does not report a PC offline when the first relay was unreachable or refused and the fallback was silent", async () => {
-    expect(await checkPc(device(), { relay: socket }, probes({ "wss://relay-ap.ovis.sh": { kind: "unreachable" }, "wss://relay.ovis.sh": { kind: "silent" } }).probe))
+    expect(await checkPc(device(), { relay: socket }, probes({ "wss://relay-ap.pastir.invalid": { kind: "unreachable" }, "wss://relay.pastir.invalid": { kind: "silent" } }).probe))
       .toEqual({ kind: "offline", reason: "relay", at: expect.any(Number) });
-    expect(await checkPc(device(), { relay: socket }, probes({ "wss://relay-ap.ovis.sh": { kind: "refused" }, "wss://relay.ovis.sh": { kind: "silent" } }).probe))
+    expect(await checkPc(device(), { relay: socket }, probes({ "wss://relay-ap.pastir.invalid": { kind: "refused" }, "wss://relay.pastir.invalid": { kind: "silent" } }).probe))
       .toEqual({ kind: "offline", reason: "refused", at: expect.any(Number) });
   });
 
@@ -99,9 +99,9 @@ describe("checking a saved PC", () => {
         }
         return { ms: null, opened };
       };
-      expect(await run({ pc_online: false })).toEqual({ ms: OFFLINE_GRACE_MS, found: "offline", opened: ["wss://relay-ap.ovis.sh", "wss://relay.ovis.sh"] });
+      expect(await run({ pc_online: false })).toEqual({ ms: OFFLINE_GRACE_MS, found: "offline", opened: ["wss://relay-ap.pastir.invalid", "wss://relay.pastir.invalid"] });
       // an older relay says nothing of the PC: each relay gets its full wait, as before
-      expect(await run({})).toEqual({ ms: 2 * RELAY_PROBE_MS, found: "offline", opened: ["wss://relay-ap.ovis.sh", "wss://relay.ovis.sh"] });
+      expect(await run({})).toEqual({ ms: 2 * RELAY_PROBE_MS, found: "offline", opened: ["wss://relay-ap.pastir.invalid", "wss://relay.pastir.invalid"] });
     } finally {
       jest.useRealTimers();
     }

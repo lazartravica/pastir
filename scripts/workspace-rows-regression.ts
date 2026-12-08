@@ -84,7 +84,7 @@ await withLiveBrowser({
   const split = await herdrRpc<{ pane: { pane_id: string } }>("pane.split", {
     target_pane_id: other.paneId, direction: "down", focus: false, cwd: otherCwd,
   });
-  const workspaceFoldKey = `ovis:workspace-collapsed:local:${other.workspaceId}`;
+  const workspaceFoldKey = `pastir:workspace-collapsed:local:${other.workspaceId}`;
   const paneIds = [...fixtures.map(({ paneId }) => paneId), split.pane.pane_id];
 
   await openPage({
@@ -97,13 +97,13 @@ await withLiveBrowser({
       await context.addInitScript(({ ids, legacyFoldKey }) => {
         // Browser locale alone does not override the app's remembered language.
         // Preserve a language changed through Settings across subsequent reloads.
-        if (!localStorage.getItem("ovis:settings")) {
+        if (!localStorage.getItem("pastir:settings")) {
           // Two lines: the workspace's name over what its pane is on is what this script reads; One line,
           // the default, is ui-regression's sidebar-rows check
-          localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", alertsOn: false, sidebarRows: "two" }));
+          localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", alertsOn: false, sidebarRows: "two" }));
           localStorage.setItem(legacyFoldKey, "1");
         }
-        for (const id of ids) localStorage.setItem(`ovis:view:${id}`, "chat");
+        for (const id of ids) localStorage.setItem(`pastir:view:${id}`, "chat");
       }, { ids: paneIds, legacyFoldKey: workspaceFoldKey });
     },
   }, async ({ page }) => {
@@ -138,7 +138,7 @@ await withLiveBrowser({
       assert.equal(await page.locator(paneSelector(fixture.paneId)).getAttribute("draggable"), "true",
         "the workspace row itself supports dragging");
     }
-    const singleFoldKey = `ovis:workspace-collapsed:local:${alpha.workspaceId}`;
+    const singleFoldKey = `pastir:workspace-collapsed:local:${alpha.workspaceId}`;
     await page.evaluate((key) => localStorage.setItem(key, "1"), singleFoldKey);
     await navigate(() => page.reload(), lone.paneId);
     await page.locator(paneSelector(alpha.paneId)).waitFor({ state: "visible" });

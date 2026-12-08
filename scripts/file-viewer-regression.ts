@@ -76,7 +76,7 @@ const pageStateOn = (page: Page, step: string, name: string) => async (error: un
   const state = await Promise.race([snapshot, Bun.sleep(5_000).then(() => "the page did not answer within 5 s")]);
   throw new Error(`${step}: ${error instanceof Error ? error.message : String(error)}; page: ${JSON.stringify(state)}`, { cause: error });
 };
-process.env["OVIS_MACHINE_EVENTS_WS"] = "0";
+process.env["PASTIR_MACHINE_EVENTS_WS"] = "0";
 
 const openFiles = async (page: import("playwright-core").Page) => {
   const headerButton = page.locator(".header-files-button");
@@ -88,7 +88,7 @@ const transcriptLink = (page: Page, link: Locator): Locator =>
   page.locator(".pane-frame.is-current .chat-view").locator(link);
 const reloadFollowingEnd = async (page: Page): Promise<void> => {
   // Scroll position is not under test; discard it after the app flushes it on pagehide.
-  await page.evaluate(() => window.addEventListener("pagehide", () => sessionStorage.removeItem("ovis:chat-positions"), { once: true }));
+  await page.evaluate(() => window.addEventListener("pagehide", () => sessionStorage.removeItem("pastir:chat-positions"), { once: true }));
   await page.reload();
 };
 // Dispatch waits for the link in the selected chat. It does not need the end of the chat to be
@@ -141,7 +141,7 @@ async function activateWithPaneDiagnostic(page: Page, link: Locator, linkText: s
 
 /**
  * Isolation from the app's service worker, which answers every /assets/ file a page loads: on a loaded runner a page it
- * controlled stayed on "Loading Ovis" because a module preload it was answering failed (net::ERR_ABORTED, cancelled by
+ * controlled stayed on "Loading Pastir" because a module preload it was answering failed (net::ERR_ABORTED, cancelled by
  * a cause the trace does not show) and the module graph never ran. No check here is about the worker
  * (scripts/pwa-update-browser-qa.ts is), so these pages take the app's no-worker paths, as on a plain-http address
  * (src/pwa.ts). Playwright's `serviceWorkers: "block"` is no substitute: its init script reads navigator.serviceWorker,
@@ -152,7 +152,7 @@ async function withoutWorker(context: BrowserContext): Promise<BrowserContext> {
   return context;
 }
 
-const root = mkdtempSync(join(tmpdir(), "ovis-file-back-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-file-back-"));
 // when each request reached the report server (epoch ms), for a Back that times out on it to say whether it arrived
 const reportArrivals: { at: number; what: string }[] = [];
 const reportServer = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => (reportArrivals.push({ at: Date.now(), what: `${request.method} ${new URL(request.url).pathname} ${request.headers.get("sec-fetch-dest") ?? ""}` }), new Response(
@@ -292,7 +292,7 @@ let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
  */
 const unmarked = (state: unknown): unknown => {
   if (state === null || typeof state !== "object") return state;
-  const { "ovis:sheet": _sheet, "ovis:sheet-under": _under, ...rest } = state as Record<string, unknown>;
+  const { "pastir:sheet": _sheet, "pastir:sheet-under": _under, ...rest } = state as Record<string, unknown>;
   return rest;
 };
 
@@ -300,7 +300,7 @@ try {
   const init = Bun.spawn(["git", "init", "-q", "-b", "main", root], { stdout: "pipe", stderr: "pipe" });
   assert.equal(await init.exited, 0, await new Response(init.stderr).text());
   writeFileSync(join(root, ".gitignore"), "*\n!notes.txt\n!preview.webm\n");
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-file-back" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-file-back" });
   workspace = created.workspace.workspace_id;
   const pane = created.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: pane, text: `${standIn} resume ${thread}\n` });
@@ -313,7 +313,7 @@ try {
   await herdrRpc("pane.report_agent", { pane_id: pane, source: "manual", agent: "codex", state: "idle", agent_session_path: transcript });
   // Both Codex fixtures must be in the initial snapshot. Selecting a row first seen as a
   // shell can otherwise settle its lens to Terminal before the agent report reaches the page.
-  const sideCreated = await workspaceCreate({ cwd: side, label: "ovis-test-file-back-side" });
+  const sideCreated = await workspaceCreate({ cwd: side, label: "pastir-test-file-back-side" });
   sideWorkspace = sideCreated.workspace.workspace_id;
   const sidePane = sideCreated.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: sidePane, text: `${standIn} resume ${sideThread}\n` });
@@ -333,7 +333,7 @@ try {
   await page.addInitScript(() => {
     // the app's own document only: a sandboxed HTML page the viewer frames has no storage to seed
     if (window.top !== window) return;
-    if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", chatFontSize: 17, chatFontFamily: "Georgia", fileOpen: "panel", webLinks: "panel" }));
+    if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", chatFontSize: 17, chatFontFamily: "Georgia", fileOpen: "panel", webLinks: "panel" }));
     const record = window as unknown as { longTasks: number[] };
     record.longTasks = [];
     new PerformanceObserver((list) => { for (const entry of list.getEntries()) record.longTasks.push(entry.duration); }).observe({ type: "longtask" });
@@ -511,11 +511,11 @@ try {
     await page.setViewportSize({ width, height: 844 });
     await videoLink.click();
     await preview.waitFor();
-    const previewEntry = await page.evaluate(() => history.state["ovis:file-preview"]);
+    const previewEntry = await page.evaluate(() => history.state["pastir:file-preview"]);
     await openSettingsByKeys(page);
     const settings = page.getByRole("dialog", { name: "Settings", exact: true });
     await settings.waitFor();
-    await page.waitForFunction(() => history.state?.["ovis:settings"] !== undefined);
+    await page.waitForFunction(() => history.state?.["pastir:settings"] !== undefined);
     await sheetsSettled(page);
     const settingsClose = settings.getByRole("button", { name: "Close settings", exact: true });
     assert.equal(await settingsClose.evaluate((button) => {
@@ -542,19 +542,19 @@ try {
     }
     await page.keyboard.press("Escape");
     await settings.waitFor({ state: "hidden" });
-    await page.waitForFunction(() => history.state?.["ovis:settings"] === undefined);
+    await page.waitForFunction(() => history.state?.["pastir:settings"] === undefined);
     await preview.waitFor();
-    assert.deepEqual(await page.evaluate(() => history.state["ovis:file-preview"]), previewEntry, "Escape closes only Settings and preserves the preview entry");
+    assert.deepEqual(await page.evaluate(() => history.state["pastir:file-preview"]), previewEntry, "Escape closes only Settings and preserves the preview entry");
     await preview.getByRole("button", { name: "Close file", exact: true }).click();
     await preview.waitFor({ state: "hidden" });
-    assert.equal(await page.evaluate(() => history.state?.["ovis:file-preview"]), undefined, "one click on Close file consumes the preview entry");
+    assert.equal(await page.evaluate(() => history.state?.["pastir:file-preview"]), undefined, "one click on Close file consumes the preview entry");
     assert.equal(await composer.inputValue(), "Keep my mobile draft");
 
     await videoLink.click();
     await preview.waitFor();
     await openSettingsByKeys(page);
     await settings.waitFor();
-    await page.waitForFunction(() => history.state?.["ovis:settings"] !== undefined);
+    await page.waitForFunction(() => history.state?.["pastir:settings"] !== undefined);
     await page.goBack();
     await settings.waitFor({ state: "hidden" });
     await preview.waitFor();
@@ -591,11 +591,11 @@ try {
   }
   assert.ok(addPcFocus.every((entry) => !entry.startsWith("outside")), `Tab stays inside Add PC over a preview: ${addPcFocus.join(" | ")}`);
   assert.ok(new Set(addPcFocus).size >= 2, `Tab moves through Add PC over a preview: ${addPcFocus.join(" | ")}`);
-  const previewUnderAddPc = await page.evaluate(() => history.state["ovis:file-preview"]);
+  const previewUnderAddPc = await page.evaluate(() => history.state["pastir:file-preview"]);
   await page.keyboard.press("Escape");
   await addPc.waitFor({ state: "hidden" });
   assert.equal(await page.locator(".file-viewer").count(), 1, "Escape over Add PC leaves the preview beneath it");
-  assert.deepEqual(await page.evaluate(() => history.state["ovis:file-preview"]), previewUnderAddPc, "Escape over Add PC preserves the preview entry");
+  assert.deepEqual(await page.evaluate(() => history.state["pastir:file-preview"]), previewUnderAddPc, "Escape over Add PC preserves the preview entry");
   await preview.getByRole("button", { name: "Close file", exact: true }).click();
   await preview.waitFor({ state: "hidden" });
   console.log("PASS Add PC opened from Settings over a preview keeps Tab inside Add PC, and its Escape closes Add PC alone");
@@ -604,7 +604,7 @@ try {
   await openSettingsByKeys(page);
   const settingsAlone = page.getByRole("dialog", { name: "Settings", exact: true });
   await settingsAlone.waitFor();
-  await page.waitForFunction(() => history.state?.["ovis:settings"] !== undefined);
+  await page.waitForFunction(() => history.state?.["pastir:settings"] !== undefined);
   await page.keyboard.press("ControlOrMeta+Shift+K");
   const palette = page.getByRole("dialog", { name: "Command palette", exact: true });
   const paletteSearch = palette.getByRole("searchbox", { name: "Search panes and actions", exact: true });
@@ -619,14 +619,14 @@ try {
   await settingsAlone.waitFor();
   await page.keyboard.press("Escape");
   await settingsAlone.waitFor({ state: "hidden" });
-  await page.waitForFunction(() => history.state?.["ovis:settings"] === undefined);
+  await page.waitForFunction(() => history.state?.["pastir:settings"] === undefined);
   console.log("PASS the command palette opens above Settings; Escape closes the palette, then Settings");
 
   await videoLink.click();
   await preview.waitFor();
   await openSettingsByKeys(page);
   await settingsAlone.waitFor();
-  await page.waitForFunction(() => history.state?.["ovis:settings"] !== undefined);
+  await page.waitForFunction(() => history.state?.["pastir:settings"] !== undefined);
   await page.keyboard.press("ControlOrMeta+Shift+K");
   await paletteSearch.waitFor();
   const topmost = (input: Element) => {
@@ -655,8 +655,8 @@ try {
   const panel = page.locator("aside.file-panel");
   const setFileOpen = async (fileOpen: string | null) => {
     await page.evaluate((fileOpen) => {
-      const { fileOpen: _, ...settings } = JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as Record<string, unknown>;
-      localStorage.setItem("ovis:settings", JSON.stringify(fileOpen === null ? settings : { ...settings, fileOpen }));
+      const { fileOpen: _, ...settings } = JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as Record<string, unknown>;
+      localStorage.setItem("pastir:settings", JSON.stringify(fileOpen === null ? settings : { ...settings, fileOpen }));
     }, fileOpen);
     await reloadFollowingEnd(page);
   };
@@ -719,7 +719,7 @@ try {
   await panel.locator(".file-panel-resizer").focus();
   await page.keyboard.press("Escape");
   await panel.waitFor({ state: "detached" });
-  assert.equal(await page.evaluate(() => history.state?.["ovis:file-preview"]), undefined, "Escape in the panel consumes the preview entry");
+  assert.equal(await page.evaluate(() => history.state?.["pastir:file-preview"]), undefined, "Escape in the panel consumes the preview entry");
   // A history traversal removes the panel and restores focus: detachment alone is not the
   // focus signal. Keep the focus assertion, but wait for the state it actually checks.
   await page.waitForFunction((link) => document.activeElement === link, await notesLink.elementHandle());
@@ -733,18 +733,18 @@ try {
   await page.mouse.down();
   await page.mouse.move(grip.x + grip.width / 2 - 100, grip.y + grip.height / 2, { steps: 5 });
   await page.mouse.up();
-  const stored = Number(await (await page.waitForFunction(() => localStorage.getItem("ovis:file-panel-width"))).jsonValue());
+  const stored = Number(await (await page.waitForFunction(() => localStorage.getItem("pastir:file-panel-width"))).jsonValue());
   assert.ok(Math.abs(stored - (before + 100)) <= 2, `dragging the edge 100px widens the panel 100px: ${before} -> ${stored}`);
   await page.waitForFunction((want) => Math.abs((document.querySelector("aside.file-panel")?.getBoundingClientRect().width ?? 0) - want) <= 1, stored);
   await reloadFollowingEnd(page);
   await panel.getByText("File preview history regression", { exact: true }).waitFor();
   assert.ok(Math.abs(await panelWidth() - stored) <= 1, `a reload keeps the dragged width: ${await panelWidth()} vs ${stored}`);
   await panel.locator(".file-panel-resizer").dblclick();
-  await page.waitForFunction(() => localStorage.getItem("ovis:file-panel-width") === null);
+  await page.waitForFunction(() => localStorage.getItem("pastir:file-panel-width") === null);
   await page.waitForFunction((want) => Math.abs((document.querySelector("aside.file-panel")?.getBoundingClientRect().width ?? 0) - want) <= 1, before);
   await panel.getByRole("button", { name: "Close file", exact: true }).click();
   await panel.waitFor({ state: "detached" });
-  assert.equal(await page.evaluate(() => history.state?.["ovis:file-preview"]), undefined, "Close file consumes the preview entry");
+  assert.equal(await page.evaluate(() => history.state?.["pastir:file-preview"]), undefined, "Close file consumes the preview entry");
   console.log("PASS from 980px a file is a panel beside the pane: no scrim, the pane takes clicks, its edge drags and keeps its width, Escape inside and Close file close it");
   // a page the reader navigates inside its frame (a click on its table of contents; a script setting
   // location.hash once the page has loaded does the same) puts an entry of its own above the
@@ -764,7 +764,7 @@ try {
     if (close === "Escape") { await panel.locator(".file-panel-resizer").focus(); await page.keyboard.press("Escape"); }
     else await panel.getByRole("button", { name: "Close file", exact: true }).click();
     await panel.waitFor({ state: "detached" });
-    assert.equal(await page.evaluate(() => history.state?.["ovis:file-preview"]), undefined, `${close} consumes the preview entry under a page the reader navigated inside its frame`);
+    assert.equal(await page.evaluate(() => history.state?.["pastir:file-preview"]), undefined, `${close} consumes the preview entry under a page the reader navigated inside its frame`);
   }
   console.log("PASS from 980px a page the reader navigated inside its frame still closes on Close file and Escape, consuming the preview's entry");
   await openFiles(page);
@@ -780,7 +780,7 @@ try {
   await panel.getByText("File preview history regression", { exact: true }).waitFor();
   await panel.getByRole("button", { name: "Close file", exact: true }).click();
   await panel.waitFor({ state: "detached" });
-  assert.equal(await page.evaluate(() => history.state?.["ovis:file-preview"]), undefined, "Close file consumes the entry of a file opened from Files");
+  assert.equal(await page.evaluate(() => history.state?.["pastir:file-preview"]), undefined, "Close file consumes the entry of a file opened from Files");
   console.log("PASS from 980px a file opened from the Files dialog shows in the panel and the dialog closes");
 
   for (const [label, content] of [["extensionless", "Extensionless text"], ["unknown text", "Unknown extension text"]] as const) {
@@ -810,8 +810,8 @@ try {
   await notesLink.press("Enter");
   await panel.getByText("File preview history regression", { exact: true }).waitFor();
   await page.evaluate(() => {
-    localStorage.setItem("ovis:sidebar-width", "520");
-    localStorage.setItem("ovis:file-panel-width", "900");
+    localStorage.setItem("pastir:sidebar-width", "520");
+    localStorage.setItem("pastir:file-panel-width", "900");
   });
   await page.reload();
   await panel.getByText("File preview history regression", { exact: true }).waitFor();
@@ -847,14 +847,14 @@ try {
   await panel.getByRole("button", { name: "Close file", exact: true }).click();
   await panel.waitFor({ state: "detached" });
   await page.evaluate(() => {
-    localStorage.removeItem("ovis:sidebar-width");
-    localStorage.removeItem("ovis:file-panel-width");
+    localStorage.removeItem("pastir:sidebar-width");
+    localStorage.removeItem("pastir:file-panel-width");
   });
   await page.reload();
   await videoLink.waitFor();
   console.log("PASS remembered width maxima at 1280px and 980px preserve a 320px pane, keep the panel onscreen, and match the resizer limits");
 
-  const other = await workspaceCreate({ cwd: root, label: "ovis-test-file-back-other" });
+  const other = await workspaceCreate({ cwd: root, label: "pastir-test-file-back-other" });
   otherWorkspace = other.workspace.workspace_id;
   const otherPane = other.root_pane.pane_id;
   const selectedPane = () => page.evaluate(() => new URLSearchParams(location.search).get("pane"));
@@ -869,12 +869,12 @@ try {
   await panel.waitFor({ state: "detached", timeout: 5_000 }).catch(() => {});
   assert.equal(await panel.count(), 0, "selecting another pane closes the file open beside the first");
   assert.equal(await page.evaluate(() => history.length), openLength, "the move takes the file's entry over: no entry is pushed");
-  assert.equal(await page.evaluate(() => history.state?.["ovis:file-preview"]), undefined, "the other pane's entry holds no file");
+  assert.equal(await page.evaluate(() => history.state?.["pastir:file-preview"]), undefined, "the other pane's entry holds no file");
   assert.equal(new URL(page.url()).searchParams.has("file"), false, "the other pane's address names no file");
   await page.goBack();
   await page.waitForFunction((paneId) => new URLSearchParams(location.search).get("pane") === paneId, pane);
   assert.equal(await panel.count(), 0, "Back returns to the first pane without the file");
-  assert.equal(await page.evaluate(() => history.state?.["ovis:file-preview"]), undefined, "Back lands on no file entry");
+  assert.equal(await page.evaluate(() => history.state?.["pastir:file-preview"]), undefined, "Back lands on no file entry");
   assert.equal(new URL(page.url()).searchParams.has("file"), false, "the first pane's address names no file either");
   console.log("PASS selecting another pane closes the panel and takes its entry over; Back returns to the pane without the file");
   await rowOf(otherPane).click();
@@ -934,8 +934,8 @@ try {
 
   const setReopen = async (on: boolean) => {
     await page.evaluate((on) => {
-      const { reopenFileOnReturn: _, ...settings } = JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as Record<string, unknown>;
-      localStorage.setItem("ovis:settings", JSON.stringify(on ? { ...settings, reopenFileOnReturn: true } : settings));
+      const { reopenFileOnReturn: _, ...settings } = JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as Record<string, unknown>;
+      localStorage.setItem("pastir:settings", JSON.stringify(on ? { ...settings, reopenFileOnReturn: true } : settings));
     }, on);
     await reloadFollowingEnd(page);
     await videoLink.waitFor();
@@ -943,7 +943,7 @@ try {
     await rowOf(otherPane).waitFor();
   };
   const onPane = (paneId: string) => page.waitForFunction((paneId) => new URLSearchParams(location.search).get("pane") === paneId, paneId);
-  const fileEntry = () => page.evaluate(() => (history.state?.["ovis:file-preview"] as { paneId?: string } | undefined)?.paneId ?? null);
+  const fileEntry = () => page.evaluate(() => (history.state?.["pastir:file-preview"] as { paneId?: string } | undefined)?.paneId ?? null);
   await setReopen(true);
   const entryIndex = () => page.evaluate(() => (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation.currentEntry.index);
   const startIndex = await entryIndex();
@@ -1040,7 +1040,7 @@ try {
   await rowOf(otherPane).waitFor({ state: "detached" });
   assert.equal(await selectedPane(), pane, "closing the other workspace leaves the selection on the pane");
   await goTo(otherFileIndex);
-  await page.waitForFunction(() => history.state?.["ovis:file-preview"] === undefined, undefined, { timeout: 5_000 }).catch(() => {});
+  await page.waitForFunction(() => history.state?.["pastir:file-preview"] === undefined, undefined, { timeout: 5_000 }).catch(() => {});
   assert.equal(await fileEntry(), null, "the closed pane's file is released from the entry Forward landed on");
   assert.equal(await panel.count(), 0, "the closed pane's file is not shown over another pane");
   await goTo(paneIndex);
@@ -1079,7 +1079,7 @@ try {
     await diff.waitFor({ state: "detached" });
     await filesDialog.waitFor({ state: "detached" });
     assert.equal(await page.evaluate(() => history.length), diffLength, "the file replaces rather than pushes over the diff");
-    assert.equal(await page.evaluate(() => history.state?.["ovis:repo-diff"]), undefined, "no stale diff target remains in the file entry");
+    assert.equal(await page.evaluate(() => history.state?.["pastir:repo-diff"]), undefined, "no stale diff target remains in the file entry");
     const close = panel.getByRole("button", { name: "Close file", exact: true });
     assert.equal(await close.evaluate((button) => {
       const rect = button.getBoundingClientRect();
@@ -1260,8 +1260,8 @@ try {
   await page.locator(".file-viewer").waitFor({ state: "hidden" });
 
   await page.evaluate(() => {
-    const settings = JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as Record<string, unknown>;
-    localStorage.setItem("ovis:settings", JSON.stringify({ ...settings, wrapCode: true }));
+    const settings = JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as Record<string, unknown>;
+    localStorage.setItem("pastir:settings", JSON.stringify({ ...settings, wrapCode: true }));
   });
   await reloadFollowingEnd(page);
   await page.locator(".conn-live").waitFor();
@@ -1373,7 +1373,7 @@ try {
     for (const theme of ["dark", "light"]) {
       const context = await withoutWorker(await browser.newContext({ viewport: { width, height: 900 }, isMobile: width === 390, hasTouch: width === 390 }));
       await drawsNoDroplet(context);
-      await context.addInitScript((theme) => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme })), theme);
+      await context.addInitScript((theme) => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme })), theme);
       const page = await context.newPage();
       page.setDefaultTimeout(10_000);
       await page.goto(`${origin}/?pane=${encodeURIComponent(pane)}&file=${encodeURIComponent(markdownPath)}`);
@@ -1514,8 +1514,8 @@ try {
     await drawsNoDroplet(ownerContext);
     const fileRequests: string[] = [];
     await ownerContext.addInitScript(({ stored, pane }) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-      sessionStorage.setItem("ovis:selection", JSON.stringify({ machine_id: stored, pane_id: pane }));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+      sessionStorage.setItem("pastir:selection", JSON.stringify({ machine_id: stored, pane_id: pane }));
     }, { stored: target === "local" ? "remote-fixture" : "local", pane });
     const unrouteOwner = await routeDrained(ownerContext, "**/api/**", async (route) => {
       const request = new URL(route.request().url());
@@ -1705,7 +1705,7 @@ try {
     if (close === "scrim") await page.locator(".file-viewer-scrim").evaluate((scrim) => scrim.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
     else await contents.getByRole("button", { name: "Close file", exact: true }).click();
     await contents.waitFor({ state: "hidden" });
-    assert.equal(await page.evaluate(() => history.state?.["ovis:file-preview"]), undefined, `${close} consumes the preview entry under a page the reader navigated inside its frame`);
+    assert.equal(await page.evaluate(() => history.state?.["pastir:file-preview"]), undefined, `${close} consumes the preview entry under a page the reader navigated inside its frame`);
   }
   console.log("PASS A page the reader navigated inside its frame still closes on Close file and the scrim, consuming the preview's entry");
   const log = page.locator(".markdown-code").last();
@@ -1888,7 +1888,7 @@ try {
     } else await reportPage.goBack();
     await popup.waitFor({ state: "detached" });
     assert.equal(reportPage.url(), conversationUrl, `${close} closes the report without leaving the conversation`);
-    assert.equal(await reportPage.evaluate(() => history.state?.["ovis:web-panel"]), undefined, `${close} consumes the report history entry`);
+    assert.equal(await reportPage.evaluate(() => history.state?.["pastir:web-panel"]), undefined, `${close} consumes the report history entry`);
   }
   for (const close of ["Escape", "Back"] as const) {
     await webReportLink.tap();
@@ -1897,7 +1897,7 @@ try {
     await openSettingsByKeys(reportPage);
     const settings = reportPage.getByRole("dialog", { name: "Settings", exact: true });
     await settings.waitFor();
-    await reportPage.waitForFunction(() => history.state?.["ovis:settings"] !== undefined);
+    await reportPage.waitForFunction(() => history.state?.["pastir:settings"] !== undefined);
     await sheetsSettled(reportPage);
     assert.equal(await reportPage.evaluate(() => !!document.activeElement?.closest(".settings-dialog")), true, "opening Settings immediately keeps focus in Settings before Tab");
     const settingsClose = settings.getByRole("button", { name: "Close settings", exact: true });
@@ -1918,7 +1918,7 @@ try {
     await settings.waitFor({ state: "detached" });
     await popup.waitFor();
     assert.equal(await reportPage.evaluate(() => !!document.activeElement?.closest(".web-panel-popup")), true, `${close} restores focus to the report`);
-    assert.ok(await reportPage.evaluate(() => history.state?.["ovis:web-panel"]), `${close} preserves the report history entry`);
+    assert.ok(await reportPage.evaluate(() => history.state?.["pastir:web-panel"]), `${close} preserves the report history entry`);
     await popup.getByRole("button", { name: "Close page", exact: true }).click();
     await popup.waitFor({ state: "detached" });
   }
@@ -1989,8 +1989,8 @@ try {
     page.on("load", () => noteNavigation("load"));
     await page.addInitScript((fileOpen) => {
       if (window.top !== window) return;
-      const settings = JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as Record<string, unknown>;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", chatFontSize: 17, chatFontFamily: "Georgia", webLinks: "panel", ...settings, fileOpen }));
+      const settings = JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as Record<string, unknown>;
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", chatFontSize: 17, chatFontFamily: "Georgia", webLinks: "panel", ...settings, fileOpen }));
     }, row.fileOpen ?? "panel");
     try {
       await page.setViewportSize({ width: 1280, height: 800 });
@@ -2036,7 +2036,7 @@ try {
       await reaches(row.open, "open panel");
       assert.equal(await page.evaluate(() => {
         const state = history.state ?? {};
-        return Object.hasOwn(state, "ovis:file-preview") && (Object.hasOwn(state, "ovis:web-panel") || Object.hasOwn(state, "ovis:web-panel-docked"));
+        return Object.hasOwn(state, "pastir:file-preview") && (Object.hasOwn(state, "pastir:web-panel") || Object.hasOwn(state, "pastir:web-panel-docked"));
       }), false, `${row.name}: one panel owns the entry`);
       if (row.forward !== undefined) {
         await page.goForward();

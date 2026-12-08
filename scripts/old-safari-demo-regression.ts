@@ -75,7 +75,7 @@ await withDemoBrowser({ tempPrefix: "herdr-old-safari-", serve, afterTransport: 
     const context = await newContext({ ...devices["iPhone 14"] });
     try {
       await context.addInitScript((lacks) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
         (window as unknown as { oldBrowserLacks: typeof lacks }).oldBrowserLacks = lacks;
       }, { gone: old.gone, lookbehind: old.lookbehind });
       const page = await context.newPage();

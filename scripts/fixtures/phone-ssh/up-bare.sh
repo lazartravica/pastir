@@ -1,13 +1,13 @@
 #!/bin/bash
 # Start the bare phone-ssh fixture: SSH on 127.0.0.1:2291 (fixture / phone-ssh-test-only), with
-# neither herdr nor Ovis, so the phone's first install (SshLink.install) runs the official installer
+# neither herdr nor Pastir, so the phone's first install (SshLink.install) runs the official installer
 # there from the start. A new container each time: every run installs from nothing.
 # down.sh stops it too.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-name=ovis-phone-ssh-bare
-image=ovis-phone-ssh-bare:local
-work=${PHONE_SSH_WORK:-$HOME/.cache/ovis-tmp/phone-ssh}
+name=pastir-phone-ssh-bare
+image=pastir-phone-ssh-bare:local
+work=${PHONE_SSH_WORK:-$HOME/.cache/pastir-tmp/phone-ssh}
 ctx=$work/ctx-bare
 mkdir -p "$work/tmp" "$ctx"
 export TMPDIR=$work/tmp
@@ -15,8 +15,8 @@ install -m 644 "$here/Dockerfile.bare" "$ctx/Dockerfile"
 install -m 644 "$here/sshd_config" "$ctx/"
 
 cpuset=()
-# the build is kept to the CPUs a heavy slot gives (OVIS_HEAVY_CPUS) only when one is given
-[ -n "${OVIS_HEAVY_CPUS:-}" ] && docker build --help 2>/dev/null | grep -q -- --cpuset-cpus && cpuset=(--cpuset-cpus "$OVIS_HEAVY_CPUS")
+# the build is kept to the CPUs a heavy slot gives (PASTIR_HEAVY_CPUS) only when one is given
+[ -n "${PASTIR_HEAVY_CPUS:-}" ] && docker build --help 2>/dev/null | grep -q -- --cpuset-cpus && cpuset=(--cpuset-cpus "$PASTIR_HEAVY_CPUS")
 docker build "${cpuset[@]}" -t "$image" "$ctx"
 docker rm -f "$name" >/dev/null 2>&1 || true
 docker run -d --init --name "$name" -p 127.0.0.1:2291:22 "$image" >/dev/null

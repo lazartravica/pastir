@@ -66,7 +66,7 @@ function makeDevice(partial: Partial<PairedDevice> & Pick<PairedDevice, "id" | "
 const onlineRelay: RelayStatus = {
   phase: "online",
   relay: SEOUL_RELAY,
-  app: "https://app.ovis.sh",
+  app: "https://app.pastir.invalid",
   sessions: 2,
   blocked: null,
   error: null,

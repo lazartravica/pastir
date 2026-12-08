@@ -1,7 +1,7 @@
 /**
  * The built-in browser's agent tabs behind a Chrome DevTools Protocol endpoint of this PC, for the browser tool an agent
- * already has (Playwright MCP, which Ovis gives it, or its own: Puppeteer-based servers, omowright). It is not Chromium's
- * own `--remote-debugging-port`, which would hand every page of the app, the Ovis window's included, to whoever reaches
+ * already has (Playwright MCP, which Pastir gives it, or its own: Puppeteer-based servers, omowright). It is not Chromium's
+ * own `--remote-debugging-port`, which would hand every page of the app, the Pastir window's included, to whoever reaches
  * it: it is a browser-level CDP facade the app answers itself, and each page command goes to the tab's own in-process
  * debugger (webContents.debugger). The address, the token and the refusals are the endpoint's front, shared with the
  * browser a server runs itself (shared/browser-cdp-door.ts); this is its back: a connection sees only its launch's agent
@@ -17,12 +17,12 @@ export function doorPath(userData: string, platform: string): string | null {
   return platform === "win32" ? null : join(userData, "browser", "cdp.json");
 }
 
-const BROWSER_TARGET = "ovis-built-in-browser";
+const BROWSER_TARGET = "pastir-built-in-browser";
 /** the one context every agent tab is in (Playwright asserts a page has one; it is not among Target.getBrowserContexts, so clients take it for the default) */
-const AGENT_CONTEXT = "ovis-agent-tabs";
+const AGENT_CONTEXT = "pastir-agent-tabs";
 /**
  * The Target methods a tab's own session may take: attaching to its own frames and workers, and reading itself. A tab's
- * in-process debugger is trusted by Chromium, so its discovery and attach-by-id reach every page of the app (the Ovis
+ * in-process debugger is trusted by Chromium, so its discovery and attach-by-id reach every page of the app (the Pastir
  * window, the person's own tabs, another launch's): those never pass.
  */
 const PAGE_TARGET = new Set(["Target.setAutoAttach", "Target.detachFromTarget", "Target.getTargetInfo"]);
@@ -78,12 +78,12 @@ class CdpClient implements CdpSession {
   }
 
   private targetId(id: number): string {
-    return this.ids.get(id) ?? `ovis-tab-${id}`;
+    return this.ids.get(id) ?? `pastir-tab-${id}`;
   }
 
   private tabOfTarget(targetId: unknown): number | null {
     for (const [id, target] of this.ids) if (target === targetId) return id;
-    const match = typeof targetId === "string" ? /^ovis-tab-(\d+)$/.exec(targetId) : null;
+    const match = typeof targetId === "string" ? /^pastir-tab-(\d+)$/.exec(targetId) : null;
     return match ? Number(match[1]) : null;
   }
 
@@ -233,7 +233,7 @@ class CdpClient implements CdpSession {
         return { windowId: 1, bounds: { left: 0, top: 0, width: 1280, height: 800, windowState: "normal" } };
       default:
         if (CDP_NOOP.has(command.method)) return {};
-        throw Object.assign(new Error(`${command.method} is not offered by the Ovis built-in browser.`), { code: -32601 });
+        throw Object.assign(new Error(`${command.method} is not offered by the Pastir built-in browser.`), { code: -32601 });
     }
   }
 
@@ -242,7 +242,7 @@ class CdpClient implements CdpSession {
     const id = this.pages.get(sessionId) ?? this.children.get(sessionId);
     if (id === undefined) throw new Error(`No session ${sessionId}.`);
     const ownTarget = command.method !== "Target.getTargetInfo" || command.params?.["targetId"] === undefined || command.params["targetId"] === this.ids.get(id);
-    if (command.method.startsWith("Browser.") || (command.method.startsWith("Target.") && (!PAGE_TARGET.has(command.method) || !ownTarget))) throw new Error(`${command.method} is not offered on a tab of the Ovis built-in browser.`);
+    if (command.method.startsWith("Browser.") || (command.method.startsWith("Target.") && (!PAGE_TARGET.has(command.method) || !ownTarget))) throw new Error(`${command.method} is not offered on a tab of the Pastir built-in browser.`);
     let tab = this.tabs.agentTab(this.grant.grant, id);
     // the person holds the tab: the command waits until they hand it back (failing it would leave a client such as
     // Playwright believing the page's context gone); the client's own timeouts still apply
@@ -261,7 +261,7 @@ class CdpClient implements CdpSession {
   }
 }
 
-const version = () => ({ product: `Chrome/${process.versions.chrome}`, userAgent: `Mozilla/5.0 Chrome/${process.versions.chrome} Ovis`, jsVersion: process.versions.v8 });
+const version = () => ({ product: `Chrome/${process.versions.chrome}`, userAgent: `Mozilla/5.0 Chrome/${process.versions.chrome} Pastir`, jsVersion: process.versions.v8 });
 
 /** the app's agent tabs as the endpoint's back: each page command goes to the tab's own in-process debugger */
 function desktopBack(tabs: BrowserTabs): CdpBack {

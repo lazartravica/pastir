@@ -41,9 +41,9 @@ describe("account pairing completion", () => {
 
   async function pairing(introduction?: () => Response, options: { readonly code?: string; readonly outdatedFirst?: boolean } = {}) {
     const identity = generateKeyPair();
-    const offer = { v: 1 as const, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.ovis.sh", name: "Desk", ...(options.code === undefined ? {} : { code: options.code }) };
+    const offer = { v: 1 as const, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.pastir.invalid", name: "Desk", ...(options.code === undefined ? {} : { code: options.code }) };
     const accountStore = memoryAccountStore();
-    await accountStore.set("session", { service: "https://account.ovis.sh", account: "acct-test", provider: "github", access_token: "access", refresh_token: "refresh", expires_at: Date.now() + 3_600_000 });
+    await accountStore.set("session", { service: "https://account.pastir.invalid", account: "acct-test", provider: "github", access_token: "access", refresh_token: "refresh", expires_at: Date.now() + 3_600_000 });
     const key = await accountStore.key();
     const devices = new Map<string, RelayDevice>([[offer.server_id, { ...offer, device_id: "12".repeat(8), private_key: key.private_key, public_spki: key.public_spki, label: "Phone" }]]);
     const store: ShellDeviceStore = {
@@ -85,12 +85,12 @@ describe("account pairing completion", () => {
     if (options.code === undefined) setShellRoute({ handoff: await prepareHandoff(accountStore, offer, { sheet: { mode: "new", server_id: offer.server_id } }) });
     const mountAt = (entryUrl: string) => mountRelayShell({
       container: Object.create(null), entryUrl, shellVersion: "1.0.0", store, accountStore,
-      accountService: "https://account.ovis.sh", accountFetch: async () => Response.json({ pcs: [] }),
+      accountService: "https://account.pastir.invalid", accountFetch: async () => Response.json({ pcs: [] }),
       createRoot: () => ({ render, unmount() {} }), renderApp: () => { apps++; changed(); return { render() {}, unmount() {} }; },
       pendingPush: { get: async () => undefined, clear: async () => {} }, navigate() {}, checkPc: async () => ({ kind: "offline", reason: "relay" }),
       open: async () => { const opened = new Admitted(offer); transports.push(opened); return opened; },
     });
-    await mountAt(encodeOffer(offer, "https://app.ovis.sh"));
+    await mountAt(encodeOffer(offer, "https://app.pastir.invalid"));
     await until(() => { const state = current().state; return state.kind === "confirm" && state.account !== "checking"; });
     current().onPair();
     if (options.outdatedFirst) {
@@ -99,7 +99,7 @@ describe("account pairing completion", () => {
     }
     await until(() => enrolls > 0);
     const rows = async () => myPcs([], await store.list(), { now: Date.now(), accountKey: key.public_spki, account: "acct-test" });
-    const pcPage = `https://app.ovis.sh/s/${offer.server_id}/`;
+    const pcPage = `https://app.pastir.invalid/s/${offer.server_id}/`;
     return { current, enrollment, rows, mountAt, pcPage, kinds, enrolls: () => enrolls, apps: () => apps, retrySuccess: () => { response = Promise.resolve(Response.json({ results: [] })); } };
   }
 

@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
-namespace Ovis
+namespace Pastir
 {
     internal sealed class Status
     {
@@ -73,7 +73,7 @@ namespace Ovis
         public Task Install()
         {
             Retry = Install;
-            return RunInstaller(Lang.L("Installing herdr, Bun and the Ovis server…", "herdr, Bun, Ovis 서버를 설치하는 중…"));
+            return RunInstaller(Lang.L("Installing herdr, Bun and the Pastir server…", "herdr, Bun, Pastir 서버를 설치하는 중…"));
         }
 
         /// <summary>
@@ -83,7 +83,7 @@ namespace Ovis
         public async Task Update()
         {
             Retry = UpdateAgain;
-            var title = Lang.L("Updating the Ovis server…", "Ovis 서버를 업데이트하는 중…");
+            var title = Lang.L("Updating the Pastir server…", "Pastir 서버를 업데이트하는 중…");
             // a linked checkout or a fork is never moved or reinstalled (the screen offers no Update for one)
             if (plugin != null && plugin.NotOurs)
             {
@@ -111,23 +111,23 @@ namespace Ovis
             var tag = Setup.UpdateTag(tags.Status == 0 ? tags.Output : null, AppVersion);
             if (tag == null)
             {
-                Fail(Lang.L("Could not read the Ovis releases from GitHub, so nothing was updated. Check the internet connection.", "GitHub에서 Ovis 릴리스를 읽지 못해 아무것도 업데이트하지 않았습니다. 인터넷 연결을 확인해 주세요."));
+                Fail(Lang.L("Could not read the Pastir releases from GitHub, so nothing was updated. Check the internet connection.", "GitHub에서 Pastir 릴리스를 읽지 못해 아무것도 업데이트하지 않았습니다. 인터넷 연결을 확인해 주세요."));
                 return;
             }
             // the server stops here, under either id, before anything is replaced: the reinstall leaves the old files to a
             // server that runs them, and the start would find it answering. Its own stop says when it ended a verified
-            // Ovis process, which a probe of the port can miss (a PORT edited since it started): that one is started again
+            // Pastir process, which a probe of the port can miss (a PORT edited since it started): that one is started again
             // if the update fails.
             var stop = await PluginCommand(plugin, "stop", Append);
             if (stop.Status != 0)
             {
-                Fail(Lang.L("Could not stop the Ovis server, so nothing was updated.", "Ovis 서버를 멈추지 못해 아무것도 업데이트하지 않았습니다."));
+                Fail(Lang.L("Could not stop the Pastir server, so nothing was updated.", "Pastir 서버를 멈추지 못해 아무것도 업데이트하지 않았습니다."));
                 return;
             }
             wasRunning = wasRunning || Setup.StoppedServer(stop.Output);
             if (plugin.Id == Links.LegacyPluginId)
             {
-                // install.ps1 moves the old id; pinned to that release, so an OVIS_REF the PC inherited cannot take it back
+                // install.ps1 moves the old id; pinned to that release, so an PASTIR_REF the PC inherited cannot take it back
                 await RunInstaller(title, tag, wasRunning);
                 return;
             }
@@ -136,7 +136,7 @@ namespace Ovis
             {
                 // herdr keeps the old install when its reinstall fails: start that one again rather than leave it stopped
                 await StartKept(wasRunning);
-                Fail(Lang.L("herdr could not update the Ovis server; the version it had is kept.", "herdr가 Ovis 서버를 업데이트하지 못했습니다. 원래 버전은 그대로입니다."));
+                Fail(Lang.L("herdr could not update the Pastir server; the version it had is kept.", "herdr가 Pastir 서버를 업데이트하지 못했습니다. 원래 버전은 그대로입니다."));
                 return;
             }
             plugin = await FindPlugin() ?? plugin;
@@ -145,7 +145,7 @@ namespace Ovis
             {
                 if ((await Run.Program("herdr", new[] { "plugin", "action", "invoke", plugin.Id + ".start-windows" }, Append)).Status != 0)
                 {
-                    Fail(Lang.L("Could not start the Ovis server.", "Ovis 서버를 시작하지 못했습니다."));
+                    Fail(Lang.L("Could not start the Pastir server.", "Pastir 서버를 시작하지 못했습니다."));
                     return;
                 }
             }
@@ -216,9 +216,9 @@ namespace Ovis
                 return;
             }
             Set(Phase.Working, title);
-            Environment.SetEnvironmentVariable("OVIS_NO_OPEN", "1");
-            var inherited = Environment.GetEnvironmentVariable("OVIS_REF");
-            if (reference != null) Environment.SetEnvironmentVariable("OVIS_REF", reference);
+            Environment.SetEnvironmentVariable("PASTIR_NO_OPEN", "1");
+            var inherited = Environment.GetEnvironmentVariable("PASTIR_REF");
+            if (reference != null) Environment.SetEnvironmentVariable("PASTIR_REF", reference);
             RunResult result;
             try
             {
@@ -226,7 +226,7 @@ namespace Ovis
             }
             finally
             {
-                if (reference != null) Environment.SetEnvironmentVariable("OVIS_REF", inherited);
+                if (reference != null) Environment.SetEnvironmentVariable("PASTIR_REF", inherited);
             }
             if (result.Status != 0)
             {
@@ -261,7 +261,7 @@ namespace Ovis
             if (Paths.Which("git") == null)
             {
                 Fail(result.Status == 0
-                    ? Lang.L("Git is installed, but this PC does not find it yet. Sign out and in again, then open Ovis again.", "Git을 설치했지만 아직 찾지 못했습니다. 로그아웃 후 다시 로그인한 뒤 Ovis를 다시 열어 주세요.")
+                    ? Lang.L("Git is installed, but this PC does not find it yet. Sign out and in again, then open Pastir again.", "Git을 설치했지만 아직 찾지 못했습니다. 로그아웃 후 다시 로그인한 뒤 Pastir를 다시 열어 주세요.")
                     : Lang.L("Git for Windows did not install.", "Git for Windows를 설치하지 못했습니다."));
                 return;
             }
@@ -291,7 +291,7 @@ namespace Ovis
                 if (older) stop = await PluginCommand(plugin, "stop", Append);
                 if (Setup.StopFailed(stop.Status, stop.Output, older))
                 {
-                    Fail(Lang.L("Could not stop the Ovis server.", "Ovis 서버를 멈추지 못했습니다."));
+                    Fail(Lang.L("Could not stop the Pastir server.", "Pastir 서버를 멈추지 못했습니다."));
                     return;
                 }
             }
@@ -307,7 +307,7 @@ namespace Ovis
             // answering and leave nothing running once it goes
             if (plugin != null && await HerdrRunning() && !await Stop(plugin))
             {
-                Fail(Lang.L("Could not stop the Ovis server.", "Ovis 서버를 멈추지 못했습니다."));
+                Fail(Lang.L("Could not stop the Pastir server.", "Pastir 서버를 멈추지 못했습니다."));
                 return;
             }
             await StartServer();
@@ -319,7 +319,7 @@ namespace Ovis
             {
                 if ((await Run.Program("herdr", new[] { "plugin", "action", "invoke", plugin.Id + ".start-windows" }, Append)).Status != 0)
                 {
-                    Fail(Lang.L("Could not start the Ovis server.", "Ovis 서버를 시작하지 못했습니다."));
+                    Fail(Lang.L("Could not start the Pastir server.", "Pastir 서버를 시작하지 못했습니다."));
                     return;
                 }
             }
@@ -357,12 +357,12 @@ namespace Ovis
                 // can outlive a herdr that crashed, so it is stopped whether herdr runs or not
                 if (!await Stop(plugin))
                 {
-                    Fail(Lang.L("Could not stop the Ovis server, so nothing was removed.", "Ovis 서버를 멈추지 못해 아무것도 제거하지 않았습니다."));
+                    Fail(Lang.L("Could not stop the Pastir server, so nothing was removed.", "Pastir 서버를 멈추지 못해 아무것도 제거하지 않았습니다."));
                     return;
                 }
                 if ((await Run.Program("herdr", new[] { "plugin", "uninstall", plugin.Id }, Append, true, 5 * 60)).Status != 0)
                 {
-                    Fail(Lang.L("herdr could not remove the Ovis server.", "herdr가 Ovis 서버를 제거하지 못했습니다."));
+                    Fail(Lang.L("herdr could not remove the Pastir server.", "herdr가 Pastir 서버를 제거하지 못했습니다."));
                     return;
                 }
             }

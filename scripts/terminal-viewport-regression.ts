@@ -7,7 +7,7 @@ import { withLiveBrowser } from "./live-browser-harness.ts";
 import { openSettingsPage } from "./settings-page.ts";
 
 await withLiveBrowser({ tempPrefix: "herdr-viewport-browser-" }, async ({ root: state, origin, createWorkspace, openPage, shot }) => {
-  const made = await createWorkspace({ cwd: state, label: "ovis-test-viewport" });
+  const made = await createWorkspace({ cwd: state, label: "pastir-test-viewport" });
   const paneId = made.root_pane.pane_id;
   const ready = herdrRpc("pane.wait_for_output", { pane_id: paneId, source: "visible", match: { type: "substring", value: "viewport_ready" }, timeout_ms: 10000 }, undefined, 12000);
   await herdrRpc("pane.send_input", { pane_id: paneId, text: "for n in $(seq 1 180); do printf 'history %03d: record\\n' $n; if [ $n = 12 ] || [ $n = 90 ] || [ $n = 170 ]; then printf 'mark_%s tail mark_%s\\n' needle needle; fi; done; printf 'wide_%s%s%sZ\\n' '界' 'e' '́'; printf 'viewport_%s\\n' ready; exec cat", keys: ["enter"] });

@@ -3,7 +3,7 @@
  * address opened from code (`openExternal`) and a tab held in a click for a sign-in (`reserveTab`).
  * The shell decides which browser shows it (a tab here; the system browser in the apps). `kind`
  * names what the address is, for the place that will route it: `link` a page on the web,
- * `sign-in` a sign-in page, `ovis` an Ovis page (another PC's, a file in a tab of its own).
+ * `sign-in` a sign-in page, `pastir` an Pastir page (another PC's, a file in a tab of its own).
  * In the desktop and Mac apps a web `link` opens in the browser chosen in Settings (`linkBrowsers`); every
  * other address keeps to the system browser. src/conventions.test.ts keeps every other file off
  * target="_blank" and window.open.
@@ -17,7 +17,7 @@ import { inMacApp, inNativeApp } from "./nativeApp.ts";
 import { safariAddress } from "./safariLinks.ts";
 import { getTransport } from "./transport.ts";
 
-export type ExternalLinkKind = "link" | "sign-in" | "ovis";
+export type ExternalLinkKind = "link" | "sign-in" | "pastir";
 
 export interface LinkBrowserChoices {
   browsers: { id: string; name: string }[];
@@ -35,14 +35,14 @@ export interface LinkBrowsers {
   openForwarded?(url: string): Promise<boolean>;
 }
 
-/** A web address the chosen browser takes: never this app's own pages, which the app keeps (a new Ovis window). */
+/** A web address the chosen browser takes: never this app's own pages, which the app keeps (a new Pastir window). */
 function choosesBrowser(kind: ExternalLinkKind, url: string): boolean {
   if (kind !== "link" || !isWebLink(url)) return false;
   try { return typeof location === "undefined" || new URL(url).origin !== location.origin; } catch { return false; }
 }
 
 export function linkBrowsers(): LinkBrowsers | null {
-  const bridge = typeof window === "undefined" ? undefined : (window as Window & { ovisBrowsers?: Partial<LinkBrowsers> }).ovisBrowsers;
+  const bridge = typeof window === "undefined" ? undefined : (window as Window & { pastirBrowsers?: Partial<LinkBrowsers> }).pastirBrowsers;
   return typeof bridge?.list === "function" && typeof bridge.choose === "function" && typeof bridge.open === "function" ? bridge as LinkBrowsers : null;
 }
 

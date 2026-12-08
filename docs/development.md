@@ -54,14 +54,14 @@ failed validation creates neither. When a Release run stops before the tag, run 
 desktop apps; one without the PTY hosts gets them from **Actions → Attach the Rust PTY host** with its tag.
 
 Release validation reports same-runner demo rendering times for the candidate and the previous published
-Ovis release. The render check vetoes tagging only for a measured slowdown of at least 1.5× and more
+Pastir release. The render check vetoes tagging only for a measured slowdown of at least 1.5× and more
 than 100 ms in a scene's main latency; an unavailable measurement is reported as inconclusive. A slowdown
 that is meant (or a false alarm that keeps coming back) is let through by changing the limits in
 `scripts/render-bench-report.ts` in a reviewed pull request, not by skipping the check.
 
 ### The server binary's signing key
 
-The private key is the secret `OVIS_SERVER_SIGNING_KEY` of the GitHub environment `release-signing`, whose
+The private key is the secret `PASTIR_SERVER_SIGNING_KEY` of the GitHub environment `release-signing`, whose
 deployment branches are `main` alone. Only a workflow run for `main` whose job names that environment can read
 it, and only `server-binary-sign` does: it is not a repository secret, and `production` (the deploy jobs'
 environment) never holds it. Without the environment or its secret, `server-binary-sign` fails with an error naming
@@ -74,11 +74,11 @@ these steps, on a Linux or macOS PC the owner trusts (`keygen` refuses to run on
 keep the key to its owner), and then also commits the printed public key in `scripts/server-manifest.ts`
 (`RELEASE_PUBLIC_KEY`), `install.sh` (`RELEASE_PUBLIC_KEY=`) and `install.ps1` (`$releasePublicKey =`), before a
 release: `sign` refuses any other key, and installs that took the old key need a release under it to move on:
-1. `bun scripts/build-server.ts keygen <folder>` writes `<folder>/ovis-server-signing-key.pem` (readable by them
+1. `bun scripts/build-server.ts keygen <folder>` writes `<folder>/pastir-server-signing-key.pem` (readable by them
    alone) and prints only the public key.
 2. Create the environment `release-signing` with deployment branches limited to `main` (Settings → Environments →
    New environment; Deployment branches and tags: Selected branches and tags, add `main`).
-3. `gh secret set OVIS_SERVER_SIGNING_KEY --env release-signing --repo ovis-sh/ovis < <folder>/ovis-server-signing-key.pem`
+3. `gh secret set PASTIR_SERVER_SIGNING_KEY --env release-signing --repo lazartravica/pastir < <folder>/pastir-server-signing-key.pem`
    (the key is read from the file, never typed on a command line).
 4. Keep an offline copy, delete the file, and keep the public key: installs and updates check against it. It is
    `RELEASE_PUBLIC_KEY` in `scripts/server-manifest.ts` and the key line of `install.sh` and `install.ps1`. Once a
@@ -91,7 +91,7 @@ A red `mac-dmg` or `windows-app` job leaves the release published: run **Actions
 Release run attaches them. Pull requests build the desktop app on Linux x64 and Windows x64 only, so
 after a change to its macOS packaging run **Actions → Desktop app** from `main` without a tag before
 releasing. The desktop builds are signed only once the repository variables `DESKTOP_MAC_SIGN` (with the
-`MAC_*` secrets of Ovis for Mac) and `DESKTOP_WIN_SIGN` (with `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD`)
+`MAC_*` secrets of Pastir for Mac) and `DESKTOP_WIN_SIGN` (with `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD`)
 are `true`.
 
 Installed desktop apps take a release in stages: its update feeds offer it to a quarter of installs
@@ -118,13 +118,13 @@ the downloaded tarball against that SHA-256, refuses it if it holds a link, a sp
 outside it, a `_worker.js`, a `functions/` or a `_routes.json` (Pages would run or route those as
 server code next to the token), unpacks it, installs wrangler from this commit's
 `.github/deploy-tools/package.json` and `bun.lock` with `bun install --frozen-lockfile
---ignore-scripts`, runs that binary as `wrangler pages deploy dist-shell --project-name ovis-app
---branch main --no-bundle` (the token reaches that step alone), and waits until `https://app.ovis.sh/build.json`
+--ignore-scripts`, runs that binary as `wrangler pages deploy dist-shell --project-name pastir-app
+--branch main --no-bundle` (the token reaches that step alone), and waits until `https://app.pastir.invalid/build.json`
 answers 2xx with the tag's commit as its `revision`. The `shell-attach` job, the only one that may
-write, then attaches the tarball and its SHA-256 to the release, so anyone can compare what app.ovis.sh
+write, then attaches the tarball and its SHA-256 to the release, so anyone can compare what app.pastir.invalid
 serves with what the tag builds; it runs only after a deploy that did not fail. Nothing else deploys
-app.ovis.sh: never from a branch or a developer machine. Until the owner setup below is done the
-deploy passes with a notice naming the missing secrets, the tarball is still attached, and app.ovis.sh
+app.pastir.invalid: never from a branch or a developer machine. Until the owner setup below is done the
+deploy passes with a notice naming the missing secrets, the tarball is still attached, and app.pastir.invalid
 stays as it was.
 
 To move the deploy to another wrangler, change the version in `.github/deploy-tools/package.json`,
@@ -133,9 +133,9 @@ does not match the manifest.
 
 One-time owner setup for the shell deploy:
 
-1. In Cloudflare, create the Pages project `ovis-app` (direct upload, production branch `main`) and
-   give it the custom domain `app.ovis.sh`. Keep its production branch `main`: the shell preview
-   deploys to the branch `preview` and stays off app.ovis.sh only while `preview` is not the
+1. In Cloudflare, create the Pages project `pastir-app` (direct upload, production branch `main`) and
+   give it the custom domain `app.pastir.invalid`. Keep its production branch `main`: the shell preview
+   deploys to the branch `preview` and stays off app.pastir.invalid only while `preview` is not the
    production branch.
 2. Create an API token that may edit Cloudflare Pages for that account, and add it with the account
    ID as the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` of the GitHub environment
@@ -147,13 +147,13 @@ One-time owner setup for the shell deploy:
 
 To try the relay from a phone before a release, without Tailscale, deploy main to the Pages preview:
 **Actions → Shell preview → Run workflow** on `main`, approve the `production` environment, then open
-<https://preview.ovis-app.pages.dev>. The workflow (`.github/workflows/shell-preview.yml`, run by hand
+<https://pastir.invalid>. The workflow (`.github/workflows/shell-preview.yml`, run by hand
 only) has the same two-job split as the release: `shell-build` builds the shell from main without
 secrets and fails if `dist-shell/` lacks `index.html` or `build.json`; `shell-deploy` checks the
 tarball's SHA-256, deploys it with the locked wrangler and `--branch preview` (never `main`, so
-app.ovis.sh keeps the release's build) and waits until the preview's `build.json` names main's commit.
-Run the PC's Ovis from the same main with `OVIS_RELAY_APP_URL=https://preview.ovis-app.pages.dev`, so its QR codes open the preview
-instead of app.ovis.sh. It uses the same secrets and approval as the release deploy.
+app.pastir.invalid keeps the release's build) and waits until the preview's `build.json` names main's commit.
+Run the PC's Pastir from the same main with `PASTIR_RELAY_APP_URL=https://pastir.invalid`, so its QR codes open the preview
+instead of app.pastir.invalid. It uses the same secrets and approval as the release deploy.
 
 Remote-PC runtime bundles are published by a `remote-vN` tag, and an app release requires the bundle
 that matches its server (step 3). See [remote PCs](remote-pcs.md).
@@ -214,7 +214,7 @@ before it uploads it, and its log shows totals only.
 It needs two repository secrets (Settings → Secrets and variables → Actions); without them the run
 says so and ends green:
 
-- `GROWTH_METRICS_TOKEN`: a fine-grained personal access token for ovis-sh/ovis only, with
+- `GROWTH_METRICS_TOKEN`: a fine-grained personal access token for lazartravica/pastir only, with
   the repository permissions **Administration: Read-only** (the traffic endpoints need it) and
   **Metadata: Read-only**. Such a token expires within a year: put the expiry date in the token's
   name. An expired or wrong token turns the run red, and GitHub emails the failure.
@@ -224,7 +224,7 @@ says so and ends green:
 Artifacts are kept 90 days. To read one:
 
 ```sh
-gh run download <run-id> -R ovis-sh/ovis -n growth-snapshot-<run-id>
+gh run download <run-id> -R lazartravica/pastir -n growth-snapshot-<run-id>
 GROWTH_SNAPSHOT_KEY=… openssl enc -d -aes-256-cbc -pbkdf2 -pass env:GROWTH_SNAPSHOT_KEY -in growth.tar.gz.enc | tar xzf -
 ```
 
@@ -238,13 +238,13 @@ run `bunx wrangler login` from `telemetry/` once, then
 
 ## Agent CLI versions
 
-Ovis reads an agent as data only on the versions it was measured on: its approval hook's
+Pastir reads an agent as data only on the versions it was measured on: its approval hook's
 (`supports` of each adapter in [`server/approvals/adapters.ts`](../server/approvals/adapters.ts)),
 Codex's own server's (`tested.sdk` in [`shared/agents/codex.json`](../shared/agents/codex.json), which
 `supportsCodexServer` in [`server/approvals/codex.ts`](../server/approvals/codex.ts) reads; the server's log names a
 version outside it once), and Prime Agent's daemon protocol, which its ACP child
 and its pane's chat use (0.10). A release outside them runs without
-that link: Ovis reads the agent's terminal without a word, and pi, which asks nothing itself, runs
+that link: Pastir reads the agent's terminal without a word, and pi, which asks nothing itself, runs
 commands without the approval dialog the hook adds. `bun scripts/harness-drift.ts` reads each
 agent's latest version from the npm registry (Prime Agent's from its GitHub releases) and prints a table of the agents whose latest release
 is outside its window, or could not be read, and exits 1 when there is one. For a release outside,
@@ -254,7 +254,7 @@ measure it, then widen the window in its adapter, in Codex's `tested.sdk`, or fo
 ## Stored-format changes
 
 These rules bind the next PR that changes the structure of a store this app owns: a browser record
-(an `ovis:` key in `localStorage`, such as `ovis:settings` or `ovis:themes`) or a bridge document in the
+(an `pastir:` key in `localStorage`, such as `pastir:settings` or `pastir:themes`) or a bridge document in the
 state directory (`preferences.json`, `devices.json` and the others beside them). Renaming, moving,
 splitting or re-encoding a field, or changing what a stored value means, is structural. So is adding a field to a record an older
 writer rewrites whole: an old tab's next unrelated save writes the record back without the field

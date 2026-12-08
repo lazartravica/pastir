@@ -6,23 +6,23 @@ import { join, resolve } from "node:path";
 /**
  * The built-in browser's guards in a real Electron: one test server answers both a.localhost and
  * b.localhost, b.localhost is blocked, and nothing the tabs try (a page, a redirect, a frame, a
- * fetch, a socket, an image, a new window, a link) may reach it, or reach the Ovis server beside it,
+ * fetch, a socket, an image, a new window, a link) may reach it, or reach the Pastir server beside it,
  * also by a name that resolves to it (`--host-resolver-rules` maps rebind.test to loopback), or another PC's
- * Ovis saved by its name, at its address or under another name (namedpc.test and alias.test map to 127.0.0.3),
+ * Pastir saved by its name, at its address or under another name (namedpc.test and alias.test map to 127.0.0.3),
  * though not the other sites on a public address such a name has (publicpc.test and shared.test map to 203.0.113.5).
  * Linux only: it runs Electron without a display (`--ozone-platform=headless`).
  */
 const seen: { host: string; path: string }[] = [];
-const ovisSeen: string[] = [];
+const pastirSeen: string[] = [];
 let site: ReturnType<typeof Bun.serve>;
-let ovis: ReturnType<typeof Bun.serve>;
+let pastir: ReturnType<typeof Bun.serve>;
 let own: ReturnType<typeof Bun.serve>;
 const ownSeen: string[] = [];
 let named: ReturnType<typeof Bun.serve>;
 const namedSeen: string[] = [];
 let build: string;
 
-const page = (port: number, ovisPort: number) => `<!doctype html><body><script>
+const page = (port: number, pastirPort: number) => `<!doctype html><body><script>
 const B = "http://b.localhost:${port}";
 const settle = (promise) => promise.then(() => "loaded", () => "refused");
 const event = (start) => new Promise((done) => start(done));
@@ -33,7 +33,7 @@ window.attacks = async () => ({
   socket: await event((done) => { const socket = new WebSocket("ws://b.localhost:${port}/socket"); socket.onopen = () => done("loaded"); socket.onerror = () => done("refused"); }),
   image: await event((done) => { const image = new Image(); image.onload = () => done("loaded"); image.onerror = () => done("refused"); image.src = B + "/image"; }),
   frame: await event((done) => { const frame = document.createElement("iframe"); frame.onload = () => done("settled"); frame.src = B + "/frame"; document.body.append(frame); }),
-  rebound: await settle(fetch("http://rebind.test:${ovisPort}/", { mode: "no-cors" })),
+  rebound: await settle(fetch("http://rebind.test:${pastirPort}/", { mode: "no-cors" })),
   popup: window.open(B + "/popup") === null ? "none" : "window",
   ownPopup: window.open("/own-popup") === null ? "none" : "window",
 });
@@ -43,7 +43,7 @@ const linux = process.platform === "linux";
 
 beforeAll(async () => {
   if (!linux) return;
-  ovis = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => { ovisSeen.push(request.url); return new Response("ovis"); } });
+  pastir = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => { pastirSeen.push(request.url); return new Response("pastir"); } });
   own = Bun.serve({ hostname: "127.0.0.2", port: 0, fetch: (request) => { ownSeen.push(request.url); return new Response("own"); } });
   named = Bun.serve({ hostname: "127.0.0.3", port: 0, fetch: (request) => { namedSeen.push(request.url); return new Response("named"); } });
   site = Bun.serve({
@@ -59,29 +59,29 @@ beforeAll(async () => {
       // past the harness's 1 KiB cap
       if (url.pathname === "/big") return new Response("x".repeat(4096), { headers: { "content-type": "application/octet-stream", "content-disposition": "attachment; filename=big.bin" } });
       if (url.pathname === "/slow") return Bun.sleep(5_000).then(() => new Response("late"));
-      return new Response(url.pathname === "/" ? page(site.port!, ovis.port!) : "ok", { headers: { "content-type": "text/html" } });
+      return new Response(url.pathname === "/" ? page(site.port!, pastir.port!) : "ok", { headers: { "content-type": "text/html" } });
     },
     websocket: { message() {} },
   });
-  build = mkdtempSync(join(tmpdir(), "ovis-browser-tabs-build-"));
+  build = mkdtempSync(join(tmpdir(), "pastir-browser-tabs-build-"));
   const built = await Bun.build({ entrypoints: [join(import.meta.dir, "browserTabs.harness.ts")], outdir: build, target: "node", format: "cjs", external: ["electron"] });
   if (!built.success) throw new Error(built.logs.join("\n"));
 });
 
 afterAll(() => {
   site?.stop(true);
-  ovis?.stop(true);
+  pastir?.stop(true);
   own?.stop(true);
   named?.stop(true);
   if (build) rmSync(build, { recursive: true, force: true });
 });
 
 describe.skipIf(!linux)("the built-in browser in Electron", () => {
-  it("never lets a request reach a blocked site or an Ovis server, and lists a tab without its query", async () => {
+  it("never lets a request reach a blocked site or an Pastir server, and lists a tab without its query", async () => {
     const electron = resolve(import.meta.dir, "..", "node_modules", "electron", "dist", "electron");
     if (!existsSync(electron)) throw new Error(`No Electron binary at ${electron}: bun install does not fetch it; run node node_modules/electron/install.js in app/electron`);
     const run = Bun.spawn([electron, "--no-sandbox", "--ozone-platform=headless", "--disable-gpu", "--host-resolver-rules=MAP rebind.test 127.0.0.1, MAP own.test 127.0.0.2, MAP late.test 127.0.0.1, MAP namedpc.test 127.0.0.3, MAP alias.test 127.0.0.3, MAP publicpc.test 203.0.113.5, MAP shared.test 203.0.113.5", join(build, "browserTabs.harness.js")], {
-      env: { ...process.env, OVIS_TEST_PORT: String(site.port), OVIS_TEST_OVIS_PORT: String(ovis.port), OVIS_TEST_OWN_PORT: String(own.port), OVIS_TEST_NAMED_PORT: String(named.port), ELECTRON_ENABLE_LOGGING: "", XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "" },
+      env: { ...process.env, PASTIR_TEST_PORT: String(site.port), PASTIR_TEST_PASTIR_PORT: String(pastir.port), PASTIR_TEST_OWN_PORT: String(own.port), PASTIR_TEST_NAMED_PORT: String(named.port), ELECTRON_ENABLE_LOGGING: "", XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "" },
       stdout: "pipe",
       stderr: "ignore",
       timeout: 45_000,
@@ -94,7 +94,7 @@ describe.skipIf(!linux)("the built-in browser in Electron", () => {
     if (result.error !== undefined) throw new Error(`The harness failed:\n${output}`);
     const port = site.port;
     expect(result.blockedTab).toBeNull();
-    expect(result.ovisTab).toBeNull();
+    expect(result.pastirTab).toBeNull();
     expect(result.listed).toEqual([{ address: `http://a.localhost:${port}/`, profile: "agent" }]);
     expect(result.page).toEqual({ fetch: "refused", ownFetch: "loaded", redirectedFetch: "refused", socket: "refused", image: "refused", frame: "settled", rebound: "refused", popup: "none", ownPopup: "none" });
     expect(result.popupTabs).toBe(1);
@@ -130,7 +130,7 @@ describe.skipIf(!linux)("the built-in browser in Electron", () => {
     expect(result.overLimit).toBeNull();
     expect(result.agentLimit).toEqual({ atLimit: true, over: null });
     expect(seen.filter(({ host }) => host.startsWith("b.localhost") || host.startsWith("c.localhost"))).toEqual([]);
-    expect(ovisSeen).toEqual([]);
+    expect(pastirSeen).toEqual([]);
     expect(seen.map(({ path }) => path)).toEqual(expect.arrayContaining(["/", "/own-fetch", "/redirect", "/own-popup", "/after", "/kept"]));
     expect(seen.filter(({ path }) => ["/own-ip", "/own-name", "/late"].includes(path))).toEqual([]);
   }, 60_000);

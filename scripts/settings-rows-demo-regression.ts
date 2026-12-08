@@ -45,7 +45,7 @@ interface HeldVoice { voiceAsked: () => number; releaseVoice: () => void; groupO
 async function heldGroupLanding(browser: import("playwright-core").Browser, url: string): Promise<void> {
   const context = await appContext(browser, { viewport: { width: 390, height: 480 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: "en" });
   try {
-    await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify(SETTINGS));
+    await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify(SETTINGS));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -91,7 +91,7 @@ async function heldGroupLanding(browser: import("playwright-core").Browser, url:
 async function focusAndLandings(browser: import("playwright-core").Browser, url: string): Promise<void> {
   const context = await appContext(browser, { viewport: { width: 1440, height: 900 }, locale: "en" });
   try {
-    await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify(SETTINGS));
+    await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify(SETTINGS));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -156,7 +156,7 @@ async function dialogSearch(browser: import("playwright-core").Browser, url: str
   for (const width of [1440, 390] as const) {
     const context = await appContext(browser, width === 390 ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true, locale: "en" } : { viewport: { width, height: 900 }, locale: "en" });
     try {
-      await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify(SETTINGS));
+      await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify(SETTINGS));
       // the phone is an iPhone, so lib/viewport.ts arms a field for its focus as Safari needs
       if (width === 390) await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "platform", { configurable: true, get: () => "iPhone" }));
       const page = await context.newPage();
@@ -187,7 +187,7 @@ async function dialogSearch(browser: import("playwright-core").Browser, url: str
       assert.equal(await dialog.getByRole("tablist").isVisible(), width !== 390, `${width}px: a phone's results take the list's place`);
 
       await results.getByRole("button", { name: "Increase terminal font size", exact: true }).click();
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").terminalFontSize === 14);
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").terminalFontSize === 14);
       const typedSize = results.getByRole("group", { name: "Terminal font size", exact: true }).getByRole("textbox", { name: "Terminal font size", exact: true });
       assert.equal(await typedSize.inputValue(), "14");
       assert.equal(await results.getByRole("group", { name: "Terminal font size", exact: true }).locator('[aria-live="polite"]').textContent(), "14px", `${width}px: a stepped size is announced`);
@@ -221,18 +221,18 @@ async function dialogSearch(browser: import("playwright-core").Browser, url: str
       assert.equal(await rangeLine.evaluate((node) => node.classList.contains("visually-hidden")), true, `${width}px: the next edit hides the range line`);
       await typedSize.press("Enter");
       assert.equal(await typedSize.inputValue(), "14", `${width}px: a pasted size out of range is refused`);
-      assert.equal(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").terminalFontSize)))), 14, `${width}px: a refused paste saves nothing`);
+      assert.equal(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").terminalFontSize)))), 14, `${width}px: a refused paste saves nothing`);
       await typedSize.fill("16");
       await typedSize.press("Enter");
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").terminalFontSize === 16);
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").terminalFontSize === 16);
       await typedSize.fill("１８");
       assert.equal(await typedSize.inputValue(), "１８", `${width}px: the typed full-width digits stay as typed until they are taken`);
       await typedSize.press("Enter");
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").terminalFontSize === 18);
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").terminalFontSize === 18);
       assert.equal(await typedSize.inputValue(), "18", `${width}px: a full-width size is shown in plain digits`);
       await typedSize.fill("14");
       await typedSize.press("Enter");
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").terminalFontSize === 14);
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").terminalFontSize === 14);
 
       await search.fill("quick replies");
       // the Lean key bar carries a Quick replies key, so its layout row is found too
@@ -272,7 +272,7 @@ async function dialogSearch(browser: import("playwright-core").Browser, url: str
         await search.fill("key bar");
         await results.getByRole("button", { name: "Edit key bar", exact: true }).click();
         await page.getByRole("dialog", { name: "Key bar", exact: true }).waitFor();
-        await historyHolds(page, "the key bar opened from a search", () => (history.state as { "ovis:settings"?: { page: string | null; keyBar: boolean } } | null)?.["ovis:settings"]?.keyBar === true);
+        await historyHolds(page, "the key bar opened from a search", () => (history.state as { "pastir:settings"?: { page: string | null; keyBar: boolean } } | null)?.["pastir:settings"]?.keyBar === true);
         await page.goBack();
         await dialog.getByRole("tabpanel", { name: "Terminal", exact: true }).waitFor();
         await page.goBack();
@@ -310,7 +310,7 @@ async function foldedGroups(browser: import("playwright-core").Browser, url: str
   for (const width of [1440, 390] as const) {
     const context = await appContext(browser, width === 390 ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true, locale: "en" } : { viewport: { width, height: 900 }, locale: "en" });
     try {
-      await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify({ ...SETTINGS, sidebarPeek: true, sidebarBackgroundWorkspaces: true }));
+      await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify({ ...SETTINGS, sidebarPeek: true, sidebarBackgroundWorkspaces: true }));
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -369,7 +369,7 @@ async function runtimeInUse(browser: import("playwright-core").Browser, url: str
   for (const width of [390, 1280]) {
     const context = await appContext(browser, { viewport: { width, height: width === 390 ? 844 : 800 }, isMobile: width === 390, hasTouch: width === 390, locale: "en" });
     try {
-      await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify(SETTINGS));
+      await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify(SETTINGS));
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -404,7 +404,7 @@ async function runtimeInUse(browser: import("playwright-core").Browser, url: str
 async function installedNotes(browser: import("playwright-core").Browser, url: string): Promise<void> {
   const context = await appContext(browser, { viewport: { width: 1280, height: 800 }, locale: "en" });
   try {
-    await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify(SETTINGS));
+    await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify(SETTINGS));
     await context.addInitScript((revision) => {
       const answers: Record<string, unknown> = {
         "/api/updates": { managed: true, auto_update: false, phase: "idle", current_revision: revision, latest_revision: null, current_version: null, latest_version: null, available: false, checked_at: "2099-01-01T00:00:00Z", blocked_reason: null, error: null },
@@ -440,8 +440,8 @@ async function alertChipsReset(browser: import("playwright-core").Browser, url: 
   const context = await appContext(browser, { viewport: { width: 1280, height: 800 }, locale: "en" });
   try {
     await context.addInitScript((settings) => {
-      localStorage.setItem("ovis:settings", settings);
-      localStorage.setItem("ovis:alert-filters", JSON.stringify({ permission: false, error: true, pcsOff: [] }));
+      localStorage.setItem("pastir:settings", settings);
+      localStorage.setItem("pastir:alert-filters", JSON.stringify({ permission: false, error: true, pcsOff: [] }));
     }, JSON.stringify({ ...SETTINGS, alertDone: "always" }));
     const page = await context.newPage();
     const errors: string[] = [];
@@ -464,19 +464,19 @@ async function alertChipsReset(browser: import("playwright-core").Browser, url: 
 
 /**
  * The sign-in is a fixture in this page's IndexedDB and the account service a route of this
- * context: nothing reaches GitHub or account.ovis.sh.
+ * context: nothing reaches GitHub or account.pastir.invalid.
  */
 async function accountPcList(browser: import("playwright-core").Browser, url: string): Promise<void> {
-  const service = "https://account.ovis.sh";
+  const service = "https://account.pastir.invalid";
   for (const [width, theme] of [[390, "light"], [390, "dark"], [1280, "light"], [1280, "dark"]] as const) {
     const context = await appContext(browser, { viewport: { width, height: width === 390 ? 844 : 800 }, isMobile: width === 390, hasTouch: width === 390, locale: "en" });
     const removed: string[] = [];
     try {
-      await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify({ ...SETTINGS, theme }));
+      await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify({ ...SETTINGS, theme }));
       // the PC's server names the account service its page signs in with (server/static.ts)
       await context.route((address) => address.href.startsWith(url) && (address.pathname.endsWith("/") || address.pathname.endsWith("/index.html")), async (route) => {
         const response = await route.fetch();
-        await route.fulfill({ response, body: (await response.text()).replace("</head>", `<meta name="ovis-pc-account-service" content="${service}" />\n</head>`) });
+        await route.fulfill({ response, body: (await response.text()).replace("</head>", `<meta name="pastir-pc-account-service" content="${service}" />\n</head>`) });
       });
       await context.route(`${service}/**`, (route) => {
         const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };
@@ -498,7 +498,7 @@ async function accountPcList(browser: import("playwright-core").Browser, url: st
       await page.goto(url);
       await page.locator(".conn-live").waitFor({ state: "attached" });
       await page.evaluate((service) => new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open("ovis-account", 1);
+        const request = indexedDB.open("pastir-account", 1);
         request.onupgradeneeded = () => { request.result.createObjectStore("account"); };
         request.onerror = () => reject(request.error);
         request.onsuccess = () => {
@@ -520,7 +520,7 @@ async function accountPcList(browser: import("playwright-core").Browser, url: st
       });
       assert.deepEqual(style, { listStyle: "none", display: "flex", border: "solid" }, `the account's PCs are styled rows in My devices (${width}px, ${theme})`);
       assert.equal(await page.locator("[data-section='account'] .relay-shell-pcs").count(), 0, "the Account group does not list the PCs a second time");
-      // no row claims to open its PC: this page cannot tell whether the browser is paired with it at app.ovis.sh.
+      // no row claims to open its PC: this page cannot tell whether the browser is paired with it at app.pastir.invalid.
       assert.equal(await list.getByRole("link", { name: "Open in browser" }).count(), 0, `no account PC row has an Open of its own (${width}px, ${theme})`);
       assert.equal(await list.getByRole("link").count(), 0, `no sentence or link to the hosted app under the account's PCs (${width}px, ${theme})`);
       // the rows only list: an offline PC is removed in Manage account, behind a confirm (below)
@@ -576,20 +576,20 @@ async function accountPcList(browser: import("playwright-core").Browser, url: st
  * Continue with Google on a PC's own page: the button shows under GitHub's only while the account
  * service lists Google for a PC's page (`GET /v1/providers`), and once signed in the Account group
  * lists the account's ways to sign in, with Remove on every one but the one this page signed in
- * with. The account service is a route of this context: nothing reaches Google, GitHub or account.ovis.sh.
+ * with. The account service is a route of this context: nothing reaches Google, GitHub or account.pastir.invalid.
  */
 async function accountGoogle(browser: import("playwright-core").Browser, url: string): Promise<void> {
-  const service = "https://account.ovis.sh";
+  const service = "https://account.pastir.invalid";
   for (const width of [390, 1280] as const) {
     for (const offered of [["github", "google"], ["github"]] as const) {
       for (const signedIn of [false, true]) {
         if (signedIn && offered.length === 1) continue;
         const context = await appContext(browser, { viewport: { width, height: width === 390 ? 844 : 800 }, isMobile: width === 390, hasTouch: width === 390, locale: "en" });
         try {
-          await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify({ ...SETTINGS, theme: "light" }));
+          await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify({ ...SETTINGS, theme: "light" }));
           await context.route((address) => address.href.startsWith(url) && (address.pathname.endsWith("/") || address.pathname.endsWith("/index.html")), async (route) => {
             const response = await route.fetch();
-            await route.fulfill({ response, body: (await response.text()).replace("</head>", `<meta name="ovis-pc-account-service" content="${service}" />\n</head>`) });
+            await route.fulfill({ response, body: (await response.text()).replace("</head>", `<meta name="pastir-pc-account-service" content="${service}" />\n</head>`) });
           });
           await context.route(`${service}/**`, (route) => {
             const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };
@@ -611,7 +611,7 @@ async function accountGoogle(browser: import("playwright-core").Browser, url: st
           await page.locator(".conn-live").waitFor({ state: "attached" });
           if (signedIn) {
             await page.evaluate((service) => new Promise<void>((resolve, reject) => {
-              const request = indexedDB.open("ovis-account", 1);
+              const request = indexedDB.open("pastir-account", 1);
               request.onupgradeneeded = () => { request.result.createObjectStore("account"); };
               request.onerror = () => reject(request.error);
               request.onsuccess = () => {
@@ -695,11 +695,11 @@ async function accountGoogle(browser: import("playwright-core").Browser, url: st
 async function rowResets(browser: import("playwright-core").Browser, url: string): Promise<void> {
   const context = await appContext(browser, { viewport: { width: 1440, height: 900 }, locale: "en" });
   try {
-    await context.addInitScript((settings) => { if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", settings); }, JSON.stringify(SETTINGS));
+    await context.addInitScript((settings) => { if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", settings); }, JSON.stringify(SETTINGS));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ovis:settings")!) as Record<string, unknown>);
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("pastir:settings")!) as Record<string, unknown>);
     const reset = (row: string) => page.getByRole("button", { name: `Restore defaults: ${row}`, exact: true });
     await page.goto(`${url}?settings=appearance`);
     await page.locator(".conn-live").waitFor({ state: "attached" });
@@ -776,7 +776,7 @@ async function rowSentences(browser: import("playwright-core").Browser, url: str
   // is as narrow as the dialog's was, where a row's sentence can lie on another row's control
   const desktop = await appContext(browser, { viewport: { width: 900, height: 900 }, locale: "en" });
   try {
-    await desktop.addInitScript((settings) => { if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", settings); }, JSON.stringify(SETTINGS));
+    await desktop.addInitScript((settings) => { if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", settings); }, JSON.stringify(SETTINGS));
     const page = await desktop.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -1048,7 +1048,7 @@ async function rowSentences(browser: import("playwright-core").Browser, url: str
 
   const phone = await appContext(browser, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: "en" });
   try {
-    await phone.addInitScript((settings) => { if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", settings); }, JSON.stringify(SETTINGS));
+    await phone.addInitScript((settings) => { if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", settings); }, JSON.stringify(SETTINGS));
     const page = await phone.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -1104,7 +1104,7 @@ async function rowSentences(browser: import("playwright-core").Browser, url: str
 async function mergedRows(browser: import("playwright-core").Browser, url: string): Promise<void> {
   const context = await appContext(browser, { viewport: { width: 1440, height: 900 }, locale: "en" });
   try {
-    await context.addInitScript((settings) => { if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", settings); }, JSON.stringify({ ...SETTINGS, voiceInput: "on", voiceEngine: "auto" }));
+    await context.addInitScript((settings) => { if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", settings); }, JSON.stringify({ ...SETTINGS, voiceInput: "on", voiceEngine: "auto" }));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -1132,7 +1132,7 @@ async function mergedRows(browser: import("playwright-core").Browser, url: strin
     assert.equal(await pressed("chat", "Show thinking"), "Hidden");
     await pick("chat", "Tidy dictated text", "Terminal");
     assert.equal(await pressed("chat", "Tidy dictated text"), "Terminal");
-    assert.deepEqual(await page.evaluate(() => { const saved = JSON.parse(localStorage.getItem("ovis:settings")!); return [saved.voicePolishChat, saved.voicePolishTerminal]; }), [false, true]);
+    assert.deepEqual(await page.evaluate(() => { const saved = JSON.parse(localStorage.getItem("pastir:settings")!); return [saved.voicePolishChat, saved.voicePolishTerminal]; }), [false, true]);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

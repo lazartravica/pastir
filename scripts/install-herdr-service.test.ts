@@ -22,14 +22,14 @@ function fn(name: string): string {
   if (!match) throw new Error(`install.sh defines no ${name}()`);
   return match[0];
 }
-const CONSTANTS = ["BIN_DIR", "OVIS_HOME", "HERDR_SERVICE", "HERDR_UNIT_DESCRIPTION", "HERDR_AGENT_LABEL"].map((name) => {
+const CONSTANTS = ["BIN_DIR", "PASTIR_HOME", "HERDR_SERVICE", "HERDR_UNIT_DESCRIPTION", "HERDR_AGENT_LABEL"].map((name) => {
   const line = new RegExp(`^${name}=.*$`, "m").exec(INSTALLER)?.[0];
   if (!line) throw new Error(`install.sh sets no ${name}`);
   return line;
 }).join("\n");
 const FUNCTIONS = ["say", "fail", "link", "quoted", "xml_text", "unit_text", "herdr_running", "keep_lingering", "desktop_pc", "service_path", "utf8_locale", "herdr_unit_ours", "forget_herdr_unit", "unit_not_wanted", "start_herdr", "herdr_failed", "running_lines", "unit_gone_line", "mac_agent_line", "herdr_command", "stop_plugin_server"].map(fn).join("\n");
 
-const dir = mkdtempSync(join(tmpdir(), "ovis-install-herdr-"));
+const dir = mkdtempSync(join(tmpdir(), "pastir-install-herdr-"));
 afterAll(() => {
   // a stand-in herdr left running by a test that failed midway
   for (const file of readdirSync(dir).filter((name) => name.startsWith("home-")).map((home) => join(dir, home, "herdr.pid")).filter((file) => existsSync(file))) {
@@ -67,8 +67,8 @@ esac`;
 const recorder = (name: string, body = "") => `echo "${name} $*" >> "$HOME/calls"\n${body}`;
 /** systemctl --user as a user manager answers it; its restart starts the unit's herdr as systemd would */
 const SYSTEMCTL = recorder("systemctl", `case "$*" in
-  "--user restart ovis-herdr.service") [ -e "$HOME/systemd-refuses" ] && exit 1; "$HOME/tools/herdr" server >/dev/null 2>&1 </dev/null & ;;
-  "--user is-active ovis-herdr.service") if [ -e "$HOME/unit-ran" ]; then echo active; else echo inactive; exit 3; fi ;;
+  "--user restart pastir-herdr.service") [ -e "$HOME/systemd-refuses" ] && exit 1; "$HOME/tools/herdr" server >/dev/null 2>&1 </dev/null & ;;
+  "--user is-active pastir-herdr.service") if [ -e "$HOME/unit-ran" ]; then echo active; else echo inactive; exit 3; fi ;;
   "is-enabled --quiet display-manager.service") [ -e "$HOME/display-manager" ] || exit 1 ;;
 esac
 exit 0`);
@@ -109,20 +109,20 @@ const logind = (linger: "yes" | "no" | "", enable = false) => recorder("loginctl
   *) exit 1 ;;
 esac`);
 const LINGERS = logind("yes");
-const unitOf = (home: string) => join(home, ".config", "systemd", "user", "ovis-herdr.service");
-const NOTE = (home: string) => join(home, ".local", "share", "ovis", "lingering");
+const unitOf = (home: string) => join(home, ".config", "systemd", "user", "pastir-herdr.service");
+const NOTE = (home: string) => join(home, ".local", "share", "pastir", "lingering");
 /** an SSH login's session, which says it is no desktop's */
 const SSH = { XDG_SESSION_TYPE: "tty" };
 
 describe.skipIf(process.platform === "win32")("start_herdr on Linux, with a user systemd", () => {
-  it("where lingering is on, registers ovis-herdr.service, which starts herdr and never stops it, enables it and starts it now", () => {
+  it("where lingering is on, registers pastir-herdr.service, which starts herdr and never stops it, enables it and starts it now", () => {
     const linux = pc({ systemctl: SYSTEMCTL, loginctl: LINGERS, id });
     try {
       const result = sh(`os=linux; start_herdr; echo "kept=$herdr_kept lingering=$lingering"`, { ...linux.env, ...SSH });
       expect(result.code, result.out).toBe(0);
       expect(result.out).toContain("kept=systemd lingering=on");
       expect(readFileSync(unitOf(linux.home), "utf8")).toBe(`[Unit]
-Description=herdr for Ovis: herdr's server, headless, which starts Ovis
+Description=herdr for Pastir: herdr's server, headless, which starts Pastir
 
 [Service]
 Type=oneshot
@@ -137,7 +137,7 @@ ExecStart=/bin/sh -c '"$$0" server </dev/null &' "${linux.bin}/herdr"
 WantedBy=default.target
 `);
       expect(linux.calls().filter((call) => call.startsWith("systemctl"))).toEqual([
-        "systemctl is-enabled --quiet display-manager.service", "systemctl --user show-environment", "systemctl --user daemon-reload", "systemctl --user enable ovis-herdr.service", "systemctl --user restart ovis-herdr.service",
+        "systemctl is-enabled --quiet display-manager.service", "systemctl --user show-environment", "systemctl --user daemon-reload", "systemctl --user enable pastir-herdr.service", "systemctl --user restart pastir-herdr.service",
       ]);
       // what herdr prints goes to the journal, never to the installer's own output
       expect(result.out).not.toContain("herdr server running");
@@ -171,7 +171,7 @@ WantedBy=default.target
       rmSync(join(linux.home, "up"));
       expect(sh("os=linux; start_herdr", linux.env).code).toBe(0);
       expect(readFileSync(unitOf(linux.home), "utf8")).toBe(first);
-      expect(readdirSync(join(linux.home, ".config", "systemd", "user"))).toEqual(["ovis-herdr.service"]);
+      expect(readdirSync(join(linux.home, ".config", "systemd", "user"))).toEqual(["pastir-herdr.service"]);
     } finally { linux.stop(); }
   });
 
@@ -276,7 +276,7 @@ WantedBy=default.target
         // the note goes only when lingering is off: otherwise it is still on, and the Uninstall turns it off
         expect(existsSync(NOTE(linux.home))).toBe(note);
         const calls = linux.calls().slice(before).filter((line) => line.startsWith("systemctl --user"));
-        expect(calls.filter((line) => line !== "systemctl --user show-environment")).toEqual(["systemctl --user disable ovis-herdr.service", "systemctl --user daemon-reload"]);
+        expect(calls.filter((line) => line !== "systemctl --user show-environment")).toEqual(["systemctl --user disable pastir-herdr.service", "systemctl --user daemon-reload"]);
       } finally { linux.stop(); }
     }
     const theirs = pc({ systemctl: SYSTEMCTL, loginctl: logind("no"), id });
@@ -327,16 +327,16 @@ WantedBy=default.target
   });
 });
 
-// the release's server of the binary before is stopped on an upgrade: only the plugin's own, never Ovis on herdr-core's
-// or one started by hand, whose state dir (~/.local/state/ovis) `stop` would take without the plugin's
+// the release's server of the binary before is stopped on an upgrade: only the plugin's own, never Pastir on herdr-core's
+// or one started by hand, whose state dir (~/.local/state/pastir) `stop` would take without the plugin's
 describe.skipIf(process.platform === "win32")("stop_plugin_server", () => {
-  it("stops Ovis by the state dir herdr gives the plugin, and leaves the installer's environment as it was", () => {
+  it("stops Pastir by the state dir herdr gives the plugin, and leaves the installer's environment as it was", () => {
     const { env } = pc({ id });
-    const call = `PLUGIN=devswha.ovis; ovis_cli() { echo "$* dir=\${HERDR_PLUGIN_STATE_DIR:-none}"; }; stop_plugin_server; stop_plugin_server >/dev/null; echo "after=\${HERDR_PLUGIN_STATE_DIR:-none}"`;
+    const call = `PLUGIN=devswha.pastir; pastir_cli() { echo "$* dir=\${HERDR_PLUGIN_STATE_DIR:-none}"; }; stop_plugin_server; stop_plugin_server >/dev/null; echo "after=\${HERDR_PLUGIN_STATE_DIR:-none}"`;
     expect(sh(call, env).out).toBe("after=none\n");
-    const shown = `PLUGIN=devswha.ovis; ovis_cli() { echo "$* dir=\${HERDR_PLUGIN_STATE_DIR:-none}" >&3; }; stop_plugin_server 3>&1; echo "after=\${HERDR_PLUGIN_STATE_DIR:-none}"`;
-    expect(sh(shown, env).out).toBe(`stop dir=${env["HOME"]}/.local/state/herdr/plugins/devswha.ovis\nafter=none\n`);
-    expect(sh(shown, { ...env, XDG_STATE_HOME: "/srv/state" }).out).toBe("stop dir=/srv/state/herdr/plugins/devswha.ovis\nafter=none\n");
+    const shown = `PLUGIN=devswha.pastir; pastir_cli() { echo "$* dir=\${HERDR_PLUGIN_STATE_DIR:-none}" >&3; }; stop_plugin_server 3>&1; echo "after=\${HERDR_PLUGIN_STATE_DIR:-none}"`;
+    expect(sh(shown, env).out).toBe(`stop dir=${env["HOME"]}/.local/state/herdr/plugins/devswha.pastir\nafter=none\n`);
+    expect(sh(shown, { ...env, XDG_STATE_HOME: "/srv/state" }).out).toBe("stop dir=/srv/state/herdr/plugins/devswha.pastir\nafter=none\n");
   });
 });
 
@@ -371,7 +371,7 @@ describe.skipIf(process.platform === "win32")("start_herdr without a service man
 });
 
 describe.skipIf(process.platform === "win32")("start_herdr on macOS", () => {
-  const plistOf = (home: string) => join(home, "Library", "LaunchAgents", "sh.ovis.herdr-server.plist");
+  const plistOf = (home: string) => join(home, "Library", "LaunchAgents", "sh.pastir.herdr-server.plist");
   /** launchd that loads the agent (its RunAtLoad starts herdr), or answers that it is loaded already ($HOME/loaded) */
   const LAUNCHCTL = recorder("launchctl", `case "$1" in
   print) [ -e "$HOME/loaded" ] ;;
@@ -386,15 +386,15 @@ esac`);
       expect(result.code, result.out).toBe(0);
       expect(result.out).toContain("kept=launchd");
       const plist = readFileSync(plistOf(mac.home), "utf8");
-      expect(plist).toContain("<key>Label</key><string>sh.ovis.herdr-server</string>");
+      expect(plist).toContain("<key>Label</key><string>sh.pastir.herdr-server</string>");
       expect(plist).toContain(`<key>ProgramArguments</key><array><string>${mac.bin}/herdr</string><string>server</string></array>`);
       expect(plist).toContain("<key>RunAtLoad</key><true/>");
       expect(plist).toContain("<key>AbandonProcessGroup</key><true/>");
       expect(plist).toContain("<key>LC_CTYPE</key><string>UTF-8</string>");
       expect(plist).toContain(`<key>WorkingDirectory</key><string>${mac.home}</string>`);
-      expect(plist).toContain(`<key>StandardOutPath</key><string>${mac.home}/Library/Logs/Ovis/herdr-server.log</string>`);
+      expect(plist).toContain(`<key>StandardOutPath</key><string>${mac.home}/Library/Logs/Pastir/herdr-server.log</string>`);
       expect(mac.calls().filter((call) => call.startsWith("launchctl"))).toEqual([
-        "launchctl enable gui/501/sh.ovis.herdr-server", "launchctl print gui/501/sh.ovis.herdr-server", `launchctl bootstrap gui/501 ${plistOf(mac.home)}`,
+        "launchctl enable gui/501/sh.pastir.herdr-server", "launchctl print gui/501/sh.pastir.herdr-server", `launchctl bootstrap gui/501 ${plistOf(mac.home)}`,
       ]);
       const lint = process.platform === "darwin" ? ["plutil", "-lint", plistOf(mac.home)] : ["python3", "-c", "import plistlib, sys; plistlib.load(open(sys.argv[1], 'rb'))", plistOf(mac.home)];
       if (Bun.which(lint[0]!)) expect(Bun.spawnSync(lint).exitCode).toBe(0);
@@ -407,7 +407,7 @@ esac`);
     try {
       expect(sh("os=darwin; start_herdr", mac.env).code).toBe(0);
       const calls = mac.calls().filter((call) => call.startsWith("launchctl"));
-      expect(calls).toEqual(["launchctl enable gui/501/sh.ovis.herdr-server", "launchctl print gui/501/sh.ovis.herdr-server", "launchctl kickstart gui/501/sh.ovis.herdr-server"]);
+      expect(calls).toEqual(["launchctl enable gui/501/sh.pastir.herdr-server", "launchctl print gui/501/sh.pastir.herdr-server", "launchctl kickstart gui/501/sh.pastir.herdr-server"]);
       expect(calls.some((call) => call.includes("bootout"))).toBe(false);
     } finally { mac.stop(); }
   });
@@ -436,20 +436,20 @@ esac`);
 });
 
 describe.skipIf(process.platform === "win32")("running_lines", () => {
-  const ovis = (running: boolean) => `ovis_cli() { ${running ? `echo "running http://127.0.0.1:7317 (pid 4242)"` : "echo stopped"}; }; ovis_command() { printf ovis; }; original_path=$PATH; herdr_bin=$(command -v herdr); runtime=herdr`;
+  const pastir = (running: boolean) => `pastir_cli() { ${running ? `echo "running http://127.0.0.1:7317 (pid 4242)"` : "echo stopped"}; }; pastir_command() { printf pastir; }; original_path=$PATH; herdr_bin=$(command -v herdr); runtime=herdr`;
   const lines = (state: string, tools: Record<string, string> = {}) => {
     const { env } = pc({ id, ...tools });
-    return sh(`${ovis(true)}; ${state}; running_lines`, env).out;
+    return sh(`${pastir(true)}; ${state}; running_lines`, env).out;
   };
-  const SEE = "Ovis: see them: ovis status, herdr status server. Stop Ovis: ovis stop (it starts again with herdr). Stop herdr and every terminal in it: herdr server stop\n";
+  const SEE = "Pastir: see them: pastir status, herdr status server. Stop Pastir: pastir stop (it starts again with herdr). Stop herdr and every terminal in it: herdr server stop\n";
 
-  it("says where Ovis runs, what starts it again, how to see it and how to stop it", () => {
+  it("says where Pastir runs, what starts it again, how to see it and how to stop it", () => {
     const systemd = lines("herdr_kept=systemd; lingering=turned-on");
     expect(systemd).toBe([
-      "Ovis: Ovis runs now at http://127.0.0.1:7317, in herdr, which the user service ovis-herdr starts whenever this PC starts, with nobody logged in\n",
+      "Pastir: Pastir runs now at http://127.0.0.1:7317, in herdr, which the user service pastir-herdr starts whenever this PC starts, with nobody logged in\n",
       SEE,
-      "Ovis: a herdr that stops or crashes is not started again until this PC starts again, or until this installer runs again\n",
-      "Ovis: lingering is on for alice now, so herdr runs with nobody logged in; the guide's Uninstall turns it off again\n",
+      "Pastir: a herdr that stops or crashes is not started again until this PC starts again, or until this installer runs again\n",
+      "Pastir: lingering is on for alice now, so herdr runs with nobody logged in; the guide's Uninstall turns it off again\n",
     ].join(""));
     const off = lines("herdr_kept=linger-off; lingering=off");
     expect(off).toContain("which was started in the background and keeps running after you log out. Nothing starts it after a restart: lingering is off for alice, and turning it on needs an administrator (sudo loginctl enable-linger alice); then run this installer again and herdr starts whenever this PC starts\n");
@@ -460,33 +460,33 @@ describe.skipIf(process.platform === "win32")("running_lines", () => {
     const launchd = lines("herdr_kept=launchd; lingering=");
     expect(launchd).toContain("which launchd starts at your login (");
     expect(launchd).toContain("not started again until your next login");
-    expect(lines("herdr_kept=linger-off; lingering=off; herdr_unit_gone=linger-off")).toContain("Ovis: removed the user service ovis-herdr an earlier run set up: lingering is off for alice now, so it would start herdr at each login inside your service manager, which ends herdr with that login\n");
-    expect(lines("herdr_kept=declined; lingering=; herdr_unit_gone=declined")).toContain("Ovis: removed the user service ovis-herdr an earlier run set up, as --no-service asks: nothing starts herdr at boot now; herdr runs on until you stop it\n");
-    expect(lines("herdr_kept=; lingering=; herdr_unit_gone=desktop; desktop_found='a graphical session of yours'")).toContain("Ovis: removed the user service ovis-herdr an earlier run set up: this PC has a graphical session of yours, and herdr started at boot would give its terminals no display; herdr runs on until you stop it\n");
+    expect(lines("herdr_kept=linger-off; lingering=off; herdr_unit_gone=linger-off")).toContain("Pastir: removed the user service pastir-herdr an earlier run set up: lingering is off for alice now, so it would start herdr at each login inside your service manager, which ends herdr with that login\n");
+    expect(lines("herdr_kept=declined; lingering=; herdr_unit_gone=declined")).toContain("Pastir: removed the user service pastir-herdr an earlier run set up, as --no-service asks: nothing starts herdr at boot now; herdr runs on until you stop it\n");
+    expect(lines("herdr_kept=; lingering=; herdr_unit_gone=desktop; desktop_found='a graphical session of yours'")).toContain("Pastir: removed the user service pastir-herdr an earlier run set up: this PC has a graphical session of yours, and herdr started at boot would give its terminals no display; herdr runs on until you stop it\n");
     const doomed = lines("herdr_kept=; lingering=; herdr_unit_gone=linger-off; herdr_doomed=1");
-    expect(doomed).toContain("Ovis: this herdr was started at this login by the user service ovis-herdr, inside your service manager, and lingering is off for alice: it ends when you log out, with every terminal in it. The installer removed that service. To have herdr outlive the logout, stop it (herdr server stop) and run this installer again; to have it start whenever this PC starts, an administrator turns lingering on (sudo loginctl enable-linger alice), then run this installer again\n");
+    expect(doomed).toContain("Pastir: this herdr was started at this login by the user service pastir-herdr, inside your service manager, and lingering is off for alice: it ends when you log out, with every terminal in it. The installer removed that service. To have herdr outlive the logout, stop it (herdr server stop) and run this installer again; to have it start whenever this PC starts, an administrator turns lingering on (sudo loginctl enable-linger alice), then run this installer again\n");
     expect(doomed).not.toContain("removed the user service");
-    expect(lines("herdr_kept=; lingering=; herdr_unit_gone=linger-off; herdr_doomed=0")).toContain("Ovis: removed the user service ovis-herdr an earlier run set up: lingering is off for alice now");
+    expect(lines("herdr_kept=; lingering=; herdr_unit_gone=linger-off; herdr_doomed=0")).toContain("Pastir: removed the user service pastir-herdr an earlier run set up: lingering is off for alice now");
     // --no-service leaves a Mac's LaunchAgent, which the Mac app shares, and says how to remove it
     const { env, home } = pc({ id });
     mkdirSync(join(home, "Library", "LaunchAgents"), { recursive: true });
-    writeFileSync(join(home, "Library", "LaunchAgents", "sh.ovis.herdr-server.plist"), "<plist/>");
-    expect(sh(`${ovis(true)}; os=darwin; no_service=1; herdr_kept=declined; lingering=; running_lines`, env).out).toContain(`Ovis: the LaunchAgent sh.ovis.herdr-server is still there and starts herdr at your login: --no-service leaves it, since the Mac app sets up the same one. To have none: launchctl disable gui/501/sh.ovis.herdr-server; rm ${home}/Library/LaunchAgents/sh.ovis.herdr-server.plist\n`);
-    expect(sh(`${ovis(true)}; os=darwin; no_service=0; herdr_kept=launchd; lingering=; running_lines`, env).out).not.toContain("is still there");
+    writeFileSync(join(home, "Library", "LaunchAgents", "sh.pastir.herdr-server.plist"), "<plist/>");
+    expect(sh(`${pastir(true)}; os=darwin; no_service=1; herdr_kept=declined; lingering=; running_lines`, env).out).toContain(`Pastir: the LaunchAgent sh.pastir.herdr-server is still there and starts herdr at your login: --no-service leaves it, since the Mac app sets up the same one. To have none: launchctl disable gui/501/sh.pastir.herdr-server; rm ${home}/Library/LaunchAgents/sh.pastir.herdr-server.plist\n`);
+    expect(sh(`${pastir(true)}; os=darwin; no_service=0; herdr_kept=launchd; lingering=; running_lines`, env).out).not.toContain("is still there");
     // herdr ran before the install: nothing of it is the installer's to tell how to stop
     const before = lines("herdr_kept=; lingering=");
-    expect(before).toBe("Ovis: Ovis runs now at http://127.0.0.1:7317, and starts whenever herdr does. See it: ovis status. Stop it: ovis stop\n");
+    expect(before).toBe("Pastir: Pastir runs now at http://127.0.0.1:7317, and starts whenever herdr does. See it: pastir status. Stop it: pastir stop\n");
   });
 
   it("says nothing of a server that does not run", () => {
     const { env } = pc({ id });
-    expect(sh(`${ovis(false)}; herdr_kept=systemd; lingering=on; running_lines`, env).out).toBe("");
+    expect(sh(`${pastir(false)}; herdr_kept=systemd; lingering=on; running_lines`, env).out).toBe("");
   });
 });
 
 describe.skipIf(process.platform === "win32")("the guide's Uninstall", () => {
   const guide = readFileSync(join(ROOT, "docs", "guide.md"), "utf8");
-  const uninstall = guide.slice(guide.indexOf("### Uninstall"), guide.indexOf("## How Ovis fits with herdr"));
+  const uninstall = guide.slice(guide.indexOf("### Uninstall"), guide.indexOf("## How Pastir fits with herdr"));
   const line = (word: string) => uninstall.split("\n").find((text) => text.includes(word) && !text.trimStart().startsWith("#")) ?? "";
   const paste = (text: string, env: Record<string, string>) => Bun.spawnSync(["/bin/sh", "-c", text], { env, stdout: "pipe", stderr: "pipe", timeout: 20_000 });
 
@@ -495,13 +495,13 @@ describe.skipIf(process.platform === "win32")("the guide's Uninstall", () => {
     try {
       expect(sh("os=linux; start_herdr", linux.env).code).toBe(0);
       const before = linux.calls().length;
-      for (const word of ["ovis-herdr", "lingering"]) expect(paste(line(word), linux.env).exitCode, line(word)).toBe(0);
+      for (const word of ["pastir-herdr", "lingering"]) expect(paste(line(word), linux.env).exitCode, line(word)).toBe(0);
       const calls = linux.calls().slice(before);
-      expect(calls).toContain("systemctl --user disable ovis-herdr");
+      expect(calls).toContain("systemctl --user disable pastir-herdr");
       expect(calls.some((call) => / (stop|kill)\b/.test(call))).toBe(false);
       expect(calls).toContain("loginctl disable-linger");
-      expect(existsSync(join(linux.home, ".config", "systemd", "user", "ovis-herdr.service"))).toBe(false);
-      expect(existsSync(join(linux.home, ".local", "share", "ovis", "lingering"))).toBe(false);
+      expect(existsSync(join(linux.home, ".config", "systemd", "user", "pastir-herdr.service"))).toBe(false);
+      expect(existsSync(join(linux.home, ".local", "share", "pastir", "lingering"))).toBe(false);
       // herdr and its terminals run on
       expect(() => process.kill(Number(readFileSync(join(linux.home, "herdr.pid"), "utf8")), 0)).not.toThrow();
     } finally { linux.stop(); }
@@ -516,9 +516,9 @@ describe.skipIf(process.platform === "win32")("the guide's Uninstall", () => {
   it("disables and removes the LaunchAgent on macOS without booting it out", () => {
     const mac = pc({ launchctl: recorder("launchctl"), id });
     mkdirSync(join(mac.home, "Library", "LaunchAgents"), { recursive: true });
-    writeFileSync(join(mac.home, "Library", "LaunchAgents", "sh.ovis.herdr-server.plist"), "<plist/>");
-    expect(paste(line("sh.ovis.herdr-server"), mac.env).exitCode).toBe(0);
-    expect(mac.calls()).toEqual(["launchctl disable gui/501/sh.ovis.herdr-server"]);
-    expect(existsSync(join(mac.home, "Library", "LaunchAgents", "sh.ovis.herdr-server.plist"))).toBe(false);
+    writeFileSync(join(mac.home, "Library", "LaunchAgents", "sh.pastir.herdr-server.plist"), "<plist/>");
+    expect(paste(line("sh.pastir.herdr-server"), mac.env).exitCode).toBe(0);
+    expect(mac.calls()).toEqual(["launchctl disable gui/501/sh.pastir.herdr-server"]);
+    expect(existsSync(join(mac.home, "Library", "LaunchAgents", "sh.pastir.herdr-server.plist"))).toBe(false);
   });
 });

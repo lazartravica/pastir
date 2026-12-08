@@ -47,9 +47,9 @@ const reader = readerFromSearch(pageSearch());
 reloadWhenReaderChanges(reader);
 
 window.addEventListener("error", (event) => {
-  if (isReportableWindowError(event.error, event.message)) console.error("Ovis: uncaught error", event.error ?? event.message);
+  if (isReportableWindowError(event.error, event.message)) console.error("Pastir: uncaught error", event.error ?? event.message);
 });
-window.addEventListener("unhandledrejection", (event) => console.error("Ovis: unhandled rejection", event.reason));
+window.addEventListener("unhandledrejection", (event) => console.error("Pastir: unhandled rejection", event.reason));
 
 // A render error the parts below do not catch would unmount the whole tree and leave the page
 // blank, and an installed web app has no reload button: AppCrash offers one. It sits outside
@@ -89,7 +89,7 @@ const languageReady = new Promise<void>((resolve) => {
   void loadWantedLanguage().catch(() => undefined).then(() => { clearTimeout(cap); resolve(); });
 });
 
-// the hosted shell (app.ovis.sh) reaches its PC through the relay: it pairs or picks the PC first,
+// the hosted shell (app.pastir.invalid) reaches its PC through the relay: it pairs or picks the PC first,
 // sets the transport, and only then mounts the app; the build a PC serves has no such meta and
 // mounts the app as before. The shell takes its address in at once and draws once its dictionary is in too.
 // A surface the address opens is drawn in the first commit, as before it had a chunk of its own. Settings' history entry

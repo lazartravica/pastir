@@ -11,14 +11,14 @@ import { composerDrafts } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
 const pane = "attachment-preview-pane";
-const draftKey = `ovis:composer-draft:${pane}`;
+const draftKey = `pastir:composer-draft:${pane}`;
 const frameGlobals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver", "HTMLElement", "Element", "Node"] as const;
 const saved = new Map<string, PropertyDescriptor | undefined>();
 const uploads = new Map<string, { resolve: (path: string) => void; reject: (error: unknown) => void }>();
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const [key, value] of Object.entries({ languages: ["en"], userAgent: "test", maxTouchPoints: 0 })) {
     Object.defineProperty(page.window.navigator, key, { configurable: true, value });
   }
@@ -80,7 +80,7 @@ async function attach(...files: File[]): Promise<void> {
   });
 }
 
-async function resolveUpload(name: string, path = `/work/.ovis/${name}`): Promise<void> {
+async function resolveUpload(name: string, path = `/work/.pastir/${name}`): Promise<void> {
   const pending = uploads.get(name);
   if (!pending) throw new Error(`No pending upload for ${name}`);
   await act(async () => { pending.resolve(path); });

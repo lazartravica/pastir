@@ -46,7 +46,7 @@ export const QUIET_ADMISSIONS_PER_WINDOW = 60;
 export const ACCOUNT_REQUESTS_PER_WINDOW = 600;
 export const DEVICE_CODE_TTL_S = 900;
 export const DEVICE_POLL_S = 5;
-export const ACCOUNT_RING = { pane_id: null, title: "Ovis", body: "Your Ovis account has news", tag: "ovis-account" } as const;
+export const ACCOUNT_RING = { pane_id: null, title: "Pastir", body: "Your Pastir account has news", tag: "pastir-account" } as const;
 
 export interface FakeRing { account: string; endpoint: string; payload: typeof ACCOUNT_RING }
 export const SIGNIN_CODE_TTL_MS = 60_000;
@@ -61,11 +61,11 @@ export const METHOD_SETTLE_MS = 24 * 60 * 60_000;
 type AutoMethod = "email" | "fold";
 
 /** The web app's redirect: the code comes back in the fragment there, so it never reaches the host's logs. */
-export const WEB_REDIRECT = "https://app.ovis.sh/";
+export const WEB_REDIRECT = "https://app.pastir.invalid/";
 
 /** The only redirects sign-in returns to (docs/account.md, "Signing in"), compared exactly. */
 export function isAllowedRedirect(uri: string): boolean {
-  if (uri === WEB_REDIRECT || uri === "ovis://account/callback") return true;
+  if (uri === WEB_REDIRECT || uri === "pastir://account/callback") return true;
   const loopback = /^http:\/\/127\.0\.0\.1:([0-9]{1,5})\/callback$/.exec(uri);
   return loopback !== null && Number(loopback[1]) >= 1 && Number(loopback[1]) <= 65535;
 }
@@ -227,7 +227,7 @@ export class FakeAccountService {
   /** each key's last used day by `account\0key`, as account_devices.last_used_day keeps it */
   private readonly usedDays = new Map<string, string>();
   private readonly snapshots = new Map<string, SnapshotState>();
-  /** OVIS_ACCOUNT_OPENS_ALL at the service: off, the snapshot and safety-record routes do not exist. */
+  /** PASTIR_ACCOUNT_OPENS_ALL at the service: off, the snapshot and safety-record routes do not exist. */
   opensAll = false;
   /** Newer services distinguish a listed PC's snapshot opt-out from a hidden 404. */
   reportsStep2Off = false;
@@ -237,7 +237,7 @@ export class FakeAccountService {
    * sent to /v1/devices/remove. Off, the list reads as one from before device management.
    */
   deviceRemoval = false;
-  /** OVIS_OLDER_DEVICE_REMOVAL at the service: a device may remove one registered before it (with deviceRemoval). */
+  /** PASTIR_OLDER_DEVICE_REMOVAL at the service: a device may remove one registered before it (with deviceRemoval). */
   olderDeviceRemoval = false;
   /** the ids of removals /v1/devices/remove committed, which a retry of the same record finds done */
   private readonly removals = new Set<string>();
@@ -745,7 +745,7 @@ export class FakeAccountService {
       if (provider !== undefined && request.method === "GET") return this.signIn(url, provider);
       if (url.pathname === "/v1/token" && request.method === "POST") return await this.token(request);
       if (url.pathname === "/v1/providers" && request.method === "GET") return json(this.emailLink === null ? this.offered : { ...this.offered, email_link: this.emailLink });
-      if (url.pathname === "/v1/signin/ovis/device" && request.method === "POST" && (this.offered.device_page ?? []).length > 0) {
+      if (url.pathname === "/v1/signin/pastir/device" && request.method === "POST" && (this.offered.device_page ?? []).length > 0) {
         const body = JSON.parse(await request.text()) as Record<string, unknown>;
         const label = body.label;
         if (body.code_challenge_method !== "S256" || typeof body.code_challenge !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.code_challenge)
@@ -1324,7 +1324,7 @@ export class FakeAccountService {
   }
 
   /**
-   * The PC leaves an account by its own proof, with no bearer (`ovis logout`, account#65): as a DELETE /v1/pcs does, the
+   * The PC leaves an account by its own proof, with no bearer (`pastir logout`, account#65): as a DELETE /v1/pcs does, the
    * listing and its untaken admission end; its mailbox and admissions for the account go; and for PC_LEFT_MS a PUT
    * lists it again only with the PC's own proof. 204 whether or not the account listed it.
    */

@@ -16,12 +16,12 @@ import { AccountSection } from "./AccountSection.tsx";
 
 // Signing in on a PC's own page adds the PC in the same step (docs/account.md, "Adding a PC"): the sign-in
 // that finishes on this screen lists the PC and waits; one that was already there only offers the button.
-const SERVICE = "https://account.ovis.example";
+const SERVICE = "https://account.pastir.example";
 const ACCOUNT = "acct_one";
-const MARKER = "ovis-add-pc-waiting";
+const MARKER = "pastir-add-pc-waiting";
 const publicKey = exportPublicKey(generateKeyPair().publicKey);
 const SERVER = deriveServerId(importPublicKey(publicKey));
-const OFFER = encodeOffer({ v: 1, server_id: SERVER, server_public_key: publicKey, relay: "wss://relay.ovis.example", name: "desk" }, "https://app.ovis.example");
+const OFFER = encodeOffer({ v: 1, server_id: SERVER, server_public_key: publicKey, relay: "wss://relay.pastir.example", name: "desk" }, "https://app.pastir.example");
 
 describe("signing in on a PC's own page", () => {
   const descriptors = new Map<string, PropertyDescriptor | undefined>();
@@ -67,16 +67,16 @@ describe("signing in on a PC's own page", () => {
     Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: page.window.HTMLElement });
     Object.defineProperty(page.window.navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36" });
     const meta = page.window.document.createElement("meta");
-    meta.name = "ovis-pc-account-service";
+    meta.name = "pastir-pc-account-service";
     meta.content = SERVICE;
     page.window.document.head.append(meta);
     const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const url = new URL(String(input instanceof Request ? input.url : input), "https://workstation.example.ts.net");
       if (url.origin !== SERVICE) {
-        asked.push({ path: url.pathname, localOnly: new Headers(input instanceof Request ? input.headers : init?.headers).get("x-ovis-local-only") === "1" });
+        asked.push({ path: url.pathname, localOnly: new Headers(input instanceof Request ? input.headers : init?.headers).get("x-pastir-local-only") === "1" });
         if (url.pathname === "/api/account/status" && statusHangs) return new Promise<Response>(() => {});
-        if (url.pathname === "/api/relay") return Response.json({ phase: relay, relay: "wss://relay.ovis.example", app: "https://app.ovis.example", sessions: 0, blocked: null, error: null });
-        if (url.pathname === "/api/relay/start") { relay = "online"; return Response.json({ phase: "connecting", relay: "wss://relay.ovis.example", app: "https://app.ovis.example", sessions: 0, blocked: null, error: null }); }
+        if (url.pathname === "/api/relay") return Response.json({ phase: relay, relay: "wss://relay.pastir.example", app: "https://app.pastir.example", sessions: 0, blocked: null, error: null });
+        if (url.pathname === "/api/relay/start") { relay = "online"; return Response.json({ phase: "connecting", relay: "wss://relay.pastir.example", app: "https://app.pastir.example", sessions: 0, blocked: null, error: null }); }
         if (url.pathname === "/api/health") return Response.json({ ok: true, bridge_protocol: 1, auth: { required: false, authenticated: true, via: "loopback", role }, security: { pairing_gate: "closed", token_configured: false } });
         if (url.pathname === "/api/relay/link" && relay === "off") return Response.json({ error: { code: "relay_off", message: "Start the relay before pairing." } }, { status: 409 });
         if (url.pathname === "/api/account/status") {

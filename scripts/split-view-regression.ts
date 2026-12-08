@@ -8,7 +8,7 @@ import type { TabMovedToWorkspace } from "../shared/protocol.ts";
 import { shownRows } from "./shown-rows.ts";
 
 export async function checkSplitView(browser: Browser, origin: string): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "ovis-split-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-split-"));
   const workspaces: string[] = [];
   const contexts: BrowserContext[] = [];
   const panesFor = async (...suffixes: string[]): Promise<string[]> => {
@@ -16,7 +16,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
     for (const suffix of suffixes) {
       const cwd = join(root, suffix);
       mkdirSync(cwd);
-      const created = await workspaceCreate({ cwd, label: `ovis-test-split-${suffix}` });
+      const created = await workspaceCreate({ cwd, label: `pastir-test-split-${suffix}` });
       workspaces.push(created.workspace.workspace_id);
       ids.push(created.root_pane.pane_id);
       await herdrRpc("pane.report_agent", { pane_id: created.root_pane.pane_id, source: "manual", agent: "claude", state: "idle" });
@@ -27,14 +27,14 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
     contexts.push(context);
     await context.addInitScript(([ids, lens, blockViewWrites, platform]) => {
-      if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", alertDone: "off" }));
-      for (const id of ids as string[]) localStorage.setItem(`ovis:view:${id}`, lens as string);
+      if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", alertDone: "off" }));
+      for (const id of ids as string[]) localStorage.setItem(`pastir:view:${id}`, lens as string);
       if (blockViewWrites) {
         const setItem = Storage.prototype.setItem;
         Object.defineProperty(Storage.prototype, "setItem", {
           configurable: true,
           value(this: Storage, key: string, value: string) {
-            if (this === localStorage && key.startsWith("ovis:view:")) throw new DOMException("Storage disabled", "SecurityError");
+            if (this === localStorage && key.startsWith("pastir:view:")) throw new DOMException("Storage disabled", "SecurityError");
             setItem.call(this, key, value);
           },
         });
@@ -250,7 +250,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
         await preview(false, null);
         assert.equal(await page.locator(".pane-slot").count(), 1, "cancelling does not create a half");
         await page.locator(`.pane-frame[data-layout-pane="${opened}"]`).getByRole("log").waitFor();
-        assert.equal(await page.evaluate(() => sessionStorage.getItem("ovis:split")), null, "cancelling does not save a split");
+        assert.equal(await page.evaluate(() => sessionStorage.getItem("pastir:split")), null, "cancelling does not save a split");
       };
 
       await preview(false, null);
@@ -466,7 +466,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       const beside = (await paneSplit(first, "right", false)).pane_id;
       await paneFocus(elsewhere);
       const { page, errors } = await open([first, beside], "terminal", (context) => context.addInitScript(() => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", alertDone: "off", followHerdrFocus: true }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", alertDone: "off", followHerdrFocus: true }));
       }));
       const swapApplied = Promise.withResolvers<void>();
       const releaseSwap = Promise.withResolvers<void>();
@@ -549,7 +549,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       const tabId = snapshot.panes.find((pane) => pane.pane_id === first)!.tab_id;
       const carried = snapshot.layouts.find((layout) => layout.tab_id === tabId)!.focused_pane_id;
       const other = carried === first ? beside : first;
-      const row = page.locator("[draggable='true']", { hasText: "ovis-test-split-title-swap" }).first();
+      const row = page.locator("[draggable='true']", { hasText: "pastir-test-split-title-swap" }).first();
       const rowBox = (await row.boundingBox())!;
       const title = (await head(other).boundingBox())!;
       await page.mouse.move(rowBox.x + 20, rowBox.y + rowBox.height / 2);
@@ -579,7 +579,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       await page.getByRole("button", { name: "Open workspace list", exact: true }).click();
       await page.locator(`.pane-select[title^="${hidden} —"]`).click();
       await page.locator(`.pane-frame[data-layout-pane="${hidden}"]`).getByRole("log").waitFor();
-      assert.notEqual(await page.evaluate(() => sessionStorage.getItem("ovis:split")), null, "the split is kept while the window is narrow");
+      assert.notEqual(await page.evaluate(() => sessionStorage.getItem("pastir:split")), null, "the split is kept while the window is narrow");
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.waitForFunction(() => document.querySelectorAll(".pane-slot").length === 2);
       await isActive(page, "left");
@@ -595,7 +595,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       const frames: string[] = [];
       const { page, errors } = await open([first, beside], "terminal", async (context) => {
         await context.addInitScript(([other]) => {
-          sessionStorage.setItem("ovis:split", JSON.stringify({ other: { machineId: "local", paneId: other }, bSide: "right", active: "a" }));
+          sessionStorage.setItem("pastir:split", JSON.stringify({ other: { machineId: "local", paneId: other }, bSide: "right", active: "a" }));
         }, [first] as const);
         const note = (direction: string, payload: string | Buffer): void => {
           try {
@@ -720,7 +720,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       await settled(page);
       assert.equal(await half(page, "left").locator(".pane-slot-action").first().getAttribute("aria-label"), "Show the chat",
         "the inactive half reflects its explicit terminal choice");
-      assert.equal(await page.evaluate((pane) => localStorage.getItem(`ovis:view:${pane}`), left), "chat",
+      assert.equal(await page.evaluate((pane) => localStorage.getItem(`pastir:view:${pane}`), left), "chat",
         "the fixture's stored value remains unchanged after the blocked write");
       await half(page, "left").locator(".terminal-host").click({ position: { x: 40, y: 40 } });
       await isActive(page, "left");
@@ -823,7 +823,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       await splitRight(page, right);
       const shows = (side: string, pane: string) => page.waitForFunction(([which, id]) =>
         document.querySelector(`.pane-slot[data-side="${which}"] [data-layout-pane="${id}"]:not([inert])`) !== null, [side, pane] as const);
-      const moveOut = async (side: string, to = "ovis-test-split-move-target"): Promise<string> => {
+      const moveOut = async (side: string, to = "pastir-test-split-move-target"): Promise<string> => {
         await half(page, side).locator('.tab-strip [role=tab][aria-selected="true"]').click({ button: "right" });
         await page.getByRole("menuitem", { name: "Move to workspace…", exact: true }).click();
         const answered = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname.endsWith("/tab/move-to-workspace"));
@@ -845,7 +845,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       await shows("left", movedLeft);
       assert.equal(await page.locator(".pane-slot").count(), 2, "the split stays when the active half's tab moves");
       await isActive(page, "right");
-      assert.deepEqual(await page.evaluate((ids) => ids.map((id) => localStorage.getItem(`ovis:view:${id}`)), [left, right, movedLeft, movedRight]),
+      assert.deepEqual(await page.evaluate((ids) => ids.map((id) => localStorage.getItem(`pastir:view:${id}`)), [left, right, movedLeft, movedRight]),
         [null, null, "terminal", "terminal"]);
 
       // herdr can drop the old ID from a roster before the move answers: until it does, neither half
@@ -856,7 +856,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
         const held = new Promise<void>((resolve) => { release = resolve; });
         await page.route("**/tab/move-to-workspace", async (route) => { const response = await route.fetch(); await held; await route.fulfill({ response }); });
         const dropped = page.waitForResponse(async (response) => new URL(response.url()).pathname === "/api/machines" && !(await response.text()).includes(`"${pane}"`));
-        const moving = moveOut(side, "ovis-test-split-move-back");
+        const moving = moveOut(side, "pastir-test-split-move-back");
         await dropped;
         await report(probe, "working");
         await page.locator(`.pane-item:has(.pane-select[title^="${probe} —"]) [data-status="working"]`).first().waitFor({ state: "attached" });
@@ -920,7 +920,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       await shows("left", left);
       const composer = half(page, "left").getByRole("textbox", { name: "Message", exact: true });
       await composer.fill("held across the move");
-      await page.waitForFunction((id) => (localStorage.getItem(`ovis:composer-draft:${id}`) ?? "").includes("held across the move"), left);
+      await page.waitForFunction((id) => (localStorage.getItem(`pastir:composer-draft:${id}`) ?? "").includes("held across the move"), left);
       const { move_result } = await herdrRpc<{ move_result: { pane: { pane_id: string } } }>("pane.move", {
         pane_id: left, destination: { type: "new_tab", workspace_id: target }, focus: false,
       });
@@ -931,8 +931,8 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       await shows("right", right);
       assert.equal(await page.locator(".pane-slot").count(), 2, "the split stays when a pane moves elsewhere");
       assert.equal(await half(page, "left").getByRole("textbox", { name: "Message", exact: true }).inputValue(), "held across the move");
-      assert.deepEqual(await page.evaluate((ids) => ids.map((id) => localStorage.getItem(`ovis:view:${id}`)), [left, moved]), [null, "chat"]);
-      assert.equal(await page.evaluate((id) => localStorage.getItem(`ovis:composer-draft:${id}`), left), null);
+      assert.deepEqual(await page.evaluate((ids) => ids.map((id) => localStorage.getItem(`pastir:view:${id}`)), [left, moved]), [null, "chat"]);
+      assert.equal(await page.evaluate((id) => localStorage.getItem(`pastir:composer-draft:${id}`), left), null);
       assert.deepEqual(errors, []);
       console.log("PASS a pane moved outside this browser keeps its half, its draft and its lens under the new ID");
     }
@@ -942,8 +942,8 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       const sockets: WebSocket[] = [];
       const { page, errors } = await open([one, two, three], "terminal", async (context) => {
         await context.addInitScript(() => {
-          const settings = JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as Record<string, unknown>;
-          localStorage.setItem("ovis:settings", JSON.stringify({ ...settings, splitGrid: false }));
+          const settings = JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as Record<string, unknown>;
+          localStorage.setItem("pastir:settings", JSON.stringify({ ...settings, splitGrid: false }));
         });
         context.on("page", (opened) => opened.on("websocket", (socket) => sockets.push(socket)));
       });
@@ -1005,7 +1005,7 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
       assert.equal(await active.evaluate((node) => node.isConnected), true, "the active slot keeps its terminal");
       await page.waitForFunction(() => document.querySelector('.pane-slot[data-side="left"][data-slot="a"]') !== null);
       await slot("a").getByRole("button", { name: "Close this half", exact: true }).click();
-      await page.waitForFunction(() => document.querySelectorAll(".pane-slot").length === 1 && sessionStorage.getItem("ovis:split") === null);
+      await page.waitForFunction(() => document.querySelectorAll(".pane-slot").length === 1 && sessionStorage.getItem("pastir:split") === null);
       await shows("c", three);
       assert.equal(await active.evaluate((node) => node.isConnected), true, "the pane left keeps its terminal");
       assert.deepEqual(errors, []);
@@ -1015,13 +1015,13 @@ export async function checkSplitView(browser: Browser, origin: string): Promise<
     {
       const [pane] = await panesFor("removed-machine") as [string];
       const { page, errors } = await open([pane], "chat", (context) => context.addInitScript(() => {
-        sessionStorage.setItem("ovis:split", JSON.stringify({
+        sessionStorage.setItem("pastir:split", JSON.stringify({
           other: { machineId: "removed-split-fixture", paneId: "missing-pane" },
           bSide: "right", active: "a",
         }));
       }));
       await page.waitForFunction(() => document.querySelectorAll(".pane-slot").length === 1
-        && sessionStorage.getItem("ovis:split") === null);
+        && sessionStorage.getItem("pastir:split") === null);
       await page.locator(`.pane-frame[data-layout-pane="${pane}"]`).getByRole("log").waitFor();
       assert.deepEqual(errors, []);
       console.log("PASS a saved split on a removed PC closes after the roster arrives");

@@ -86,7 +86,7 @@ const DOCK_BELOW = 560;
 
 interface Placed { quote: string; left: number; top: number }
 
-const REPLY_COMMENT_DRAFT_PREFIX = "ovis:reply-comment-draft:";
+const REPLY_COMMENT_DRAFT_PREFIX = "pastir:reply-comment-draft:";
 /** What holds a draft: the comment form of one mounted ReplyCommentAction, and the quote it is open on. */
 interface ReplyCommentDraftHolder { openOn: string | null }
 /**

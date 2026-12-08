@@ -174,7 +174,7 @@ async function rosterView(page: Page) {
 
 /** Everything this page keeps: folds, pins and the rest, to prove a filter writes none of it and the query is nowhere. */
 const storageView = (page: Page) => page.evaluate(() => {
-  const apart = new Set(["ovis:chat-positions", "ovis:agent-state-since"]);
+  const apart = new Set(["pastir:chat-positions", "pastir:agent-state-since"]);
   const read = (store: Storage) => Object.fromEntries(Object.keys(store).filter((key) => !apart.has(key)).sort().map((key) => [key, store.getItem(key)]));
   return { local: read(localStorage), session: read(sessionStorage) };
 });
@@ -237,10 +237,10 @@ async function newPage(browser: Browser, scene: Scene, search: string, stored: R
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, locale: scene.language === "ko" ? "ko-KR" : "en-US", colorScheme: scene.theme }
     : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: scene.theme });
   await context.addInitScript(({ settings, stored }) => {
-    localStorage.setItem("ovis:settings", JSON.stringify(settings));
+    localStorage.setItem("pastir:settings", JSON.stringify(settings));
     for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
     // the Filter field is off until chosen (Settings → Sidebar filter); this check is of the field itself
-  }, { settings: { language: scene.language, theme: scene.theme, defaultView: "chat" }, stored: { "ovis:sidebar-filter-shown": "true", ...stored } });
+  }, { settings: { language: scene.language, theme: scene.theme, defaultView: "chat" }, stored: { "pastir:sidebar-filter-shown": "true", ...stored } });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -443,7 +443,7 @@ async function pressClear(page: Page, scene: Scene): Promise<void> {
 async function happyPath(browser: Browser, scene: Scene): Promise<void> {
   const name = `${scene.phone ? "phone" : "desktop"} ${scene.theme}`;
   const pins = JSON.stringify([`local:workspace:w1H`, `build:${panes.omp}`]);
-  const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { "ovis:sidebar-agent-pins": pins });
+  const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { "pastir:sidebar-agent-pins": pins });
   try {
     const before = await rosterView(page);
     const storageBefore = await storageView(page);
@@ -525,7 +525,7 @@ async function selectedNonMatch(browser: Browser, scene: Scene): Promise<void> {
   const repoKey = await repoKeyOf(probe.page, "w1C");
   await probe.context.close();
   assert.ok(repoKey, `${name}: the demo's checkout-api is a repository`);
-  const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { [`ovis:worktree-group-collapsed:local:${repoKey}`]: "1" });
+  const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { [`pastir:worktree-group-collapsed:local:${repoKey}`]: "1" });
   try {
     const before = await rosterView(page);
     const storageBefore = await storageView(page);
@@ -591,7 +591,7 @@ async function openWorktreeUnderFilter(browser: Browser, scene: Scene): Promise<
   const probe = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`);
   const repoKey = await repoKeyOf(probe.page, "w1C");
   await probe.context.close();
-  const foldKey = `ovis:worktree-group-collapsed:local:${repoKey}`;
+  const foldKey = `pastir:worktree-group-collapsed:local:${repoKey}`;
   const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { [foldKey]: "1" });
   try {
     const input = filterInput(page);
@@ -624,7 +624,7 @@ async function openWorktreeUnderFilter(browser: Browser, scene: Scene): Promise<
 async function liveOfflineRoster(browser: Browser, scene: Scene): Promise<void> {
   const name = `${scene.phone ? "phone" : "desktop"} ${scene.theme}`;
   const pins = JSON.stringify([`local:workspace:w1K`, `build:${panes.omp}`]);
-  const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}&long=1&loading=1&error=1`, { "ovis:sidebar-agent-pins": pins });
+  const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}&long=1&loading=1&error=1`, { "pastir:sidebar-agent-pins": pins });
   try {
     const before = await rosterView(page);
     const storageBefore = await storageView(page);
@@ -758,11 +758,11 @@ async function foldTransitions(browser: Browser, scene: Scene): Promise<void> {
     } finally { await context.close(); }
   }
   {
-    const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { "ovis:pc-collapsed:local": "1" });
+    const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { "pastir:pc-collapsed:local": "1" });
     try {
       const folds = async () => Object.fromEntries(Object.entries((await storageView(page)).local).filter(([key]) => key.includes("collapsed")));
       const foldsBefore = await folds();
-      assert.equal(foldsBefore["ovis:pc-collapsed:local"], "1", `${name}: the laptop's fold is saved`);
+      assert.equal(foldsBefore["pastir:pc-collapsed:local"], "1", `${name}: the laptop's fold is saved`);
       const rest = await rosterView(page);
       assert.ok(rest.groups[0]!.folded && rest.groups[0]!.workspaces.length === 0, `${name}: the laptop starts folded`);
       const input = filterInput(page);
@@ -789,7 +789,7 @@ async function foldTransitions(browser: Browser, scene: Scene): Promise<void> {
     } finally { await context.close(); }
   }
   {
-    const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { "ovis:pc-collapsed:build": "1" });
+    const { context, page, errors } = await newPage(browser, scene, `pane=${encodeURIComponent(WEB)}`, { "pastir:pc-collapsed:build": "1" });
     try {
       const rest = await rosterView(page);
       assert.ok(rest.groups[1]!.folded && rest.groups[1]!.workspaces.length === 0, `${name}: the build PC starts folded`);
@@ -798,7 +798,7 @@ async function foldTransitions(browser: Browser, scene: Scene): Promise<void> {
       assert.equal(found.groups[1]!.folded, false, `${name}: a branch match opens a PC folded since the page loaded`);
       await clearButton(page).click();
       const cleared = await waitRoster(page, "the build PC folded again", (view) => view.groups.length === 2 && view.groups[1]!.folded);
-      assert.equal((await storageView(page)).local["ovis:pc-collapsed:build"], "1", `${name}: its saved fold is untouched`);
+      assert.equal((await storageView(page)).local["pastir:pc-collapsed:build"], "1", `${name}: its saved fold is untouched`);
       results["branchOnFoldedPc"] = { rest, found, cleared };
       assert.deepEqual(errors, [], `${name}: no uncaught browser errors`);
     } finally { await context.close(); }

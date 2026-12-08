@@ -22,7 +22,7 @@ export const headers = { authorization: `Bearer ${token}`, "x-herdr-update": "1"
  * private) leaves these folders in root's sticky /tmp, where every CI runner has them.
  */
 const parent = trustRefusal(realpathSync(tmpdir()), harmlessGroups(), true) === null ? tmpdir() : "/tmp";
-function folder(under: string, prefix = "ovis-machine-profile-") {
+function folder(under: string, prefix = "pastir-machine-profile-") {
   const dir = mkdtempSync(join(under, prefix));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
@@ -45,7 +45,7 @@ export function cookieRow(stateDir: string, secret: string): string {
  * A folder for XDG_CONFIG_HOME, its herdr folder `<it>/herdr`: a short path, as a unix socket's in it must be, and
  * with no link in it (macOS's temporary folder is reached through one), as the profile requires of a herdr socket.
  */
-export const herdrConfig = () => realpathSync(folder(parent, "ovis-h-"));
+export const herdrConfig = () => realpathSync(folder(parent, "pastir-h-"));
 /**
  * A server reads the versions of the agent tools it finds on its PATH, each in a process group of its
  * own that outlives a server a test ends, and those tools would write into the HOME of a server whose
@@ -60,9 +60,9 @@ export function launch(stateDir: string, env: Record<string, string | undefined>
   const ready = deferred<string>();
   let output = "";
   let errors = "";
-  const merged: Record<string, string | undefined> = { ...process.env, OVIS_PROFILE: "machine", OVIS_PREVIEW: "fleet", OVIS_RUNTIME: "herdr", OVIS_STATE_DIR: stateDir,
-    HOME: env["HOME"] ?? scratch(), OVIS_TOKEN: token, PATH: launchPath, PORT: "0", HOST: "127.0.0.1", HERDR_REMOTE_SOCKET: process.env["HERDR_SOCKET"] ?? "",
-    OVIS_MANAGED: "0", OVIS_TAILSCALE_SERVE_ONLY: "0", OVIS_RELAY_URL: "wss://relay.invalid", ...env };
+  const merged: Record<string, string | undefined> = { ...process.env, PASTIR_PROFILE: "machine", PASTIR_PREVIEW: "fleet", PASTIR_RUNTIME: "herdr", PASTIR_STATE_DIR: stateDir,
+    HOME: env["HOME"] ?? scratch(), PASTIR_TOKEN: token, PATH: launchPath, PORT: "0", HOST: "127.0.0.1", HERDR_REMOTE_SOCKET: process.env["HERDR_SOCKET"] ?? "",
+    PASTIR_MANAGED: "0", PASTIR_TAILSCALE_SERVE_ONLY: "0", PASTIR_RELAY_URL: "wss://relay.invalid", ...env };
   const command = umask === undefined ? [process.execPath, "server/main.ts", "serve"] : ["/bin/sh", "-c", `umask ${umask} && exec "$0" server/main.ts serve`, process.execPath];
   const child = Bun.spawn(command, {
     cwd: root, env: Object.fromEntries(Object.entries(merged).filter((entry): entry is [string, string] => entry[1] !== undefined)),
@@ -73,7 +73,7 @@ export function launch(stateDir: string, env: Record<string, string | undefined>
       const text = new TextDecoder().decode(chunk);
       output += text;
       if (standardError) errors += text;
-      const match = /Ovis listening on (http:\/\/[^\s]+)/.exec(output);
+      const match = /Pastir listening on (http:\/\/[^\s]+)/.exec(output);
       if (match?.[1]) ready.resolve(match[1]);
     }
   };

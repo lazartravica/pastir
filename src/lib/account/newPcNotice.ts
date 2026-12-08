@@ -5,7 +5,7 @@ import type { DirectoryPc } from "./service.ts";
  * per listing: the PC listing itself again, or another PC, is told of anew.
  */
 export const unconfirmedPcNoticeKey = (account: string, pc: Pick<DirectoryPc, "server_id" | "listing_id" | "added_at">): string =>
-  `ovis:unconfirmed-pc:${JSON.stringify([account, pc.server_id, typeof pc.listing_id === "string" ? pc.listing_id : pc.added_at])}`;
+  `pastir:unconfirmed-pc:${JSON.stringify([account, pc.server_id, typeof pc.listing_id === "string" ? pc.listing_id : pc.added_at])}`;
 
 export function pcNoticeClosed(key: string): boolean {
   try { return localStorage.getItem(key) !== null; }

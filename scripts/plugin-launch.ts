@@ -1,26 +1,26 @@
 /**
- * herdr's way into Ovis: herdr-plugin.toml names this file for every command (through scripts/with-bun.sh, and
+ * herdr's way into Pastir: herdr-plugin.toml names this file for every command (through scripts/with-bun.sh, and
  * scripts/plugin.ps1 on Windows). It installs the server of this checkout's version (package.json) from its release
  * when that is not installed yet, checked by scripts/server-install.ts (the manifest's signature by the committed key,
- * then the size and SHA-256 of each file) and moved in by one rename, then runs `ovis-server plugin <command>`.
+ * then the size and SHA-256 of each file) and moved in by one rename, then runs `pastir-server plugin <command>`.
  *
- * The server goes into .ovis/server in this checkout: herdr gives its build step no state dir, and every later command
+ * The server goes into .pastir/server in this checkout: herdr gives its build step no state dir, and every later command
  * runs what that step installed once it still verifies (scripts/server-install.ts verifiedInstall), so a first start
- * needs no network. OVIS_RELEASES_URL names another place for releases: https://, or a file:// folder.
+ * needs no network. PASTIR_RELEASES_URL names another place for releases: https://, or a file:// folder.
  *
  * Source instead of the binary (INSTALL.md, "Binary or source"; install.sh's pick_install is wider for now): with
- * OVIS_FROM_SOURCE=1 (a developer checkout, or a branch install.sh hands to herdr), when this version's release ships no
- * ovis-server.json at all (HTTP 404, or none in a file:// folder: a release from before the compiled server) or a signed
+ * PASTIR_FROM_SOURCE=1 (a developer checkout, or a branch install.sh hands to herdr), when this version's release ships no
+ * pastir-server.json at all (HTTP 404, or none in a file:// folder: a release from before the compiled server) or a signed
  * one of the shape from before schema 1, and when the manifest's sources are not this checkout's (other git trees). A
  * manifest that fails any other check (its signature among them), a server error or a network failure is a failure,
  * never a reason to build from source.
- * .ovis/server/source-build is what that build came to (install.ps1 reads it): `started` from its first step, and the
+ * .pastir/server/source-build is what that build came to (install.ps1 reads it): `started` from its first step, and the
  * version and the checkout's commit (the version alone in a folder that has none: see checkoutCommit) only once every
  * step returned 0, and only when git read the same answer before and after the build. Without git on PATH the launcher
  * still runs: the release's binary is installed only for sources git can tie to it (scripts/server-manifest.ts
  * sourceTrees), so such a checkout runs from source, saying why, without asking the release (scripts/server-install.ts):
  * nothing it answers could change that, and a release out of reach does not stop it. These checks decide a new install
- * only: short of OVIS_FROM_SOURCE=1 or a marker, a binary of this version installed earlier that still verifies runs,
+ * only: short of PASTIR_FROM_SOURCE=1 or a marker, a binary of this version installed earlier that still verifies runs,
  * whatever the sources (installServer looks for it first). Wherever the sources run without a marker for this version
  * (that case, or a release with no compiled server for them), `start`, the one command that brings a server up, runs
  * only a build that is complete (see `builtState`), saying so where it is another version's or commit's, and only a
@@ -115,7 +115,7 @@ export async function checkoutCommit(dir = root): Promise<CheckoutCommit> {
   }
 }
 
-export async function main(args: string[], { home = join(root, ".ovis", "server"), source = fromSource, fetchFile, sources = sourceTrees(root), commit = () => checkoutCommit() }: { home?: string; source?: typeof fromSource; fetchFile?: typeof fetch; sources?: ReturnType<typeof sourceTrees>; commit?: () => Promise<CheckoutCommit> } = {}): Promise<number> {
+export async function main(args: string[], { home = join(root, ".pastir", "server"), source = fromSource, fetchFile, sources = sourceTrees(root), commit = () => checkoutCommit() }: { home?: string; source?: typeof fromSource; fetchFile?: typeof fetch; sources?: ReturnType<typeof sourceTrees>; commit?: () => Promise<CheckoutCommit> } = {}): Promise<number> {
   const [command, ...rest] = args;
   if (command === undefined || ["--help", "-h", "help"].includes(command)) {
     console.log(USAGE);
@@ -123,8 +123,8 @@ export async function main(args: string[], { home = join(root, ".ovis", "server"
   }
   const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string };
   const platform = hostPlatform();
-  // The build step's choice of source, whatever made it (OVIS_FROM_SOURCE=1, which install.sh sets for a branch, or a
-  // release without ovis-server.json), is remembered for this checkout's version, and every later command, which herdr
+  // The build step's choice of source, whatever made it (PASTIR_FROM_SOURCE=1, which install.sh sets for a branch, or a
+  // release without pastir-server.json), is remembered for this checkout's version, and every later command, which herdr
   // runs without that variable, keeps it. The next build step (a later install, or herdr plugin update) decides anew:
   // without the variable it drops the choice and asks the release again.
   const marker = join(home, "from-source");
@@ -147,17 +147,17 @@ export async function main(args: string[], { home = join(root, ".ovis", "server"
     const now = await commit();
     const failed = "failed" in builtFrom ? builtFrom : "failed" in now ? now : null;
     if (failed !== null) {
-      console.error(`Ovis: git could not read the checkout's commit (${failed.failed}), so the build is not marked finished`);
+      console.error(`Pastir: git could not read the checkout's commit (${failed.failed}), so the build is not marked finished`);
       if (failed.trust) {
         const windows = process.platform === "win32";
-        console.error(`Ovis: git does not trust this folder (another account owns it); to trust it, run${windows ? " in PowerShell" : ""}:\n${failed.trust}`);
-        if (failed.trustCmd) console.error(`Ovis: or in cmd.exe:\n${failed.trustCmd}`);
+        console.error(`Pastir: git does not trust this folder (another account owns it); to trust it, run${windows ? " in PowerShell" : ""}:\n${failed.trust}`);
+        if (failed.trustCmd) console.error(`Pastir: or in cmd.exe:\n${failed.trustCmd}`);
       }
     }
     else if (JSON.stringify(now) !== JSON.stringify(builtFrom)) {
       console.error("commit" in now && "commit" in builtFrom
-        ? "Ovis: the checkout moved to another commit while it was built, so the build is not marked finished"
-        : `Ovis: git's answer for the checkout changed while it was built (${said(builtFrom)} before, ${said(now)} after), so the build is not marked finished`);
+        ? "Pastir: the checkout moved to another commit while it was built, so the build is not marked finished"
+        : `Pastir: git's answer for the checkout changed while it was built (${said(builtFrom)} before, ${said(now)} after), so the build is not marked finished`);
     }
     else writeFileSync(stamp, `${"commit" in builtFrom ? `${version} ${builtFrom.commit}` : version}\n`);
     return code;
@@ -168,8 +168,8 @@ export async function main(args: string[], { home = join(root, ".ovis", "server"
   // no stamp at all (it refuses then), while here, where git failing (not on PATH, a folder it distrusts) is the usual
   // reason the sources run at all, the version decides.
   const rebuild = process.platform === "win32"
-    ? `$env:OVIS_FROM_SOURCE = '1'; bun ${shellQuote(join(root, "scripts", "plugin-launch.ts"))} install`
-    : `OVIS_FROM_SOURCE=1 bun ${shellQuote(join(root, "scripts", "plugin-launch.ts"))} install`;
+    ? `$env:PASTIR_FROM_SOURCE = '1'; bun ${shellQuote(join(root, "scripts", "plugin-launch.ts"))} install`
+    : `PASTIR_FROM_SOURCE=1 bun ${shellQuote(join(root, "scripts", "plugin-launch.ts"))} install`;
   const builtState = async (): Promise<{ missing: string[]; stale: string | null }> => {
     const stamped = existsSync(stamp) ? readFileSync(stamp, "utf8").trim() : null;
     const missing = [
@@ -187,8 +187,8 @@ export async function main(args: string[], { home = join(root, ".ovis", "server"
   if (command === "install") {
     rmSync(marker, { force: true });
     rmSync(stamp, { force: true });
-    if (process.env["OVIS_FROM_SOURCE"] === "1") return await build();
-  } else if (process.env["OVIS_FROM_SOURCE"] === "1" || (existsSync(marker) && readFileSync(marker, "utf8").trim() === version)) {
+    if (process.env["PASTIR_FROM_SOURCE"] === "1") return await build();
+  } else if (process.env["PASTIR_FROM_SOURCE"] === "1" || (existsSync(marker) && readFileSync(marker, "utf8").trim() === version)) {
     return await source(command, rest);
   }
   let binary: string;
@@ -199,41 +199,41 @@ export async function main(args: string[], { home = join(root, ".ovis", "server"
       home, version, fetchFile, sources, repairKeeper: command === "install",
       // the Rust PTY host comes with it, the one the signed manifest names (scripts/server-install.ts)
     });
-    if (result.installed || command === "install") console.error(`Ovis: ${result.message}`);
+    if (result.installed || command === "install") console.error(`Pastir: ${result.message}`);
     binary = result.binary;
   } catch (error) {
     if (error instanceof NoBinaryRelease) {
       if (command === "install") {
-        console.error(`Ovis: ${error.message}, so this checkout runs from source`);
+        console.error(`Pastir: ${error.message}, so this checkout runs from source`);
         return await build();
       }
       if (command === "start") {
         const { missing, stale } = await builtState();
         if (missing.length > 0) {
-          console.error(`Ovis: ${error.message}, and this checkout has no finished build of its own (${missing.join(", ")}), so nothing was started. To build it, run:\n${rebuild}`);
+          console.error(`Pastir: ${error.message}, and this checkout has no finished build of its own (${missing.join(", ")}), so nothing was started. To build it, run:\n${rebuild}`);
           return 1;
         }
-        if (stale !== null) console.error(`Ovis: this checkout's build is of ${stale}; to rebuild it, run: ${rebuild}`);
+        if (stale !== null) console.error(`Pastir: this checkout's build is of ${stale}; to rebuild it, run: ${rebuild}`);
       }
       if ("error" in sources) {
-        console.error(`Ovis: ${error.message}, so this checkout runs its own build`);
+        console.error(`Pastir: ${error.message}, so this checkout runs its own build`);
         return await source(command, rest);
       }
-      console.error(`Ovis: ${error.message}, so this checkout runs from source`);
+      console.error(`Pastir: ${error.message}, so this checkout runs from source`);
       // only by a start that found the build complete: the marker sends later starts to the sources before any check
       if (command === "start") remember();
       return await source(command, rest);
     }
     const why = error instanceof Error ? error.message : String(error);
     if (command === "stop" || command === "status") {
-      console.error(`Ovis: could not install the server of v${version} (${why}), so this checkout's ${command} runs from source`);
+      console.error(`Pastir: could not install the server of v${version} (${why}), so this checkout's ${command} runs from source`);
       return await source(command, rest);
     }
-    console.error(`Ovis: could not install the server of v${version}: ${why}`);
+    console.error(`Pastir: could not install the server of v${version}: ${why}`);
     return 1;
   }
   if (command === "install") return 0;
-  return await run([binary, "plugin", command, ...rest], { OVIS_PLUGIN_CHECKOUT: root });
+  return await run([binary, "plugin", command, ...rest], { PASTIR_PLUGIN_CHECKOUT: root });
 }
 
 if (import.meta.main) process.exit(await main(process.argv.slice(2)));

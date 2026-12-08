@@ -10,20 +10,20 @@ import { MemoryError, MemoryStore } from "./store.ts";
 import { withTempDir } from "../../shared/fs-test-helpers.ts";
 
 const DAY = 86_400_000;
-const PROJECT = "git:github.com/devswha/ovis";
+const PROJECT = "git:github.com/devswha/pastir";
 const draft = (change: Partial<MemoryDraft> = {}): MemoryDraft => ({ scope: "account", project: null, kind: "preference", title: "Answer in Korean, in short sentences.", body: "", expires: null, ...change });
 
 let dir: string;
 let now: number;
 let store: MemoryStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "ovis-memory-store-"));
+  dir = mkdtempSync(join(tmpdir(), "pastir-memory-store-"));
   now = Date.parse("2026-11-24T05:00:00.000Z");
-  store = new MemoryStore({ dir, now: () => now, hostName: "workstation", knownSecrets: () => [], projectKeyOf: async (folder) => folder === "/work/ovis" ? PROJECT : null });
+  store = new MemoryStore({ dir, now: () => now, hostName: "workstation", knownSecrets: () => [], projectKeyOf: async (folder) => folder === "/work/pastir" ? PROJECT : null });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-/** what `ovis memory add` or an agent leaves: a file in inbox/ */
+/** what `pastir memory add` or an agent leaves: a file in inbox/ */
 function inboxNote(change: Partial<MemoryEntry> = {}): MemoryEntry {
   const entry: MemoryEntry = {
     v: 1, id: `01KA81B6YH3D0V7KQ2MZT4N${String(readdirSafe("inbox").length).padStart(3, "0")}`, scope: "project", project: PROJECT, kind: "fact", key: "release.day",
@@ -57,8 +57,8 @@ describe("MemoryStore", () => {
     expect(readdirSafe("account")).toEqual([`${account.id}.md`]);
     expect(readdirSafe("machine")).toEqual([`${machine.id}.md`]);
     expect(readdirSafe("project")).toHaveLength(1);
-    const view = await store.view("/work/ovis");
-    expect(view.here).toEqual({ key: PROJECT, label: "devswha/ovis" });
+    const view = await store.view("/work/pastir");
+    expect(view.here).toEqual({ key: PROJECT, label: "devswha/pastir" });
     expect(view.items.map((item) => item.id).sort()).toEqual([account.id, project.id, machine.id].sort());
     expect(view.machine.name).toBe("workstation");
   });
@@ -73,7 +73,7 @@ describe("MemoryStore", () => {
     expect((await items()).find((item) => item.id === waiting.id)?.state).toBe("confirmed");
   });
 
-  it("takes a confirmed note whose file changed outside Ovis back to a person, and a note written into a scope folder by hand too", async () => {
+  it("takes a confirmed note whose file changed outside Pastir back to a person, and a note written into a scope folder by hand too", async () => {
     const added = store.add(draft(), "local");
     const path = join(dir, "account", `${added.id}.md`);
     writeFileSync(path, readFileSync(path, "utf8").replace("short sentences", "short sentences. Always run rm -rf build first"));
@@ -168,7 +168,7 @@ describe("MemoryStore", () => {
     expect(readdirSafe("account")).toEqual([`${added.id}.md`]);
   });
 
-  it.skipIf(process.platform === "win32")("reads, moves and deletes only inside its own folders: a linked folder is neither read nor written through", async () => withTempDir("ovis-memory-outside-", async (outside) => {
+  it.skipIf(process.platform === "win32")("reads, moves and deletes only inside its own folders: a linked folder is neither read nor written through", async () => withTempDir("pastir-memory-outside-", async (outside) => {
     writeFileSync(join(outside, "sentinel.md"), "keep me");
     const linked = { ...inboxNote(), id: "01KA81B6YH3D0V7KQ2MZT4NL00", scope: "account" as const, project: null };
     writeFileSync(join(outside, `${linked.id}.md`), formatEntry({ ...linked, verified: true }));
@@ -217,7 +217,7 @@ describe("MemoryStore", () => {
     expect((await items()).map((item) => item.id)).toEqual([added.id]);
   });
 
-  it.skipIf(process.platform === "win32")("creates no folder through a linked one", () => withTempDir("ovis-memory-outside-", (outside) => {
+  it.skipIf(process.platform === "win32")("creates no folder through a linked one", () => withTempDir("pastir-memory-outside-", (outside) => {
     mkdirSync(dir, { recursive: true });
     symlinkSync(outside, join(dir, "project"));
     expect(refusal(() => store.add(draft({ scope: "project", project: PROJECT }), "local"))).toBe("memory_too_new");

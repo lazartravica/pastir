@@ -13,7 +13,7 @@ const entry = (id: string, parentId: string | null, role: string, text: string, 
 }) + "\n";
 
 function withBranch(run: (path: string, anchor: NonNullable<ReturnType<typeof capturePiDeliveryAnchor>>) => void): void {
-  const root = mkdtempSync(join(tmpdir(), "ovis-pi-parser-property-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-pi-parser-property-"));
   try {
     const path = join(root, "session.jsonl");
     writeFileSync(path, JSON.stringify({ type: "session", version: 3, id: session, timestamp: new Date(stamp).toISOString(), cwd: root }) + "\n"

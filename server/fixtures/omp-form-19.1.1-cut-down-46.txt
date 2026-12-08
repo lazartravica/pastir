@@ -15,7 +15,7 @@
 │     anywhere. Recommended because you    │ │
 │     said "personal repo".                │ │
 │ ❯ ○ Do the same, then open a PR into     │ │
-│     tung-dnt/ovis main.                  │ │
+│     tung-dnt/pastir main.                  │ │
 ╰────────────────────────────────────────────╯
 
 

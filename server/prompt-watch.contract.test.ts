@@ -30,7 +30,7 @@ draw();
 writeFileSync(ready, "");
 `;
 
-const root = mkdtempSync(join(tmpdir(), "ovis-prompt-watch-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-prompt-watch-"));
 const workspaces: string[] = [];
 const sockets: WebSocket[] = [];
 let server: { port: number; stop: () => void };
@@ -45,7 +45,7 @@ async function until(check: () => boolean | Promise<boolean>, label: string): Pr
 
 async function menuPane(label: string): Promise<{ pane: string; workspace: string }> {
   const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-    "workspace.create", { label: `ovis-test-prompt-watch-${label}`, cwd: root, focus: false },
+    "workspace.create", { label: `pastir-test-prompt-watch-${label}`, cwd: root, focus: false },
   );
   workspaces.push(created.workspace.workspace_id);
   const ready = join(root, `${label}.ready`);

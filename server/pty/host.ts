@@ -6,10 +6,10 @@ import { answersUsage, exitText, installedBinaryVouched, runBounded, type Binary
 
 export { installedBinaryVouched as installedHostVouched } from "../native-binary.ts";
 
-export const RUST_SIDECAR_BUILD = join(ROOT, "crates", "pty-sidecar", "target", "release", "ovis-pty-sidecar");
-export const RUST_SIDECAR_INSTALLED = join(ROOT, "bin", "ovis-pty-sidecar");
+export const RUST_SIDECAR_BUILD = join(ROOT, "crates", "pty-sidecar", "target", "release", "pastir-pty-sidecar");
+export const RUST_SIDECAR_INSTALLED = join(ROOT, "bin", "pastir-pty-sidecar");
 
-/** The host to run without OVIS_PTY_SIDECAR_BIN: the installed release's when its record vouches for it, else a local build. */
+/** The host to run without PASTIR_PTY_SIDECAR_BIN: the installed release's when its record vouches for it, else a local build. */
 export function defaultRustSidecar(installed = RUST_SIDECAR_INSTALLED): string {
   return existsSync(installed) && installedBinaryVouched(installed) ? installed : RUST_SIDECAR_BUILD;
 }
@@ -26,7 +26,7 @@ function once(message: string, print: (message: string) => void = console.error)
 }
 
 export function rustSidecarPath(env: Record<string, string | undefined> = process.env, home = homedir()): string {
-  const binary = env["OVIS_PTY_SIDECAR_BIN"] || defaultRustSidecar();
+  const binary = env["PASTIR_PTY_SIDECAR_BIN"] || defaultRustSidecar();
   if (binary === "~") return home;
   return binary.startsWith("~/") ? join(home, binary.slice(2)) : binary;
 }
@@ -45,7 +45,7 @@ export function probeRustHost(binary: string, env: Record<string, string | undef
 }
 
 /** What to do about a host that cannot run, said with the reason it fails for. */
-export const RUST_HOST_FIX = "run bun scripts/pty-sidecar.ts install for the release's host in bin/, build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml, or set OVIS_PTY_SIDECAR_BIN to a built binary's absolute path, in a folder that lets programs run (not mounted noexec)";
+export const RUST_HOST_FIX = "run bun scripts/pty-sidecar.ts install for the release's host in bin/, build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml, or set PASTIR_PTY_SIDECAR_BIN to a built binary's absolute path, in a folder that lets programs run (not mounted noexec)";
 
 /**
  * The PTY host of every terminal this server runs itself, on Linux and macOS, once it passes its check.
@@ -53,7 +53,7 @@ export const RUST_HOST_FIX = "run bun scripts/pty-sidecar.ts install for the rel
  */
 export function rustSidecar(env: Record<string, string | undefined> = process.env): string | null {
   if (process.platform === "win32") return null;
-  if (env["OVIS_PTY_SIDECAR"] === "node") once("OVIS_PTY_SIDECAR=node: the Node PTY sidecar was removed, so the Rust PTY host runs every terminal");
+  if (env["PASTIR_PTY_SIDECAR"] === "node") once("PASTIR_PTY_SIDECAR=node: the Node PTY sidecar was removed, so the Rust PTY host runs every terminal");
   const binary = rustSidecarPath(env);
   let verdict = verdicts.get(binary);
   if (!verdict) {

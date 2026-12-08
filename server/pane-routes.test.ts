@@ -38,7 +38,7 @@ const paneInfo = (id: string) => ({
 });
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "ovis-pane-routes-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-pane-routes-"));
   panes = {};
   integrations = [];
   socketBefore = process.env["HERDR_SOCKET"];
@@ -562,7 +562,7 @@ it("lists OpenCode's skills for a folder with no pane in the form its installed 
 
 async function openCodePane(run: (f: { state: string; skill(): Promise<{ trigger?: string; provenance?: { verified?: boolean } } | undefined> }) => Promise<void>, session?: string, argv = ["opencode"]): Promise<void> {
   const homeBefore = process.env["HOME"];
-  process.env["HOME"] = mkdtempSync(join(tmpdir(), "ovis-pane-routes-home-"));
+  process.env["HOME"] = mkdtempSync(join(tmpdir(), "pastir-pane-routes-home-"));
   mkdirSync(join(root, ".opencode", "skills", "effect"), { recursive: true });
   writeFileSync(join(root, ".opencode", "skills", "effect", "SKILL.md"), "---\nname: effect\ndescription: Apply Effect.\n---\nBody.\n");
   const state = mkdtempSync(join(root, "opencode-state-"));

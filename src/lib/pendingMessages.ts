@@ -35,7 +35,7 @@ export const frameRemovals = (frame: { removed?: PendingRemoval[]; held?: unknow
     return [{ id, outcome: "held" as const, resumed: true as const, until: until + offset }];
   }))];
 };
-const PREFIX = "ovis:pending:";
+const PREFIX = "pastir:pending:";
 const HELD_RECEIPT_MS = 10 * 60 * 1000;
 /**
  * The clock a held receipt's proof ends on. The bridge ends its receipt on a clock that only moves forward

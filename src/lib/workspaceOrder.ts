@@ -384,7 +384,7 @@ interface NamedWorkspace { workspace_id: string; label: string; worktree?: { is_
 
 /**
  * A PC's workspace order sorted by name, for herdr to keep (Sort workspaces by name), so herdr's own sidebar shows
- * the order Ovis does. The pinned ones lead, in the order they were pinned, as the sidebar draws them; the others
+ * the order Pastir does. The pinned ones lead, in the order they were pinned, as the sidebar draws them; the others
  * follow A to Z. A repository's worktree workspaces stay right under the workspace they hang from, A to Z among
  * themselves, so the tree is the same after.
  */

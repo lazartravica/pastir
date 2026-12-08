@@ -11,7 +11,7 @@ import { onOtherMachine } from "./snapshot.ts";
 /**
  * The files of one of the core's other machines, for the server that shows it as a PC of its own
  * (machine-entry.ts): the Files view's folders, the file viewer's files, and a pasted image put beside
- * a terminal there. Nothing of Ovis runs on that machine, so its own `/bin/sh` reads them through this
+ * a terminal there. Nothing of Pastir runs on that machine, so its own `/bin/sh` reads them through this
  * PC's core (`machine.exec`), as git already runs there (adapter.ts `gitOnMachine`): as that machine's
  * user, so nothing is read that a terminal there could not read, and a link is followed as it is there.
  * One answer is at most hc's 8 MB of output: a larger file is described, never sent in part. Pages
@@ -94,7 +94,7 @@ function hcRefusal(error: HcError, missing: { code: string; message: string }): 
     case "finished": return refusal(409, "pane_finished", "that terminal has finished");
     case "invalid_params": return refusal(400, "invalid_request", error.message);
     case "unknown_method":
-    case "needs_update": return unsupported("Update herdr-core on this PC and on that machine to reach its files from Ovis");
+    case "needs_update": return unsupported("Update herdr-core on this PC and on that machine to reach its files from Pastir");
     case "spawn_failed": return unsupported("That machine has no /bin/sh to read its files with");
     case "timeout": return refusal(504, "machine_timeout", "that machine did not answer in time");
     case "machine_unknown":
@@ -114,7 +114,7 @@ async function calling<T>(ask: () => Promise<T>, missing: { code: string; messag
 
 async function offered(hc: MachineHc, method: "machine.exec" | "terminal.put"): Promise<void> {
   const { methods } = await calling(() => hc.hello(), NOT_FOUND);
-  if (!methods.includes(method)) throw unsupported("Update herdr-core on this PC to reach that machine's files from Ovis");
+  if (!methods.includes(method)) throw unsupported("Update herdr-core on this PC to reach that machine's files from Pastir");
 }
 
 const NOT_FOUND = { code: "not_found", message: "no readable file at that path" };
@@ -127,7 +127,7 @@ async function run(hc: MachineHc, args: [op: "list" | "stat" | "read", path: str
   const [op, path, base, extra] = args;
   await offered(hc, "machine.exec");
   const ran = await calling(() => hc.call("machine.exec", {
-    argv: ["/bin/sh", "-c", SCRIPT, "ovis-files", op, path, base ?? "", ...extra],
+    argv: ["/bin/sh", "-c", SCRIPT, "pastir-files", op, path, base ?? "", ...extra],
     env: { LC_ALL: "C" }, timeout: EXEC_SECONDS,
   }, CALL_MS), NOT_FOUND);
   if (ran.timed_out) throw refusal(504, "machine_timeout", "that machine did not answer in time");

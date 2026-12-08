@@ -14,22 +14,22 @@ const LIMIT_MS = 10_000;
 
 describe("rustSidecar", () => {
   beforeEach(resetPtyHostForTests);
-  it.skipIf(process.platform === "win32")("runs the host it is pointed at where it passes its check, also for an old OVIS_PTY_SIDECAR=node, which it says once is gone", () => {
+  it.skipIf(process.platform === "win32")("runs the host it is pointed at where it passes its check, also for an old PASTIR_PTY_SIDECAR=node, which it says once is gone", () => {
     const said = spyOn(console, "log").mockImplementation(() => {});
     const warned = spyOn(console, "error").mockImplementation(() => {});
     try {
       const binary = fakeHost(`${IDENTITY}\nexit 0`);
-      expect(rustSidecar({ OVIS_PTY_SIDECAR_BIN: binary })).toBe(binary);
+      expect(rustSidecar({ PASTIR_PTY_SIDECAR_BIN: binary })).toBe(binary);
       expect(warned).not.toHaveBeenCalled();
-      for (let i = 0; i < 2; i++) expect(rustSidecar({ OVIS_PTY_SIDECAR: "node", OVIS_PTY_SIDECAR_BIN: binary })).toBe(binary);
-      expect(warned.mock.calls.map((call) => String(call[0]))).toEqual(["OVIS_PTY_SIDECAR=node: the Node PTY sidecar was removed, so the Rust PTY host runs every terminal"]);
+      for (let i = 0; i < 2; i++) expect(rustSidecar({ PASTIR_PTY_SIDECAR: "node", PASTIR_PTY_SIDECAR_BIN: binary })).toBe(binary);
+      expect(warned.mock.calls.map((call) => String(call[0]))).toEqual(["PASTIR_PTY_SIDECAR=node: the Node PTY sidecar was removed, so the Rust PTY host runs every terminal"]);
     } finally { said.mockRestore(); warned.mockRestore(); }
   });
 
   it.skipIf(process.platform === "win32")("says once, as an error, that there is no PTY host, why, and how to get one", () => {
     const said = spyOn(console, "error").mockImplementation(() => {});
     try {
-      const env = { OVIS_PTY_SIDECAR_BIN: join(tmpdir(), `ovis-no-pty-sidecar-${crypto.randomUUID()}`) };
+      const env = { PASTIR_PTY_SIDECAR_BIN: join(tmpdir(), `pastir-no-pty-sidecar-${crypto.randomUUID()}`) };
       expect(rustSidecar(env)).toBeNull();
       expect(rustSidecar(env)).toBeNull();
       expect(said.mock.calls.length).toBe(1);
@@ -40,10 +40,10 @@ describe("rustSidecar", () => {
     } finally { said.mockRestore(); }
   });
 
-  it("prefers the installed host to a local build only while its record vouches for it", () => withTempDir("ovis-pty-installed-", (dir) => {
+  it("prefers the installed host to a local build only while its record vouches for it", () => withTempDir("pastir-pty-installed-", (dir) => {
     mkdirSync(join(dir, "bin"));
     writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "9.9.9" }));
-    const installed = join(dir, "bin", "ovis-pty-sidecar");
+    const installed = join(dir, "bin", "pastir-pty-sidecar");
     const record = (fields: Record<string, unknown>) => writeFileSync(`${installed}.json`, JSON.stringify(fields));
     expect(defaultRustSidecar(installed)).toBe(RUST_SIDECAR_BUILD);
     writeFileSync(installed, "host");
@@ -61,10 +61,10 @@ describe("rustSidecar", () => {
     expect(defaultRustSidecar(installed)).toBe(installed);
   }));
 
-  it("reads a record rewritten within one tick of the file clock, not a cached verdict", () => withTempDir("ovis-pty-installed-", (dir) => {
+  it("reads a record rewritten within one tick of the file clock, not a cached verdict", () => withTempDir("pastir-pty-installed-", (dir) => {
     mkdirSync(join(dir, "bin"));
     writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "9.9.9" }));
-    const installed = join(dir, "bin", "ovis-pty-sidecar");
+    const installed = join(dir, "bin", "pastir-pty-sidecar");
     writeFileSync(installed, "host");
     const digest = createHash("sha256").update("host").digest("hex");
     // a whole second, so both writes carry exactly the same mtime, as on a coarse file clock
@@ -80,13 +80,13 @@ describe("rustSidecar", () => {
     expect(installedHostVouched(installed)).toBe(false);
   }));
 
-  it.skipIf(!existsSync(defaultRustSidecar()))("runs the installed host or the Rust build, or OVIS_PTY_SIDECAR_BIN", () => {
+  it.skipIf(!existsSync(defaultRustSidecar()))("runs the installed host or the Rust build, or PASTIR_PTY_SIDECAR_BIN", () => {
     expect(rustSidecar({})).toBe(defaultRustSidecar());
-    expect(rustSidecar({ OVIS_PTY_SIDECAR_BIN: defaultRustSidecar() })).toBe(defaultRustSidecar());
+    expect(rustSidecar({ PASTIR_PTY_SIDECAR_BIN: defaultRustSidecar() })).toBe(defaultRustSidecar());
   });
 });
 
-const fixtures = mkdtempSync(join(tmpdir(), "ovis-pty-host-"));
+const fixtures = mkdtempSync(join(tmpdir(), "pastir-pty-host-"));
 afterAll(() => rmSync(fixtures, { recursive: true, force: true }));
 const IDENTITY = 'if [ "$#" -eq 0 ]; then printf "pty-sidecar: usage: fixture\\n" >&2; exit 2; fi';
 const quote = (path: string): string => `'${path.replaceAll("'", "'\\''")}'`;
@@ -173,17 +173,17 @@ describe.skipIf(process.platform === "win32")("probeRustHost", () => {
 
   it("scrubs both bridge tokens from both probe legs without changing the caller env", () => {
     const binary = fakeHost(`${IDENTITY}\nexit 0`);
-    const env = { ...process.env, OVIS_TOKEN: "fixture", HERDR_WEB_TOKEN: "fixture" };
+    const env = { ...process.env, PASTIR_TOKEN: "fixture", HERDR_WEB_TOKEN: "fixture" };
     const spawn = spyOn(Bun, "spawnSync");
     try {
       expect(probeRustHost(binary, env, 250)).toEqual({ ok: true });
       expect(spawn).toHaveBeenCalledTimes(2);
       expect(spawn.mock.calls.map((call) => call[0])).toEqual([[binary], [binary, "1", "1", "true"]]);
       for (const call of spawn.mock.calls) {
-        expect(call[1]?.env).not.toHaveProperty("OVIS_TOKEN");
+        expect(call[1]?.env).not.toHaveProperty("PASTIR_TOKEN");
         expect(call[1]?.env).not.toHaveProperty("HERDR_WEB_TOKEN");
       }
-      expect(env.OVIS_TOKEN).toBe("fixture");
+      expect(env.PASTIR_TOKEN).toBe("fixture");
       expect(env.HERDR_WEB_TOKEN).toBe("fixture");
     } finally { spawn.mockRestore(); }
   });
@@ -196,7 +196,7 @@ describe("rustSidecar policy", () => {
     const spawn = spyOn(Bun, "spawnSync");
     const said = spyOn(console, "error").mockImplementation(() => {});
     try {
-      const env = { OVIS_PTY_SIDECAR_BIN: join(fixtures, "broken") };
+      const env = { PASTIR_PTY_SIDECAR_BIN: join(fixtures, "broken") };
       for (let i = 0; i < 3; i++) expect(rustSidecar(env)).toBeNull();
       expect(spawn).toHaveBeenCalledTimes(1);
       expect(said).toHaveBeenCalledTimes(1);
@@ -205,7 +205,7 @@ describe("rustSidecar policy", () => {
   });
 
   it("expands only home shorthand in the Rust sidecar path", () => {
-    const path = (binary: string) => rustSidecarPath({ OVIS_PTY_SIDECAR_BIN: binary }, "/home/fixture");
+    const path = (binary: string) => rustSidecarPath({ PASTIR_PTY_SIDECAR_BIN: binary }, "/home/fixture");
     expect(path("~")).toBe("/home/fixture");
     expect(path("~/x")).toBe("/home/fixture/x");
     expect(path("~user/x")).toBe("~user/x");
@@ -219,7 +219,7 @@ describe("rustSidecar policy", () => {
     try {
       for (let path = 0; path < 2; path++) {
         const binary = fakeHost(`${IDENTITY}\nexit 0`);
-        const env = { OVIS_PTY_SIDECAR_BIN: binary };
+        const env = { PASTIR_PTY_SIDECAR_BIN: binary };
         for (let i = 0; i < 3; i++) expect(rustSidecar(env)).toBe(binary);
       }
       expect(spawn).toHaveBeenCalledTimes(4);
@@ -236,7 +236,7 @@ describe.skipIf(process.platform === "win32")("PtySession and a host that cannot
     process.env["HOME"] = mkdtempSync(join(fixtures, "home-"));
   });
   afterEach(() => {
-    for (const key of ["OVIS_PTY_SIDECAR_BIN", "HOME"]) {
+    for (const key of ["PASTIR_PTY_SIDECAR_BIN", "HOME"]) {
       if (previous[key] === undefined) delete process.env[key];
       else process.env[key] = previous[key];
     }
@@ -247,7 +247,7 @@ describe.skipIf(process.platform === "win32")("PtySession and a host that cannot
 
   it("keeps the host after an unrequested signal, saying so", async () => {
     const binary = fakeHost(`${PROBE_ONLY}\nprintf READY\nkill -SEGV $$`);
-    process.env["OVIS_PTY_SIDECAR_BIN"] = binary;
+    process.env["PASTIR_PTY_SIDECAR_BIN"] = binary;
     const said = spyOn(console, "error").mockImplementation(() => {});
     const exitCodes: Array<number | null> = [];
     const crashed = new PtySession({ command: "sh", args: ["-c", "true"], cols: 80, rows: 24, onData: () => {}, onExit: (code) => { exitCodes.push(code); } });
@@ -260,21 +260,21 @@ describe.skipIf(process.platform === "win32")("PtySession and a host that cannot
   });
 
   it("starts nothing without a host that runs, and tells the server to mirror", () => {
-    process.env["OVIS_PTY_SIDECAR_BIN"] = join(fixtures, "absent-host");
+    process.env["PASTIR_PTY_SIDECAR_BIN"] = join(fixtures, "absent-host");
     const said = spyOn(console, "error").mockImplementation(() => {});
     const spawn = spyOn(Bun, "spawn");
     try {
       expect(() => new PtySession({ command: "true", args: [], cols: 1, rows: 1, onData: () => {}, onExit: () => {} })).toThrow("no PTY host");
       expect(spawn).not.toHaveBeenCalled();
       expect(sidecarAvailable()).toBe(false);
-      process.env["OVIS_PTY_SIDECAR_BIN"] = fakeHost(`${PROBE_ONLY}\nexit 0`);
+      process.env["PASTIR_PTY_SIDECAR_BIN"] = fakeHost(`${PROBE_ONLY}\nexit 0`);
       expect(sidecarAvailable()).toBe(true);
     } finally { spawn.mockRestore(); said.mockRestore(); }
   });
 
   it("says why when the host vanished after its check", () => {
     const binary = fakeHost(`${PROBE_ONLY}\nexit 0`);
-    process.env["OVIS_PTY_SIDECAR_BIN"] = binary;
+    process.env["PASTIR_PTY_SIDECAR_BIN"] = binary;
     const said = spyOn(console, "log").mockImplementation(() => {});
     try {
       expect(rustSidecar()).toBe(binary);
@@ -284,7 +284,7 @@ describe.skipIf(process.platform === "win32")("PtySession and a host that cannot
   });
 
   it.skipIf(!existsSync(RUST_SIDECAR_BUILD))("keeps the Rust host after its own immediate kill, twenty times", async () => {
-    process.env["OVIS_PTY_SIDECAR_BIN"] = RUST_SIDECAR_BUILD;
+    process.env["PASTIR_PTY_SIDECAR_BIN"] = RUST_SIDECAR_BUILD;
     const said = spyOn(console, "error").mockImplementation(() => {});
     try {
       for (let i = 0; i < 20; i++) {
@@ -404,26 +404,26 @@ describe.skipIf(!built)("PtySession on the Rust PTY host", () => {
   });
 
   it("starts that host and hands the command its environment without the bridge token", async () => {
-    const token = `ovis-host-token-fixture-${crypto.randomUUID()}`;
-    const kept = process.env["OVIS_TOKEN"];
-    process.env["OVIS_TOKEN"] = token;
+    const token = `pastir-host-token-fixture-${crypto.randomUUID()}`;
+    const kept = process.env["PASTIR_TOKEN"];
+    process.env["PASTIR_TOKEN"] = token;
     const spawn = spyOn(Bun, "spawn");
     let started: Run | undefined;
     try {
-      started = run("sh", ["-c", 'printf "[%s|%s|%s|%s]" "$HERDR_SOCKET_PATH" "$TERM" "${OVIS_TOKEN-unset}" "${HERDR_WEB_TOKEN-unset}"'], {
-        env: { HERDR_SOCKET_PATH: "/tmp/ovis-host-parity.sock", HERDR_WEB_TOKEN: token },
+      started = run("sh", ["-c", 'printf "[%s|%s|%s|%s]" "$HERDR_SOCKET_PATH" "$TERM" "${PASTIR_TOKEN-unset}" "${HERDR_WEB_TOKEN-unset}"'], {
+        env: { HERDR_SOCKET_PATH: "/tmp/pastir-host-parity.sock", HERDR_WEB_TOKEN: token },
       });
       expect(await started.exited).toBe(0);
       const argv = (spawn.mock.calls[0] as unknown as [string[]])[0];
       expect(argv[0]).toBe(RUST_HOST ?? "");
-      expect(started.output()).toContain("[/tmp/ovis-host-parity.sock|xterm-256color|unset|unset]");
+      expect(started.output()).toContain("[/tmp/pastir-host-parity.sock|xterm-256color|unset|unset]");
       // compared as a boolean so a failure never prints the token
       expect(started.output().includes(token)).toBe(false);
     } finally {
       started?.session.kill();
       spawn.mockRestore();
-      if (kept === undefined) delete process.env["OVIS_TOKEN"];
-      else process.env["OVIS_TOKEN"] = kept;
+      if (kept === undefined) delete process.env["PASTIR_TOKEN"];
+      else process.env["PASTIR_TOKEN"] = kept;
     }
   }, 15_000);
 
@@ -451,7 +451,7 @@ describe.skipIf(!built)("PtySession on the Rust PTY host", () => {
   // The host's grace deadline may not release the hold:
   // the same exit check used in production must observe the command's end.
   it.skipIf(process.platform === "win32")("ends a plain exit without waiting out the hold for a closed terminal", async () => {
-    const ended = run("sh", ["-c", "exit 7"], { env: { OVIS_TEST_PTY_NO_CLOSE_DEADLINE: "1" } });
+    const ended = run("sh", ["-c", "exit 7"], { env: { PASTIR_TEST_PTY_NO_CLOSE_DEADLINE: "1" } });
     try {
       expect(await ended.exited).toBe(7);
     } finally { ended.session.kill(); }
@@ -518,7 +518,7 @@ describe.skipIf(!built)("PtySession on the Rust PTY host", () => {
   }, 15_000);
 
   it("holds output while paused with input live, and delivers it all on resume", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-pty-pause-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-pty-pause-"));
     const wrote = join(dir, "wrote");
     const interrupted = join(dir, "interrupted");
     const held = "B".repeat(1000);
@@ -610,7 +610,7 @@ describe.skipIf(!built)("PtySession on the Rust PTY host", () => {
   }, 15_000);
 
   it("reaps both processes when killed with output paused", async () => {
-    const tag = `ovis-pty-reap-${crypto.randomUUID()}`;
+    const tag = `pastir-pty-reap-${crypto.randomUUID()}`;
     const flood = run("node", ["-e", `/* ${tag} */ setInterval(() => process.stdout.write("x".repeat(4096)), 5);`]);
     try {
       await flood.until("output", (output) => output.length > 0);
@@ -648,7 +648,7 @@ describe.skipIf(!built)("PtySession on the Rust PTY host", () => {
   }, 15_000);
 
   it("holds output paused when the command exits, and delivers all of it on resume", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-pty-exit-paused-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-pty-exit-paused-"));
     const wrote = join(dir, "wrote");
     const ending = run("node", ["-e", `
       const fs = require("fs");

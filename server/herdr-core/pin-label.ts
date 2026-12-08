@@ -169,12 +169,12 @@ export function bridgePins(hc: Hc, store: PinStore, machineId: string, stateDir:
     if (!agents.has(address)) return;
     refused.delete(address);
     const base = agreed.get(agreedKey(address));
-    const ovis = listed(address);
-    if (ovis || !labelPinned) leftOut.delete(address);
+    const pastir = listed(address);
+    if (pastir || !labelPinned) leftOut.delete(address);
     const shell = shells.has(agreedKey(address)) && labelPinned === base && !pending.has(agreedKey(address));
-    const mine = pending.has(agreedKey(address)) ? !base : ovis;
-    const wanted = base === undefined || leftOut.has(address) || shell ? labelPinned || ovis : labelPinned !== base ? labelPinned : mine;
-    if (ovis !== wanted && !list(address, wanted)) {
+    const mine = pending.has(agreedKey(address)) ? !base : pastir;
+    const wanted = base === undefined || leftOut.has(address) || shell ? labelPinned || pastir : labelPinned !== base ? labelPinned : mine;
+    if (pastir !== wanted && !list(address, wanted)) {
       refused.add(address);
       return;
     }

@@ -7,7 +7,7 @@ const procedure = `Composer send-lease code changed. Before recording new pins:
 1. Walk the changed declarations and their callers against .claude/skills/verify-composer-lease/ComposerLease.tla.
    Update affected actions, bounds and view.ts. A synchronous task reads one ordered prefix; do not split its reads into steps.
 2. From the repo root, set TLA2TOOLS_JAR to the absolute jar path. Copy the skill outside the checkout and run every config:
-   export TMPDIR="$HOME/.cache/ovis-tmp/composer-lease"
+   export TMPDIR="$HOME/.cache/pastir-tmp/composer-lease"
    mkdir -p "$TMPDIR" && dir=$(mktemp -d "$TMPDIR/tlc-XXXXXX") && cp -R .claude/skills/verify-composer-lease/. "$dir/" && cd "$dir"
    for cfg in *.cfg; do java -Djava.io.tmpdir="$TMPDIR" -cp "$TLA2TOOLS_JAR" tlc2.TLC -workers 8 -config "$cfg" -metadir "meta-\${cfg%.cfg}" ComposerLease.tla > "\${cfg%.cfg}.log" 2>&1; done
 3. ComposerLease.cfg and passing-* must exhaust. Each finding-* and broken-* must violate its named rule.
@@ -28,7 +28,7 @@ it.each([
   ["src/lib/composerDraft.ts", "this.refresh(key); }, lease.at", "this.read(key); }, lease.at"],
   ["src/lib/composerDraft.ts", "onDraftStorage(event.key)", "onDraftStorage(null)"],
   ["src/lib/composerDraft.ts", "if (!locks) return section() !== false", "if (!locks) return false"],
-  ["src/lib/paneMove.ts", "underSendLock(`ovis:composer-draft:${before}`", "underSendLock(`ovis:composer-draft:${after}`"],
+  ["src/lib/paneMove.ts", "underSendLock(`pastir:composer-draft:${before}`", "underSendLock(`pastir:composer-draft:${after}`"],
   ["src/components/Composer.tsx", "return underSendLock(draftKey, () =>", "return withoutLock(draftKey, () =>"],
   ["src/components/Composer.tsx", "result.then(settle)", "result.then(ended)"],
   ["src/components/Composer.tsx", "composerDrafts.isAgentOnly(draftKey)", "false"],

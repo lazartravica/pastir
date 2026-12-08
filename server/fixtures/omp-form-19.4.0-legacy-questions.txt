@@ -31,5 +31,5 @@
 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
   ⎋ Working…
- ❓ 3s > ⬢ Native question fixture > 🗑️ ovisomp/omp-question-compat-Cf0sFy/cwd ▶───7%──────────────────────╎───┃────131K─
+ ❓ 3s > ⬢ Native question fixture > 🗑️ pastiromp/omp-question-compat-Cf0sFy/cwd ▶───7%──────────────────────╎───┃────131K─
 ╰─

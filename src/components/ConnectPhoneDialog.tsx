@@ -58,8 +58,8 @@ export const TAILSCALE_POLL_MS = 3000;
 /** the command that lets this Linux user run `tailscale serve` without root, shown only after Tailscale refused it for want of it */
 const TAILSCALE_OPERATOR = "sudo tailscale set --operator=$USER";
 
-/** an address the SSH tab takes for another PC's Ovis rather than SSH: any http(s) scheme, as a browser reads `https:host` too */
-const OVIS_ADDRESS = /^https?:/i;
+/** an address the SSH tab takes for another PC's Pastir rather than SSH: any http(s) scheme, as a browser reads `https:host` too */
+const PASTIR_ADDRESS = /^https?:/i;
 
 const PHONE_QUERY = "(pointer: coarse), (max-width: 768px)";
 /** a screen held in the hand: its own camera cannot scan it, so no QR code to scan with a phone is drawn on one (a narrow window on a PC still shows it) */
@@ -74,7 +74,7 @@ export const relayOffered = (relay: RelayState): boolean => !relay.unsupported &
 export const relayPending = (relay: RelayState): boolean => !relay.unsupported && relay.status === null && !relay.readFailed && !inRelayShell();
 
 /**
- * The QR code of a PC in an account: this PC's page in the hosted app (the Ovis app opens it), which signs in with
+ * The QR code of a PC in an account: this PC's page in the hosted app (the Pastir app opens it), which signs in with
  * `provider` (this page's own sign-in, when it is that account's) and then joins the PC as a device of the account.
  * No code, key or token: whoever scans it still needs that account, and the PC's approval.
  */
@@ -106,7 +106,7 @@ const relayOn = (relay: RelayState): boolean => relay.status !== null && relay.s
 
 /**
  * The relay's tab is the owner's on a direct page of a PC that has the relay; Tailscale and SSH (an SSH login, or another
- * PC's Ovis by its https address) add a PC from here, the owner's on a page of this PC (not the hosted shell, not a
+ * PC's Pastir by its https address) add a PC from here, the owner's on a page of this PC (not the hosted shell, not a
  * device that only watches).
  */
 export function connectTabs({ sshOffered, relay, readOnly }: { sshOffered: boolean; relay: RelayState; readOnly: boolean }): ConnectTab[] {
@@ -114,7 +114,7 @@ export function connectTabs({ sshOffered, relay, readOnly }: { sshOffered: boole
 }
 
 /**
- * The tab the dialog shows until one is picked: the relay, but only where the page has the Ovis account. Without it the
+ * The tab the dialog shows until one is picked: the relay, but only where the page has the Pastir account. Without it the
  * relay tab is the relay's own pairing, so the window opens on the first way that adds a PC instead. Null with no tab:
  * the window then shows what a phone scans alone (a phone's page, the hosted shell, a device that only watches).
  */
@@ -233,14 +233,14 @@ export function ConnectPhoneDialog({ asked = null, plan: givenPlan, tailscale: g
   const waiting = !readOnly && relayPending(relay);
   const opened = useRef(new Set<ConnectTab>());
   if (tab !== null && !waiting) opened.current.add(tab);
-  const label: Record<ConnectTab, string> = { relay: t("Ovis relay"), tailscale: "Tailscale", ssh: "SSH" };
+  const label: Record<ConnectTab, string> = { relay: t("Pastir relay"), tailscale: "Tailscale", ssh: "SSH" };
   const { status: portal } = usePortal();
   const local = localWays({ plan, readOnly, canPair, portal });
   // the one step this PC's own Tailscale still needs, at the top of the Tailscale tab
   const tailnetStep = localWays({ plan: tailscale, readOnly, canPair, portal: null }).tailscaleStep;
   // the dialog's one six-digit code, kept while the view that shows it changes (Pair with a code, the relay tab's top)
   const sharedCode = useRef<SharedCode>({ code: null, wanted: false });
-  // the six-digit code a device types where it opens this PC's Ovis: under the relay tab, else under SSH. Where the
+  // the six-digit code a device types where it opens this PC's Pastir: under the relay tab, else under SSH. Where the
   // relay tab's top offers it beside the account QR code (AccountQr `pairHere`: online, this PC's relay ID known, and
   // not on a touch screen, which is shown no QR code), that is its one place
   const codeTab: ConnectTab = tabs.includes("relay") ? "relay" : "ssh";
@@ -315,7 +315,7 @@ export function useFoundPcs(machines: readonly Machine[], enabled = true) {
   // the server keeps its list from this window (owner_only): one line under the list's place says where it can be seen
   const [withheld, setWithheld] = useState(false);
   const [reads, setReads] = useState(0);
-  // what each PC of the Tailscale login says of itself, by its MagicDNS name: its Ovis's age and its relay ID
+  // what each PC of the Tailscale login says of itself, by its MagicDNS name: its Pastir's age and its relay ID
   const [tailnet, setTailnet] = useState<ReachableFacts["tailnet"]["pcs"]>(new Map());
   const [tailnetRead, setTailnetRead] = useState(false);
   useEffect(() => {
@@ -335,7 +335,7 @@ export function useFoundPcs(machines: readonly Machine[], enabled = true) {
     setWithheld(false);
     findSshCandidates().then(({ pcs }) => { if (live) setFound(pcs); }, (error: unknown) => {
       const refused = error instanceof ApiError && (error.code === "owner_only" || error.code === "read_only");
-      if (!refused) console.warn("Ovis: the PCs to add over SSH could not be read", error instanceof Error ? error.name : error);
+      if (!refused) console.warn("Pastir: the PCs to add over SSH could not be read", error instanceof Error ? error.name : error);
       if (!live) return;
       setFound([]);
       setUnread(true);
@@ -346,7 +346,7 @@ export function useFoundPcs(machines: readonly Machine[], enabled = true) {
     return () => { live = false; };
   }, [reads, enabled]);
   const rows = useMemo(() => found === null ? null : reachablePcs(found), [found]);
-  // until the Tailscale PCs' Ovis is known (it asks each PC, a few seconds), one of them waits, so an older one is not added
+  // until the Tailscale PCs' Pastir is known (it asks each PC, a few seconds), one of them waits, so an older one is not added
   const facts = { machines, tailnet: { read: tailnetRead, pcs: tailnet } };
   const rowState = (row: ReachablePc, accountPcs?: ReadonlySet<string>): ReachableState => reachableState(row, accountPcs === undefined ? facts : { ...facts, accountPcs });
   const stateOf = (pc: SshCandidate): ReachableState => rowState(reachablePcs([pc])[0]!);
@@ -393,7 +393,7 @@ export function TailscaleTab({ found: { rows, unread, failed, withheld, rowState
                     <span className="connect-found-name">{pc.name}</span>
                     <span className="connect-found-detail">{atDots(pc.address)}</span>
                     {state === "added" ? <span className="connect-found-added"><Check aria-hidden="true" />{t("Added")}</span>
-                      : state === "outdated" ? <span className="settings-hint">{t("Update Ovis on that PC to 0.5 first.")}</span>
+                      : state === "outdated" ? <span className="settings-hint">{t("Update Pastir on that PC to 0.5 first.")}</span>
                       : <button type="button" className="btn" disabled={state === "waiting"} aria-label={`${t("Connect")} ${pc.name}`} onClick={() => onAddPc({ destination: pc.destination, name: pc.name })}>{t("Connect")}</button>}
                   </li>
                 );
@@ -410,8 +410,8 @@ export function TailscaleTab({ found: { rows, unread, failed, withheld, rowState
  * The relay tab's other PCs, where Add PC over SSH adds a PC to the account (this PC's own window, signed in to the
  * account this PC is in): the Tailscale login's PCs and the ssh config's hosts in one list, the Tailscale tab's rows
  * with their way. Add, and a PC typed at the foot, open Add PC with that host filled in and Add it to my account
- * ticked, which reaches that PC's own Ovis over SSH, offers to install it, and adds it to the account
- * (docs/account.md "Adding a PC over SSH"). A PC in the account, here already or with an older Ovis says so instead.
+ * ticked, which reaches that PC's own Pastir over SSH, offers to install it, and adds it to the account
+ * (docs/account.md "Adding a PC over SSH"). A PC in the account, here already or with an older Pastir says so instead.
  */
 export function ReachablePcList({ found: { rows, failed, withheld, rowState, saved, retry }, accountPcs, onAddPc }: {
   found: FoundPcs; accountPcs: ReadonlySet<string>; onAddPc: (preset?: AddPcPreset) => void;
@@ -426,12 +426,12 @@ export function ReachablePcList({ found: { rows, failed, withheld, rowState, sav
   const add = (event: FormEvent) => {
     event.preventDefault();
     if (host === "") return;
-    if (OVIS_ADDRESS.test(host)) { setNotSsh(true); return; }
+    if (PASTIR_ADDRESS.test(host)) { setNotSsh(true); return; }
     onAddPc({ destination: host });
   };
   return (
     <section className="connect-reachable">
-      <p className="settings-description">{t("Other PCs this PC can reach. Add goes in over SSH, installs Ovis there if it is missing, and adds it to your account.")}</p>
+      <p className="settings-description">{t("Other PCs this PC can reach. Add goes in over SSH, installs Pastir there if it is missing, and adds it to your account.")}</p>
       {rows === null ? <p className="settings-hint" role="status">{t("Looking for PCs…")}</p>
         : rows.length > 0 && (
           <ul className="connect-found-list connect-reach-list">
@@ -445,7 +445,7 @@ export function ReachablePcList({ found: { rows, failed, withheld, rowState, sav
                   <span className="connect-found-detail">{way[pc.way]} · {atDots(pc.address)}</span>
                   {state === "in-account" ? <span className="connect-found-added"><Check aria-hidden="true" />{t("In your account")}</span>
                     : state === "added" ? <span className="connect-found-added"><Check aria-hidden="true" />{t("Added")}</span>
-                    : state === "outdated" ? <span className="settings-hint">{t("Update Ovis on that PC to 0.5 first.")}</span>
+                    : state === "outdated" ? <span className="settings-hint">{t("Update Pastir on that PC to 0.5 first.")}</span>
                     : <button type="button" className="btn" disabled={state === "waiting"} aria-label={`${t("Add")} ${pc.name}`} onClick={() => onAddPc({ destination: pc.destination, name: pc.name, ...(here === undefined ? {} : { machine_id: here.id }) })}>{t("Add")}</button>}
                 </li>
               );
@@ -469,15 +469,15 @@ function addressFailureText(t: ReturnType<typeof useT>, error: unknown): string 
   const code = error instanceof ApiError && typeof error.code === "string" && error.code.startsWith("address_pc_") ? error.code.slice("address_pc_".length) : null;
   const failure: AddressPcFailure | undefined = ADDRESS_PC_FAILURES.find((known) => known === code);
   switch (failure) {
-    case "address": return t("Enter only that PC's Ovis address, starting with https://");
-    case "target": return t("That address cannot be another PC's Ovis.");
+    case "address": return t("Enter only that PC's Pastir address, starting with https://");
+    case "target": return t("That address cannot be another PC's Pastir.");
     case "code": return t("Type the six-digit code that PC shows.");
     case "wrong_code": return t("That code is wrong, spent or expired. Show a new code on that PC and type it.");
     case "waiting": return t("That PC refuses codes for a while after wrong ones. Wait a minute, then try again.");
-    case "unreachable": return t("No PC answered at that address. Check it, and that Ovis runs there.");
-    case "not_ovis": return t("No Ovis that pairs devices answered at that address. Update Ovis there, or check the address.");
+    case "unreachable": return t("No PC answered at that address. Check it, and that Pastir runs there.");
+    case "not_pastir": return t("No Pastir that pairs devices answered at that address. Update Pastir there, or check the address.");
     case "added": return t("That PC is already added.");
-    case "self": return t("That address is this PC's own Ovis.");
+    case "self": return t("That address is this PC's own Pastir.");
     default: return t("That PC could not be added. Try again.");
   }
 }
@@ -497,7 +497,7 @@ function TypedPcForm({ onAddPc, onConnectMachine }: { onAddPc: (preset?: AddPcPr
   const add = (event: FormEvent) => {
     event.preventDefault();
     if (address === "") return;
-    if (OVIS_ADDRESS.test(address)) { setByAddress(address); setTyped(""); return; }
+    if (PASTIR_ADDRESS.test(address)) { setByAddress(address); setTyped(""); return; }
     onAddPc({ destination: address });
   };
   return (
@@ -508,7 +508,7 @@ function TypedPcForm({ onAddPc, onConnectMachine }: { onAddPc: (preset?: AddPcPr
           <input id={`${id}-address`} className="input" type="text" value={typed} placeholder="user@host" autoComplete="off" spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-describedby={address === "" ? undefined : `${id}-kind`} onChange={(event) => setTyped(event.target.value)} />
           <button type="submit" className="btn" disabled={address === ""}>{t("Connect")}</button>
         </div>
-        {address !== "" && !OVIS_ADDRESS.test(address) && <p className="settings-hint" id={`${id}-kind`} role="status" data-address-kind="ssh">{t("An SSH address: Connect checks that PC's fingerprint first.")}</p>}
+        {address !== "" && !PASTIR_ADDRESS.test(address) && <p className="settings-hint" id={`${id}-kind`} role="status" data-address-kind="ssh">{t("An SSH address: Connect checks that PC's fingerprint first.")}</p>}
       </form>
       <button type="button" className="connect-address-link" aria-expanded={byAddress !== null} aria-controls={`${id}-by-address`} onClick={() => setByAddress((open) => open === null ? "" : null)}>{t("Add by address")}</button>
       {byAddress !== null && <AddressPcForm key={byAddress} id={`${id}-by-address`} initial={byAddress} onConnectMachine={onConnectMachine} />}
@@ -517,7 +517,7 @@ function TypedPcForm({ onAddPc, onConnectMachine }: { onAddPc: (preset?: AddPcPr
 }
 
 /**
- * SSH: its one field (TypedPcForm) takes an SSH alias, user@host or a tailnet name, or another PC's Ovis by its https
+ * SSH: its one field (TypedPcForm) takes an SSH alias, user@host or a tailnet name, or another PC's Pastir by its https
  * address and the code that PC shows. Under it the hosts of this PC's ssh config and the PCs saved in herdr, one press
  * each. A list that could not be read is the Tailscale tab's to say and to read again: the field needs none.
  */
@@ -539,7 +539,7 @@ export function SshTab({ found: { found, stateOf }, machines, onAddPc, onConnect
               : <button key={pc.destination} type="button" className="btn" disabled={state !== "open"} data-pick-state={state} title={pc.detail ?? undefined}
                   onClick={() => onAddPc({ destination: pc.destination, name: pc.name })}>{pc.name}</button>)}
           </div>
-          {outdated.length > 0 && <p className="settings-hint">{outdated.join(", ")}: {t("Update Ovis on that PC to 0.5 first.")}</p>}
+          {outdated.length > 0 && <p className="settings-hint">{outdated.join(", ")}: {t("Update Pastir on that PC to 0.5 first.")}</p>}
         </section>
       )}
       {found === null && <p className="settings-hint" role="status">{t("Looking for PCs…")}</p>}
@@ -548,7 +548,7 @@ export function SshTab({ found: { found, stateOf }, machines, onAddPc, onConnect
 }
 
 /**
- * Add by address: another PC's Ovis by its https address takes the six-digit code that PC shows and opens it in this
+ * Add by address: another PC's Pastir by its https address takes the six-digit code that PC shows and opens it in this
  * window once this PC's server paired with it (server/address-pc.ts); the code stays in its input alone.
  */
 function AddressPcForm({ id, initial, onConnectMachine }: { id: string; initial: string; onConnectMachine: (machine: Machine) => void }) {
@@ -596,7 +596,7 @@ function AddressPcForm({ id, initial, onConnectMachine }: { id: string; initial:
         <input ref={codeRef} id={`${id}-code`} className="input connect-address-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000000" required pattern="\d{3} ?\d{3}" spellCheck={false} disabled={adding || !secretAllowed} />
         <button type="submit" className="btn" disabled={address === "" || adding || !secretAllowed}>{t("Connect")}</button>
       </div>
-      <p className="settings-hint" data-address-kind="ovis">{t("The code is on that PC under Pair with a code.")}</p>
+      <p className="settings-hint" data-address-kind="pastir">{t("The code is on that PC under Pair with a code.")}</p>
       {!secretAllowed && <p className="settings-hint">{t("Needs HTTPS or localhost.")}</p>}
       {failure !== null && <p className="settings-hint" role="alert">{failure}</p>}
     </form>
@@ -610,7 +610,7 @@ export interface LocalWays {
   /** this PC's Tailscale is one step from giving a phone an address: the step to show (owner's page of this PC only) */
   tailscaleStep: Extract<PhonePlan, { kind: "missing" | "stopped" | "command" }> | null;
   /**
-   * a six-digit code: with a QR code where the page knows an address a phone opens, else typed where this PC's Ovis is
+   * a six-digit code: with a QR code where the page knows an address a phone opens, else typed where this PC's Pastir is
    * open another way (Portal, a proxy, another PC adding it by its address)
    */
   code: boolean;
@@ -631,19 +631,19 @@ export function localWays({ plan, readOnly, canPair, portal }: { plan: PhonePlan
   return { address, tailscaleStep, code, portal: portalShown, any: address !== null || tailscaleStep !== null || code || portalShown };
 }
 
-/** What a phone scans, on the relay tab alone: the QR code that opens this PC in the Ovis app. Never drawn on a touch screen (TOUCH_QUERY), which cannot scan itself. */
+/** What a phone scans, on the relay tab alone: the QR code that opens this PC in the Pastir app. Never drawn on a touch screen (TOUCH_QUERY), which cannot scan itself. */
 function PhoneScan({ children }: { children: ReactNode }) {
   const t = useT();
   return (
     <section className="connect-phone-scan" aria-label={t("Phone")} data-testid="connect-phone-scan">
-      <p className="settings-label connect-phone-scan-title"><Smartphone aria-hidden="true" />{t("Scan it with the Ovis app on your phone")}</p>
+      <p className="settings-label connect-phone-scan-title"><Smartphone aria-hidden="true" />{t("Scan it with the Pastir app on your phone")}</p>
       {children}
     </section>
   );
 }
 
 /**
- * Pair with a code: the six-digit code a device types where it opens this PC's Ovis (its Tailscale address, Portal, a
+ * Pair with a code: the six-digit code a device types where it opens this PC's Pastir (its Tailscale address, Portal, a
  * proxy, another PC adding this one by its https address). Made on a press, as the relay tab opens by itself.
  */
 function PairByCode({ shared, phone }: { shared: MutableRefObject<SharedCode>; phone: boolean }) {
@@ -657,7 +657,7 @@ function PairByCode({ shared, phone }: { shared: MutableRefObject<SharedCode>; p
 }
 
 /** where the guide says how to install Portal and run it with a token (docs/guide.md) */
-const PORTAL_HELP = "https://github.com/ovis-sh/ovis/blob/main/docs/guide.md#behind-a-reverse-proxy";
+const PORTAL_HELP = "https://github.com/lazartravica/pastir/blob/main/docs/guide.md#behind-a-reverse-proxy";
 
 /**
  * Portal at the foot of the SSH tab, always: one row. Where it can run, its controls (PortalPanel) behind Settings; where it
@@ -697,7 +697,7 @@ function PortalRow({ readOnly, status }: { readOnly: boolean; status: PortalStat
 /** With no way to add a PC on this page (a phone's page, the hosted shell, a device that only watches), what pairs a device without signing in. */
 function LocalWay({ pairUrl, readOnly, local, phone, platform, onAccess }: { pairUrl: string | null; readOnly: boolean; local: LocalWays; phone: boolean; platform: string | undefined; onAccess: (access: RemoteAccess) => void }) {
   const t = useT();
-  if (!local.any) return <p className="settings-description">{t("Open Ovis on the PC itself to add a connection.")}</p>;
+  if (!local.any) return <p className="settings-description">{t("Open Pastir on the PC itself to add a connection.")}</p>;
   // the hosted shell's page is no address of this PC: its code is typed, as before
   const codeUrl = inRelayShell() ? null : pairUrl;
   return (
@@ -717,7 +717,7 @@ function LocalWay({ pairUrl, readOnly, local, phone, platform, onAccess }: { pai
       {local.code && (
         <section className="connect-section" aria-label={t("Pairing code")}>
           <p className="settings-label">{t("Pairing code")}</p>
-          {codeUrl === null && <p className="settings-description">{t("Type it on the other device where it opens this PC's Ovis: at its Portal address, through a proxy, or from another PC adding this one by its address.")}</p>}
+          {codeUrl === null && <p className="settings-description">{t("Type it on the other device where it opens this PC's Pastir: at its Portal address, through a proxy, or from another PC adding this one by its address.")}</p>}
           {/* the hosted shell makes its code on a press: opening the sheet there asks the PC for nothing */}
           <CodeRoute pairUrl={codeUrl} startAtOnce={!inRelayShell()} phone={phone} compact />
         </section>
@@ -753,7 +753,7 @@ function useTailscaleWatch(active: boolean, onAccess: (access: RemoteAccess) => 
 /**
  * The one Tailscale step that would give a phone an address, each one press with no terminal: get Tailscale (its
  * download for this PC's platform), open the Tailscale app to turn it on and sign in (macOS and Windows; Linux has no
- * app, so one line says so), or have this PC's server serve Ovis on the tailnet. Only a serve Tailscale refused shows
+ * app, so one line says so), or have this PC's server serve Pastir on the tailnet. Only a serve Tailscale refused shows
  * the command, as the way left.
  */
 function TailscaleStep({ step, platform, onAccess }: { step: NonNullable<LocalWays["tailscaleStep"]>; platform: string | undefined; onAccess: (access: RemoteAccess) => void }) {
@@ -791,7 +791,7 @@ function TailscaleStep({ step, platform, onAccess }: { step: NonNullable<LocalWa
   };
   return (
     <>
-      <p className="settings-description">{t("Tailscale is on, but Ovis is not open at a Tailscale address yet.")}</p>
+      <p className="settings-description">{t("Tailscale is on, but Pastir is not open at a Tailscale address yet.")}</p>
       <div className="phone-actions">
         <button type="button" className="btn" disabled={busy} aria-busy={busy} onClick={serve}>{busy ? t("Opening…") : t("Open with Tailscale")}</button>
       </div>
@@ -827,8 +827,8 @@ async function moveByItself(into: string): Promise<AccountMoveAnswer | null> {
 }
 
 /**
- * The Ovis relay, the owner's on a direct page. With an account, either state ends in AccountQr: the relay's QR code
- * behind a press for a PC in no account, and for a PC that is in one a QR code that opens this PC's page in the Ovis
+ * The Pastir relay, the owner's on a direct page. With an account, either state ends in AccountQr: the relay's QR code
+ * behind a press for a PC in no account, and for a PC that is in one a QR code that opens this PC's page in the Pastir
  * app, which signs in to that account and joins it there (no code, key or token in it).
  */
 export function RelayTab({ relay, closesGate, signedIn, accountId = null, provider = null, joinBySignIn, account, phone, active = true, onPairingHeld, onRevokedAll, machines = [], onConnectMachine, pcAddFromAccount, onAccountSetup, addsOverSsh = false, pairShared }: {
@@ -921,7 +921,7 @@ export function RelayTab({ relay, closesGate, signedIn, accountId = null, provid
       else acceptMove(answer, into);
     }, (error: unknown) => {
       if (run.signal.aborted) return;
-      console.warn("Ovis: the PC move could not finish", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the PC move could not finish", error instanceof Error ? error.name : error);
       setMoveAnswer("failed");
     }).finally(() => {
       if (moveRequest.current === run) { moveRequest.current = null; setMoveTo(null); }
@@ -951,7 +951,7 @@ export function RelayTab({ relay, closesGate, signedIn, accountId = null, provid
     const read = new AbortController();
     void pcMoveStatus(read.signal).then((status) => { if (!read.signal.aborted) moveRead(status); }, (error: unknown) => {
       if (read.signal.aborted) return;
-      console.warn("Ovis: the pending PC move could not be read", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the pending PC move could not be read", error instanceof Error ? error.name : error);
       moveRead(null);
     });
     return () => read.abort();
@@ -988,7 +988,7 @@ export function RelayTab({ relay, closesGate, signedIn, accountId = null, provid
   const relaySwitch = switchable && (
     <div className="connect-relay-switch" aria-busy={connecting || undefined} title={closesGate && !on ? t("Turning on the relay closes the device gate: a new browser then needs a pairing code or the access token.") : undefined}>
       <span className="settings-label">{t("Let this PC be reached from anywhere")}{connecting && <span className="connect-relay-state" role="status"> · {statusText(t, relay.status!)}</span>}</span>
-      <Toggle label={t("Ovis relay")} checked={on} onChange={(next) => { if (!relay.pending) void switchRelay(next); }} />
+      <Toggle label={t("Pastir relay")} checked={on} onChange={(next) => { if (!relay.pending) void switchRelay(next); }} />
     </div>
   );
   const switchFailure = switchError !== null && <p className="settings-hint relay-error" role="alert">{switchError}</p>;
@@ -1106,7 +1106,7 @@ const sameView = (a: AccountQrView, b: AccountQrView): boolean => JSON.stringify
 const names = (strays: readonly AccountQrStray[]): string => strays.map((stray) => stray.label).join(", ");
 
 /**
- * The relay tab's part under the sign-in, where the page has an Ovis account.
+ * The relay tab's part under the sign-in, where the page has an Pastir account.
  *
  * On a PC in no account, the relay's QR code behind a press: a signed-in device that scans it is paired with its
  * account key and then links itself and adds the PC (lib/relay/accountController.ts), so the PC joins the scanning
@@ -1405,7 +1405,7 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
     const as = pressedAs.current;
     if (as === null || named === null || offer.account !== as) return;
     listOfferedPc(new AccountService({ store: indexedAccountStore }), named, as).catch((reason: unknown) => {
-      console.warn("Ovis: this PC was not listed in the account", reason instanceof Error ? reason.name : reason);
+      console.warn("Pastir: this PC was not listed in the account", reason instanceof Error ? reason.name : reason);
     });
   }, []);
 
@@ -1496,10 +1496,10 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
   };
 
   const pass = relay.status?.pass;
-  // Ovis's relay refused this PC for its pass: it gets one through an account (docs/relay.md, "Relay pass")
+  // Pastir's relay refused this PC for its pass: it gets one through an account (docs/relay.md, "Relay pass")
   const needsAccount = !signedIn && relay.status?.phase === "error" && pass?.refused === true && pass.state !== "ok";
   // no account was named for this PC, as it says itself (an older PC says nothing, and is offered the button as
-  // before): it makes no code for this QR code until one is named, by adding the PC to an account here or by `ovis add`
+  // before): it makes no code for this QR code until one is named, by adding the PC to an account here or by `pastir add`
   const unnamed = relay.status?.account_named === false;
   const connecting = relay.status !== null && relay.status.blocked === null && relay.status.phase === "connecting";
   const whoseIs = (account: string) => accountId === null ? "unknown" : accountId === account ? "mine" : "other";
@@ -1530,7 +1530,7 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
         <>
           <PhoneScan>
             <div className="compact-pair">
-              <QrCode value={phoneLink} label={t("QR code that opens this PC in the Ovis app")} size={132} />
+              <QrCode value={phoneLink} label={t("QR code that opens this PC in the Pastir app")} size={132} />
               <CodeRoute pairUrl={null} startAtOnce={false} {...(pairShared === undefined ? {} : { shared: pairShared })} phone={phone} compact />
             </div>
           </PhoneScan>
@@ -1544,7 +1544,7 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
           {address}
           {here === "mine" && enrolling && <p className="settings-description connect-account-qr-warning" role="status">{t("Not finished yet: the device that added this PC is still setting it up. If it stopped, open this PC on that device and choose Try again.")}</p>}
           {!online && <>{relayControls}{relayState}</>}
-          {phoneLink !== null && <PhoneScan><QrCode value={phoneLink} label={t("QR code that opens this PC in the Ovis app")} size={132} /></PhoneScan>}
+          {phoneLink !== null && <PhoneScan><QrCode value={phoneLink} label={t("QR code that opens this PC in the Pastir app")} size={132} /></PhoneScan>}
         </>
       ) : labelled && <p className="settings-label" id={id}>{t("Add with a QR code")}</p>}
       {standing ? null : view.kind === "joined" ? (
@@ -1568,7 +1568,7 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
         <div className="connect-account-qr-notice" role="status" data-testid="connect-account-alone">
           {relayStrays.length > 0 && (
             <>
-              <p className="settings-description connect-account-qr-warning">{t("Paired with this PC but not signed in to an Ovis account, so this PC is in no account yet: {devices}.", { devices: names(relayStrays) })}</p>
+              <p className="settings-description connect-account-qr-warning">{t("Paired with this PC but not signed in to an Pastir account, so this PC is in no account yet: {devices}.", { devices: names(relayStrays) })}</p>
               <p className="settings-description">{relayStrays.length === 1 ? t("If that is your device, keep it and sign in on it to add this PC to your account.") : t("If those are your devices, keep them and sign in on one to add this PC to your account.")}</p>
             </>
           )}
@@ -1631,7 +1631,7 @@ export function RelayRoute({ relay, readOnly, phone = false, pairHere = false, s
   return (
     <div className="connect-phone-relay">
       {!compact && <p className="relay-status" role="status">{statusText(t, status)}</p>}
-      {readOnly && <p className="settings-condition" data-testid="relay-owner-help">{t("Only the PC's owner can control the relay, using a direct connection. Open Ovis on the PC or at its direct address.")}</p>}
+      {readOnly && <p className="settings-condition" data-testid="relay-owner-help">{t("Only the PC's owner can control the relay, using a direct connection. Open Pastir on the PC or at its direct address.")}</p>}
       {notStarted && <p className="settings-hint relay-error" role="alert">{t("The relay did not start: {message}", { message: status.error })}</p>}
       {notStarted && !readOnly && (
         <div className="phone-actions">
@@ -1641,7 +1641,7 @@ export function RelayRoute({ relay, readOnly, phone = false, pairHere = false, s
       {pairHere && !readOnly && status.blocked === null && status.phase === "off" && !notStarted && <p className="settings-description">{t("Turn it on with the switch above, then this phone can use it in one tap.")}</p>}
       {pairHere && status.phase === "online" && !readOnly && (
         <div className="connect-phone-self">
-          <p className="settings-description">{t("Pairs this phone through the relay, so Ovis keeps working away from home.")}</p>
+          <p className="settings-description">{t("Pairs this phone through the relay, so Pastir keeps working away from home.")}</p>
           {sameName !== null && <p className="settings-hint">{t("A device with this phone's name ({name}) is already paired through the relay.", { name: sameName })}</p>}
           <div className="phone-actions"><button type="button" className="btn btn-primary" disabled={opening} onClick={pairThisPhone}>{t("Use the relay on this phone")}</button></div>
         </div>

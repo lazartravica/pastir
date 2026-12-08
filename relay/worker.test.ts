@@ -750,7 +750,7 @@ describe("relay admission", () => {
     const flood: FakeSocket[] = [];
     for (let i = 0; i < MAX_PENDING + 2; i++) {
       setSystemTime(new Date(1_000_000 + (i + 1) * 10));
-      flood.push(await openFrom(`2001:db8:cafe:1::${i + 1}`, { "x-ovis-relay-source": "203.0.113.10" }));
+      flood.push(await openFrom(`2001:db8:cafe:1::${i + 1}`, { "x-pastir-relay-source": "203.0.113.10" }));
     }
     // Honest phone stays waiting; attacker only evicts its own oldest pending sockets.
     expect(honest.closedWith).toBeNull();
@@ -1277,7 +1277,7 @@ describe("relay pass", () => {
   test("a check result the request itself carries is never trusted", async () => {
     const w = await world("enforce");
     const forged = JSON.stringify({ state: "ok", exp: T0 + 3_600_000 });
-    expect((await w.open(`role=server&${proof()}`, undefined, { "x-ovis-relay-pass-checked": forged })).closedWith).toEqual({ code: 4402, reason: "relay pass required" });
+    expect((await w.open(`role=server&${proof()}`, undefined, { "x-pastir-relay-pass-checked": forged })).closedWith).toEqual({ code: 4402, reason: "relay pass required" });
   });
 
   test("a PC with its pass is let in, told so, and its proof authorizes the room past an eviction", async () => {

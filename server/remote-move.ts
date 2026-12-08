@@ -5,7 +5,7 @@ import type { MachineManager } from "./machines.ts";
 import { discard, parseJson, readCapped, REMOTE_LIMITS } from "./remote-json.ts";
 
 export const PC_MOVE_PATH = /^runtime\/move(?:\/(?:stop|stop-all|install))?$/;
-export const PC_UPDATE_REQUIRED = "Update Ovis on that PC first, then move it.";
+export const PC_UPDATE_REQUIRED = "Update Pastir on that PC first, then move it.";
 const MOVE_UNKNOWN = "That PC did not answer in time; it may have started. Look at its move status before trying again.";
 
 export function answerCode(body: Uint8Array | null): string | null {
@@ -17,7 +17,7 @@ export function answerCode(body: Uint8Array | null): string | null {
 }
 
 /**
- * Whether a PC's answer to a move route says its Ovis predates moves from another PC: it knows no such
+ * Whether a PC's answer to a move route says its Pastir predates moves from another PC: it knows no such
  * route (`not_found`, its answer to every unknown one; a herdr error on a known route is a 404 too), or,
  * over SSH, it does not take the bridge token there. A relay PC's 401 or 403 is that PC refusing this
  * server's device, which an update would not change.
@@ -43,7 +43,7 @@ function moveSummary(status: Record<string, unknown>): PcMoveStatus | null {
 }
 
 /**
- * A PC's move badge from its own plan answer: null when it cannot tell (an Ovis without the route, one
+ * A PC's move badge from its own plan answer: null when it cannot tell (an Pastir without the route, one
  * that does not take this server's credential there, or one with no runtime to switch), undefined when it
  * did not answer now (herdr away, a timeout), so the badge it had stays.
  */

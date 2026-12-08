@@ -36,7 +36,7 @@ export const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export class NoAccountNamedError extends Error {
   readonly code = "no_account_named";
   constructor() {
-    super("This PC is not set up for an Ovis account yet. Sign in on this PC and add it to your account, or run `ovis add` on it; then it can show its QR code.");
+    super("This PC is not set up for an Pastir account yet. Sign in on this PC and add it to your account, or run `pastir add` on it; then it can show its QR code.");
   }
 }
 
@@ -46,13 +46,13 @@ export class ResetRegistryUnavailableError extends Error {
 }
 
 /**
- * The account service is turned off on this PC (OVIS_ACCOUNT_SERVICE_URL=off), so no code is made that puts it in an
+ * The account service is turned off on this PC (PASTIR_ACCOUNT_SERVICE_URL=off), so no code is made that puts it in an
  * account: a device that pairs with one is let in only on its account's word (server/account/records.ts applyLink).
  */
 export class AccountServiceOffError extends Error {
   readonly code = "account_service_off";
   constructor() {
-    super("This PC's Ovis account service is turned off, so it cannot be added to an account with a QR code. Pair a device with `ovis pair` instead.");
+    super("This PC's Pastir account service is turned off, so it cannot be added to an account with a QR code. Pair a device with `pastir pair` instead.");
   }
 }
 
@@ -66,15 +66,15 @@ export interface RelayServiceOptions {
   readonly serverVersion?: RelayLinkOptions["serverVersion"];
   readonly minSupportedClient?: RelayLinkOptions["minSupportedClient"];
   /**
-   * Regional relays to measure against `relay`. Ovis's own (shared/relay-regions.ts) when neither
-   * `relay` nor OVIS_RELAY_URL names a relay; none otherwise, so a self-hosted relay stays the only one.
+   * Regional relays to measure against `relay`. Pastir's own (shared/relay-regions.ts) when neither
+   * `relay` nor PASTIR_RELAY_URL names a relay; none otherwise, so a self-hosted relay stays the only one.
    */
   readonly regionalRelays?: readonly string[];
   readonly probe?: (relay: string, signal: AbortSignal) => Promise<number | null>;
   /**
-   * The relay typed pairing codes meet on (server/relay/pair-code.ts): Ovis's global one, where
-   * app.ovis.sh looks for them, when this PC is on it; a relay of its own when this PC also names an
-   * app of its own, built to look there (`ovis-relay` in scripts/shell-build.ts); else none. Tests name theirs.
+   * The relay typed pairing codes meet on (server/relay/pair-code.ts): Pastir's global one, where
+   * app.pastir.invalid looks for them, when this PC is on it; a relay of its own when this PC also names an
+   * app of its own, built to look there (`pastir-relay` in scripts/shell-build.ts); else none. Tests name theirs.
    */
   readonly pairCodeRelay?: string;
   /**
@@ -87,14 +87,14 @@ export interface RelayServiceOptions {
   readonly accountFetch?: (request: Request) => Promise<Response>;
   readonly passClock?: RelayPassClock;
   /**
-   * The relays that count as Ovis's own, the only ones a pass goes to: GLOBAL_RELAY and REGIONAL_RELAYS (or only the
-   * staging copy OVIS_RELAY_URL names with OVIS_RELAY_STAGING=1) unless tests name theirs.
+   * The relays that count as Pastir's own, the only ones a pass goes to: GLOBAL_RELAY and REGIONAL_RELAYS (or only the
+   * staging copy PASTIR_RELAY_URL names with PASTIR_RELAY_STAGING=1) unless tests name theirs.
    */
-  readonly ovisRelays?: readonly string[];
+  readonly pastirRelays?: readonly string[];
 }
 
-/** Ovis's staging account service (ovis-sh/account `[env.staging]`): the only one whose passes go to a staging relay. */
-export const STAGING_ACCOUNT_SERVICE = "https://account-staging.devswha.workers.dev";
+/** Pastir's staging account service (pastir-sh/account `[env.staging]`): the only one whose passes go to a staging relay. */
+export const STAGING_ACCOUNT_SERVICE = "https://pastir.invalid";
 
 /** An origin as compared here: lowercase (as URL makes it), with no trailing dot on its host; null for anything else. */
 function originKey(origin: string): string | null {
@@ -133,8 +133,8 @@ function offerName(): { name?: string } {
   return name ? { name } : {};
 }
 
-/** Ovis's hosted app and its regional copies, which look typed codes up on Ovis's relay. */
-const OVIS_APPS: readonly string[] = [GLOBAL_APP, ...Object.values(REGIONAL_APPS)];
+/** Pastir's hosted app and its regional copies, which look typed codes up on Pastir's relay. */
+const PASTIR_APPS: readonly string[] = [GLOBAL_APP, ...Object.values(REGIONAL_APPS)];
 
 export class RelayService {
   private phase: RelayStatus["phase"] = "off";
@@ -148,8 +148,8 @@ export class RelayService {
   private measuring: AbortController | undefined;
   private readonly regionalRelays: readonly string[];
   private readonly pinned: string | null;
-  private readonly ovisRelays: readonly string[];
-  /** The staging relay OVIS_RELAY_URL names with OVIS_RELAY_STAGING=1 and the staging account service, or null. */
+  private readonly pastirRelays: readonly string[];
+  /** The staging relay PASTIR_RELAY_URL names with PASTIR_RELAY_STAGING=1 and the staging account service, or null. */
   private readonly stagingRelay: string | null;
   private services: RequestServices | undefined;
   private port = 0;
@@ -165,7 +165,7 @@ export class RelayService {
   readonly approvals: RelayPairingApprovals;
   private stopRevokeAll: (() => void) | undefined;
   private pairCodes: RelayPairCodes | undefined;
-  /** This PC's relay pass, kept while the relay is on and is one of Ovis's. */
+  /** This PC's relay pass, kept while the relay is on and is one of Pastir's. */
   private passKeeper: RelayPassKeeper | undefined;
   private passNotice: RelayPassNotice | null = null;
   private passRefused = false;
@@ -180,19 +180,19 @@ export class RelayService {
     this.readSavedIdentity = savedIdentityReader(options.stateDir);
     // the pairing window outlives a restart (pairing-approvals.ts), so it is read from this PC's state
     this.approvals = new RelayPairingApprovals({ path: join(options.stateDir, "relay", "pairing-window.json") });
-    const named = options.relay ?? process.env["OVIS_RELAY_URL"];
+    const named = options.relay ?? process.env["PASTIR_RELAY_URL"];
     const origin = named === undefined ? undefined : relayEndpoint(named, "wss:");
-    // A test PC on a staging copy of Ovis's relay (relay/README.md, "Staging"), and only with Ovis's staging account
+    // A test PC on a staging copy of Pastir's relay (relay/README.md, "Staging"), and only with Pastir's staging account
     // service, matched as such: that relay alone, and the staging service's passes go there only.
-    const asked = origin !== undefined && process.env["OVIS_RELAY_STAGING"] === "1";
+    const asked = origin !== undefined && process.env["PASTIR_RELAY_STAGING"] === "1";
     const service = options.accountService;
     const staging = asked && typeof service === "string" && originKey(service) === STAGING_SERVICE;
-    if (asked && !staging) console.error(JSON.stringify({ event: "relay.staging.ignored", reason: `OVIS_RELAY_STAGING needs OVIS_ACCOUNT_SERVICE_URL=${STAGING_ACCOUNT_SERVICE}` }));
+    if (asked && !staging) console.error(JSON.stringify({ event: "relay.staging.ignored", reason: `PASTIR_RELAY_STAGING needs PASTIR_ACCOUNT_SERVICE_URL=${STAGING_ACCOUNT_SERVICE}` }));
     this.stagingRelay = staging ? origin : null;
     this.pinned = !staging && origin !== undefined && REGIONAL_RELAYS.includes(origin) ? origin : null;
     this.relay = origin === undefined || this.pinned ? GLOBAL_RELAY : origin;
-    this.ovisRelays = options.ovisRelays ?? (staging ? [origin] : [GLOBAL_RELAY, ...REGIONAL_RELAYS]);
-    this.app = relayEndpoint(options.app ?? process.env["OVIS_RELAY_APP_URL"] ?? "https://app.ovis.sh", "https:");
+    this.pastirRelays = options.pastirRelays ?? (staging ? [origin] : [GLOBAL_RELAY, ...REGIONAL_RELAYS]);
+    this.app = relayEndpoint(options.app ?? process.env["PASTIR_RELAY_APP_URL"] ?? "https://app.pastir.invalid", "https:");
     this.regionalRelays = this.pinned ? [this.pinned]
       : (options.regionalRelays ?? (origin === undefined ? REGIONAL_RELAYS : []))
         .map((relay) => relayEndpoint(relay, "wss:")).filter((relay) => relay !== this.relay);
@@ -281,7 +281,7 @@ export class RelayService {
   private exactErrorCode(): RelayErrorCode | null {
     if (this.error === null) return null;
     if (this.errorCode !== "pass_required") return this.errorCode;
-    // no account service to ask (turned off or unusable), or a relay that is not Ovis's: waiting brings no pass
+    // no account service to ask (turned off or unusable), or a relay that is not Pastir's: waiting brings no pass
     if (!this.passKeeper || this.options.accountService instanceof Error) return "pass_unsupported";
     switch (this.passKeeper.state) {
       case "no_account": return "pass_required";
@@ -356,7 +356,7 @@ export class RelayService {
   }
 
   /**
-   * Forgets the account named for this PC, as before any was (`ovis join` that ended unbound puts back what it found).
+   * Forgets the account named for this PC, as before any was (`pastir join` that ended unbound puts back what it found).
    * A no-account code made under the one named ends, as naming another ends it.
    */
   clearRelayAccount(): void {
@@ -366,18 +366,18 @@ export class RelayService {
     if (before !== this.passAccount()) void this.passKeeper?.refresh();
   }
 
-  /** Whether `relay` is one of Ovis's own: the only relays a pass goes to. */
-  private isOvisRelay(relay: string | null): boolean {
-    return relay !== null && this.ovisRelays.includes(relay);
+  /** Whether `relay` is one of Pastir's own: the only relays a pass goes to. */
+  private isPastirRelay(relay: string | null): boolean {
+    return relay !== null && this.pastirRelays.includes(relay);
   }
 
   /**
-   * Whether a pass the account service `issuer` signed may go to `relay`: the production service's to Ovis's production
+   * Whether a pass the account service `issuer` signed may go to `relay`: the production service's to Pastir's production
    * relays, the staging service's to the staging relay, and nobody else's anywhere (tests name the relays they take).
    */
   private takes(relay: string | null, issuer: string | null): boolean {
     if (relay === null || issuer === null) return false;
-    if (this.options.ovisRelays) return this.options.ovisRelays.includes(relay);
+    if (this.options.pastirRelays) return this.options.pastirRelays.includes(relay);
     const key = originKey(issuer);
     if (key !== null && key === PRODUCTION_SERVICE) return relay === GLOBAL_RELAY || REGIONAL_RELAYS.includes(relay);
     return key !== null && key === STAGING_SERVICE && relay === this.stagingRelay;
@@ -395,8 +395,8 @@ export class RelayService {
 
   private startPass(identity: RelayIdentity): void {
     const service = this.options.accountService;
-    // a pass goes only to Ovis's own relays, and only from an account service that can be used
-    if (service === undefined || !this.isOvisRelay(this.relay)) return;
+    // a pass goes only to Pastir's own relays, and only from an account service that can be used
+    if (service === undefined || !this.isPastirRelay(this.relay)) return;
     this.passKeeper = new RelayPassKeeper({
       stateDir: this.options.stateDir, identity: () => this.identity ?? identity, account: () => this.passAccount(), service,
       ...(this.options.accountFetch ? { fetch: this.options.accountFetch } : {}), ...(this.options.passClock ? { clock: this.options.passClock } : {}),
@@ -410,8 +410,8 @@ export class RelayService {
   }
 
   private passOptions(relay: string, global: boolean): Pick<RelayLinkOptions, "pass" | "honoredPass" | "onPassNotice" | "onPassRefused"> {
-    // a relay that is not Ovis's (a regional one named otherwise) never gets the pass
-    if (!this.isOvisRelay(relay)) return {};
+    // a relay that is not Pastir's (a regional one named otherwise) never gets the pass
+    if (!this.isPastirRelay(relay)) return {};
     return {
       pass: () => this.passFor(relay),
       honoredPass: () => this.passFor(relay, true),
@@ -536,7 +536,7 @@ export class RelayService {
     });
   }
 
-  /** Whether this PC's relay switch was ever set (start or stop saved it): an Ovis installed over SSH never set it. */
+  /** Whether this PC's relay switch was ever set (start or stop saved it): an Pastir installed over SSH never set it. */
   switchSet(): boolean {
     return existsSync(join(this.options.stateDir, "relay", "state.json"));
   }
@@ -657,7 +657,7 @@ export class RelayService {
   /**
    * A code to type on the device being paired (server/relay/pair-code.ts), replacing any showing, with the
    * app to type it in and the relay it waits on; null when no app looks for codes on this PC's relay (its own
-   * relay, Ovis's app). `account`: the code is made for it (DeviceStore.startAccountPairing),
+   * relay, Pastir's app). `account`: the code is made for it (DeviceStore.startAccountPairing),
    * and a PC in an account refuses that before the relay is asked (PcInAccountError). The machine profile makes no
    * code without it (MachineCodeForAccountError), whoever calls; routes.ts answers that before the relay's state.
    */
@@ -666,7 +666,7 @@ export class RelayService {
     if (account === undefined && this.services.options.profile === "machine") throw new MachineCodeForAccountError();
     if (account !== undefined && this.services.devices.account() !== null) throw new PcInAccountError();
     if (account !== undefined && this.services.accountMailbox.serviceOff()) throw new AccountServiceOffError();
-    const relay = this.options.pairCodeRelay ?? (this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
+    const relay = this.options.pairCodeRelay ?? (this.relay === GLOBAL_RELAY || !PASTIR_APPS.includes(this.app) ? this.relay : null);
     if (relay === null) return null;
     // the typed code's host carries a pass as the links do: only one its own service's passes go to this relay
     this.pairCodes ??= new RelayPairCodes({ relay, devices: this.services.devices, offer: (code) => this.offerFor(code), identity: () => this.identity!, connect: this.options.connect,

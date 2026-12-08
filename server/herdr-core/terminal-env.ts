@@ -32,7 +32,7 @@ const SESSION_BOUND = /^(?:SSH_AUTH_SOCK|SSH_AGENT_PID|SSH_TTY|SSH_CONNECTION|SS
 
 const CORE_PLACE = /^(?:HOME|HC_.*|XDG_.*)$/;
 
-/** Ovis's terminal view draws 24-bit colour (the screen gives its terminals the same). */
+/** Pastir's terminal view draws 24-bit colour (the screen gives its terminals the same). */
 const COLOUR: Env = TERMINAL_COLOUR;
 
 /**
@@ -72,14 +72,14 @@ function homeFolder(home: string | undefined): string {
  * libraries that only ask whether the name is there (consola, colorette, kleur).
  */
 /**
- * The `ovis` command that reaches this server, for an agent typed in one of its terminals (`ovis browser`, `ovis agent
- * call`), without it being added to the user's own PATH or profile (applied to forCore's merge). OVIS_CLI names it in
+ * The `pastir` command that reaches this server, for an agent typed in one of its terminals (`pastir browser`, `pastir agent
+ * call`), without it being added to the user's own PATH or profile (applied to forCore's merge). PASTIR_CLI names it in
  * full: a shell profile that sets PATH afresh drops a folder given on it (seen on macOS and Linux), and the agent hints
- * run `"${OVIS_CLI:-ovis}"`. The desktop app's own (OVIS_TERMINAL_COMMAND_DIR, app/electron/src/terminalCommand.ts) goes
- * first on the PATH: another `ovis` there (install.sh's) runs another server, which knows none of these terminals.
- * install.sh's (~/.local/bin/ovis, its mark on its second line; any server on a PC with one names it, as `ovis` on the
+ * run `"${PASTIR_CLI:-pastir}"`. The desktop app's own (PASTIR_TERMINAL_COMMAND_DIR, app/electron/src/terminalCommand.ts) goes
+ * first on the PATH: another `pastir` there (install.sh's) runs another server, which knows none of these terminals.
+ * install.sh's (~/.local/bin/pastir, its mark on its second line; any server on a PC with one names it, as `pastir` on the
  * PATH did) goes last, where the PATH lacks its folder, so the user's other programs there do not then come before the
- * ones they had. `base`: what names the command, and the PATH a terminal whose login set none gets. OVIS_CLI stays
+ * ones they had. `base`: what names the command, and the PATH a terminal whose login set none gets. PASTIR_CLI stays
  * one of the server's own variables (SERVER_ENV): one this server inherited never reaches a core it starts.
  */
 export function withTerminalCommand(terminal: Env, base: SourceEnv): Env {
@@ -90,19 +90,19 @@ export function withTerminalCommand(terminal: Env, base: SourceEnv): Env {
   const folders = given === "" ? [] : given.split(delimiter);
   const path = command.first ? [command.folder, ...folders.filter((folder) => folder !== command.folder)]
     : folders.includes(command.folder) ? folders : [...folders, command.folder];
-  return { ...terminal, PATH: path.join(delimiter), OVIS_CLI: join(command.folder, command.name) };
+  return { ...terminal, PATH: path.join(delimiter), PASTIR_CLI: join(command.folder, command.name) };
 }
 
 /** install.sh's launcher's second line (LAUNCHER_MARK) */
-const INSTALLER_MARK = "# ovis launcher, written by install.sh";
+const INSTALLER_MARK = "# pastir launcher, written by install.sh";
 
 function terminalCommand(base: SourceEnv): { folder: string; name: string; first: boolean } | null {
-  const app = base["OVIS_TERMINAL_COMMAND_DIR"];
-  if (app && isAbsolute(app)) return { folder: app, name: process.platform === "win32" ? "ovis.cmd" : "ovis", first: true };
+  const app = base["PASTIR_TERMINAL_COMMAND_DIR"];
+  if (app && isAbsolute(app)) return { folder: app, name: process.platform === "win32" ? "pastir.cmd" : "pastir", first: true };
   const home = base["HOME"];
   if (!home || process.platform === "win32") return null;
   const folder = join(home, ".local", "bin");
-  const file = join(folder, "ovis");
+  const file = join(folder, "pastir");
   // only the head of a regular file: a FIFO there would block the read, and a big program of the user's is no launcher
   let fd: number | undefined;
   try {
@@ -110,7 +110,7 @@ function terminalCommand(base: SourceEnv): { folder: string; name: string; first
     fd = openSync(file, "r");
     const head = Buffer.alloc(256);
     const read = readSync(fd, head, 0, head.length, 0);
-    return head.subarray(0, read).toString("utf8").split("\n")[1] === INSTALLER_MARK ? { folder, name: "ovis", first: false } : null;
+    return head.subarray(0, read).toString("utf8").split("\n")[1] === INSTALLER_MARK ? { folder, name: "pastir", first: false } : null;
   } catch { return null; } finally { if (fd !== undefined) closeSync(fd); }
 }
 
@@ -148,7 +148,7 @@ export async function coreEnvironment(hc: Pick<HcConnection, "call" | "hello">, 
  * The environment the core runs its programs in, printed by `env` it runs without a terminal
  * (`machine.exec`, which starts no holder). Live-verified, hc 0.1.17 on macOS: on a core an agent
  * started with `server start` it prints the agent's NO_COLOR=1, which the core's own process does
- * not show; it does not show TERM or COLORTERM, which Ovis sets for every terminal anyway.
+ * not show; it does not show TERM or COLORTERM, which Pastir sets for every terminal anyway.
  */
 async function coreExecEnv(hc: Pick<HcConnection, "call">): Promise<Env | null> {
   const ran = await hc.call("machine.exec", { argv: ["/usr/bin/env", "-0"], timeout: 5 });
@@ -199,8 +199,8 @@ export function envAfterCommand(command: string, withEnv: string): Env | null {
 
 /**
  * What a running core should be restarted with (`server.restart`'s `environment`), where it hands every terminal a
- * NO_COLOR the login does not set; its PATH then gets the login's folders first, as forCore gives Ovis's panes. A PATH
- * alone restarts nothing: the login's can differ at every read (fnm's per-shell folders), and forCore covers Ovis's own
+ * NO_COLOR the login does not set; its PATH then gets the login's folders first, as forCore gives Pastir's panes. A PATH
+ * alone restarts nothing: the login's can differ at every read (fnm's per-shell folders), and forCore covers Pastir's own
  * panes. The rest of the core's environment stays. null: nothing to fix.
  */
 export function coreEnvFix(core: Env, login: Env): Env | null {
@@ -232,7 +232,7 @@ export async function fixCoreEnvironment(hc: Pick<HcConnection, "call" | "hello"
 const RESTART_ENVIRONMENT = "restart_environment";
 
 /**
- * The environment of each terminal Ovis opens. `shellHooks`: the folder where zsh and bash get the `ovis` command's
+ * The environment of each terminal Pastir opens. `shellHooks`: the folder where zsh and bash get the `pastir` command's
  * folder back (withShellHook), written (writeShellHooks) as the first terminal opens, never before: a server that is
  * refused writes nothing in its state folder.
  */
@@ -242,47 +242,47 @@ export function terminalEnvFor(hc: Pick<HcConnection, "call" | "hello">, termina
     const running = await core(hc) ?? starter;
     // a terminal whose login set no PATH keeps the core's, which hc hands it
     const env = withTerminalCommand(forCore(await terminal, running), { ...starter, PATH: running["PATH"] ?? starter["PATH"] });
-    if (shellHooks === undefined || env["OVIS_CLI"] === undefined) return env;
+    if (shellHooks === undefined || env["PASTIR_CLI"] === undefined) return env;
     written ??= writeShellHooks(shellHooks);
     return withShellHook(env, { ...starter, ...running }, written);
   };
 }
 
 /**
- * A shell's own startup files run after Ovis hands a terminal its environment, and one that sets PATH afresh drops the
- * `ovis` command's folder. zsh and bash get it back before their first prompt, at the end of PATH where it is missing,
+ * A shell's own startup files run after Pastir hands a terminal its environment, and one that sets PATH afresh drops the
+ * `pastir` command's folder. zsh and bash get it back before their first prompt, at the end of PATH where it is missing,
  * with no file of the person's edited, as terminals' shell integration does (Ghostty, VS Code): zsh starts in
- * ZDOTDIR=`zshDir`, whose .zshenv (ZSH_HOOK) gives the shell the person's own ZDOTDIR back (OVIS_ZDOTDIR, none where
+ * ZDOTDIR=`zshDir`, whose .zshenv (ZSH_HOOK) gives the shell the person's own ZDOTDIR back (PASTIR_ZDOTDIR, none where
  * they had none) and sources their .zshenv; bash runs BASH_HOOK as PROMPT_COMMAND, before one they had. `pane`: the
  * environment hc starts the terminal's shell in, under `terminal`. Neither hook on Windows, nor for another shell.
  */
 export function withShellHook(terminal: Env, pane: SourceEnv, zshDir: string): Env {
-  if (!terminal["OVIS_CLI"] || process.platform === "win32") return terminal;
+  if (!terminal["PASTIR_CLI"] || process.platform === "win32") return terminal;
   const shell = basename(terminal["SHELL"] ?? pane["SHELL"] ?? loginShell(pane) ?? "");
   if (shell === "zsh") {
     const own = terminal["ZDOTDIR"] ?? pane["ZDOTDIR"];
-    return { ...terminal, ZDOTDIR: zshDir, ...(own === undefined ? {} : { OVIS_ZDOTDIR: own }) };
+    return { ...terminal, ZDOTDIR: zshDir, ...(own === undefined ? {} : { PASTIR_ZDOTDIR: own }) };
   }
   if (shell === "bash") return { ...terminal, PROMPT_COMMAND: terminal["PROMPT_COMMAND"] ? `${BASH_HOOK}; ${terminal["PROMPT_COMMAND"]}` : BASH_HOOK };
   return terminal;
 }
 
 /** keeps the last command's status for the person's own prompt code after it (`$?`) */
-const BASH_HOOK = '__ovis_status=$?; case ":$PATH:" in *":${OVIS_CLI%/*}:"*) ;; *) [ -n "$OVIS_CLI" ] && PATH="$PATH:${OVIS_CLI%/*}" ;; esac; (exit $__ovis_status)';
+const BASH_HOOK = '__pastir_status=$?; case ":$PATH:" in *":${PASTIR_CLI%/*}:"*) ;; *) [ -n "$PASTIR_CLI" ] && PATH="$PATH:${PASTIR_CLI%/*}" ;; esac; (exit $__pastir_status)';
 
 const ZSH_HOOK = [
-  "# Written by Ovis (server/herdr-core/terminal-env.ts withShellHook): zsh in a terminal Ovis opens reads this first,",
-  "# then the person's own startup files as always; before the first prompt the ovis command's folder is put back on PATH.",
-  'if [[ -n "${OVIS_ZDOTDIR+x}" ]]; then ZDOTDIR=$OVIS_ZDOTDIR; unset OVIS_ZDOTDIR; else unset ZDOTDIR; fi',
+  "# Written by Pastir (server/herdr-core/terminal-env.ts withShellHook): zsh in a terminal Pastir opens reads this first,",
+  "# then the person's own startup files as always; before the first prompt the pastir command's folder is put back on PATH.",
+  'if [[ -n "${PASTIR_ZDOTDIR+x}" ]]; then ZDOTDIR=$PASTIR_ZDOTDIR; unset PASTIR_ZDOTDIR; else unset ZDOTDIR; fi',
   '[[ -r "${ZDOTDIR:-$HOME}/.zshenv" ]] && builtin source "${ZDOTDIR:-$HOME}/.zshenv"',
   "if [[ -o interactive ]]; then",
-  "  _ovis_cli_path() {",
-  "    precmd_functions=(${precmd_functions:#_ovis_cli_path})",
-  '    [[ -n "$OVIS_CLI" && ":$PATH:" != *":${OVIS_CLI:h}:"* ]] && PATH="$PATH:${OVIS_CLI:h}"',
-  "    unfunction _ovis_cli_path",
+  "  _pastir_cli_path() {",
+  "    precmd_functions=(${precmd_functions:#_pastir_cli_path})",
+  '    [[ -n "$PASTIR_CLI" && ":$PATH:" != *":${PASTIR_CLI:h}:"* ]] && PATH="$PATH:${PASTIR_CLI:h}"',
+  "    unfunction _pastir_cli_path",
   "  }",
   "  typeset -ga precmd_functions",
-  "  precmd_functions+=(_ovis_cli_path)",
+  "  precmd_functions+=(_pastir_cli_path)",
   "fi",
   "",
 ].join("\n");

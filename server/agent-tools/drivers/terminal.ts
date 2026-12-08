@@ -30,9 +30,9 @@ import { SESSION_ID } from "../../session-resume.ts";
 /** The `place.workspace` a lead names for a new workspace of the child's own (FAP design 11.6). */
 export const NEW_WORKSPACE = "new";
 /** The label a FAP terminal session carries: its uid. The ledger, not the label, says whose it is. */
-export const FAP_LABEL = "ovis.fap";
+export const FAP_LABEL = "pastir.fap";
 /** the child's own run, which RunStore.reconcile finds again after a restart */
-export const FAP_RUN_LABEL = "ovis.fap-run";
+export const FAP_RUN_LABEL = "pastir.fap-run";
 /**
  * The terminal wire of `kind` from its description file (shared/agents), where an agent caller may have it: its
  * ordinary mode pinned by its launch, told by its hook, or absent (FAP open decision 4); null for any other agent.
@@ -77,13 +77,13 @@ export interface TerminalApprovals {
   /** the mode a preset's launch pinned: a prompt the hook tells in another is refused before it runs */
   pinMode?(paneId: string, mode: string): void;
 }
-/** A TUI's own server Ovis starts beside it (the Codex app server, server/approvals/codex.ts): the terminal wire's `sdk` source. */
+/** A TUI's own server Pastir starts beside it (the Codex app server, server/approvals/codex.ts): the terminal wire's `sdk` source. */
 export interface AgentServer {
   /** the launcher a pane runs for this launch, written for the provisional `pane`, or null where this launch runs as before */
   launch(pane: string, args: readonly string[], version: string | null): string | null;
   rebind(from: string, to: string): void;
   forget(pane: string): void;
-  /** whether Ovis is connected to the server in `pane` now */
+  /** whether Pastir is connected to the server in `pane` now */
   serving(pane: string): boolean;
   /** how the last turn of the pane's thread ended, as the server said: answered, failed, or not known */
   lastEnd(pane: string): "answered" | "failed" | null;
@@ -131,7 +131,7 @@ interface TerminalDriverOptions {
   readonly which: (binary: string) => string | null;
   readonly version: (executable: string, launch: { cwd: string; env: Record<string, string> }) => Promise<string | null>;
   readonly approvals: TerminalApprovals | null;
-  /** the transcript turns Ovis's reader gives for a pane, newest last */
+  /** the transcript turns Pastir's reader gives for a pane, newest last */
   readonly conversation: (paneId: string) => Promise<readonly ConversationTurn[]>;
   readonly answerGraceMs?: number;
   /** how long after a self-started turn's rest it is looked at again, when no hook end came (tests give their own) */
@@ -147,10 +147,10 @@ interface TerminalDriverOptions {
    */
   readonly freeInput?: (paneId: string, kind: string, sent: string | null, mayType: () => boolean) => Promise<void>;
   /**
-   * Another machine of this PC's herdr-core (`hc machine add`), with no Ovis of its own: its children run there through
+   * Another machine of this PC's herdr-core (`hc machine add`), with no Pastir of its own: its children run there through
    * hc (`on`), with no hook (this PC's hook socket is not there) and no transcript reader (its files are not here), so
    * hc's status and turn reports and the screen are all there is to go by (FAP design 8, tier C). `id`: the PC's id in
-   * Ovis, `hc`: herdr-core's own id for it.
+   * Pastir, `hc`: herdr-core's own id for it.
    */
   readonly machine?: { readonly id: string; readonly hc: string };
   /** the git repository a folder is in (worktrees.ts); tests give their own */
@@ -326,7 +326,7 @@ export class TerminalDriver implements SessionDriver {
 
   /**
    * A turn the agent's hook told began while none of this child's is open: one it began by itself (woken by its own
-   * background work, a monitor or a schedule), or one typed into its terminal outside Ovis. It is kept as a turn of the
+   * background work, a monitor or a schedule), or one typed into its terminal outside Pastir. It is kept as a turn of the
    * child's, with its own turn id and events, so that a parent sees it run and nothing is sent into it.
    */
   private selfStarted(paneId: string, turn: TurnEvent): void {
@@ -339,7 +339,7 @@ export class TerminalDriver implements SessionDriver {
   }
 
   /**
-   * A person typed into a child's terminal through Ovis (G9): from then on the parent's sends and interrupts are
+   * A person typed into a child's terminal through Pastir (G9): from then on the parent's sends and interrupts are
    * refused (`taken_over`) and the child is the person's, until it is closed. True: this call took it.
    */
   personTyped(paneId: string): boolean {
@@ -415,20 +415,20 @@ export class TerminalDriver implements SessionDriver {
     // one launch mode: the write mode and another preset at once would pin one and report the other
     if (args.mode === "write" && args.permission_preset !== undefined && args.permission_preset !== "full-access") { key.cancel(); return refuse("bad_request", "mode write is the preset full-access: name one of them."); }
     const preset = presetName ? wire.launch.preset_args?.[presetName] : undefined;
-    if (presetName && !preset) { key.cancel(); return refuse("unsupported", `This agent has no ${presetName} mode Ovis can pin.`); }
+    if (presetName && !preset) { key.cancel(); return refuse("unsupported", `This agent has no ${presetName} mode Pastir can pin.`); }
     if ((write || preset || args.env !== undefined || isRecord(args.place) && args.place.workspace === NEW_WORKSPACE) && (!lead || machine)) {
-      key.cancel(); return refuse("not_granted", "Only a lead agent opens a child that edits, takes variables, a new workspace or a preset wider than read-only: Lead agents is off in Ovis.");
+      key.cancel(); return refuse("not_granted", "Only a lead agent opens a child that edits, takes variables, a new workspace or a preset wider than read-only: Lead agents is off in Pastir.");
     }
     // a pin of the mode that edits and runs commands, only where the agent's own arguments pin it (no hook to tell it)
-    if (write && (!wire.launch.write_args || wire.mode.told_by)) { key.cancel(); return refuse("unsupported", "This agent has no mode that edits which Ovis can pin."); }
+    if (write && (!wire.launch.write_args || wire.mode.told_by)) { key.cancel(); return refuse("unsupported", "This agent has no mode that edits which Pastir can pin."); }
     const checkout = write || isRecord(args.place) && args.place.workspace === NEW_WORKSPACE ? await this.worktreeOf(cwd, write) : null;
     if (checkout && !("labels" in checkout)) { key.cancel(); return checkout; }
     // a run of another PC has no terminal here, and a child on another machine none of its parent's there
     const parent = run.self && !machine ? await this.options.core.get(run.self) : null;
     const placed = await this.place(args.place, parent, lead, checkout?.labels ?? {});
     if ("error" in placed) { key.cancel(); return placed; }
-    // a child on another machine cannot reach this PC's agent tools; Ovis's own variables come last, so none is replaced
-    const env: Record<string, string> = machine ? {} : { ...(isRecord(args.env) ? args.env as Record<string, string> : {}), ...browser?.env, OVIS_AGENT_SOCKET: this.options.address, OVIS_AGENT_TOKEN_FILE: key.tokenFile };
+    // a child on another machine cannot reach this PC's agent tools; Pastir's own variables come last, so none is replaced
+    const env: Record<string, string> = machine ? {} : { ...(isRecord(args.env) ? args.env as Record<string, string> : {}), ...browser?.env, PASTIR_AGENT_SOCKET: this.options.address, PASTIR_AGENT_TOKEN_FILE: key.tokenFile };
     const output = await this.options.version(executable, { cwd, env });
     const changed = regranted();
     if (changed) { key.cancel(); return changed; }
@@ -644,7 +644,7 @@ export class TerminalDriver implements SessionDriver {
       // would go into whatever thread the TUI shows, or into the person's
       row.turns = row.turns.filter(x => x !== turn); this.options.ledger.save();
       return row.held ? refuse("taken_over", "A person took this session over while the send was being checked.")
-        : refuse("busy", "The child's own server did not take the task: its thread is not at rest or not the one Ovis knows.");
+        : refuse("busy", "The child's own server did not take the task: its thread is not at rest or not the one Pastir knows.");
     }
     let sent;
     // hc may hold the send for a person's draft: typed only if the program still says the word the checks read, which a
@@ -703,7 +703,7 @@ export class TerminalDriver implements SessionDriver {
         : refuse("unavailable", "The command could not be typed. Check the agent's terminal.");
     }
   }
-  async answer(): Promise<object> { return refuse("unsupported", "A terminal child's questions are answered by a person in Ovis."); }
+  async answer(): Promise<object> { return refuse("unsupported", "A terminal child's questions are answered by a person in Pastir."); }
 
   async wait(row: ToolChild, ms: number, signal: AbortSignal): Promise<object> {
     const deadline = this.options.now() + ms;
@@ -727,7 +727,7 @@ export class TerminalDriver implements SessionDriver {
       reply = await this.answerOf(row, turn);
     }
     return answer("result", { session: row.terminal, turn_id: `${row.id}.${turn.n}`, stop_reason: turn.end, end_from: term.end_from ?? "terminal", answer_from: reply === null ? null : "reader",
-      // on a machine with no Ovis the end is hc's count alone, tied to no entry of the agent's own: the weakest kind
+      // on a machine with no Pastir the end is hc's count alone, tied to no entry of the agent's own: the weakest kind
       turn_end: term.turn_end ?? "weak", fidelity: row.machine ? "guess" : "derived", final_message: reply === null ? null : untrusted(row.terminal, reply),
       error: term.hook === "failed" ? untrusted(row.terminal, "The agent reported that the turn failed.") : null, usage: null, model: null });
   }

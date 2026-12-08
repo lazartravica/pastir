@@ -1,13 +1,13 @@
 [package]
-name = "ovis-acp-keeper"
+name = "pastir-acp-keeper"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
 publish = false
-description = "Holds an ACP agent on pipes for Ovis: numbers every message into a file, serves replay clients, arbitrates approvals and switches the pane to the agent's real TUI"
+description = "Holds an ACP agent on pipes for Pastir: numbers every message into a file, serves replay clients, arbitrates approvals and switches the pane to the agent's real TUI"
 
 [[bin]]
-name = "ovis-acp-keeper"
+name = "pastir-acp-keeper"
 path = "src/main.rs"
 
 [dependencies]

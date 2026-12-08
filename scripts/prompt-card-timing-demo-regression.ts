@@ -74,8 +74,8 @@ const serve = (app: string) => Bun.serve({ hostname: "127.0.0.1", port: 0, async
 await withDemoBrowser({ tempPrefix: "herdr-prompt-card-timing-", prefix: "/app/", serve, afterTransport: `\n    ${HOOKS}` }, async ({ newContext, baseUrl }) => {
   const context = await newContext({ viewport: { width: 1280, height: 800 } });
   await context.addInitScript(() => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "chat" }));
-    localStorage.setItem("ovis:pane-lifetime:local", "demo-local");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "chat" }));
+    localStorage.setItem("pastir:pane-lifetime:local", "demo-local");
   });
   const page = await context.newPage();
   const errors: string[] = [];

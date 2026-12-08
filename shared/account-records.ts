@@ -8,8 +8,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromBase64Url, toBase64Url } from "./relay-pair-sas.ts";
 
-/** Signing bytes start with this; `AUTH` signs `ovis-relay-auth/1 ...`, which differs at the sixth byte. */
-export const ACCOUNT_RECORD_PREFIX = "ovis-account/1";
+/** Signing bytes start with this; `AUTH` signs `pastir-relay-auth/1 ...`, which differs at the sixth byte. */
+export const ACCOUNT_RECORD_PREFIX = "pastir-account/1";
 /** Records one `/api/account/records` request may carry. */
 export const ACCOUNT_RECORDS_MAX = 32;
 /** Records one `/api/account/enroll` request may carry: the account's removes and adds, in one ordered batch. */
@@ -108,7 +108,7 @@ export function parseAccountRecord(value: unknown): AccountRecord {
   return object as unknown as AccountRecord;
 }
 
-/** `ovis-account/1`, then `v` and every field in signing order, each as a 4-byte big-endian length and its UTF-8 bytes. */
+/** `pastir-account/1`, then `v` and every field in signing order, each as a 4-byte big-endian length and its UTF-8 bytes. */
 export function recordSigningBytes(record: UnsignedAccountRecord): Uint8Array {
   const fields = SIGNED_FIELDS[record.kind] as readonly (keyof typeof record)[];
   return signingBytes([record.v, ...fields.map((name) => record[name])]);
@@ -168,22 +168,22 @@ export async function exportAccountKey(publicKey: CryptoKey): Promise<string> {
 
 /** The id a PC gives a device an `add` puts there; the client works out the same to sign in (docs/account.md, "Account members"). */
 export function accountDeviceId(serverId: string, devicePublicKey: string): string {
-  return bytesToHex(sha256(utf8ToBytes(`ovis-account-device/1${serverId}${devicePublicKey}`))).slice(0, 16);
+  return bytesToHex(sha256(utf8ToBytes(`pastir-account-device/1${serverId}${devicePublicKey}`))).slice(0, 16);
 }
 
-/** Registration signing bytes start with this; records sign `ovis-account/1 ...` and relay auth `ovis-relay-auth/1 ...`. */
-export const DEVICE_REGISTER_PREFIX = "ovis-device-register/1";
+/** Registration signing bytes start with this; records sign `pastir-account/1 ...` and relay auth `pastir-relay-auth/1 ...`. */
+export const DEVICE_REGISTER_PREFIX = "pastir-device-register/1";
 
 /**
  * Device table P2, P18: what a device signs to register its own sign-in key at the account service.
- * `ovis-device-register/1`, then the account, the key, the challenge id and the challenge, each as a 4-byte
+ * `pastir-device-register/1`, then the account, the key, the challenge id and the challenge, each as a 4-byte
  * big-endian length and its UTF-8 bytes: the account service's `registerSigningBytes`, which vendors this file.
  */
 export function registerSigningBytes(account: string, key: string, challengeId: string, challenge: string): Uint8Array<ArrayBuffer> {
   return signingBytes([account, key, challengeId, challenge], DEVICE_REGISTER_PREFIX);
 }
 
-export const PC_ADD_PREFIX = "ovis-pc-add/1";
+export const PC_ADD_PREFIX = "pastir-pc-add/1";
 /**
  * What a key proof is for. Adding a PC: the one-press admit, a confirm (`PUT` with `confirm: true`), or a `PUT` listing a
  * PC the account does not list yet.
@@ -192,7 +192,7 @@ export type PcAddPurpose = "admit" | "confirm" | "list";
 
 /**
  * What a sign-in's registered key signs to add a PC once that sign-in is older than ten minutes (docs/account.md, "In
- * one press"): `ovis-pc-add/1`, then the purpose, the account, the PC's server_id, the listing ID (the one a confirm
+ * one press"): `pastir-pc-add/1`, then the purpose, the account, the PC's server_id, the listing ID (the one a confirm
  * names, else the PC's current one, "" when the account lists none), the challenge id and the challenge, laid out as
  * registerSigningBytes lays out its own. Must stay byte-for-byte equal to the account service's.
  */
@@ -218,7 +218,7 @@ interface SafetyCommon {
 export interface BlockRecord extends SafetyCommon { readonly kind: "block"; readonly target: string; readonly target_no: number; readonly signer: string; readonly signer_no: number; readonly nonce: string }
 /** Device table P16, T52: a device's lift of the block whose id is `target`. `id` is the SHA-256 of the signed bytes. */
 export interface DeviceLiftRecord extends SafetyCommon { readonly kind: "lift"; readonly target: string; readonly signer: string; readonly signer_no: number }
-/** Device table P24, P16, T69: a lift the PC writes (at the PC, by `ovis recover --lift`, or when its signer is removed here); `forget` also ends the block's marker (T61). Random id. */
+/** Device table P24, P16, T69: a lift the PC writes (at the PC, by `pastir recover --lift`, or when its signer is removed here); `forget` also ends the block's marker (T61). Random id. */
 export interface PcLiftRecord extends SafetyCommon { readonly kind: "lift"; readonly target: string; readonly signer: "pc"; readonly forget: boolean; readonly signature: "" }
 /** Device table P24, G12: a freeze line the service states for a block this PC does not hold. `id` is `f:` and that block's id. */
 export interface FreezeRecord extends SafetyCommon { readonly kind: "freeze"; readonly target: string; readonly after: number; readonly signer: "service"; readonly signature: "" }

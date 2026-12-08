@@ -2,7 +2,7 @@
  * The memory store of this PC, under `<stateDir>/memory/`:
  *
  *   account/<id>.md, project/<sha-256 of the key, 16 hex>/<id>.md, machine/<id>.md  confirmed notes
- *   inbox/<id>.md            notes that wait for a person (`ovis memory add`, later agents)
+ *   inbox/<id>.md            notes that wait for a person (`pastir memory add`, later agents)
  *   trash/<id>.<ms>.md       discarded or removed notes, deleted 30 days after <ms>
  *   verified.json            what a screen confirmed: each note's rev and the SHA-256 of its file
  *   memory.json              this PC's memory id
@@ -105,7 +105,7 @@ export class MemoryStore {
       let stored: unknown;
       try { stored = JSON.parse(readFileSync(path, "utf8")); } catch { throw new MemoryError("memory_too_new", 409, "memory.json could not be read; nothing was changed"); }
       const { v, machine } = (stored ?? {}) as { v?: unknown; machine?: unknown };
-      if (v !== 1 || typeof machine !== "string") throw new MemoryError("memory_too_new", 409, "memory.json is from a newer Ovis; nothing was changed");
+      if (v !== 1 || typeof machine !== "string") throw new MemoryError("memory_too_new", 409, "memory.json is from a newer Pastir; nothing was changed");
       return machine;
     }
     const machine = `m_${randomBytes(8).toString("hex")}`;
@@ -129,7 +129,7 @@ export class MemoryStore {
   /** A damaged or newer verified.json leaves every note waiting for a person and refuses every change. */
   private writableLedger(): Ledger {
     const ledger = this.readLedger();
-    if (ledger === null) throw new MemoryError("memory_too_new", 409, "verified.json is damaged or from a newer Ovis; nothing was changed");
+    if (ledger === null) throw new MemoryError("memory_too_new", 409, "verified.json is damaged or from a newer Pastir; nothing was changed");
     return ledger;
   }
 
@@ -341,7 +341,7 @@ export class MemoryStore {
     }, ledger, note.path);
   }
 
-  /** a person confirms a waiting note, or one whose file changed outside Ovis, on a screen */
+  /** a person confirms a waiting note, or one whose file changed outside Pastir, on a screen */
   confirm(id: string, digest: string, by: string, notSecret = false): MemoryItem {
     const ledger = this.writableLedger();
     const notes = this.notes();

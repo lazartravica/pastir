@@ -153,7 +153,7 @@ describe("the pane attach machine", () => {
 
   it("down means refused", async () => {
     // through the real socket transport: an EOF as the screen meets it
-    const folder = mkdtempSync(join(process.env["TMPDIR"] || tmpdir(), "ovis-pn-"));
+    const folder = mkdtempSync(join(process.env["TMPDIR"] || tmpdir(), "pastir-pn-"));
     folders.push(folder);
     const core = new FakeHcCore();
     const stage = new Stage(core);
@@ -345,7 +345,7 @@ describe("the pane attach machine", () => {
     core.missed();
     await stage.settle();
     expect(core.calls().filter(({ method }) => method === "doc.get").slice(docs).map(({ params }) => params["name"]))
-      .toEqual(["herdr-app", "ovis-layout"]);
+      .toEqual(["herdr-app", "pastir-layout"]);
     expect([screen.state(t), screen.attaches.length]).toEqual(["Waiting(lost)", 1]);
     expect(screen.type("b")).toMatchObject([{ sent: false, code: "lost" }]);
     core.restartTerminal(t);

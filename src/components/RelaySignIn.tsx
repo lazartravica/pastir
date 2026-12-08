@@ -14,7 +14,7 @@ function failureText(t: ReturnType<typeof useT>, error: unknown): string {
     case "expired": return t("The code expired. Sign in again to get a new one.");
     case "denied": return t("The sign-in was refused.");
     case "unsupported": return t("This account service can't sign in a browser on this PC yet.");
-    case "in_use": return t("This sign-in already belongs to another Ovis account. Nothing was changed.");
+    case "in_use": return t("This sign-in already belongs to another Pastir account. Nothing was changed.");
     case "no_sign_in": return t("The sign-in did not finish. Try again.");
     case "email_unavailable": return t("Could not check your email. Try again.");
   }
@@ -60,7 +60,7 @@ export function RelaySignIn({ service, onSignedIn }: { service: string; onSigned
     const page = verificationUriComplete ?? verificationUri;
     return (
       <div className="account-device" data-testid="relay-signin-waiting">
-        <p className="settings-description">{provider !== "ovis"
+        <p className="settings-description">{provider !== "pastir"
           ? t("Open {provider} and enter this code. Enter it only if you started this sign-in on this page.", { provider: PROVIDER_NAMES[provider] })
           : state.opened
             ? verificationUriComplete === null
@@ -68,10 +68,10 @@ export function RelaySignIn({ service, onSignedIn }: { service: string; onSigned
               : t("The sign-in page opened in a new tab with this code. Continue there with {providers}.", { providers })
             : t("On any device, open {address} and enter this code, then continue with {providers}. Enter it only if you started this sign-in on this page.", { address: linkAddress(verificationUri), providers })}</p>
         <output className="account-device-code" aria-live="polite">{userCode}</output>
-        <p className="settings-description" role="status">{provider === "ovis" ? t("Waiting for the sign-in…") : t("Waiting for {provider}…", { provider: PROVIDER_NAMES[provider] })}</p>
+        <p className="settings-description" role="status">{provider === "pastir" ? t("Waiting for the sign-in…") : t("Waiting for {provider}…", { provider: PROVIDER_NAMES[provider] })}</p>
         <div className="account-device-actions">
           <ExternalLink kind="sign-in" ref={signInPage} className={state.opened ? "btn" : "btn btn-primary"} href={page}>
-            {provider === "ovis" ? t("Open the sign-in page") : t("Open {provider}", { provider: PROVIDER_NAMES[provider] })}
+            {provider === "pastir" ? t("Open the sign-in page") : t("Open {provider}", { provider: PROVIDER_NAMES[provider] })}
           </ExternalLink>
           <button type="button" className="btn" onClick={cancel}>{t("Cancel")}</button>
         </div>
@@ -81,9 +81,9 @@ export function RelaySignIn({ service, onSignedIn }: { service: string; onSigned
   const failure = state.kind === "failed" ? failureText(t, state.error) : null;
   return (
     <>
-      {unavailable ? <p className="settings-hint">{t("Sign in on this PC's own screen, or in the Ovis app.")}</p>
+      {unavailable ? <p className="settings-hint">{t("Sign in on this PC's own screen, or in the Pastir app.")}</p>
         : own !== null ? <div ref={providerButtons}><AccountSignIn providers={own} onSignIn={start} error={failure} busy={state.kind === "starting"} /></div> : <>
-      <button ref={signInButton} type="button" className="btn btn-primary connect-signin-button" aria-disabled={!ready || state.kind === "starting"} onClick={() => { if (ready && state.kind !== "starting") start(); }}>{state.kind === "starting" ? t("Signing in…") : t("Sign in to Ovis")}</button>
+      <button ref={signInButton} type="button" className="btn btn-primary connect-signin-button" aria-disabled={!ready || state.kind === "starting"} onClick={() => { if (ready && state.kind !== "starting") start(); }}>{state.kind === "starting" ? t("Signing in…") : t("Sign in to Pastir")}</button>
       {failure !== null && <p className="account-error" role="alert">{failure}</p>}
       </>}
     </>

@@ -40,7 +40,7 @@ async function admitAt(f: Pc, account: string): Promise<void> {
   const token = f.account.issueToken(account, { twoStep: true });
   const call = (path: string, method: string, body: unknown) =>
     f.account.fetch(new Request(`https://account.test${path}`, { method, headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }));
-  expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" })).ok).toBe(true);
+  expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" })).ok).toBe(true);
   expect((await call(`/v1/pcs/${identity.server_id}/admit`, "POST", {})).ok).toBe(true);
 }
 
@@ -55,7 +55,7 @@ async function inspectAndTake(b: Pc, account: string, admit = true): Promise<unk
 
 const relayPhase = async (f: Pc) => (await f.local("/api/relay")).body["phase"];
 
-// an Ovis installed over SSH never had its relay turned on (its Settings page was never opened): the add turns it on
+// an Pastir installed over SSH never had its relay turned on (its Settings page was never opened): the add turns it on
 test.skipIf(process.platform === "win32")("a take turns that PC's relay on, and answers once it is online, saying so", async () => {
   const b = await pc({ relayPort: localRelay(), startRelay: false });
   expect(await relayPhase(b)).toBe("off");
@@ -98,10 +98,10 @@ test.skipIf(process.platform === "win32")("a take refused as another account's P
   const b = await pc({ relayPort: localRelay(), startRelay: false });
   const { server_id } = await askRecovery(b.stateDir, { act: "account_add_inspect" }) as { server_id: string };
   expect(await askRecovery(b.stateDir, { act: "account_add_take", account: "acct_1", server_id: "0".repeat(32) })).toMatchObject({ code: "identity_changed" });
-  const before = process.env["OVIS_REMOTE"];
-  process.env["OVIS_REMOTE"] = "1";
+  const before = process.env["PASTIR_REMOTE"];
+  process.env["PASTIR_REMOTE"] = "1";
   try { expect(await askRecovery(b.stateDir, { act: "account_add_take", account: "acct_1", server_id })).toMatchObject({ code: "managed" }); }
-  finally { if (before === undefined) delete process.env["OVIS_REMOTE"]; else process.env["OVIS_REMOTE"] = before; }
+  finally { if (before === undefined) delete process.env["PASTIR_REMOTE"]; else process.env["PASTIR_REMOTE"] = before; }
   await setUpFor(b, "acct_other");
   await admitAt(b, "acct_other");
   expect((await b.local("/api/account/one-press", { method: "POST", headers: { "x-herdr-machine": "1" }, body: { account: "acct_other" } })).status).toBe(200);
@@ -127,14 +127,14 @@ test.skipIf(process.platform === "win32")("the added PC tells its public relay f
 
 test.skipIf(process.platform === "win32")("a bridge another PC started answers neither inspect nor take", async () => {
   const b = await pc();
-  const before = process.env["OVIS_REMOTE"];
-  process.env["OVIS_REMOTE"] = "1";
+  const before = process.env["PASTIR_REMOTE"];
+  process.env["PASTIR_REMOTE"] = "1";
   try {
     expect(await askRecovery(b.stateDir, { act: "account_add_inspect" })).toMatchObject({ code: "managed" });
     const serverId = b.app.context.services.relay.currentIdentity()!.server_id;
     expect(await askRecovery(b.stateDir, { act: "account_add_take", account: "acct_1", server_id: serverId })).toMatchObject({ code: "managed" });
   } finally {
-    if (before === undefined) delete process.env["OVIS_REMOTE"]; else process.env["OVIS_REMOTE"] = before;
+    if (before === undefined) delete process.env["PASTIR_REMOTE"]; else process.env["PASTIR_REMOTE"] = before;
   }
   expect(b.devices.account()).toBeNull();
 });
@@ -175,8 +175,8 @@ test("a bound PC's completion receipt the service did not take is sent again aft
 test("a device through the relay cannot vouch for another PC", async () => {
   const a = await pc();
   const serverId = a.app.context.services.relay.currentIdentity()!.server_id;
-  const response = await handleRequest(new Request("https://relay.ovis.invalid/api/account/ssh-add", {
-    method: "POST", headers: { origin: "https://relay.ovis.invalid", "x-herdr-machine": "1", "content-type": "application/json" }, body: JSON.stringify({ job_id: "x", server_id: "0".repeat(32) }),
+  const response = await handleRequest(new Request("https://relay.pastir.invalid/api/account/ssh-add", {
+    method: "POST", headers: { origin: "https://relay.pastir.invalid", "x-herdr-machine": "1", "content-type": "application/json" }, body: JSON.stringify({ job_id: "x", server_id: "0".repeat(32) }),
   }), { ...a.app.context, peer: { kind: "relay", device: { id: "aaaaaaaaaaaaaaaa", label: "Relay", role: "drive" }, sessionId: "s", serverId, key: "" }, timeout: () => {} });
   expect([response?.status, ((await response!.json()) as { error: { code: string } }).error.code]).toEqual([403, "owner_only"]);
 });

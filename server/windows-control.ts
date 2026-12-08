@@ -12,7 +12,7 @@ export function knownWindowsControl(platform: string, daemon: { version: string;
 
 export async function windowsControlBinary(daemon: { version: string; protocol: number; runtime?: string }): Promise<string | null> {
   if (!knownWindowsControl(process.platform, daemon, `herdr ${daemon.version}`)) return null;
-  const command = Bun.which(process.env["OVIS_HERDR_BIN"] || "herdr");
+  const command = Bun.which(process.env["PASTIR_HERDR_BIN"] || "herdr");
   if (!command) return null;
   const output = async (args: string[]) => {
     const check = Bun.spawn([command, ...args], { stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 2_000, env: terminalEnv() });

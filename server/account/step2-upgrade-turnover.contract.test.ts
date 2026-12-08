@@ -31,7 +31,7 @@ async function listPc(service: FakeAccountService, account: string, identity: Re
   const call = (path: string, method: string, body: unknown) => service.fetch(new Request(`${SERVICE}${path}`, {
     method, headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }));
   expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC",
-    public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" })).ok).toBe(true);
+    public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" })).ok).toBe(true);
   return call;
 }
 
@@ -106,7 +106,7 @@ test.skipIf(!available).each(["sign-out", "leave"] as const)("released phone acc
       access_token: pc.service.issueToken(ACCOUNT), refresh_token: "r", expires_at: Date.now() + 3_600_000 });
     const account = new AccountService({ store: pc.accountStore, fetch: pc.service.fetch });
     const saved = new Map<string, RelayDevice>([[pc.identity.server_id, { server_id: pc.identity.server_id,
-      server_public_key: pc.identity.public_key, relay: "wss://relay.ovis.sh", device_id: pc.memberId,
+      server_public_key: pc.identity.public_key, relay: "wss://relay.pastir.invalid", device_id: pc.memberId,
       private_key: pc.key.private_key, public_spki: pc.key.public_spki, label: "Account phone", account: ACCOUNT }]]);
     const phone: ShellDeviceStore = {
       get: async id => saved.get(id), list: async () => [...saved.values()], remove: async id => { saved.delete(id); },

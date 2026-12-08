@@ -27,13 +27,13 @@ describe("directPageAllowed", () => {
   const ios = { platform: "ios" as const, appVersion: "1.1.0", build: 12 };
   it("asks the plugin from the hosted shell's origin, as before", () => {
     expect(directPageAllowed(APP_ORIGIN, null)).toBe(true);
-    expect(directPageAllowed("https://app-ap.ovis.sh", null)).toBe(false);
-    expect(directPageAllowed("capacitor://app.ovis.sh", null)).toBe(false);
+    expect(directPageAllowed("https://app-ap.pastir.invalid", null)).toBe(false);
+    expect(directPageAllowed("capacitor://app.pastir.invalid", null)).toBe(false);
     expect(directPageAllowed("http://192.168.0.10:7317", null)).toBe(false);
   });
 
   it("asks it from the app's own copy whatever origin its platform gives it", () => {
-    expect(directPageAllowed("capacitor://app.ovis.sh", ios)).toBe(true);
+    expect(directPageAllowed("capacitor://app.pastir.invalid", ios)).toBe(true);
     expect(directPageAllowed(APP_ORIGIN, ios)).toBe(true);
   });
 });
@@ -81,7 +81,7 @@ describe("directSocketFactory", () => {
     const plugin = fakePlugin();
     const open = directSocketFactory(plugin.bridge);
     expect(() => open("ws://8.8.8.8:7319/v1/ws?v=1")).toThrow(TypeError);
-    expect(() => open("wss://relay.ovis.sh/v1/ws?v=1")).toThrow(TypeError);
+    expect(() => open("wss://relay.pastir.invalid/v1/ws?v=1")).toThrow(TypeError);
     expect(plugin.calls).toEqual([]);
   });
 

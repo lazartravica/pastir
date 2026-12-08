@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 export const FLAKE_TITLE = "Flaky test in the merge queue";
 /** A line of a warning that holds a record as JSON, which scripts/queue-flakes-issue.ts reads back. */
-export const RECORD_PREFIX = "ovis-flake: ";
+export const RECORD_PREFIX = "pastir-flake: ";
 /**
  * GitHub keeps 10 warnings of a step and 4,096 characters of each, so the records go out first (a browser lane's own
  * warnings follow them) and packed: each warning holds as many record lines as fit in MAX_MESSAGE characters, each line
@@ -23,7 +23,7 @@ export const RECORD_PREFIX = "ovis-flake: ";
  * the last says how many tests did not fit, on a MORE_PREFIX line, and scripts/queue-flakes-issue.ts then reads them from
  * the job's log, where every record line is printed too. The JSON file keeps every record whole.
  */
-export const MORE_PREFIX = "ovis-flake-more: ";
+export const MORE_PREFIX = "pastir-flake-more: ";
 export const MAX_WARNINGS = 8;
 export const MAX_MESSAGE = 3500;
 export const MAX_LINE = 1000;

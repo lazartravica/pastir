@@ -62,19 +62,19 @@ describe("verify-ui URL and environment guards", () => {
       HERDR_TEST_LIVE: "1",
       HC_SOCKET: "/run/user/1000/hc.sock",
       HC_SESSION: "default",
-      OVIS_ALLOW_LIVE_HERDR: "1",
+      PASTIR_ALLOW_LIVE_HERDR: "1",
     };
 
-    expect(sanitizedVerifyEnv(env, { TMPDIR: "/home/tester/.cache/ovis-tmp/qa" })).toEqual({
+    expect(sanitizedVerifyEnv(env, { TMPDIR: "/home/tester/.cache/pastir-tmp/qa" })).toEqual({
       PATH: "/usr/bin",
       HOME: "/home/tester",
-      TMPDIR: "/home/tester/.cache/ovis-tmp/qa",
+      TMPDIR: "/home/tester/.cache/pastir-tmp/qa",
     });
 
     const restore = applySanitizedVerifyEnv(env);
     expect(env["HERDR_SOCKET"]).toBeUndefined();
     expect(env["HC_SOCKET"]).toBeUndefined();
-    expect(env["OVIS_ALLOW_LIVE_HERDR"]).toBeUndefined();
+    expect(env["PASTIR_ALLOW_LIVE_HERDR"]).toBeUndefined();
     restore();
     expect(env["HERDR_SOCKET"]).toBe("/run/user/1000/herdr.sock");
     expect(env["HC_SOCKET"]).toBe("/run/user/1000/hc.sock");

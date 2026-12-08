@@ -27,7 +27,7 @@ function pc(kind: Transport["kind"]): Transport {
     ...nativeTransport,
     kind,
     fetch: async (input) => {
-      const url = new URL(String(input), "https://ovis.test");
+      const url = new URL(String(input), "https://pastir.test");
       if (url.pathname.endsWith("/fs/stat")) return Response.json(file(String(url.searchParams.get("path")).split("/").pop()!));
       return new Response(HTML, { headers: { "content-type": "text/html" } });
     },
@@ -97,12 +97,12 @@ test("over a relay the render host is told whether the page's scripts were asked
   // Then the render host's frame is the relay's (it needs its own few lines to run), and is told to draw the page without scripts
   const still = frames()[0]!;
   expect([still.getAttribute("src"), still.getAttribute("sandbox"), still.getAttribute("data-page-scripts")]).toEqual(["/s/shell/~render", "allow-scripts", "off"]);
-  expect(await sent(still)).toEqual([{ type: "ovis-render", html: HTML, scripts: false }]);
+  expect(await sent(still)).toEqual([{ type: "pastir-render", html: HTML, scripts: false }]);
   expect(button("Run scripts")).toHaveLength(1);
 
   await press("Run scripts");
   await until(() => frames()[0]?.getAttribute("data-page-scripts") === "on");
   expect(frames()[0]).not.toBe(still);
-  expect(await sent(frames()[0]!)).toEqual([{ type: "ovis-render", html: HTML, scripts: true }]);
+  expect(await sent(frames()[0]!)).toEqual([{ type: "pastir-render", html: HTML, scripts: true }]);
   expect(button("Run scripts")).toHaveLength(0);
 });

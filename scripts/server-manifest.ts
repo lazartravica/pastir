@@ -1,10 +1,10 @@
 /**
- * The release's server binaries and what vouches for them: `ovis-server.json` (the version, the git trees of server/
+ * The release's server binaries and what vouches for them: `pastir-server.json` (the version, the git trees of server/
  * and shared/ they were built from, the SHA-256 and size of each platform's file and of the built client,
- * `ovis-dist.tar.gz`), `ovis-server.SHA256SUMS`, and `ovis-server.json.sig`, an Ed25519 signature over the
+ * `pastir-dist.tar.gz`), `pastir-server.SHA256SUMS`, and `pastir-server.json.sig`, an Ed25519 signature over the
  * manifest's exact bytes, base64 on one line.
  *
- * The private key lives only in the secret OVIS_SERVER_SIGNING_KEY (a PKCS#8 PEM) of the environment release-signing, which
+ * The private key lives only in the secret PASTIR_SERVER_SIGNING_KEY (a PKCS#8 PEM) of the environment release-signing, which
  * only main may use, never in a repository secret, and with the owner
  * offline; the public key is 32 raw bytes in base64. This file imports Node's built-ins alone, so the release job
  * that signs runs it without installing a single package next to the key.
@@ -17,28 +17,28 @@ export { PTY_ASSETS, type PtyAsset } from "./release-assets.ts";
 
 export const SERVER_PLATFORMS = ["linux-x64", "linux-arm64", "darwin-arm64", "darwin-x64", "windows-x64"] as const;
 export type ServerPlatform = typeof SERVER_PLATFORMS[number];
-export const MANIFEST = "ovis-server.json";
+export const MANIFEST = "pastir-server.json";
 export const SIGNATURE = `${MANIFEST}.sig`;
 /** not plain SHA256SUMS: the release also carries the Rust PTY host's, under that name */
-export const SUMS = "ovis-server.SHA256SUMS";
+export const SUMS = "pastir-server.SHA256SUMS";
 /** the environment release-signing's secret, and the variable the sign step reads it from */
-export const SIGNING_KEY_VARIABLE = "OVIS_SERVER_SIGNING_KEY";
-export const KEY_FILE = "ovis-server-signing-key.pem";
-export const DIST_ARCHIVE = "ovis-dist.tar.gz";
+export const SIGNING_KEY_VARIABLE = "PASTIR_SERVER_SIGNING_KEY";
+export const KEY_FILE = "pastir-server-signing-key.pem";
+export const DIST_ARCHIVE = "pastir-dist.tar.gz";
 /**
- * The public half of OVIS_SERVER_SIGNING_KEY: the release's sign and publish jobs refuse a manifest it does not verify,
+ * The public half of PASTIR_SERVER_SIGNING_KEY: the release's sign and publish jobs refuse a manifest it does not verify,
  * and install.sh, install.ps1 and scripts/plugin-launch.ts trust no other key. A new key changes this line and the two
  * installers' copies of it (scripts/server-manifest.test.ts holds them equal).
  */
 export const RELEASE_PUBLIC_KEY = "C8+dOD0gpFHoy008ZqHO89vXutaLqlt5uWyIh250OiY=";
 
-export const releaseFile = (platform: ServerPlatform): string => `ovis-server-${platform}${platform === "windows-x64" ? ".exe" : ""}`;
-export const ptyFile = (asset: PtyAsset): string => `ovis-pty-sidecar-${asset}`;
+export const releaseFile = (platform: ServerPlatform): string => `pastir-server-${platform}${platform === "windows-x64" ? ".exe" : ""}`;
+export const ptyFile = (asset: PtyAsset): string => `pastir-pty-sidecar-${asset}`;
 /** The PTY host build a server platform runs, or null where there is none (Windows mirrors its panes). */
 export const ptyAssetFor = (platform: ServerPlatform): PtyAsset | null =>
   platform === "windows-x64" ? null : platform.startsWith("darwin-") ? "darwin-universal" : platform as PtyAsset;
 
-export const binaryName = (platform: ServerPlatform): string => (platform === "windows-x64" ? "ovis-server.exe" : "ovis-server");
+export const binaryName = (platform: ServerPlatform): string => (platform === "windows-x64" ? "pastir-server.exe" : "pastir-server");
 
 export interface ReleaseAsset { file: string; sha256: string; size: number }
 /** the manifest's shape: a reader refuses any other, so a later shape can never be read as this one */
@@ -52,7 +52,7 @@ export interface ServerManifest {
   /** the Rust PTY hosts, signed with the server: an installer runs no host but the one named here */
   pty: Record<PtyAsset, ReleaseAsset>;
 }
-/** each signed in its own document, so ovis-server.json stays what every older reader reads */
+/** each signed in its own document, so pastir-server.json stays what every older reader reads */
 const COMPANIONS = [KEEPER, LAUNCHER] as readonly Companion[];
 const companionFiles = (companions: readonly Companion[]): string[] => companions.flatMap((companion) => companion.builds.map(companion.file));
 const releaseFiles = (companions: readonly Companion[]): string[] => [...SERVER_PLATFORMS.map(releaseFile), DIST_ARCHIVE, ...PTY_ASSETS.map(ptyFile), ...companionFiles(companions)];
@@ -196,9 +196,9 @@ function canonicalManifest(bytes: Buffer): ServerManifest | string {
 }
 
 /**
- * Whether `bytes` is a manifest of the shape releases had before schema 1 (todo 5's ovis-server.json: no "schema"), for
+ * Whether `bytes` is a manifest of the shape releases had before schema 1 (todo 5's pastir-server.json: no "schema"), for
  * `version` and signed by `publicKey`: a release whose binaries no installer of this shape runs, so it ships no compiled
- * server for it, as a release without ovis-server.json. The signature is checked first; a manifest with any schema is
+ * server for it, as a release without pastir-server.json. The signature is checked first; a manifest with any schema is
  * never one of these.
  */
 export function oldShapeRelease(bytes: Buffer, signatureText: string, publicKey: string, version: string): boolean {
@@ -268,7 +268,7 @@ export function verifyRelease(dir: string, publicKey: string, expected: { versio
       const result = checkCompanionManifest(companion, readFileSync(join(dir, companion.manifest)), readFileSync(join(dir, `${companion.manifest}.sig`), "utf8"), { publicKey, version: manifest.version, serverBytes });
       if (typeof result === "string") return { ok: false, problems: [result] };
       for (const build of companion.builds) {
-        entries.push([`${companion === KEEPER ? "ACP keeper" : "Ovis launcher"} ${build}`, result[build]!]);
+        entries.push([`${companion === KEEPER ? "ACP keeper" : "Pastir launcher"} ${build}`, result[build]!]);
         signedIn.set(result[build]!.file, companion.manifest);
       }
     }

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { MovePlan } from "../shared/runtime-move.ts";
 import { readJournal, runMove, settleJournal, type MoveDestination, type MoveSource } from "./runtime-move-run.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-runtime-move-run-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-runtime-move-run-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 let dirs = 0;
 const stateDir = () => mkdtempSync(join(root, `state-${++dirs}-`));
@@ -14,7 +14,7 @@ const PORT = 7421;
 const plan: MovePlan = {
   ready: true,
   revision: "r1",
-  workspaces: [{ workspace_id: "w1", name: "ovis", tabs: [
+  workspaces: [{ workspace_id: "w1", name: "pastir", tabs: [
     { tab_id: "w1:t1", name: "main", root: { split: "right", ratio: 0.6, first: { pane: "a" }, second: { pane: "b" } } },
     { tab_id: "w1:t2", name: "logs", root: { pane: "c" } },
   ] }],
@@ -78,7 +78,7 @@ describe("runMove", () => {
     expect(journal.state).toBe("committed");
     expect(world.calls).toEqual([
       "herdr exit a /exit", "herdr exit c /quit",
-      "core workspace ovis /a", "core split P1 right /b", "core tab logs /c",
+      "core workspace pastir /a", "core split P1 right /b", "core tab logs /c",
       "core start P1 claude --resume s1", "core confirm P1 s1", "core start P3 codex",
       "switch",
     ]);

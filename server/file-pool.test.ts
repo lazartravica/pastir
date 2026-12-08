@@ -38,7 +38,7 @@ describe("file threads", () => {
   let file: string;
   let big: string;
   const setUp = (options: Parameters<typeof setFilePoolOptions>[0]) => {
-    root = mkdtempSync(join(tmpdir(), "ovis-file-pool-"));
+    root = mkdtempSync(join(tmpdir(), "pastir-file-pool-"));
     file = join(root, "notes.txt");
     writeFileSync(file, "hello");
     big = join(root, "big.bin");
@@ -376,7 +376,7 @@ describe("file threads", () => {
 
   it("runs every task on a real thread and answers as the calling thread would", async () => {
     setFilePoolOptions();
-    root = mkdtempSync(join(tmpdir(), "ovis-file-pool-"));
+    root = mkdtempSync(join(tmpdir(), "pastir-file-pool-"));
     writeFileSync(join(root, "a.log"), "line\n");
     expect(await fileTask<FileInfo | null>({ op: "info", path: join(root, "a.log") })).toMatchObject({ name: "a.log", kind: "text", size: 5 });
     expect(await fileTask({ op: "info", path: root })).toBeNull();

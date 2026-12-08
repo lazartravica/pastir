@@ -149,7 +149,7 @@ describe("the service worker resource path", () => {
     const stop = serveRelayResources(transport, id, () => true);
     const aborted = deferred<void>();
     const { port1, port2 } = new MessageChannel();
-    receive({ data: { type: "ovis-relay-resource", serverId: id, target: "/api/fs/file?path=a.png", headers: [] }, ports: [port1], source: worker } as unknown as MessageEvent);
+    receive({ data: { type: "pastir-relay-resource", serverId: id, target: "/api/fs/file?path=a.png", headers: [] }, ports: [port1], source: worker } as unknown as MessageEvent);
     const signal = await bounded(requested.promise);
     signal.addEventListener("abort", () => aborted.resolve(), { once: true });
     if (signal.aborted) aborted.resolve();

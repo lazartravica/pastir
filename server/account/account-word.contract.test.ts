@@ -28,7 +28,7 @@ async function pc(options: Parameters<typeof pairingPc>[0] = {}) {
 type WordPc = Awaited<ReturnType<typeof pc>>;
 
 const forAccount = (f: Pc, account: string, path = "/api/relay/offer") =>
-  f.local(path, { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-expect-account": account } });
+  f.local(path, { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-expect-account": account } });
 
 function codeOf(answer: Answer): string {
   const code = typeof answer.body.url === "string" ? decodeOffer(answer.body.url)?.code : undefined;
@@ -97,7 +97,7 @@ test("the offer of a code made for an account and of the relay tab's code carrie
   await setUpFor(f, "acct_owner");
   const named = await forAccount(f, "acct_owner");
   expect(decodeOffer(named.body.url as string)?.admission).toBe(1);
-  const tab = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-no-account-only": "1" } });
+  const tab = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-no-account-only": "1" } });
   expect(decodeOffer(tab.body.url as string)?.admission).toBe(1);
   const plain = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1" } });
   expect("admission" in decodeOffer(plain.body.url as string)!).toBe(false);
@@ -365,7 +365,7 @@ test("a PC whose account service is turned off makes no code to put it in an acc
   const f = await pc({ accountService: "off" });
   await setUpFor(f, "acct_owner");
   for (const path of ["/api/relay/offer", "/api/relay/code"]) expect([path, ...refusal(await forAccount(f, "acct_owner", path))]).toEqual([path, 409, "account_service_off"]);
-  const tab = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-no-account-only": "1" } });
+  const tab = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-no-account-only": "1" } });
   expect(refusal(tab)).toEqual([409, "account_service_off"]);
   expect(f.devices.activePairing()).toBeNull();
   expect(decodeOffer((await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1" } })).body.url as string)?.code).toMatch(/^\d{6}$/);
@@ -391,7 +391,7 @@ for (const kind of ["a code made for an account", "the relay tab's code"] as con
     await setUpFor(f, "acct_owner");
     const made = Date.now();
     const offer = kind === "a code made for an account" ? await forAccount(f, "acct_owner")
-      : await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-no-account-only": "1" } });
+      : await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-no-account-only": "1" } });
     codeAt(made, 500);
     const late = await signedInWith(f, codeOf(offer));
     codeAt(made, -500);
@@ -410,7 +410,7 @@ for (const kind of ["a code made for an account", "the relay tab's code"] as con
     await setUpFor(f, "acct_owner");
     const made = Date.now();
     const offer = kind === "a code made for an account" ? await forAccount(f, "acct_owner")
-      : await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-no-account-only": "1" } });
+      : await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-no-account-only": "1" } });
     const key = await phone();
     codeAt(made, 500);
     await vouchFor(f, "acct_owner", key);
@@ -494,7 +494,7 @@ test("a link that waits for the account's word after the code's ten minutes stil
   const hold = holdMailbox(service, f);
   const linking = sendLink(device.session, await linkRecord(device.id, "acct_owner", key));
   await hold.reached;
-  // what `ovis add` does while it waits: it reads its code
+  // what `pastir add` does while it waits: it reads its code
   expect(await state(f, idOf(offer))).toMatchObject({ state: "live", waiting: [{ id: device.id, link: "asked" }] });
   hold.release();
   expect((await bounded(linking)).status).toBe(200);

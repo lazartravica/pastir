@@ -17,7 +17,7 @@ async fn a_stuck_scope_probe_does_not_stop_the_keeper_running() {
     let probe = root.0.join("systemd-run");
     std::fs::write(&probe, "#!/bin/sh\n: >\"$0.ran\"\nexec /bin/sleep 7\n").unwrap();
     std::fs::set_permissions(&probe, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let mut keeper = tokio::process::Command::new(env!("CARGO_BIN_EXE_ovis-acp-keeper"));
+    let mut keeper = tokio::process::Command::new(env!("CARGO_BIN_EXE_pastir-acp-keeper"));
     keeper.env("PATH", &root.0).arg(&root.0).args(["--headless", "--", "/bin/true"]).kill_on_drop(true).stdin(Stdio::null());
     let output = tokio::time::timeout(Duration::from_secs(6), keeper.output()).await.expect("the scope probe blocked startup").unwrap();
     assert!(probe.with_extension("ran").exists());
@@ -34,7 +34,7 @@ fn an_archive_write_error_stops_the_keeper_and_its_agent() {
     let stderr = root.0.join("keeper.stderr");
     let mut child = Command::new("/bin/sh")
         .args(["-c", "ulimit -f 64; trap '' XFSZ; exec \"$@\"", "sh"])
-        .arg(env!("CARGO_BIN_EXE_ovis-acp-keeper"))
+        .arg(env!("CARGO_BIN_EXE_pastir-acp-keeper"))
         .arg(&root.0)
         .args(["--headless", "--"])
         .arg(fake_agent())

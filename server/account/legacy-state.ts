@@ -50,7 +50,7 @@ function parseEvidence(value: unknown): RemovalEvidence | null {
 
 /**
  * Whether a removal or tombstone was made by blocks ("Not me") alone: every record it carries is a block. One that also
- * carries a signed `remove`, none at all, or as many as an older Ovis kept before cutting the rest off (one cut off may
+ * carries a signed `remove`, none at all, or as many as an older Pastir kept before cutting the rest off (one cut off may
  * have been a remove), is an account removal and still stands.
  */
 export function blockMade(records: readonly unknown[] | undefined): boolean {

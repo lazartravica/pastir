@@ -1,7 +1,7 @@
 import { RECEIPT_RESUME_ID } from "../../shared/receipt-resume.ts";
 
 /** Presentation-only correlation; never a credential, lease, or permission to send input. */
-const KEY = "ovis:pi-receipt-resume";
+const KEY = "pastir:pi-receipt-resume";
 let memory: string | undefined;
 /** Unlike randomUUID, getRandomValues is available on a plain-HTTP LAN origin. */
 export function newReceiptId(): string {

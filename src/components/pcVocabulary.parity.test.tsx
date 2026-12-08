@@ -203,7 +203,7 @@ it("shows the failed path, not a pairing dot, after a relay check fails", () => 
 it("keeps the quiet relay failure reason beside the word in the tooltip and accessible status", async () => {
   await view(tree([{ ...machine, state: "reconnecting", error: "The PC did not finish the connection" }]));
   expect(page.one(".machine-group .machine-dot").classList.contains("is-error")).toBe(true);
-  const wordAndReason = "Could not reach this machine · Desk answered but did not finish connecting in time. It may be busy or restarting. Check again in a moment; if it keeps happening, restart Ovis on Desk.";
+  const wordAndReason = "Could not reach this machine · Desk answered but did not finish connecting in time. It may be busy or restarting. Check again in a moment; if it keeps happening, restart Pastir on Desk.";
   expect([page.one(".machine-group .machine-dot").title, page.one(".machine-group .machine-state").textContent]).toEqual([wordAndReason, wordAndReason]);
 });
 
@@ -369,7 +369,7 @@ it("a PC removed here reads Removed with one Add back on the sidebar, the header
   const devices = createDeviceListStore();
   devices.set([]);
   // what "Remove PC…" kept on this desktop (removedPcs): the account still lists the PC, the window no longer opens it
-  page.window.localStorage.setItem("ovis:removed-pcs", JSON.stringify([{ server_id: id, account: "acct", why: "here", at: 1 }]));
+  page.window.localStorage.setItem("pastir:removed-pcs", JSON.stringify([{ server_id: id, account: "acct", why: "here", at: 1 }]));
   // this desktop's own PC, another than Desk: Desk is only the account's, so it is a link row, not a tree
   const roster: Machine[] = [{ ...machine, id: "here", kind: "local", name: "Local", server_id: "c".repeat(32) } as Machine];
   const restored: string[] = [];
@@ -405,8 +405,8 @@ it("a PC that removed this phone, its pairing forgotten on its first open, still
   // the phone app on another PC's page after a restart: the first open of Rm forgot the pairing with it (its keys are
   // gone), and kept only the removal that open was told (shell.tsx)
   page.window.history.replaceState({}, "", `/s/${"c".repeat(32)}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
-  page.window.localStorage.setItem("ovis:removed-pcs", JSON.stringify([{ server_id: id, account: null, why: "revoked", at: 1, name: "Rm" }]));
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
+  page.window.localStorage.setItem("pastir:removed-pcs", JSON.stringify([{ server_id: id, account: null, why: "revoked", at: 1, name: "Rm" }]));
   const saved = spyOn(indexedDeviceStore, "list").mockResolvedValue([]);
   const probe = spyOn(probes, "checkPc").mockResolvedValue(answered);
   const others = new OtherPcs({ hidden: () => false, onVisibility: () => noop, setTimeout: () => noop, storage: null, foldKey: key => key,
@@ -446,7 +446,7 @@ it("a PC that removed this phone, its pairing forgotten on its first open, still
 
 it("draws a PC the account holds back as a New PC on the map, as its row in the list says", async () => {
   page.window.history.replaceState({}, "", `/s/${"c".repeat(32)}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   const saved = spyOn(indexedDeviceStore, "list").mockResolvedValue([]);
   const probe = spyOn(probes, "checkPc").mockResolvedValue(answered);
   const others = new OtherPcs({ hidden: () => false, onVisibility: () => noop, setTimeout: () => noop, storage: null, foldKey: key => key,
@@ -466,7 +466,7 @@ it("draws a PC the account holds back as a New PC on the map, as its row in the 
 it("keeps a held account twin as a New PC link next to its namesake tree", async () => {
   const twin = "bbbb".repeat(8);
   page.window.history.replaceState({}, "", `/s/${"c".repeat(32)}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   const saved = spyOn(indexedDeviceStore, "list").mockResolvedValue([]);
   const probe = spyOn(probes, "checkPc").mockResolvedValue(answered);
   const others = new OtherPcs({ hidden: () => false, onVisibility: () => noop, setTimeout: () => noop, storage: null, foldKey: key => key,
@@ -513,7 +513,7 @@ it("all PC-page lists show a failed desktop open over an answer and retry the sa
 
 it("the hosted account row subscribes to the open failure and reoffers its session on Check again", async () => {
   page.window.history.replaceState({}, "", `/s/${"c".repeat(32)}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   const saved = spyOn(indexedDeviceStore, "list").mockResolvedValue([]);
   const lookup = spyOn(indexedDeviceStore, "get").mockResolvedValue(undefined);
   const attempts: string[] = [];
@@ -533,7 +533,7 @@ it("the hosted account row subscribes to the open failure and reoffers its sessi
 
 it("after a reload, a folded tree whose open failed on the page before reads Could not reach this machine with Check again in the tree, the PC switch and My PCs, and Check again opens it", async () => {
   page.window.history.replaceState({}, "", `/s/${"c".repeat(32)}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   page.window.happyDOM.setViewport({ width: 390, height: 844 });
   const saved = spyOn(indexedDeviceStore, "list").mockResolvedValue([]);
   const lookup = spyOn(indexedDeviceStore, "get").mockResolvedValue(undefined);
@@ -572,7 +572,7 @@ it("after a reload, a folded tree whose open failed on the page before reads Cou
 
 it("clears a failed open another page kept once the PC works on its own page, and a press that opens nothing here leaves it said", async () => {
   page.window.history.replaceState({}, "", `/s/${id}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   try {
     keepOpenFailure(id, "pc-unresponsive");
     const others = new OtherPcs({ hidden: () => false, onVisibility: () => noop, setTimeout: () => noop, storage: null, foldKey: key => key, open: () => new Promise(() => {}), events: () => noop });
@@ -656,7 +656,7 @@ it("Your PCs shows this phone’s own answered pairing before its first list che
 
 it.each(["switch", "map", "drawer"] as const)("showing the %s checks its rows, not while the drawer is closed", async surface => {
   page.window.history.replaceState({}, "", `/s/${id}/`);
-  document.head.insertAdjacentHTML("beforeend", '<meta name="ovis-shell" content="relay">');
+  document.head.insertAdjacentHTML("beforeend", '<meta name="pastir-shell" content="relay">');
   page.window.happyDOM.setViewport({ width: 390, height: 844 });
   const pair = generateKeyPair();
   const pc = { server_id: deriveServerId(pair.publicKey), server_public_key: exportPublicKey(pair.publicKey), name: "Twin", relay: "wss://relay.example", open: false, off: false };

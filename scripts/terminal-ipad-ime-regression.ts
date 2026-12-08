@@ -14,14 +14,14 @@ import { IME_INITIAL_ATTACH_TIMEOUT, resetImeInput, selectImePane, waitForImeTer
  * insertText, a changed one is deleteContentBackward followed by insertText of the whole result.
  * There are no composition events. Recorded with scripts/terminal-ime-diagnostic.ts on 2026-10-13.
  * The iPhone's on-screen Korean keyboard (iOS 27 simulator, Safari, 2026-10-18) edits the same way,
- * with keyCode 0 on each jamo's keydown. So does the Ovis iOS app (iOS 27 simulator, 2026-10-29),
+ * with keyCode 0 on each jamo's keydown. So does the Pastir iOS app (iOS 27 simulator, 2026-10-29),
  * whose WKWebView reports no "Safari" in its user agent: there each jamo reached the pane on its own.
  */
 const USER_AGENTS: Record<string, string> = {
   MacIntel: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
   iPad: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
   iPhone: "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1",
-  // the Ovis iOS app's web view, as recorded: WebKit, but no Version/ or Safari/ in its user agent
+  // the Pastir iOS app's web view, as recorded: WebKit, but no Version/ or Safari/ in its user agent
   "iPhone app": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
 };
 
@@ -34,7 +34,7 @@ export async function checkIpadIme(browser: Browser, origin: string, pane: strin
       viewport: { width: 1100, height: 700 },
       contextOptions: { userAgent: USER_AGENTS[platform] },
       settings: { language: "en", terminalInputMode: "direct" },
-      storage: { [`ovis:view:${pane}`]: "terminal" },
+      storage: { [`pastir:view:${pane}`]: "terminal" },
       beforeGoto: async (page) => {
         await page.addInitScript((navigatorPlatform) => {
           Object.defineProperty(navigator, "platform", { get: () => navigatorPlatform });
@@ -385,7 +385,7 @@ if (import.meta.main) {
     console.log(`QA resources: pid=${process.pid} port=${server!.port} state=${root}`);
     const panes: string[] = [];
     for (let i = 0; i < 2; i++) {
-      const made = await createWorkspace({ cwd: root, label: "ovis-test-ipad-replay" });
+      const made = await createWorkspace({ cwd: root, label: "pastir-test-ipad-replay" });
       panes.push(made.root_pane.pane_id);
     }
     await checkIpadIme(browser, origin, panes[0]!, panes[1]!);

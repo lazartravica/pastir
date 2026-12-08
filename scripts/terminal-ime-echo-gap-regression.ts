@@ -70,8 +70,8 @@ async function typeKorean(page: Page, cdp: CDPSession, syllables: readonly (read
 
 const strip = (text: string): string => text.replace(/\s+/g, "");
 
-await withLiveBrowser({ tempPrefix: "ovis-ime-echo-gap-" }, async ({ root, origin, createWorkspace, openPage, evidence }) => {
-  const ws = await createWorkspace({ cwd: root, label: "ovis-test-ime-echo-gap" });
+await withLiveBrowser({ tempPrefix: "pastir-ime-echo-gap-" }, async ({ root, origin, createWorkspace, openPage, evidence }) => {
+  const ws = await createWorkspace({ cwd: root, label: "pastir-test-ime-echo-gap" });
   const pane = ws.root_pane.pane_id;
   await openPage({
     viewport: { width: 1280, height: 900 },

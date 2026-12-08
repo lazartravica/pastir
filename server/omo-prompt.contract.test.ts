@@ -11,7 +11,7 @@ import { herdrRpc } from "./herdr/client.ts";
  * for an omo pane waiting on the user): arrows move the cursor, Enter picks an option, the last answer
  * opens the review, and Enter there submits.
  */
-const root = mkdtempSync(join(tmpdir(), "ovis-omo-prompt-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-omo-prompt-"));
 let server: { port: number; stop: () => void };
 let workspace: string | undefined;
 let pane: string;
@@ -93,7 +93,7 @@ beforeAll(async () => {
   copyFileSync(process.execPath, join(root, "form"));
   chmodSync(join(root, "form"), 0o755);
   const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-    "workspace.create", { label: "ovis-test-omo-prompt", cwd: root, focus: false },
+    "workspace.create", { label: "pastir-test-omo-prompt", cwd: root, focus: false },
   );
   workspace = created.workspace.workspace_id;
   pane = created.root_pane.pane_id;
@@ -154,7 +154,7 @@ describe("slash commands follow the pane's process", () => {
     writeFileSync(join(root, program), `#!/bin/bash\nexec -a "$0" /bin/sh -c ': > "$1"; read _' "$0" "$1"\n`);
     chmodSync(join(root, program), 0o755);
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-      "workspace.create", { label: `ovis-test-commands-${program}`, cwd: root, focus: false },
+      "workspace.create", { label: `pastir-test-commands-${program}`, cwd: root, focus: false },
     );
     opened.push(created.workspace.workspace_id);
     const watcher = watch(root);

@@ -21,7 +21,7 @@ let refusePrompt: boolean;
 let fresh: ReturnType<typeof Bun.spawn> | undefined;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "ovis-omp-submit-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-omp-submit-"));
   agent = "omp";
   reported = false;
   ompPid = 1;

@@ -18,7 +18,7 @@ describe("pairing link access gate", () => {
     pairRequests = 0;
     pairStatus = 204;
     gateKey = 0;
-    page = openPage("https://ovis.example/?pair=123456");
+    page = openPage("https://pastir.example/?pair=123456");
     Object.defineProperty(page.window.navigator, "languages", { configurable: true, value: ["en"] });
     const fetch = async (input: string | URL | Request) => {
       if (String(input).includes("/api/devices/pair")) {

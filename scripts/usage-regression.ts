@@ -150,7 +150,7 @@ export async function checkUsageMeters(browser: Browser, origin: string): Promis
     assert.equal(await popover.locator(".usage-row-value").first().textContent(), "42%");
     if (process.env.UI_EVIDENCE_DIR) await page.locator(".sidebar-shell").screenshot({ path: join(process.env.UI_EVIDENCE_DIR, "usage-popover-used.png") });
     await page.keyboard.press("Escape");
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as { usageHidden?: string[]; usageCount?: string; usageGlance?: string });
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as { usageHidden?: string[]; usageCount?: string; usageGlance?: string });
     assert.deepEqual([stored.usageHidden, stored.usageCount, stored.usageGlance], [["codex:work"], "used", "week"]);
     assert.equal((await orderSaved).status(), 200, "the moved order reached the server before this page closes");
 
@@ -170,7 +170,7 @@ export async function checkUsageMeters(browser: Browser, origin: string): Promis
       const setItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) {
         setItem.call(this, key, value);
-        if (this === localStorage && key === "ovis:settings" && JSON.parse(value).showUsage === false) {
+        if (this === localStorage && key === "pastir:settings" && JSON.parse(value).showUsage === false) {
           document.documentElement.setAttribute("data-usage-preferences-hydrated", "");
         }
       };
@@ -192,7 +192,7 @@ export async function checkUsageMeters(browser: Browser, origin: string): Promis
   const phone = await usageContext(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: "en-US" });
   try {
     await staged(phone);
-    await phone.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ showUsage: true })));
+    await phone.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ showUsage: true })));
     const page = await phone.newPage();
     await page.goto(origin);
     await openUsageDrawer(page);
@@ -279,7 +279,7 @@ async function checkRecordedAccounts(browser: Browser, origin: string): Promise<
     await context.route((url) => url.pathname === "/api/agent-catalog", (route) => route.fulfill({ json: { platform: "linux", agents: [claudeCode] } }));
     await context.route("**/api/usage/statusline", (route) => route.fulfill({ json: { installed: false, supported: true } }));
     await context.route("**/api/usage*", (route) => route.fulfill({ json: report() }));
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ showUsage: true })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ showUsage: true })));
   };
   const notes = (popover: ReturnType<Page["locator"]>) => popover.locator(".usage-provider").evaluateAll((sections) =>
     sections.map((section) => [...section.querySelectorAll(".usage-recorded > span")].map((line) => line.textContent)));
@@ -462,7 +462,7 @@ async function checkStatuslineSwitch(browser: Browser, origin: string): Promise<
     });
     await context.route("**/api/usage*", (route) => route.fulfill({ json: { providers: [installed ? report().providers[0]!
       : { id: "claude", key: "claude:u1", account: "me@example.com", plan: "max", problem: "expired", checked_at: null, windows: [], statusline_offer: true }] } satisfies UsageReport }));
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ showUsage: true })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ showUsage: true })));
     const page = await context.newPage();
     await page.goto(origin);
     await page.locator(".usage-strip").click();
@@ -501,7 +501,7 @@ async function checkFailures(browser: Browser, origin: string): Promise<void> {
         { id: "grok", key: "grok:g1", account: null, plan: null, problem: "failed", failure: "network", checked_at: null, windows: [] },
         { id: "copilot", key: "copilot:me", account: "me", plan: "free", problem: "failed", checked_at: null, windows: [] },
       ] } satisfies UsageReport }));
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ showUsage: true })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ showUsage: true })));
       const page = await context.newPage();
       await page.goto(origin);
       if (phone) await openUsageDrawer(page);
@@ -512,7 +512,7 @@ async function checkFailures(browser: Browser, origin: string): Promise<void> {
       assert.deepEqual((await popover.locator(".usage-note.is-problem").allTextContents()).sort(), [
         "Claude is busy or down. Try again later.",
         "Codex took too long to answer.",
-        "Cursor sent an answer Ovis cannot read.",
+        "Cursor sent an answer Pastir cannot read.",
         "GitHub Copilot could not be reached.",
         "Hub could not read this account.",
         "This PC could not connect to Grok.",
@@ -585,7 +585,7 @@ export async function checkUsageSignInAgain(browser: Browser, origin: string): P
         if (!body.follow) return route.fulfill(tab);
         return route.fulfill(answers[(posted.filter((sent) => (sent as { follow?: boolean }).follow).length - 1) % answers.length]!);
       });
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ showUsage: true })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ showUsage: true })));
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -657,7 +657,7 @@ export async function checkUsageSignInAgain(browser: Browser, origin: string): P
       const body = await response.json() as { auth: Record<string, unknown> };
       await route.fulfill({ response, json: { ...body, auth: { ...body.auth, role: "watch" } } });
     });
-    await watching.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ showUsage: true })));
+    await watching.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ showUsage: true })));
     const page = await watching.newPage();
     await page.goto(origin);
     await page.locator(".usage-strip").click();

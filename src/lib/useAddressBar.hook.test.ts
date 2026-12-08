@@ -183,7 +183,7 @@ it("writes New workspace's fields onto the dialog's entry once the sheets' way b
     await act(async () => { place.newSessionOpen = true; place.newFields = { cwd: "/updated", name: null, agent: null }; draw(); });
     expect(addresses()).toEqual([P1]);
     // the dialog's entry made again by a tap, after its way back was dropped
-    window.history.pushState({ "ovis:sheet": "sheet-1" }, "");
+    window.history.pushState({ "pastir:sheet": "sheet-1" }, "");
     pending = false;
     await act(async () => { over?.(); });
     expect(addresses()[0]).toBe(P1);
@@ -261,7 +261,7 @@ it("where the browser tells no entry's key, keeps the other pane's entry after a
     await act(async () => { place.snapshot = roster(); draw(); });
     expect(writes).toEqual([]);
 
-    window.history.pushState({ "ovis:sheet": "sheet-1" }, "");
+    window.history.pushState({ "pastir:sheet": "sheet-1" }, "");
     await act(async () => { over?.(); });
 
     expect(addresses()).toEqual([P1, P2]);

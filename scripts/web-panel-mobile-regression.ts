@@ -7,7 +7,7 @@ import { contentSecurityPolicy } from "../server/static.ts";
 import { withBrowser, withBrowserPage } from "./browser-page.ts";
 import { sheetRisen } from "./settings-page.ts";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-web-panel-")));
+const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-web-panel-")));
 const repo = realpathSync(join(import.meta.dir, ".."));
 const entry = join(root, "entry.ts");
 const react = fileURLToPath(import.meta.resolve("react"));
@@ -122,13 +122,13 @@ try {
       assert.equal(await page.locator("#conversation-state").innerText(), "Conversation remains open", "conversation stays mounted under the popup");
       await page.getByRole("button", { name: "Close page" }).tap();
       await dialog.waitFor({ state: "detached" });
-      await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "same-host report" && history.state?.["ovis:web-panel"] === undefined);
+      await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "same-host report" && history.state?.["pastir:web-panel"] === undefined);
       assert.equal(await reportLink.evaluate((link) => document.activeElement === link), true, "closing returns focus to the report link");
       assert.equal(await page.locator("#conversation-state").innerText(), "Conversation remains open", "closing leaves the conversation intact");
 
       await reportLink.tap();
       await dialog.waitFor();
-      await page.waitForFunction(() => history.state?.["ovis:web-panel"] !== undefined);
+      await page.waitForFunction(() => history.state?.["pastir:web-panel"] !== undefined);
       await page.goBack();
       await dialog.waitFor({ state: "detached" });
       assert.equal(await page.locator("#conversation-state").count(), 1, "mobile browser Back closes the popup without navigating away");
@@ -168,12 +168,12 @@ try {
       await page.getByRole("link", { name: "same-host report" }).click();
       await page.locator(".web-panel").waitFor();
       assert.equal(await page.getByRole("dialog").count(), 0, "desktop still uses the docked panel");
-      assert.equal(await page.evaluate(() => Object.hasOwn(window.history.state ?? {}, "ovis:web-panel")), false, "desktop panel does not add a popup history entry");
+      assert.equal(await page.evaluate(() => Object.hasOwn(window.history.state ?? {}, "pastir:web-panel")), false, "desktop panel does not add a popup history entry");
       assert.equal(await page.locator("#conversation-state").innerText(), "Conversation remains open", "desktop panel leaves the conversation in place");
       const conversationUrl = page.url();
       await page.setViewportSize({ width: 393, height: 800 });
       await page.getByRole("dialog").waitFor();
-      await page.waitForFunction(() => history.state?.["ovis:web-panel"] !== undefined);
+      await page.waitForFunction(() => history.state?.["pastir:web-panel"] !== undefined);
       await page.goBack();
       await page.getByRole("dialog").waitFor({ state: "detached" });
       assert.equal(page.url(), conversationUrl, "Back after shrinking closes only the report");
@@ -184,7 +184,7 @@ try {
       await page.getByRole("dialog").waitFor();
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.locator(".web-panel").waitFor();
-      await page.waitForFunction(() => history.state?.["ovis:web-panel"] === undefined);
+      await page.waitForFunction(() => history.state?.["pastir:web-panel"] === undefined);
       await page.goBack();
       await page.locator(".web-panel").waitFor({ state: "detached" });
       assert.equal(page.url(), conversationUrl, "Back after widening preserves the conversation entry");
@@ -193,7 +193,7 @@ try {
       await page.locator(".web-panel").waitFor();
       await page.setViewportSize({ width: 393, height: 800 });
       await page.getByRole("dialog").waitFor();
-      await page.waitForFunction(() => history.state?.["ovis:web-panel"] !== undefined);
+      await page.waitForFunction(() => history.state?.["pastir:web-panel"] !== undefined);
       await page.goBack();
       await page.getByRole("dialog").waitFor({ state: "detached" });
       assert.equal(page.url(), conversationUrl, "a second shrink adds a working modal entry");
@@ -210,16 +210,16 @@ try {
       for (let i = 0; i < 3; i++) {
         await page.setViewportSize({ width: 900, height: 800 });
         await page.locator(".web-panel-popup").waitFor();
-        await page.waitForFunction(() => history.state?.["ovis:web-panel"] !== undefined);
+        await page.waitForFunction(() => history.state?.["pastir:web-panel"] !== undefined);
         assert.equal(frame.url(), `${reportUrl}#details`, "shrinking keeps the same frame and its navigation");
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.locator(".web-panel").waitFor();
-        await page.waitForFunction(() => history.state?.["ovis:web-panel-docked"] === true);
+        await page.waitForFunction(() => history.state?.["pastir:web-panel-docked"] === true);
         assert.equal(frame.url(), `${reportUrl}#details`, "widening keeps the same frame and its navigation");
       }
       await page.getByRole("button", { name: "Close page" }).click();
       await page.locator(".web-panel").waitFor({ state: "detached" });
-      await page.waitForFunction(() => history.state?.["ovis:web-panel-docked"] === undefined);
+      await page.waitForFunction(() => history.state?.["pastir:web-panel-docked"] === undefined);
 
       const repeat = await desktop.newPage();
       await repeat.goto(appUrl);
@@ -227,12 +227,12 @@ try {
       await repeat.getByRole("link", { name: "same-host report" }).click();
       for (let i = 0; i < 3; i++) {
         await repeat.setViewportSize({ width: 900, height: 800 });
-        await repeat.waitForFunction(() => history.state?.["ovis:web-panel"] !== undefined);
+        await repeat.waitForFunction(() => history.state?.["pastir:web-panel"] !== undefined);
         await repeat.setViewportSize({ width: 1280, height: 800 });
-        await repeat.waitForFunction(() => history.state?.["ovis:web-panel-docked"] === true);
+        await repeat.waitForFunction(() => history.state?.["pastir:web-panel-docked"] === true);
       }
       await repeat.getByRole("button", { name: "Close page" }).click();
-      await repeat.waitForFunction(() => history.state?.conversation === "repeat" && history.state?.["ovis:web-panel-docked"] === undefined);
+      await repeat.waitForFunction(() => history.state?.conversation === "repeat" && history.state?.["pastir:web-panel-docked"] === undefined);
       await repeat.goBack();
       assert.notEqual(new URL(repeat.url()).hash, "#repeat", "one Back after closing leaves the conversation without accumulated report entries");
       await repeat.close();

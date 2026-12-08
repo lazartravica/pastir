@@ -7,7 +7,7 @@ import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/
 
 export const SERVER_PROOF_CLOSE = 4401;
 export const SERVER_PROOF_MS = 10_000;
-export const SERVER_PROOF_REQUIRED = "server proof v1 required; update Ovis on the PC";
+export const SERVER_PROOF_REQUIRED = "server proof v1 required; update Pastir on the PC";
 /** The only 4401 reasons that refuse the PC's key itself; a PC stops retrying on these and on no other 4401. */
 export const SERVER_KEY_MISMATCH = "server key does not match server_id";
 export const SERVER_KEY_INVALID = "invalid server key";
@@ -25,7 +25,7 @@ export interface ProofRoute {
 
 /** Self-certifying routing name: no registration database or trust-on-first-use race. */
 export function deriveServerId(publicKey: Uint8Array): string {
-  return bytesToHex(sha256(concatBytes(utf8ToBytes("ovis-relay-server-id-v1"), publicKey))).slice(0, 32);
+  return bytesToHex(sha256(concatBytes(utf8ToBytes("pastir-relay-server-id-v1"), publicKey))).slice(0, 32);
 }
 
 export function proofKey(text: unknown): Uint8Array | null {
@@ -38,7 +38,7 @@ function mac(secret: Uint8Array, publicKey: Uint8Array, nonce: Uint8Array, route
   // x25519 refuses low-order points, whose public DH result proves no secret possession.
   try { dh = x25519.getSharedSecret(secret, publicKey); } catch { throw new Error("invalid proof public key"); }
   return hmac(sha256, dh, concatBytes(nonce, utf8ToBytes(
-    `${route.server_id}\0${route.role}\0${route.connection_id ?? ""}\0ovis-relay-server-proof-v1`,
+    `${route.server_id}\0${route.role}\0${route.connection_id ?? ""}\0pastir-relay-server-proof-v1`,
   )));
 }
 

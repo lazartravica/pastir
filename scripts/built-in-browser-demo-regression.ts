@@ -1,6 +1,6 @@
 /**
  * The desktop app's built-in browser in the demo, with the desktop bridge (app/electron/src/preload.ts
- * ovisBrowser) stood in by the page: the sidebar's Browser group, a tab beside the pane where the app
+ * pastirBrowser) stood in by the page: the sidebar's Browser group, a tab beside the pane where the app
  * would draw it, taking control of an agent's tab, a new tab of one's own, the tab stepping aside for
  * a dialog, and the settings rows that only the desktop app offers. UI_EVIDENCE_DIR keeps captures.
  */
@@ -39,7 +39,7 @@ function standInBridge(): void {
     return view;
   };
   (window as unknown as { __browser: typeof state }).__browser = state;
-  (window as unknown as { ovisBrowser: unknown }).ovisBrowser = {
+  (window as unknown as { pastirBrowser: unknown }).pastirBrowser = {
     current: async () => ({ tabs: state.tabs.map((entry) => ({ ...entry })) }),
     onChange: (listener: (browser: unknown) => void) => { state.listeners.push(listener); return () => { state.listeners = state.listeners.filter((other) => other !== listener); }; },
     open: async (url: string) => {
@@ -89,7 +89,7 @@ const calls = (page: Page) => page.evaluate(() => (window as unknown as { __brow
 async function open(browser: Browser, origin: string, width: number, theme: "light" | "dark", on: boolean, bridge = true): Promise<Page> {
   const phone = width === 390;
   const context = await appContext(browser, { viewport: { width, height: phone ? 844 : 820 }, ...(phone ? { deviceScaleFactor: 3, isMobile: true, hasTouch: true } : {}), locale: "ko-KR", colorScheme: theme });
-  await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), JSON.stringify({ language: "ko", theme, builtInBrowser: on }));
+  await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), JSON.stringify({ language: "ko", theme, builtInBrowser: on }));
   if (bridge) await context.addInitScript(standInBridge);
   const page = await context.newPage();
   const errors: string[] = [];
@@ -255,7 +255,7 @@ async function wide(browser: Browser, origin: string, theme: "light" | "dark"): 
   await page.getByRole("button", { name: "기본값으로 되돌리기: 차단한 사이트", exact: true }).click();
   await page.waitForFunction(() => (document.querySelector('textarea[aria-label="차단한 사이트"]') as HTMLTextAreaElement | null)?.value === "");
   assert.equal(await page.getByText("설정을 표시할 수 없습니다", { exact: false }).count(), 0, `${tag}: Settings stays up after a reset`);
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").browserBlockedSites ?? []), [], `${tag}: the reset is kept`);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").browserBlockedSites ?? []), [], `${tag}: the reset is kept`);
   await page.context().close();
 }
 
@@ -295,7 +295,7 @@ async function phone(browser: Browser, origin: string): Promise<void> {
   await page.context().close();
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-built-in-browser-demo-", prefix: "/" }, async ({ browser, baseUrl: origin }) => {
+await withDemoBrowser({ tempPrefix: "pastir-built-in-browser-demo-", prefix: "/" }, async ({ browser, baseUrl: origin }) => {
   for (const theme of ["light", "dark"] as const) await wide(browser, origin, theme);
   await crowded(browser, origin);
   await middle(browser, origin);

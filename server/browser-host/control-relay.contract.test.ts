@@ -23,7 +23,7 @@ let agent: Browser;
 
 beforeAll(async () => {
   if (program === null) return;
-  root = mkdtempSync(join(tmpdir(), "ovis-server-browser-relay-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-server-browser-relay-"));
   app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: root, token: "", tailscaleOwner: null, machines: false, sidecar: false });
   const { preferences, serverBrowser } = app.context.services;
   preferences.set({ settings: { ...preferences.get().settings, builtInBrowser: true } });

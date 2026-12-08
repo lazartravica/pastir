@@ -19,11 +19,11 @@ import type { FapCore } from "./drivers/core.ts";
 import type { ModelControl } from "./drivers/driver.ts";
 import { callProblem, faceCall, faceEvents, type FacePort, watchCommand } from "./fap-face.ts";
 
-it.skipIf(process.platform === "win32")("names a watch command that runs the ovis OVIS_CLI names where the shell's PATH has none", async () => {
-  const folder = mkdtempSync(join(tmpdir(), "ovis watch "));
+it.skipIf(process.platform === "win32")("names a watch command that runs the pastir PASTIR_CLI names where the shell's PATH has none", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "pastir watch "));
   try {
-    writeFileSync(join(folder, "ovis"), "#!/bin/sh\nprintf '%s\\n' \"$@\"\n", { mode: 0o755 });
-    const run = Bun.spawn(["/bin/sh", "-c", watchCommand("t1", "u'1")], { env: { PATH: "/usr/bin:/bin", OVIS_CLI: join(folder, "ovis") }, stdout: "pipe", stderr: "pipe" });
+    writeFileSync(join(folder, "pastir"), "#!/bin/sh\nprintf '%s\\n' \"$@\"\n", { mode: 0o755 });
+    const run = Bun.spawn(["/bin/sh", "-c", watchCommand("t1", "u'1")], { env: { PATH: "/usr/bin:/bin", PASTIR_CLI: join(folder, "pastir") }, stdout: "pipe", stderr: "pipe" });
     expect([await new Response(run.stdout).text(), await run.exited]).toEqual([["agent", "call", "events", "--params", JSON.stringify({ thread: "t1", until_idle: true, from_turn: "u'1" }), ""].join("\n"), 0]);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
@@ -59,7 +59,7 @@ it("bounds decoded blocks, total content and the joined UTF-8 text independently
 });
 import { AgentToolHub } from "./hub.ts";
 
-/** The FAP calls as the Sisyphus Labs spec names them, answered by Ovis's own (docs/fap.md). */
+/** The FAP calls as the Sisyphus Labs spec names them, answered by Pastir's own (docs/fap.md). */
 let dir: string, hub: AgentToolHub, token: string, runId: string, setting: HarnessToolSetting;
 let offered: PaneModelState;
 let now: number;
@@ -97,7 +97,7 @@ beforeEach(() => {
     current: { model: "anthropic/claude-haiku-4-5", effort: "low" } };
   sent.length = 0; terminals.clear(); resumePanes = [];
   terminals.set("t1", { address: "t1", labels: { "herdr.space": "w1", "herdr.tab": "tab1" }, reported: true, status: { state: "idle" }, turn: 0, finished_ms: null });
-  terminals.set("t5", { address: "t5", labels: { "ovis.fap": "c5" }, reported: true, status: { state: "idle" }, turn: 0, finished_ms: null });
+  terminals.set("t5", { address: "t5", labels: { "pastir.fap": "c5" }, reported: true, status: { state: "idle" }, turn: 0, finished_ms: null });
   const acp = new AcpChildren(join(dir, "acp"));
   acp.versionOutput = async executable => executable === "/bin/claude" ? "2.1.330 (Claude Code)" : "omo 5.1.86 (engine: senpi 2026.11.23)";
   const which = (binary: string) => ["omo", "claude", "codex"].includes(binary) ? `/bin/${binary}` : null;
@@ -124,7 +124,7 @@ const face = (verb: string, args: object = {}, caller = token) => lineCall(hub.a
 describe("the calls", () => {
   it("lists content support, refuses unsupported blocks before launch or typing, and preserves joined text", async () => {
     const listed = await face("harnesses");
-    expect(listed.harnesses).toContainEqual(expect.objectContaining({ id: "omo", capabilities: expect.objectContaining({ content: [], ovis_requests: { policy: "wait", parent_questions: false } }) }));
+    expect(listed.harnesses).toContainEqual(expect.objectContaining({ id: "omo", capabilities: expect.objectContaining({ content: [], pastir_requests: { policy: "wait", parent_questions: false } }) }));
     expect(listed.harnesses).toContainEqual(expect.objectContaining({ id: "claude", capabilities: expect.objectContaining({ content: ["image"] }) }));
     const content = [{ type: "text", text: "look" }, { type: "image", mime_type: "image/png", data: Buffer.alloc(100_000).toString("base64") }];
     const error = { kind: "error", error: { code: "unsupported", details: { harness: "omo", kind: "content", wanted: "image", supported: ["text", "resource_link"], reason: "content_unsupported" } } };
@@ -137,9 +137,9 @@ describe("the calls", () => {
     expect(await face("thread_send", { thread: "t5", content: joined })).toMatchObject({ kind: "error", error: { details: { reason: "multiline_unsupported" } } });
     expect(sent).toEqual([]);
     const made = await face("thread_create", { harness: "omo", wire: "terminal", cwd: dir, content: joined, idempotency_key: "blocks" });
-    expect(made).toMatchObject({ kind: "ok", prompt: { ovis: { duplicate: false } } });
+    expect(made).toMatchObject({ kind: "ok", prompt: { pastir: { duplicate: false } } });
     expect(await face("thread_create", { harness: "omo", wire: "terminal", cwd: dir, content: joined, idempotency_key: "blocks" }))
-      .toMatchObject({ kind: "ok", prompt: { turn_id: made.prompt.turn_id, ovis: { duplicate: true } } });
+      .toMatchObject({ kind: "ok", prompt: { turn_id: made.prompt.turn_id, pastir: { duplicate: true } } });
     expect(sent).toEqual(["look\n\nfile:///a"]);
   });
   it("uses wait as its request policy and never starts a thread with a fallback", async () => {
@@ -153,8 +153,8 @@ describe("the calls", () => {
   it("does not answer terminal permission cards or give devices a new way to answer", async () => {
     terminals.set("t5", { ...terminals.get("t5")!, status: { state: "blocked", kind: "permission" } });
     const args = { thread: "t5", request_id: "card-id", option_id: "0", all_scope: true };
-    expect(await face("request_answer", args)).toMatchObject({ error: { code: "scope_denied", details: { reason: "preset_ceiling", ovis_code: "waiting_human" } } });
-    expect(await face("request_answer", { ...args, thread: "t6" })).toMatchObject({ error: { code: "scope_denied", details: { ovis_code: "not_owner" } } });
+    expect(await face("request_answer", args)).toMatchObject({ error: { code: "scope_denied", details: { reason: "preset_ceiling", pastir_code: "waiting_human" } } });
+    expect(await face("request_answer", { ...args, thread: "t6" })).toMatchObject({ error: { code: "scope_denied", details: { pastir_code: "not_owner" } } });
     for (const role of ["watch", "drive"] as const) {
       const device = (verb: string, params: object) => hub.device({ contract: FAP_FACE, verb, args: params }, { id: "phone", role }, new AbortController().signal);
       expect(await device("scope", {})).not.toMatchObject({ calls: expect.arrayContaining(["request_answer"]) });
@@ -167,33 +167,33 @@ describe("the calls", () => {
       "thread_interrupt", "thread_close", "models", "thread_set_model", "thread_set_reasoning"], stream: ["events"] });
     expect(await lineCall(hub.address, { contract: FAP_CONTRACT, id: 1, token, verb: "scope", args: {} }, 5000)).toMatchObject({ contract: "fap/1", kind: "scope" });
   });
-  it("answers every refusal as the spec's error, with what to do next and Ovis's own code", async () => {
+  it("answers every refusal as the spec's error, with what to do next and Pastir's own code", async () => {
     expect(await face("thread_send", { thread: "t6", message: "x" })).toEqual({ kind: "error", error: { code: "scope_denied", message: "Not your child.",
-      next_action: "Address a thread you created (thread_list).", details: { ovis_code: "not_owner" } } });
-    expect(await face("thread_close", { thread: "t9" })).toMatchObject({ kind: "error", error: { code: "not_found", details: { ovis_code: "unknown_session" } } });
+      next_action: "Address a thread you created (thread_list).", details: { pastir_code: "not_owner" } } });
+    expect(await face("thread_close", { thread: "t9" })).toMatchObject({ kind: "error", error: { code: "not_found", details: { pastir_code: "unknown_session" } } });
     expect(await face("thread_send", { thread: "t5" })).toMatchObject({ kind: "error", error: { code: "invalid_arguments" } });
     expect(await face("thread_send", { thread: "t5", message: "x", nope: 1 })).toMatchObject({ kind: "error", error: { code: "invalid_arguments",
       details: { unknown: ["nope"], accepted: expect.arrayContaining(["thread", "message", "delivery", "idempotency_key"]) } } });
-    // a call Ovis does not offer is unsupported and named, and a parameter given as null counts as left out (spec: Schema)
+    // a call Pastir does not offer is unsupported and named, and a parameter given as null counts as left out (spec: Schema)
     expect(await face("thread_retract", { thread: "t5", turn_id: "c5.q1" })).toMatchObject({ kind: "error", error: { code: "unsupported", details: { op: "thread_retract" } } });
-    expect(await face("thread_send", { thread: "t6", message: "x", delivery: null })).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { ovis_code: "not_owner" } } });
+    expect(await face("thread_send", { thread: "t6", message: "x", delivery: null })).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { pastir_code: "not_owner" } } });
     // a person's device (POST /api/fap) is told the same
     const device = (verb: string, args: object) => hub.device({ contract: FAP_FACE, verb, args }, { id: "phone", role: "drive" }, new AbortController().signal);
     expect(await device("fleet", {})).toMatchObject({ kind: "error", error: { code: "unsupported", details: { op: "fleet" } } });
     expect(await device("devices", { wrong: 1 })).toMatchObject({ kind: "error", error: { code: "invalid_arguments", details: { unknown: ["wrong"], accepted: [] } } });
     expect(await face("thread_send", { thread: "t5", message: "x".repeat(32_769) })).toMatchObject({ kind: "error", error: { code: "message_too_large" } });
     expect(await face("thread_send", { thread: "t5", message: "x", expected_turn_id: "c5.1" })).toMatchObject({ kind: "error", error: { code: "unsupported" } });
-    expect(await face("thread_send", { thread: "t5", message: "x", delivery: "steer" })).toMatchObject({ kind: "error", error: { code: "unsupported", details: { ovis_code: "unsupported" } } });
-    expect(await face("thread_create", { harness: "omo", prompt: "start", permission_preset: "auto" })).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { ovis_code: "not_granted" } } });
+    expect(await face("thread_send", { thread: "t5", message: "x", delivery: "steer" })).toMatchObject({ kind: "error", error: { code: "unsupported", details: { pastir_code: "unsupported" } } });
+    expect(await face("thread_create", { harness: "omo", prompt: "start", permission_preset: "auto" })).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { pastir_code: "not_granted" } } });
     setting = { ...setting, level: "off" };
     hub.settingsChanged();
-    expect(await face("thread_list")).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { ovis_code: "tools_off" } } });
+    expect(await face("thread_list")).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { pastir_code: "tools_off" } } });
   });
   it("creates a thread whose prompt receipt wakes the caller, names it, and addresses it by that name", async () => {
     const made = await face("thread_create", { harness: "omo", wire: "terminal", cwd: dir, prompt: "Reply with exactly: pong", name: "pinger", idempotency_key: "k1" });
-    expect(made).toMatchObject({ kind: "ok", thread: { name: "pinger", harness: "omo", permission_preset: "read-only", ovis: { session: { harness: "omo", drive: "terminal" } } } });
+    expect(made).toMatchObject({ kind: "ok", thread: { name: "pinger", harness: "omo", permission_preset: "read-only", pastir: { session: { harness: "omo", drive: "terminal" } } } });
     const thread = made.thread.thread as string;
-    expect(made.prompt).toMatchObject({ thread, delivery: "new_turn", ovis: { key: "k1", duplicate: false } });
+    expect(made.prompt).toMatchObject({ thread, delivery: "new_turn", pastir: { key: "k1", duplicate: false } });
     expect(made.prompt.watch_command).toBe(watchCommand(thread, made.prompt.turn_id));
     expect(made.prompt.result_path).toStartWith(join(dir, "fap", thread));
     expect(sent).toEqual(["Reply with exactly: pong"]);
@@ -210,12 +210,12 @@ describe("the calls", () => {
     const args = { harness: "omo", wire: "terminal", cwd: dir, prompt: "start", name: "pinger", idempotency_key: "k2" };
     const made = await face("thread_create", args);
     expect(made).toMatchObject({ kind: "ok", thread: { name: "pinger" } });
-    expect(await face("thread_create", args)).toMatchObject({ kind: "ok", thread: { thread: made.thread.thread, name: "pinger" }, prompt: { ovis: { duplicate: true } } });
+    expect(await face("thread_create", args)).toMatchObject({ kind: "ok", thread: { thread: made.thread.thread, name: "pinger" }, prompt: { pastir: { duplicate: true } } });
     const child: string = made.thread.thread;
     terminals.set(child, { ...terminals.get(child), turn: 1, status: { state: "done" } });
     await face("thread_read", { thread: child, what: "state" });
     now += 15_001;
-    expect(await face("thread_read", { thread: child, what: "state" })).toMatchObject({ kind: "ok", ovis: { state: { state: "done" } } });
+    expect(await face("thread_read", { thread: child, what: "state" })).toMatchObject({ kind: "ok", pastir: { state: { state: "done" } } });
     expect(await face("thread_rename", { thread: "t5", name: "t6" })).toMatchObject({ kind: "error", error: { code: "name_conflict" } });
     setting = { ...setting, level: "view" };
     hub.settingsChanged();
@@ -236,9 +236,9 @@ describe("the calls", () => {
     const args = { thread: "t5", message: "when you are done", delivery: "follow_up", idempotency_key: "queued" };
     const queued = await face("thread_send", args);
     expect(queued).toMatchObject({ kind: "ok", delivery: "follow_up", turn_id: "c5.q1" });
-    expect(await face("thread_send", args)).toMatchObject({ kind: "ok", turn_id: "c5.q1", ovis: { duplicate: true } });
+    expect(await face("thread_send", args)).toMatchObject({ kind: "ok", turn_id: "c5.q1", pastir: { duplicate: true } });
     expect(sent).toEqual([]);
-    // a caller of Ovis's earlier calls, which names no delivery, hears busy while a message waits
+    // a caller of Pastir's earlier calls, which names no delivery, hears busy while a message waits
     expect(await lineCall(hub.address, { contract: FAP_CONTRACT, id: 1, token, verb: "send", args: { session: "t5", task: "legacy" } }, 5000)).toMatchObject({ error: { code: "busy" } });
     const went = new Promise<void>(done => { onSend = done; });
     terminals.set("t5", { ...terminals.get("t5")!, status: { state: "idle" } });
@@ -246,7 +246,7 @@ describe("the calls", () => {
     await went;
     expect(sent).toEqual(["when you are done"]);
     expect(await face("thread_send", { ...blocks, idempotency_key: "queued", content: [{ type: "text", text: args.message }] }))
-      .toMatchObject({ kind: "error", error: { code: "invalid_arguments", details: { ovis_code: "bad_request" } } });
+      .toMatchObject({ kind: "error", error: { code: "invalid_arguments", details: { pastir_code: "bad_request" } } });
     expect(sent).toEqual(["when you are done"]);
   });
   it("keeps queued messages over a restart: one whose send was under way is refused, never sent again, and the rest go", async () => {
@@ -260,30 +260,30 @@ describe("the calls", () => {
     hub.listen();
     await went;
     expect(sent).toEqual(["still waits"]);
-    expect(JSON.parse(readFileSync(join(dir, "fap", "t5", "turns", "c5.q1", "result.json"), "utf8"))).toMatchObject({ turn_id: "c5.q1", status: "error", ovis: { stop_reason: "refused" } });
+    expect(JSON.parse(readFileSync(join(dir, "fap", "t5", "turns", "c5.q1", "result.json"), "utf8"))).toMatchObject({ turn_id: "c5.q1", status: "error", pastir: { stop_reason: "refused" } });
   });
   it("switches a child's model and reasoning level to ones its agent offers, and says which it does not", async () => {
     expect(await face("thread_set_model", { thread: "t5", model: "claude-haiku-4-5", provider: "anthropic" })).toMatchObject({ kind: "ok", thread: "t5", model: "anthropic/claude-haiku-4-5" });
     expect(await face("thread_set_model", { thread: "t5", model: "made-up" })).toMatchObject({ kind: "error", error: { code: "model_not_found" } });
-    expect(await face("thread_set_reasoning", { thread: "t5", level: "high" })).toMatchObject({ kind: "ok", reasoning: "high", ovis: { current: { effort: "high" } } });
+    expect(await face("thread_set_reasoning", { thread: "t5", level: "high" })).toMatchObject({ kind: "ok", reasoning: "high", pastir: { current: { effort: "high" } } });
     expect(await face("thread_set_reasoning", { thread: "t5", level: "max" })).toMatchObject({ kind: "error", error: { code: "thinking_level_unsupported" } });
   });
   it("lists a harness's models as the caller's running child of it offers them, and says when it runs none", async () => {
     expect(await face("models", { harness: "omo" })).toEqual({ kind: "ok", harness: "omo", default: "anthropic/claude-haiku-4-5",
-      models: [{ id: "anthropic/claude-haiku-4-5", label: "Haiku" }], ovis: { from_thread: "t5", via: "omo" } });
+      models: [{ id: "anthropic/claude-haiku-4-5", label: "Haiku" }], pastir: { from_thread: "t5", via: "omo" } });
     expect(await face("models", { harness: "claude" })).toMatchObject({ kind: "error", error: { code: "unsupported", details: { reason: "models_unlisted", harness: "claude" } } });
     offered = { ...offered, models: [] };
     expect(await face("models", { harness: "omo" })).toMatchObject({ kind: "ok", models: [] });
   });
   it("forks only the caller's own thread of the same harness, once its agent told a session", async () => {
-    expect(await face("thread_create", { harness: "omo", cwd: dir, prompt: "start", fork_from: "t6" })).toMatchObject({ kind: "error", error: { code: "not_found", details: { ovis_code: "unknown_session" } } });
+    expect(await face("thread_create", { harness: "omo", cwd: dir, prompt: "start", fork_from: "t6" })).toMatchObject({ kind: "error", error: { code: "not_found", details: { pastir_code: "unknown_session" } } });
     expect(await face("thread_create", { harness: "omo", wire: "terminal", cwd: dir, prompt: "start", fork_from: "t5" })).toMatchObject({ kind: "error", error: { code: "unsupported" } });
     // a thread a person took over is theirs: its session is not the caller's to copy
     hub.personTyped("t5");
-    expect(await face("thread_create", { harness: "omo", wire: "terminal", cwd: dir, prompt: "start", fork_from: "t5" })).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { ovis_code: "taken_over" } } });
+    expect(await face("thread_create", { harness: "omo", wire: "terminal", cwd: dir, prompt: "start", fork_from: "t5" })).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { pastir_code: "taken_over" } } });
     // a close of it, plain or forced, says it is a person's now, never that its turn runs
     terminals.set("t5", { ...terminals.get("t5")!, status: { state: "working" } });
-    expect(await face("thread_close", { thread: "t5" })).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { ovis_code: "taken_over" } } });
+    expect(await face("thread_close", { thread: "t5" })).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { pastir_code: "taken_over" } } });
     expect(sent).toEqual([]);
   });
   it("refuses session adoption with a fork, another device or a nonterminal wire", async () => {
@@ -292,7 +292,7 @@ describe("the calls", () => {
     expect(await face("thread_create", { ...resume, device: "lab" })).toMatchObject({ error: { code: "unsupported" } });
     expect(await face("thread_create", { ...resume, wire: "acp" })).toMatchObject({ error: { code: "unsupported" } });
     expect(await face("thread_create", { ...resume, session: "--latest" })).toMatchObject({ error: { code: "invalid_arguments" } });
-    expect(await face("thread_create", resume)).toMatchObject({ error: { code: "scope_denied", details: { ovis_code: "not_owner" } } });
+    expect(await face("thread_create", resume)).toMatchObject({ error: { code: "scope_denied", details: { pastir_code: "not_owner" } } });
     expect(await face("sessions", { harness: "pi" })).toMatchObject({ error: { code: "unsupported", details: { op: "sessions" } } });
     expect(await hub.device({ contract: FAP_FACE, verb: "thread_create", args: resume }, { id: "phone", role: "drive" }, new AbortController().signal))
       .toMatchObject({ kind: "error", error: { code: "unsupported" } });
@@ -316,7 +316,7 @@ describe("the calls", () => {
     restarted.bind({ self: "t1", root: restarted.id, started_by: null, depth: 0, harness: "fixture" });
     const other = readFileSync(restarted.tokenFile, "utf8");
     expect(await face("sessions", { harness: "omo" }, other)).toMatchObject({ kind: "ok", sessions: [] });
-    expect(await face("thread_create", { harness: "omo", session: sessions[0] }, other)).toMatchObject({ error: { code: "scope_denied", details: { ovis_code: "not_owner" } } });
+    expect(await face("thread_create", { harness: "omo", session: sessions[0] }, other)).toMatchObject({ error: { code: "scope_denied", details: { pastir_code: "not_owner" } } });
   });
   it("shares the Claude resume lock with the HTTP route and refuses a live pane before starting a writer", async () => {
     setting = { ...setting, harnesses: ["omo", "claude"] };
@@ -327,7 +327,7 @@ describe("the calls", () => {
     expect(await face("thread_close", { thread: initial.thread.thread })).toMatchObject({ kind: "ok", closed: true });
     const resume = { harness: "claude", session };
     resumePanes = [reported("human-pane", "claude", session)];
-    const busy = { kind: "error", error: { code: "busy", details: { ovis_code: "busy" } } };
+    const busy = { kind: "error", error: { code: "busy", details: { pastir_code: "busy" } } };
     expect(await face("thread_create", resume)).toMatchObject(busy);
 
     resumePanes = [];
@@ -347,8 +347,8 @@ describe("the calls", () => {
 
     const withContent = { ...resume, idempotency_key: "resume-once", content: [{ type: "text", text: "Continue this session" }] };
     const made = await face("thread_create", withContent);
-    expect(made).toMatchObject({ kind: "ok", thread: { permission_preset: "read-only", ovis: { session: { owner: "agent", drive: "terminal", agent_session_id: session } } }, prompt: { ovis: { duplicate: false } } });
-    expect(await face("thread_create", withContent)).toMatchObject({ kind: "ok", thread: { thread: made.thread.thread }, prompt: { turn_id: made.prompt.turn_id, ovis: { duplicate: true } } });
+    expect(made).toMatchObject({ kind: "ok", thread: { permission_preset: "read-only", pastir: { session: { owner: "agent", drive: "terminal", agent_session_id: session } } }, prompt: { pastir: { duplicate: false } } });
+    expect(await face("thread_create", withContent)).toMatchObject({ kind: "ok", thread: { thread: made.thread.thread }, prompt: { turn_id: made.prompt.turn_id, pastir: { duplicate: true } } });
     expect(sent).toEqual(["Continue this session"]);
     expect(await face("thread_create", resume)).toMatchObject(busy);
     expect(await face("sessions", { harness: "claude" })).toMatchObject({ kind: "ok", sessions: [] });
@@ -386,7 +386,7 @@ describe("the calls", () => {
       expect(await (await human)?.json()).toMatchObject({ agent_started: true });
       const adopted = await face("thread_create", { harness: "codex", session });
       expect({ launched, duplicate: await duplicate?.json(), adopted }).toMatchObject({
-        launched: 1, duplicate: { error: { code: "resume_in_progress" } }, adopted: { error: { code: "scope_denied", details: { ovis_code: "not_owner" } } },
+        launched: 1, duplicate: { error: { code: "resume_in_progress" } }, adopted: { error: { code: "scope_denied", details: { pastir_code: "not_owner" } } },
       });
     } finally { release.resolve(); await human; useAgentToolHub(null); start.mockRestore(); snapshot.mockRestore(); tab.mockRestore(); }
   });
@@ -404,13 +404,13 @@ describe("the calls", () => {
   it("hands a child back as it was when what a person sent never reached it, and never one a person held before", async () => {
     const fork = () => face("thread_create", { harness: "omo", wire: "terminal", cwd: dir, prompt: "start", fork_from: "t5" });
     const handBack = hub.personTyped("t5");
-    expect(await fork()).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { ovis_code: "taken_over" } } });
+    expect(await fork()).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { pastir_code: "taken_over" } } });
     handBack();
     expect(await fork()).toMatchObject({ kind: "error", error: { code: "unsupported" } });
 
     hub.personTyped("t5");
     hub.personTyped("t5")();
-    expect(await fork()).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { ovis_code: "taken_over" } } });
+    expect(await fork()).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { pastir_code: "taken_over" } } });
   });
   it("keeps a child's events in its events file, and drops the file with the child", async () => {
     hub.events.emit({ session: "t5", type: "turn_started", turn_id: "c5.1" });
@@ -455,26 +455,26 @@ describe("events until idle", () => {
   it("wakes the caller when the child waits on a person", async () => {
     const lines = await collect({ thread: "t5", until_idle: true, from_turn: "c5.1" }, port([missed,
       { contract: "fap/1", kind: "event", type: "state", session: "t5", seq: 4, epoch: "e1", at: "x", state: { state: "waiting_human", on: "approval", turn: 1 } }], false));
-    expect(lines.at(-1)).toEqual({ kind: "idle", thread: "t5", ovis: { state: { state: "waiting_human", on: "approval", turn: 1 } } });
+    expect(lines.at(-1)).toEqual({ kind: "idle", thread: "t5", pastir: { state: { state: "waiting_human", on: "approval", turn: 1 } } });
   });
   it("wakes the caller when the turn it watches already waits on a person as it subscribes", async () => {
     const waiting = { ...missed, sessions: [{ session: "t5", state: { state: "waiting_human", on: "approval", turn: 1 }, turn_id: "c5.1" }] };
     const lines = await collect({ thread: "t5", until_idle: true, from_turn: "c5.1" }, port([waiting], false));
-    expect(lines.at(-1)).toMatchObject({ kind: "idle", ovis: { state: { state: "waiting_human" } } });
+    expect(lines.at(-1)).toMatchObject({ kind: "idle", pastir: { state: { state: "waiting_human" } } });
   });
   it("ends a replay at the thread's rest now, never at an end in its history", async () => {
     const history = { contract: "fap/1", kind: "event", type: "turn_ended", session: "t5", turn_id: "c5.0", seq: 2, epoch: "e1", at: "x", stop_reason: "end_turn" };
     const resting = { ...port([history], false), seq: () => 5, exec: async () => ({ contract: "fap/1", kind: "state", state: { state: "idle", turn: 1 } }) };
     const lines = await collect({ thread: "t5", until_idle: true, replay: true }, resting);
     expect(lines.map(line => line.kind)).toEqual(["turn_ended", "idle"]);
-    expect(lines.at(-1)).toMatchObject({ ovis: { state: { state: "idle" } } });
+    expect(lines.at(-1)).toMatchObject({ pastir: { state: { state: "idle" } } });
   });
   it("needs a thread to end at its idle, and starts at from_seq itself, in the hub's epoch", async () => {
     expect(await faceEvents({ until_idle: true }, port([], false))).toMatchObject({ kind: "error", error: { code: "invalid_arguments" } });
     let asked: unknown;
     const p = { ...port([], false), stream: (args: Record<string, unknown>) => { asked = args; return { contract: "fap/1", kind: "refusal", error: { code: "rate_limited", message: "Too many open event streams." } }; } };
-    expect(await faceEvents({ thread: "t5", from_seq: 7 }, p)).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { ovis_code: "rate_limited" } } });
-    // the event numbered from_seq is told too (spec: Receipts and watching, the cursor): Ovis's after is the one before it
+    expect(await faceEvents({ thread: "t5", from_seq: 7 }, p)).toMatchObject({ kind: "error", error: { code: "scope_denied", details: { pastir_code: "rate_limited" } } });
+    // the event numbered from_seq is told too (spec: Receipts and watching, the cursor): Pastir's after is the one before it
     expect(asked).toEqual({ session: "t5", after: { epoch: "e1", seq: 6 } });
   });
 });
@@ -514,7 +514,7 @@ describe("an agent that speaks FAP itself", () => {
     expect(lines.at(-2)).toMatchObject({ kind: "turn_ended", thread, turn_id: turn, status: "success" });
     expect(lines.at(-1)).toEqual({ kind: "idle", thread });
     const read = await call("thread_read", { thread });
-    expect(read).toMatchObject({ kind: "ok", turn: { turn_id: turn, status: "success", cost_usd: 0.004, ovis: { end_from: "fap", turn_end: "strong", fidelity: "exact" } } });
+    expect(read).toMatchObject({ kind: "ok", turn: { turn_id: turn, status: "success", cost_usd: 0.004, pastir: { end_from: "fap", turn_end: "strong", fidelity: "exact" } } });
     expect(JSON.parse(read.turn.response)).toMatchObject({ task: "first", model: "model-x", preset: "auto", reasoning: "low" });
     expect(JSON.parse(readFileSync(made.prompt.result_path, "utf8"))).toMatchObject({ turn_id: turn, status: "success" });
     expect(await call("thread_close", { thread })).toMatchObject({ kind: "ok", closed: true });
@@ -547,16 +547,16 @@ describe("an agent that speaks FAP itself", () => {
     expect([first.kind, first.delivery, second.kind, second.delivery]).toEqual(["ok", "follow_up", "ok", "follow_up"]);
     expect(firstId).toMatch(/\.q1$/);
     expect(secondId).toMatch(/\.q2$/);
-    expect(await call("thread_send", { thread, message: "second queued", delivery: "follow_up", idempotency_key: "k2" })).toMatchObject({ kind: "ok", turn_id: secondId, ovis: { duplicate: true } });
+    expect(await call("thread_send", { thread, message: "second queued", delivery: "follow_up", idempotency_key: "k2" })).toMatchObject({ kind: "ok", turn_id: secondId, pastir: { duplicate: true } });
     expect(await call("thread_read", { thread, turn: secondId })).toMatchObject({ kind: "ok", thread: { queued: 2 }, turn: { turn_id: secondId, status: "queued" } });
     // a queued turn has nothing running to stop yet
-    expect(await call("thread_interrupt", { thread, turn_id: secondId })).toMatchObject({ kind: "ok", interrupted: false, turn_id: secondId, ovis: { outcome: "already_ended" } });
+    expect(await call("thread_interrupt", { thread, turn_id: secondId })).toMatchObject({ kind: "ok", interrupted: false, turn_id: secondId, pastir: { outcome: "already_ended" } });
     // auto steers an agent that said steer: true; a keyed auto send still queues with its turn id
     expect(await call("thread_send", { thread, message: "adjust" })).toMatchObject({ kind: "ok", turn_id: turn, delivery: "steer" });
     expect(await call("thread_send", { thread, message: "adjust", delivery: "steer" })).toMatchObject({ kind: "ok", turn_id: turn, delivery: "steer" });
-    expect(await call("thread_send", { thread, message: "second queued", idempotency_key: "k2" })).toMatchObject({ kind: "ok", turn_id: secondId, delivery: "follow_up", ovis: { duplicate: true } });
+    expect(await call("thread_send", { thread, message: "second queued", idempotency_key: "k2" })).toMatchObject({ kind: "ok", turn_id: secondId, delivery: "follow_up", pastir: { duplicate: true } });
     const watched = stream({ thread, until_idle: true, from_turn: secondId });
-    expect(await call("thread_interrupt", { thread, turn_id: turn })).toMatchObject({ kind: "ok", interrupted: true, ovis: { outcome: "stopped" } });
+    expect(await call("thread_interrupt", { thread, turn_id: turn })).toMatchObject({ kind: "ok", interrupted: true, pastir: { outcome: "stopped" } });
     const lines = await watched;
     expect(lines.at(-2)).toMatchObject({ kind: "turn_ended", thread, status: "success" });
     expect(lines.at(-1)).toEqual({ kind: "idle", thread });
@@ -565,12 +565,12 @@ describe("an agent that speaks FAP itself", () => {
     expect(JSON.parse(two.turn.response)).toMatchObject({ task: "second queued" });
     expect(two.thread.queued).toBe(0);
     // a retry of a queued key, after the message went, still answers with the id its first receipt named
-    expect(await call("thread_send", { thread, message: "second queued", delivery: "follow_up", idempotency_key: "k2" })).toMatchObject({ kind: "ok", turn_id: secondId, ovis: { duplicate: true } });
+    expect(await call("thread_send", { thread, message: "second queued", delivery: "follow_up", idempotency_key: "k2" })).toMatchObject({ kind: "ok", turn_id: secondId, pastir: { duplicate: true } });
     // the queued receipt's file is where it said, under the queued turn id, and the turn ran after the first one
     const result = JSON.parse(readFileSync(secondPath, "utf8"));
     expect(result).toMatchObject({ turn_id: secondId, status: "success" });
     expect(one.turn.turn_id).toBe(firstId);
-    expect(Number(result.ovis.sent_as.split(".").at(-1))).toBeGreaterThan(Number(one.turn.ovis.sent_as.split(".").at(-1)));
+    expect(Number(result.pastir.sent_as.split(".").at(-1))).toBeGreaterThan(Number(one.turn.pastir.sent_as.split(".").at(-1)));
     expect(await call("thread_send", { thread, message: "nothing runs", delivery: "steer" })).toMatchObject({ kind: "error", error: { code: "unsupported" } });
     expect(await call("thread_close", { thread })).toMatchObject({ kind: "ok" });
   });
@@ -585,7 +585,7 @@ describe("an agent that speaks FAP itself", () => {
     expect(await call("thread_interrupt", { thread, turn_id: turn })).toMatchObject({ kind: "ok", interrupted: true });
     const lines = await watched;
     expect(lines.at(-2)).toMatchObject({ kind: "turn_ended", turn_id: queued.turn_id, status: "error" });
-    expect(JSON.parse(readFileSync(queued.result_path, "utf8"))).toMatchObject({ status: "error", ovis: { stop_reason: "refused" } });
+    expect(JSON.parse(readFileSync(queued.result_path, "utf8"))).toMatchObject({ status: "error", pastir: { stop_reason: "refused" } });
     await call("thread_close", { thread });
   });
   it("asks for the schema's block, and returns the answer's JSON as the turn's structured output or says why there is none", async () => {
@@ -608,7 +608,7 @@ describe("an agent that speaks FAP itself", () => {
     const made = await call("thread_create", { harness: "wire-test", cwd: home, prompt: "hold" });
     const thread = made.thread.thread as string;
     for (let n = 1; n <= 8; n++) expect(await call("thread_send", { thread, message: `queued ${n}`, delivery: "follow_up" })).toMatchObject({ kind: "ok", delivery: "follow_up" });
-    expect(await call("thread_send", { thread, message: "one too many", delivery: "follow_up" })).toMatchObject({ kind: "error", error: { code: "unsupported", details: { ovis_code: "queue_full" } } });
+    expect(await call("thread_send", { thread, message: "one too many", delivery: "follow_up" })).toMatchObject({ kind: "error", error: { code: "unsupported", details: { pastir_code: "queue_full" } } });
     const watched = stream({ thread, until_idle: true });
     expect(await call("thread_close", { thread })).toMatchObject({ kind: "ok", closed: false, reason: "turn_running" });
     expect(await call("thread_close", { thread, force: true })).toMatchObject({ kind: "ok", closed: true });
@@ -619,7 +619,7 @@ describe("an agent that speaks FAP itself", () => {
 
 it("lists an attached agent with what its spec says, and the spec files that failed to load", async () => {
   const port: FacePort = {
-    exec: async () => ({ contract: "fap/1", kind: "harnesses", rejected: [{ file: "/d/bad.json", reason: "fap: Ovis speaks version 1" }], harnesses: [
+    exec: async () => ({ contract: "fap/1", kind: "harnesses", rejected: [{ file: "/d/bad.json", reason: "fap: Pastir speaks version 1" }], harnesses: [
       { kind: "claude", installed: true, version: "2.1.330", signed_in: null, tier: "B", capabilities: { resume: false, model_switch: "none" } },
       { kind: "wire-test", installed: true, version: null, signed_in: null, tier: "A", capabilities: { resume: true, model_switch: "launch" }, fap: { label: "Wire fixture", steer: true, usage: "tokens" } },
       { kind: "codex", installed: true, version: "0.171.0", signed_in: null, tier: "A", capabilities: { resume: true, model_switch: "session" } },

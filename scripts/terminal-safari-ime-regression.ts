@@ -23,7 +23,7 @@ export async function checkSafariIme(browser: Browser, origin: string, pane: str
     },
     language: "en",
     settings: { terminalInputMode: "direct" },
-    storage: { [`ovis:view:${pane}`]: "terminal" },
+    storage: { [`pastir:view:${pane}`]: "terminal" },
     url: `${origin}/?pane=${encodeURIComponent(pane)}`,
     waitUntil: "domcontentloaded",
     beforeGoto: async (page, context) => {
@@ -423,8 +423,8 @@ export async function checkSafariIme(browser: Browser, origin: string, pane: str
 
 if (import.meta.main) {
   await withLiveBrowser({ tempPrefix: "herdr-safari-replay-" }, async ({ root, browser, origin, createWorkspace }) => {
-    const first = await createWorkspace({ cwd: root, label: "ovis-test-safari-replay" });
-    const second = await createWorkspace({ cwd: root, label: "ovis-test-safari-replay" });
+    const first = await createWorkspace({ cwd: root, label: "pastir-test-safari-replay" });
+    const second = await createWorkspace({ cwd: root, label: "pastir-test-safari-replay" });
     await checkSafariIme(browser, origin, first.root_pane.pane_id, second.root_pane.pane_id);
   });
 }

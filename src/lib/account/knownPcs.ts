@@ -8,7 +8,7 @@ import { dropKeptPcFacts } from "../relay/keptPcFacts.ts";
 
 export interface KnownPc { readonly server_id: string; readonly name: string }
 
-const KEY = "ovis-account-pcs";
+const KEY = "pastir-account-pcs";
 const SERVER_ID = /^[0-9a-f]{32}$/;
 
 /** The rows My PCs adds from the account (ConnectStart relayTabPcs): a PC this device is not paired with that it can open. */

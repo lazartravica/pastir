@@ -84,9 +84,9 @@ const print = async (page: Page, data: string, marker: string) => {
 async function open(browser: Browser, server: number, prefix: string, kind: "core" | "herdr", { legacyEngine = false, images = false } = {}): Promise<{ page: Page; wasm: string[]; errors: string[] }> {
   const context = await appContext(browser, { viewport: { width: 1280, height: 900 } });
   await context.addInitScript(([legacyEngine, images]) => {
-    if (legacyEngine) localStorage.setItem("ovis:terminal-engine", "xterm");
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false }));
-    localStorage.setItem("ovis:terminal-pictures", JSON.stringify(images));
+    if (legacyEngine) localStorage.setItem("pastir:terminal-engine", "xterm");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false }));
+    localStorage.setItem("pastir:terminal-pictures", JSON.stringify(images));
   }, [legacyEngine, images] as const);
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
@@ -364,7 +364,7 @@ await withDemoBrowser({ tempPrefix: "terminal-ghostty-demo-", afterTransport: `\
   {
     // the module never loads: the terminal starts over a few times, then the pane says so instead of staying blank
     const context = await appContext(browser, { viewport: { width: 1280, height: 900 } });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false })));
     await context.route(/\.wasm$/, (route) => route.abort());
     const page = await context.newPage();
     await page.goto(`${baseUrl}?pane=${encodeURIComponent(panes.shell)}&view=terminal&server=core`);

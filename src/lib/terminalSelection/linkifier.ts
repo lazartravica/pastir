@@ -1,7 +1,7 @@
 /**
  * Copyright (c) 2019 The xterm.js authors. All rights reserved.
  * @license MIT
- * Adapted for Ovis.
+ * Adapted for Pastir.
  */
 
 import { equal, linkContains, mouseGrid, signal } from "./mouse.ts";

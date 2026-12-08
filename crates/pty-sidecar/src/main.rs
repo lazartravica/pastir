@@ -124,7 +124,7 @@ fn finish(shared: &Shared, code_if_never_exited: i32) -> ! {
 fn main() {
     let argv: Vec<OsString> = std::env::args_os().skip(1).collect();
     if argv.len() < 3 {
-        eprintln!("pty-sidecar: usage: ovis-pty-sidecar <cols> <rows> <command> [args...]");
+        eprintln!("pty-sidecar: usage: pastir-pty-sidecar <cols> <rows> <command> [args...]");
         std::process::exit(2);
     }
     let cols = frames::initial_size(&argv[0].to_string_lossy(), 80);
@@ -381,7 +381,7 @@ fn pump(shared: &Arc<Shared>, master: RawFd, wake: RawFd) {
     // still running after EXIT_QUIET, when it has closed its terminal without exiting
     {
         // Test mode removes only the deadline: both modes use the same exit decision.
-        let no_deadline = std::env::var("OVIS_TEST_PTY_NO_CLOSE_DEADLINE").is_ok_and(|value| value == "1");
+        let no_deadline = std::env::var("PASTIR_TEST_PTY_NO_CLOSE_DEADLINE").is_ok_and(|value| value == "1");
         let mut state = shared.lock();
         let deadline = Instant::now() + EXIT_QUIET;
         while state.exit.is_none() {

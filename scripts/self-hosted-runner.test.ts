@@ -35,7 +35,7 @@ function runJobStarted(eventName: string, payload: unknown) {
     const result = spawnSync(parent, ["-c", 'bash "$0"; echo "next step ran"', jobStarted], {
       encoding: "utf8",
       timeout: 5_000,
-      env: { PATH: process.env.PATH ?? "", GITHUB_EVENT_NAME: eventName, GITHUB_REPOSITORY: "ovis-sh/ovis", GITHUB_EVENT_PATH: eventPath },
+      env: { PATH: process.env.PATH ?? "", GITHUB_EVENT_NAME: eventName, GITHUB_REPOSITORY: "lazartravica/pastir", GITHUB_EVENT_PATH: eventPath },
     });
     expect(result.error).toBeUndefined();
     return result;
@@ -139,7 +139,7 @@ async function runHookIsolated(
         HOOK_PATH: event.noJq ? bin : `${bin}${delimiter}${process.env.PATH ?? ""}`,
         GITHUB_EVENT_NAME: eventName,
         GITHUB_RUN_ID: "job-started-test",
-        ...(event.repository === "unset" ? {} : { GITHUB_REPOSITORY: "ovis-sh/ovis" }),
+        ...(event.repository === "unset" ? {} : { GITHUB_REPOSITORY: "lazartravica/pastir" }),
         ...(eventPath === undefined ? {} : { GITHUB_EVENT_PATH: eventPath }),
       },
       stdout: "pipe",
@@ -640,7 +640,7 @@ for arg; do case "$arg" in /*) [ -z "$(find "$arg" -maxdepth "$depth" -name fore
       ...(options.routes ? { RUNNER_TEST_ROUTES: options.routes.join("\n") } : {}),
       ...(options.addrs ? { RUNNER_TEST_ADDRS: options.addrs.join("\n") } : {}),
       ...(options.routeGet ? { RUNNER_TEST_ROUTE_GET: options.routeGet } : {}),
-      ...(options.networkBlock !== undefined ? { OVIS_CI_NETWORK_BLOCK: options.networkBlock } : {}),
+      ...(options.networkBlock !== undefined ? { PASTIR_CI_NETWORK_BLOCK: options.networkBlock } : {}),
       // never what the shell running the tests exports: SELinux is off unless a test turns it on
       RUNNER_TEST_SELINUX: options.selinux ?? "",
       RUNNER_TEST_DEFAULT_BRANCH: options.defaultBranch ?? "main",
@@ -653,9 +653,9 @@ for arg; do case "$arg" in /*) [ -z "$(find "$arg" -maxdepth "$depth" -name fore
       DOCKER_EXIT_CODE: String(options.dockerExitCode ?? 42),
       DOCKER_FAIL_SLOT: String(options.failedSlot ?? ""),
       ...(options.offer || options.offerPause !== undefined || options.offerPoll !== undefined || options.offerDir !== undefined || options.psi !== undefined
-        ? { OVIS_RUNNER_OFFER_DIR: options.offerDir ?? join(tempDir, "offer"), OVIS_RUNNER_OFFER_POLL: options.offerPoll ?? "1", OVIS_RUNNER_OFFER_PAUSE: options.offerPause ?? "0" }
+        ? { PASTIR_RUNNER_OFFER_DIR: options.offerDir ?? join(tempDir, "offer"), PASTIR_RUNNER_OFFER_POLL: options.offerPoll ?? "1", PASTIR_RUNNER_OFFER_PAUSE: options.offerPause ?? "0" }
         : {}),
-      ...(options.psi === undefined ? {} : { OVIS_RUNNER_PSI_DIR: join(tempDir, "psi") }),
+      ...(options.psi === undefined ? {} : { PASTIR_RUNNER_PSI_DIR: join(tempDir, "psi") }),
       ...(options.peers === undefined ? {} : { RUNNER_TEST_PEERS: join(tempDir, "peers") }),
     };
     if (options.psi !== undefined && options.psi !== "absent") {
@@ -667,7 +667,7 @@ for arg; do case "$arg" in /*) [ -z "$(find "$arg" -maxdepth "$depth" -name fore
       }
     }
     if (options.peers !== undefined) writePeers(join(tempDir, "peers"), options.peers);
-    if (options.networkBlock === undefined) delete env.OVIS_CI_NETWORK_BLOCK;
+    if (options.networkBlock === undefined) delete env.PASTIR_CI_NETWORK_BLOCK;
     return { tempDir, args, env, logPath, envFile, peers: join(tempDir, "peers") };
   }
 }
@@ -746,7 +746,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       const { result, calls } = runRunner({ count: 2, stateHome, args: ["--build-cache", join(home, "shm"), "--build-cache-writer", "devswha"] });
       expect(result.status).toBe(0);
       const root = join(home, "shm/owner/repo");
-      const outboxes = join(stateHome, "ovis-ci-runner/build-outbox/owner/repo");
+      const outboxes = join(stateHome, "pastir-ci-runner/build-outbox/owner/repo");
       const lines = calls.split("\n");
       const host = spawnSync("hostname", ["-s"], { encoding: "utf8" }).stdout.trim();
       const locks = `herdr-ci-${host}-build-cache-locks`;
@@ -756,7 +756,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       for (const call of runners) {
         const name = /--name (\S+)/.exec(call)![1]!;
         expect(call).toContain(`-v ${root}/entries:/build-cache:ro -v ${locks}:/build-cache-locks -v ${outboxes}/${name}:/build-cache-outbox `);
-        expect(call).toContain("-e OVIS_BUILD_CACHE_DIR=/build-cache -e OVIS_BUILD_CACHE_LOCKS=/build-cache-locks -e OVIS_BUILD_CACHE_OUTBOX=/build-cache-outbox -e OVIS_BUILD_CACHE_WRITER=devswha ");
+        expect(call).toContain("-e PASTIR_BUILD_CACHE_DIR=/build-cache -e PASTIR_BUILD_CACHE_LOCKS=/build-cache-locks -e PASTIR_BUILD_CACHE_OUTBOX=/build-cache-outbox -e PASTIR_BUILD_CACHE_WRITER=devswha ");
         // the cache itself is never mounted writable, nor anything under it
         expect(call).not.toMatch(/entries:\/build-cache(?!:ro)/);
         expect(call).not.toContain(`-v ${root}/used`);
@@ -766,7 +766,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       const first = join(outboxes, `herdr-ci-${host}-1`);
       expect([mode(join(root, "entries")), mode(join(root, "used")), mode(first)]).toEqual(["755", "755", "1777"]);
       // what the launcher hands a runner for the cache, not the words: the temp directory's own name may hold them
-      expect(runRunner().calls).not.toMatch(/:\/build-cache|OVIS_BUILD_CACHE_|build-cache-locks/);
+      expect(runRunner().calls).not.toMatch(/:\/build-cache|PASTIR_BUILD_CACHE_|build-cache-locks/);
       mkdirSync(join(first, "junk"), { recursive: true });
       writeFileSync(join(first, "junk/blob"), "x");
       mkdirSync(join(outboxes, ".taken", "left"), { recursive: true });
@@ -782,7 +782,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
         expect(kept.result.stderr).toContain("its build cache outbox could not be emptied: starting it without the build cache");
         const started = kept.calls.split("\n").filter((call) => call.includes(`--name herdr-ci-${host}-1 `));
         expect(started).toHaveLength(1);
-        expect(started[0]).not.toMatch(/:\/build-cache|OVIS_BUILD_CACHE_|build-cache-locks/);
+        expect(started[0]).not.toMatch(/:\/build-cache|PASTIR_BUILD_CACHE_|build-cache-locks/);
       } finally {
         chmodSync(first, 0o1777);
       }
@@ -798,7 +798,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
     try {
       const stateHome = join(home, "state");
       const args = ["--build-cache", join(home, "cache")];
-      const outboxes = join(stateHome, "ovis-ci-runner/build-outbox/owner/repo");
+      const outboxes = join(stateHome, "pastir-ci-runner/build-outbox/owner/repo");
       const host = spawnSync("hostname", ["-s"], { encoding: "utf8" }).stdout.trim();
       const slot = join(outboxes, `herdr-ci-${host}-1`);
       const runs = (calls: string) => calls.split("\n").filter((call) => runnerRun.test(call));
@@ -823,7 +823,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       const refused = runRunner({ stateHome, args, selinux: "chcon-fails" });
       expect(refused.result.status).toBe(0);
       expect(refused.result.stderr).toContain("container_file_t for SELinux: running without it");
-      expect(runs(refused.calls)[0]).not.toMatch(/:\/build-cache|OVIS_BUILD_CACHE_/);
+      expect(runs(refused.calls)[0]).not.toMatch(/:\/build-cache|PASTIR_BUILD_CACHE_/);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -840,15 +840,15 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
   });
 
   it("puts every container it starts under --cgroup-parent, after --cpuset-cpus, and none without it", () => {
-    const { result, calls } = runRunner({ count: 2, args: ["--cgroup-parent", "ovis-ci.slice", "--cpuset-cpus", "0-95"] });
+    const { result, calls } = runRunner({ count: 2, args: ["--cgroup-parent", "pastir-ci.slice", "--cpuset-cpus", "0-95"] });
     expect(result.status).toBe(0);
     const runs = calls.split("\n").filter((call) => call.startsWith("docker run "));
     expect(runs.filter((call) => runnerRun.test(call))).toHaveLength(2);
-    for (const call of runs) expect(call).toContain("--cpuset-cpus 0-95 --cgroup-parent ovis-ci.slice ");
+    for (const call of runs) expect(call).toContain("--cpuset-cpus 0-95 --cgroup-parent pastir-ci.slice ");
     expect(runRunner().calls).not.toContain("--cgroup-parent");
-    const built = runRunner({ args: ["--build", "--cgroup-parent", "ovis-ci.slice"] }).calls.split("\n").filter((call) => call.startsWith("docker build "));
+    const built = runRunner({ args: ["--build", "--cgroup-parent", "pastir-ci.slice"] }).calls.split("\n").filter((call) => call.startsWith("docker build "));
     expect(built).toHaveLength(1);
-    expect(built[0]).toStartWith("docker build --cgroup-parent ovis-ci.slice -t ");
+    expect(built[0]).toStartWith("docker build --cgroup-parent pastir-ci.slice -t ");
     expect(runRunner({ args: ["--build"] }).calls).not.toContain("--cgroup-parent");
   });
 
@@ -1070,7 +1070,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       const { result, calls } = runRunner({ routes });
       expect(result.status).toBe(1);
       expect(subnetsAsked(calls)).toEqual([]);
-      expect(result.stderr).toMatch(/\[herdr-ci-\S+-1\] .*OVIS_CI_NETWORK_BLOCK.*; retrying in 30s/);
+      expect(result.stderr).toMatch(/\[herdr-ci-\S+-1\] .*PASTIR_CI_NETWORK_BLOCK.*; retrying in 30s/);
       expect(calls).not.toContain("registration-token");
       const other = runRunner({ routes, networkBlock: "172.16.0.0/16" });
       expect(other.result.status).toBe(0);
@@ -1172,7 +1172,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
     for (const block of ["192.168.100.0/24", "192.168.0.0/16", "8.8.0.0/16", "100.64.0.0/16", "172.17.0.0/16", "172.30.0.0/24", "172.16.0.0/12", "10.213.0.1/16", "10.213.0.0/28", "10.213.0.0", "010.213.0.0/16"]) {
       const { result, calls } = runRunner({ networkBlock: block });
       expect(result.status).toBe(2);
-      expect(result.stderr).toContain(`OVIS_CI_NETWORK_BLOCK=${block} `);
+      expect(result.stderr).toContain(`PASTIR_CI_NETWORK_BLOCK=${block} `);
       expect(calls).toBe("");
     }
     for (const [block, subnet] of [["10.77.0.0/24", "10.77.0.0/28"], ["172.16.0.0/16", "172.16.0.0/28"], ["172.16.5.0/24", "172.16.5.0/28"]]) {
@@ -1315,11 +1315,11 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       return Object.fromEntries(calls.split("\n").filter((call) => runnerRun.test(call))
         .map((call) => [call.match(/--name herdr-ci-.+-(\d+) /)![1], call.match(/-e RUNNER_LABELS=(\S+) /)![1]]));
     };
-    expect(labelsBySlot([])).toEqual({ 1: "self-hosted-ovis", 2: "self-hosted-ovis", 3: "self-hosted-ovis" });
-    expect(labelsBySlot(["--reserved", "2"])).toEqual({ 1: "self-hosted-ovis-main", 2: "self-hosted-ovis-main", 3: "self-hosted-ovis" });
+    expect(labelsBySlot([])).toEqual({ 1: "self-hosted-pastir", 2: "self-hosted-pastir", 3: "self-hosted-pastir" });
+    expect(labelsBySlot(["--reserved", "2"])).toEqual({ 1: "self-hosted-pastir-main", 2: "self-hosted-pastir-main", 3: "self-hosted-pastir" });
     expect(labelsBySlot(["--reserved", "1", "--reserved-labels", "main-only", "--labels", "pr-only"]))
       .toEqual({ 1: "main-only", 2: "pr-only", 3: "pr-only" });
-    expect(labelsBySlot(["--reserved", "2"], 2)).toEqual({ 1: "self-hosted-ovis-main", 2: "self-hosted-ovis-main" });
+    expect(labelsBySlot(["--reserved", "2"], 2)).toEqual({ 1: "self-hosted-pastir-main", 2: "self-hosted-pastir-main" });
   });
 
   it("refuses a --reserved it cannot honour before starting anything", () => {
@@ -1338,7 +1338,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       const { result, calls } = runRunner({ count: 2, cacheHome });
       expect(result.status).toBe(0);
       const lines = calls.split("\n");
-      const cacheDir = join(cacheHome, "ovis-ci-runner/owner/repo");
+      const cacheDir = join(cacheHome, "pastir-ci-runner/owner/repo");
       const mirror = join(cacheDir, "git/repo.git");
       const setup = lines.find((call) => call.includes(" config remote.origin.url "))!.match(/^git -C (\S+) /)![1]!;
       expect(setup).toStartWith(join(cacheDir, "git/.new-"));
@@ -1406,7 +1406,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       expect(first.result.stderr).toContain("[cache] could not build the Bun cache");
       expect(first.calls.split("\n").filter((call) => cacheBuild.test(call))).toHaveLength(1);
       expect(first.calls.split("\n").filter((call) => runnerRun.test(call))).toHaveLength(1);
-      const bun = join(cacheHome, "ovis-ci-runner/owner/repo/bun");
+      const bun = join(cacheHome, "pastir-ci-runner/owner/repo/bun");
       expect(readdirSync(bun)).toEqual([`.failed-${lockBlob}`]);
       const again = runRunner({ cacheHome });
       expect(again.result.status).toBe(0);
@@ -1426,10 +1426,10 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
     try {
       // the OOM killer or the pids limit ends the build with 137, a crash with 139
       for (const status of [137, 139]) {
-        rmSync(join(cacheHome, "ovis-ci-runner"), { recursive: true, force: true });
+        rmSync(join(cacheHome, "pastir-ci-runner"), { recursive: true, force: true });
         const { result } = runRunner({ cacheHome, cacheBuildExitCode: status });
         expect(result.status).toBe(0);
-        expect(readdirSync(join(cacheHome, "ovis-ci-runner/owner/repo/bun"))).toEqual([`.failed-${lockBlob}`]);
+        expect(readdirSync(join(cacheHome, "pastir-ci-runner/owner/repo/bun"))).toEqual([`.failed-${lockBlob}`]);
       }
     } finally {
       rmSync(cacheHome, { recursive: true, force: true });
@@ -1455,7 +1455,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
         expect(ended).toBe(143);
         expect(calls).not.toContain("registration-token");
         expect(stuck).toBe("");
-        if (hang === "build") expect(readdirSync(join(cacheHome, "ovis-ci-runner/owner/repo/bun")).filter((name) => name.startsWith(".failed-"))).toEqual([]);
+        if (hang === "build") expect(readdirSync(join(cacheHome, "pastir-ci-runner/owner/repo/bun")).filter((name) => name.startsWith(".failed-"))).toEqual([]);
       } finally {
         rmSync(cacheHome, { recursive: true, force: true });
       }
@@ -1470,11 +1470,11 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       expect(first.result.status).toBe(0);
       expect(second.result.status).toBe(0);
       const mount = (calls: string) => calls.split("\n").find((call) => runnerRun.test(call))!.match(/-v (\S+):\/cache:ro/)![1];
-      expect(mount(first.calls)).toBe(join(cacheHome, "ovis-ci-runner/owner/repo"));
-      expect(mount(second.calls)).toBe(join(cacheHome, "ovis-ci-runner/other/repo"));
+      expect(mount(first.calls)).toBe(join(cacheHome, "pastir-ci-runner/owner/repo"));
+      expect(mount(second.calls)).toBe(join(cacheHome, "pastir-ci-runner/other/repo"));
       expect(second.calls).toContain("config remote.origin.url https://github.com/other/repo.git");
       // a mirror whose origin is another repository's is not reused
-      const mirror = join(cacheHome, "ovis-ci-runner/owner/repo/git/repo.git");
+      const mirror = join(cacheHome, "pastir-ci-runner/owner/repo/git/repo.git");
       writeFileSync(join(mirror, "config.remote.origin.url"), "https://github.com/someone/else.git\n");
       const again = runRunner({ cacheHome });
       expect(again.result.stderr).toContain("does not mirror https://github.com/owner/repo.git");
@@ -1490,7 +1490,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       const { result, calls } = runRunner({ cacheHome, defaultBranch: "stable", branches: ["main", "stable"] });
       expect(result.status).toBe(0);
       expect(calls.split("\n").find((call) => cacheBuild.test(call))).toContain(`-e COMMIT=${otherCommit} `);
-      expect(readlinkSync(join(cacheHome, "ovis-ci-runner/owner/repo/bun/current"))).toBe(otherLock);
+      expect(readlinkSync(join(cacheHome, "pastir-ci-runner/owner/repo/bun/current"))).toBe(otherLock);
     } finally {
       rmSync(cacheHome, { recursive: true, force: true });
     }
@@ -1504,7 +1504,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
         expect(result.status).toBe(0);
         expect(result.stderr).toContain("[cache] could not refresh the git mirror");
         expect(calls.split("\n").filter((call) => cacheBuild.test(call))).toEqual([]);
-        expect(existsSync(join(cacheHome, "ovis-ci-runner/owner/repo/bun/current"))).toBe(false);
+        expect(existsSync(join(cacheHome, "pastir-ci-runner/owner/repo/bun/current"))).toBe(false);
         expect(calls.split("\n").filter((call) => runnerRun.test(call))).toHaveLength(1);
       } finally {
         rmSync(cacheHome, { recursive: true, force: true });
@@ -1527,7 +1527,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
   it.skipIf(process.platform !== "linux")("starts the runners without caches when the cache directory or the repository name cannot hold them", () => {
     const cacheHome = mkdtempSync(join(tmpdir(), "herdr-runner-cache-"));
     try {
-      writeFileSync(join(cacheHome, "ovis-ci-runner"), "not a directory");
+      writeFileSync(join(cacheHome, "pastir-ci-runner"), "not a directory");
       for (const run of [runRunner({ cacheHome }), runRunner({ repo: "owner/../escape" })]) {
         expect(run.result.status).toBe(0);
         expect(run.result.stderr).toContain("[cache]");
@@ -1542,7 +1542,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
   it.skipIf(process.platform !== "linux")("keeps a replaced Bun cache for an hour after it was replaced, then removes it", () => {
     const cacheHome = mkdtempSync(join(tmpdir(), "herdr-runner-cache-"));
     try {
-      const bun = join(cacheHome, "ovis-ci-runner/owner/repo/bun");
+      const bun = join(cacheHome, "pastir-ci-runner/owner/repo/bun");
       const hoursAgo = new Date(Date.now() - 2 * 3_600_000);
       for (const version of ["replaced-earlier", "replaced-now"]) {
         mkdirSync(join(bun, version), { recursive: true });
@@ -1561,7 +1561,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
   describe("the offer gate", () => {
     const host = spawnSync("hostname", ["-s"], { encoding: "utf8" }).stdout.trim();
     const runnerRuns = (calls: string) => calls.split("\n").filter((call) => runnerRun.test(call));
-    const peer = (slot: number, labels = "self-hosted-ovis", worker = false, age?: number) => ({ name: `herdr-ci-${host}-${slot}`, labels, worker, age });
+    const peer = (slot: number, labels = "self-hosted-pastir", worker = false, age?: number) => ({ name: `herdr-ci-${host}-${slot}`, labels, worker, age });
     /** A pool as the gate names it: the runner's repository URL and its labels. */
     const pool = (labels: string, repo = "owner/repo") => `https://github.com/${repo} ${labels}`;
 
@@ -1575,7 +1575,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
 
     it("holds a slot while a runner of its own pool on this host is idle, and starts it once that is offered a job", async () => {
       // pr-9 is another launcher copy's runner on this host: every launcher copy's runners count
-      const copy = (worker = false) => ({ ...peer(9, "self-hosted-ovis", worker), name: `herdr-ci-${host}-pr-9` });
+      const copy = (worker = false) => ({ ...peer(9, "self-hosted-pastir", worker), name: `herdr-ci-${host}-pr-9` });
       const runner = launchRunner({ count: 1, offer: true, offerPause: undefined, peers: [copy()] });
       try {
         await runner.until(/waiting for room on this host: the runner herdr-ci-\S+-pr-9 of this pool is idle/, "saw the idle runner", runner.stderr);
@@ -1594,7 +1594,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
     }, HUNG_RUN_MS);
 
     it("ignores an idle runner of another pool, and the check slots' keeper", () => {
-      const { result, calls } = runRunner({ count: 1, offer: true, peers: [peer(9, "self-hosted-ovis-main"), { name: `herdr-ci-${host}-check-slots`, labels: "" }] });
+      const { result, calls } = runRunner({ count: 1, offer: true, peers: [peer(9, "self-hosted-pastir-main"), { name: `herdr-ci-${host}-check-slots`, labels: "" }] });
       expect(result.status).toBe(0);
       expect(result.stderr).not.toContain("waiting for room");
       expect(runnerRuns(calls)).toHaveLength(1);
@@ -1609,11 +1609,11 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
 
     it("holds a slot while a job started on this host less than 30 s ago, whatever pool it belongs to", async () => {
       // a runner of the other pool has just taken a job: its pressure shows up late, so the offer waits
-      const runner = launchRunner({ count: 1, offer: true, offerPause: "30", peers: [peer(9, "self-hosted-ovis-main", true, 5)] });
+      const runner = launchRunner({ count: 1, offer: true, offerPause: "30", peers: [peer(9, "self-hosted-pastir-main", true, 5)] });
       try {
         await runner.until(/waiting for room on this host: a job started on this host \d+s ago, less than 30s/, "saw the young job", runner.stderr);
         expect(runner.calls()).not.toContain("registration-token");
-        writePeers(runner.peers, [peer(9, "self-hosted-ovis-main", true, 3600)]);
+        writePeers(runner.peers, [peer(9, "self-hosted-pastir-main", true, 3600)]);
         expect(await runner.ended()).toBe(0);
         expect(runnerRuns(runner.calls())).toHaveLength(1);
       } finally {
@@ -1671,18 +1671,18 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       const offerDir = mkdtempSync(join(tmpdir(), "herdr-runner-offer-state-"));
       try {
         const claim = join(offerDir, `offer-${host}.claim.herdr-ci-${host}-pr-7`);
-        writeFileSync(claim, `${pool("self-hosted-ovis")}\n`);
-        writeFileSync(join(offerDir, `offer-${host}.claim.herdr-ci-${host}-pr-8`), `${pool("self-hosted-ovis-main")}\n`);
-        writeFileSync(join(offerDir, `offer-${host}.claim.herdr-ci-${host}-pr-6`), `${pool("self-hosted-ovis", "owner/app")}\n`);
+        writeFileSync(claim, `${pool("self-hosted-pastir")}\n`);
+        writeFileSync(join(offerDir, `offer-${host}.claim.herdr-ci-${host}-pr-8`), `${pool("self-hosted-pastir-main")}\n`);
+        writeFileSync(join(offerDir, `offer-${host}.claim.herdr-ci-${host}-pr-6`), `${pool("self-hosted-pastir", "owner/app")}\n`);
         const stale = join(offerDir, `offer-${host}.claim.herdr-ci-${host}-pr-9`);
-        writeFileSync(stale, `${pool("self-hosted-ovis")}\n`);
+        writeFileSync(stale, `${pool("self-hosted-pastir")}\n`);
         utimesSync(stale, new Date(Date.now() - 3_600_000), new Date(Date.now() - 3_600_000));
         const runner = launchRunner({ count: 1, offer: true, offerPause: undefined, offerDir, peers: [] });
         try {
           await runner.until(/waiting for room on this host: the slot herdr-ci-\S+-pr-7 of this pool is starting its runner/, "saw the claim", runner.stderr);
           expect(runner.calls()).not.toContain("registration-token");
           // pr-7's container shows up: its claim goes, and the slot no longer waits for it
-          writePeers(runner.peers, [{ ...peer(7, "self-hosted-ovis", true), name: `herdr-ci-${host}-pr-7` }]);
+          writePeers(runner.peers, [{ ...peer(7, "self-hosted-pastir", true), name: `herdr-ci-${host}-pr-7` }]);
           expect(await runner.ended()).toBe(0);
           expect(existsSync(claim)).toBe(false);
           expect(existsSync(stale)).toBe(false);
@@ -1733,7 +1733,7 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
         const started = runnerRuns(runner.calls());
         expect(started).toHaveLength(1);
         expect(started[0]).toContain(`--name herdr-ci-${host}-1 `);
-        expect(started[0]).toContain("-e RUNNER_LABELS=self-hosted-ovis-main ");
+        expect(started[0]).toContain("-e RUNNER_LABELS=self-hosted-pastir-main ");
         expect(runner.stderr()).not.toContain(`[herdr-ci-${host}-1] waiting for room`);
         writePeers(runner.peers, []);
         expect(await runner.ended()).toBe(0);
@@ -1786,12 +1786,12 @@ describe.skipIf(process.platform === "win32")("self-hosted runner launcher", () 
       for (const poll of ["0", "x"] as const) {
         const { result, calls } = runRunner({ offer: true, offerPoll: poll });
         expect(result.status).toBe(2);
-        expect(result.stderr).toContain("OVIS_RUNNER_OFFER_POLL");
+        expect(result.stderr).toContain("PASTIR_RUNNER_OFFER_POLL");
         expect(calls).toBe("");
       }
       const { result } = runRunner({ offer: true, offerDir: "/proc/1/nope" });
       expect(result.status).toBe(2);
-      expect(result.stderr).toContain("OVIS_RUNNER_OFFER_DIR");
+      expect(result.stderr).toContain("PASTIR_RUNNER_OFFER_DIR");
     });
   });
 
@@ -1815,9 +1815,9 @@ describe.skipIf(process.platform === "win32")("self-hosted runner job-started ho
       ["workflow_dispatch", { inputs: {} }],
       ["schedule", { schedule: "0 3 * * *" }],
       ["merge_group", { merge_group: { head_sha: "abc" } }],
-      ["pull_request", { pull_request: { head: { repo: { full_name: "ovis-sh/ovis" } } } }],
-      ["pull_request_review", { pull_request: { head: { repo: { full_name: "ovis-sh/ovis" } } } }],
-      ["workflow_run", { workflow_run: { head_repository: { full_name: "ovis-sh/ovis" } } }],
+      ["pull_request", { pull_request: { head: { repo: { full_name: "lazartravica/pastir" } } } }],
+      ["pull_request_review", { pull_request: { head: { repo: { full_name: "lazartravica/pastir" } } } }],
+      ["workflow_run", { workflow_run: { head_repository: { full_name: "lazartravica/pastir" } } }],
       ["issue_comment", { issue: { number: 1 }, comment: { id: 2 } }],
     ] as const) {
       const result = runJobStarted(event, payload);
@@ -1835,7 +1835,7 @@ if (!isolation.ok) console.warn(`job-started hook kill tests skipped, as they ru
 describe.skipIf(!isolation.ok)("self-hosted runner job-started hook, isolated", () => {
   const mode = isolation.ok ? isolation.mode : "namespace";
   const runHook = (eventName: string, payload: unknown, event?: Parameters<typeof runHookIsolated>[3]) => runHookIsolated(mode, eventName, payload, event);
-  const fork = { pull_request: { head: { repo: { full_name: "someone/ovis" } } } };
+  const fork = { pull_request: { head: { repo: { full_name: "someone/pastir" } } } };
   type Run = Awaited<ReturnType<typeof runHookIsolated>>;
 
   function expectKilled(run: Run, output: "said" | "closed" = "said") {
@@ -1869,16 +1869,16 @@ describe.skipIf(!isolation.ok)("self-hosted runner job-started hook, isolated", 
       ["pull_request_review", fork],
       ["pull_request_review_comment", fork],
       ["pull_request", { pull_request: { head: { repo: null } } }],
-      ["workflow_run", { workflow_run: { head_repository: { full_name: "someone/ovis" } } }],
+      ["workflow_run", { workflow_run: { head_repository: { full_name: "someone/pastir" } } }],
       ["workflow_run", { workflow_run: { head_repository: null } }],
       // only this repository's name, exactly: no other case, space, look-alike letter or character
-      ["pull_request", named("Ovis-sh/Ovis")],
-      ["pull_request", named("ovis-sh/ovis ")],
-      ["pull_request", named("ovis-sh/\u043evis")],
-      ["pull_request", named("ovis-sh/ovis\u200b")],
-      ["pull_request", named("ovis-sh/ovis\n")],
+      ["pull_request", named("Pastir-sh/Pastir")],
+      ["pull_request", named("lazartravica/pastir ")],
+      ["pull_request", named("pastir-sh/\u043evis")],
+      ["pull_request", named("lazartravica/pastir\u200b")],
+      ["pull_request", named("lazartravica/pastir\n")],
       ["pull_request", named(12345)],
-      ["pull_request", named({ name: "ovis-sh/ovis" })],
+      ["pull_request", named({ name: "lazartravica/pastir" })],
     ] as const) {
       expectKilled(await runHook(event, payload));
     }
@@ -1894,8 +1894,8 @@ describe.skipIf(!isolation.ok)("self-hosted runner job-started hook, isolated", 
       { raw: '{"pull_request": {"head":' },
       { raw: "not json" },
       { raw: "[]" },
-      { raw: '"ovis-sh/ovis"' },
-      { raw: '{"pull_request": "someone/ovis"}' },
+      { raw: '"lazartravica/pastir"' },
+      { raw: '{"pull_request": "someone/pastir"}' },
       { raw: `${JSON.stringify(fork)}\n${JSON.stringify(forkless)}` },
       { repository: "unset" },
       { noJq: true },
@@ -1933,7 +1933,7 @@ describe.skipIf(!isolation.ok)("self-hosted runner job-started hook, isolated", 
     expect(run.above).toBe("alive");
     expect(run.output).toContain("::error::");
     expect(run.psCalls).not.toBe("");
-    expect(run.logged).toContain("-t ovis-runner-guard");
+    expect(run.logged).toContain("-t pastir-runner-guard");
   }, 60_000);
 
   it("blocks and kills nothing when its parent is not proven to be the worker", async () => {

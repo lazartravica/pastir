@@ -14,7 +14,7 @@ import { keyBarItemId, type KeyBarItem } from "../src/lib/keyBar.ts";
 // terminal is opened.
 const repo = join(import.meta.dir, "..");
 const evidence = process.env.UI_EVIDENCE_DIR;
-const SETTINGS_KEY = "ovis:settings";
+const SETTINGS_KEY = "pastir:settings";
 // a bar from before the Input line switch and Paste were its keys has them first, its keys follow, and the keyboard
 // control is pinned after the row (Attach files shows only once its setting is on)
 const withControls = (keys: readonly string[]): string[] => ["direct", "paste", ...keys, "keyboard"];
@@ -379,7 +379,7 @@ await withDemoBrowser({ tempPrefix: "herdr-key-bar-demo-", afterTransport: `\n  
         language: "en", terminalInputMode: "direct",
         keyBarExtras: ["alt", "shift-tab", "home-end", "page-up-down", "ctrl-d", "ctrl-z", "pipe", "tilde", "slash"],
       }));
-      localStorage.setItem(`ovis:view:${pane}`, "terminal");
+      localStorage.setItem(`pastir:view:${pane}`, "terminal");
     }, { pane: panes.api, key: SETTINGS_KEY });
     const page = await context.newPage();
     const errors: string[] = [];

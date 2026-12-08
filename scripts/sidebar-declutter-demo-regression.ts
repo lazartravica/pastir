@@ -65,7 +65,7 @@ async function newPage(browser: Browser, scene: Scene, search: string, stored: R
   await context.addInitScript(({ settings, stored }) => {
     if (sessionStorage.getItem("declutter-seeded") !== null) return;
     sessionStorage.setItem("declutter-seeded", "1");
-    localStorage.setItem("ovis:settings", JSON.stringify(settings));
+    localStorage.setItem("pastir:settings", JSON.stringify(settings));
     for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
   }, { settings: { language: "en", theme: scene.theme, defaultView: "chat" }, stored });
   const page = await context.newPage();
@@ -140,7 +140,7 @@ async function drawerKeyboard(page: Page): Promise<void> {
 
 async function loneHost(browser: Browser, scene: Scene): Promise<void> {
   // a fold stored while the Host had a header must not hide its workspaces now that nothing can open them
-  const { context, page, errors } = await newPage(browser, scene, "", { "ovis:pc-collapsed:local": "1", "ovis:sidebar-filter-shown": "true" });
+  const { context, page, errors } = await newPage(browser, scene, "", { "pastir:pc-collapsed:local": "1", "pastir:sidebar-filter-shown": "true" });
   try {
     assert.equal(await headers(page).count(), 0, `${sceneName(scene)}: a lone Host is drawn without its header`);
     const entry = newWorkspace(page, scene);
@@ -232,7 +232,7 @@ async function twoPcs(browser: Browser, scene: Scene): Promise<void> {
     } finally { await context.close(); }
   }
   {
-    const { context, page, errors } = await newPage(browser, scene, "pcs=2", { "ovis:hidden-pcs": JSON.stringify(["work"]) });
+    const { context, page, errors } = await newPage(browser, scene, "pcs=2", { "pastir:hidden-pcs": JSON.stringify(["work"]) });
     try {
       await newWorkspace(page, scene).waitFor();
       assert.equal(await (scene.phone ? newPlus(page) : newRow(page)).count(), 0, scene.phone ? "a phone's drawer draws no + in its top row" : "a desktop's one-line list draws no New workspace row");
@@ -243,7 +243,7 @@ async function twoPcs(browser: Browser, scene: Scene): Promise<void> {
     } finally { await context.close(); }
   }
   {
-    const { context, page, errors } = await newPage(browser, scene, "pcs=2", { "ovis:hidden-pcs": JSON.stringify(["local"]) });
+    const { context, page, errors } = await newPage(browser, scene, "pcs=2", { "pastir:hidden-pcs": JSON.stringify(["local"]) });
     try {
       await page.waitForFunction(() => document.querySelectorAll(".machine-list .machine-header").length === 1);
       assert.equal((await page.locator(".machine-list .machine-name").innerText()).trim(), "Work PC", "a lone PC that is not the Host keeps its name");
@@ -283,7 +283,7 @@ async function paletteFilter(page: Page): Promise<void> {
 }
 
 async function filterHidden(browser: Browser, scene: Scene): Promise<void> {
-  const { context, page, errors } = await newPage(browser, scene, "", { "ovis:sidebar-filter-shown": "false" }, false);
+  const { context, page, errors } = await newPage(browser, scene, "", { "pastir:sidebar-filter-shown": "false" }, false);
   try {
     if (scene.phone) {
       await page.getByRole("button", { name: "Open workspace list", exact: true }).click();
@@ -341,7 +341,7 @@ async function filterHidden(browser: Browser, scene: Scene): Promise<void> {
       await page.locator(".sidebar.is-open").waitFor({ state: "detached" });
       assert.equal(await filterRow(page).count(), 0);
     }
-    assert.equal(await page.evaluate(() => localStorage.getItem("ovis:sidebar-filter-shown")), "false", "using it never turns the setting back on");
+    assert.equal(await page.evaluate(() => localStorage.getItem("pastir:sidebar-filter-shown")), "false", "using it never turns the setting back on");
     assert.deepEqual(errors, []);
     console.log(`PASS ${sceneName(scene)}: Sidebar filter off leaves the field out, and the palette's Filter workspaces and agents opens and focuses it`);
   } finally { await context.close(); }
@@ -349,14 +349,14 @@ async function filterHidden(browser: Browser, scene: Scene): Promise<void> {
 
 async function filterEdges(browser: Browser, scene: Scene): Promise<void> {
   {
-    const { context, page, errors } = await newPage(browser, scene, "flat=1", { "ovis:sidebar-filter-shown": "true" });
+    const { context, page, errors } = await newPage(browser, scene, "flat=1", { "pastir:sidebar-filter-shown": "true" });
     try {
       await filterRow(page).waitFor();
       await page.locator(".sidebar-filter-input").fill("zz");
       await page.locator(".sidebar-footer-settings").click();
       await openSettingsPage(page, "Appearance");
       await page.locator(".settings-dialog").getByRole("switch", { name: "Sidebar filter", exact: true }).click();
-      await page.waitForFunction(() => localStorage.getItem("ovis:sidebar-filter-shown") === "false");
+      await page.waitForFunction(() => localStorage.getItem("pastir:sidebar-filter-shown") === "false");
       await closeSettings(page);
       assert.equal(await page.locator(".sidebar-filter-input").inputValue(), "zz", "the field keeps its words");
       await page.getByRole("button", { name: "Clear filter", exact: true }).click();
@@ -366,7 +366,7 @@ async function filterEdges(browser: Browser, scene: Scene): Promise<void> {
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
-  const { context, page, errors } = await newPage(browser, scene, "", { "ovis:sidebar-filter-shown": "false" });
+  const { context, page, errors } = await newPage(browser, scene, "", { "pastir:sidebar-filter-shown": "false" });
   try {
     await newPlus(page).waitFor();
     await paletteFilter(page);
@@ -422,14 +422,14 @@ async function filterSetting(browser: Browser, scene: Scene): Promise<void> {
     }
     await newWorkspace(page, scene).waitFor();
     assert.equal(await filterRow(page).count(), 0, "out by default");
-    assert.equal(await page.evaluate(() => localStorage.getItem("ovis:sidebar-filter-shown")), null, "with nothing stored");
+    assert.equal(await page.evaluate(() => localStorage.getItem("pastir:sidebar-filter-shown")), null, "with nothing stored");
     await page.locator(".sidebar-footer-settings").click();
     await openSettingsPage(page, "Appearance");
     const toggle = page.locator(".settings-dialog").getByRole("switch", { name: "Sidebar filter", exact: true });
     assert.equal(await toggle.getAttribute("aria-checked"), "false");
     await toggle.click();
-    await page.waitForFunction(() => localStorage.getItem("ovis:sidebar-filter-shown") === "true");
-    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("ovis:settings") ?? "{}")).sidebarFilter, undefined, "kept out of ovis:settings");
+    await page.waitForFunction(() => localStorage.getItem("pastir:sidebar-filter-shown") === "true");
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("pastir:settings") ?? "{}")).sidebarFilter, undefined, "kept out of pastir:settings");
     await capture(page, scene, "settings-appearance", true);
     await closeSettings(page);
     if (scene.phone && await page.locator(".sidebar.is-open").count() === 0) {

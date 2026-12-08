@@ -39,7 +39,7 @@ import { checkBackgroundTabKeepsTerminalSize, checkChatKeepsTerminalSize, checkF
 import { checkUpdateNotice } from "./update-notice-regression.ts";
 import { checkTelemetrySettings } from "./telemetry-regression.ts";
 import { chromePath } from "./chrome-path.ts";
-process.env["OVIS_MACHINE_EVENTS_WS"] = "0";
+process.env["PASTIR_MACHINE_EVENTS_WS"] = "0";
 
 async function timed(name: string, check: () => Promise<void>): Promise<void> {
   const started = performance.now();
@@ -79,9 +79,9 @@ export async function runUiContextChecks(group: UiContextGroup): Promise<void> {
     const cwdB = join(root, "b");
     mkdirSync(cwdA);
     mkdirSync(cwdB);
-    const createdA = await workspaceCreate({ cwd: cwdA, label: "ovis-contexts-a" });
+    const createdA = await workspaceCreate({ cwd: cwdA, label: "pastir-contexts-a" });
     workspaces.push(createdA.workspace.workspace_id);
-    const createdB = await workspaceCreate({ cwd: cwdB, label: "ovis-contexts-b" });
+    const createdB = await workspaceCreate({ cwd: cwdB, label: "pastir-contexts-b" });
     workspaces.push(createdB.workspace.workspace_id);
     const paneA = createdA.root_pane.pane_id;
     const paneB = createdB.root_pane.pane_id;

@@ -20,7 +20,7 @@ const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-relay-pc-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-relay-pc-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -74,7 +74,7 @@ async function twoPcs(options: { direct?: { reachable: (dial: number, host: stri
   const approvals = b.context.services.relay.approvals;
   expect((await fetch(`${bBase}/api/relay/link`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } })).status).toBe(200);
   expect(approvals.localOnlyOpen()).toBe(false);
-  expect((await fetch(`${bBase}/api/relay/link`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "x-ovis-local-only": "1" } })).status).toBe(200);
+  expect((await fetch(`${bBase}/api/relay/link`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "x-pastir-local-only": "1" } })).status).toBe(200);
   expect(approvals.localOnlyOpen()).toBe(true);
   const { url: link } = await offered.json() as { url: string };
   const aState = stateDir();
@@ -186,7 +186,7 @@ it.each(pcAddCases)("relay-link PC add follows the live account binding: %s", as
   // B admitted A as one more paired device, by the same consent a phone needs
   const devices = b.context.services.devices;
   const paired = devices.list(null).find((device) => device.via_relay);
-  expect(paired?.label).toBe(`Ovis on ${hostname()}`.slice(0, 64));
+  expect(paired?.label).toBe(`Pastir on ${hostname()}`.slice(0, 64));
 
   const connected = await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected" && pc.snapshot !== null);
   const direct = await (await fetch(`http://127.0.0.1:${b.port}/api/session`, { headers: { origin: `http://127.0.0.1:${b.port}` } })).json() as { snapshot: SessionSnapshot };
@@ -628,8 +628,8 @@ it("shows a relay PC's own update on its card and installs it from here, with it
   const { link, startA } = await twoPcs({ updates: b.service });
   const a = startA();
   const { machine } = await (await addRelayPc(a.base, link, "Lab")).json() as { machine: Machine };
-  const offered = await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected" && pc.ovis_update != null);
-  expect(offered.ovis_update).toEqual({ how: "own", current_version: "0.5.0", latest_version: "0.5.1", updatable: true, reason: null, revision: OFFERED_RELEASE });
+  const offered = await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected" && pc.pastir_update != null);
+  expect(offered.pastir_update).toEqual({ how: "own", current_version: "0.5.0", latest_version: "0.5.1", updatable: true, reason: null, revision: OFFERED_RELEASE });
   // a release other than the one shown is refused, and nothing is asked of that PC
   const other = await fetch(`${a.base}/api/machines/${machine.id}/update`, { method: "POST", headers: { origin: a.base, "x-herdr-machine": "1", "x-herdr-update": "1", "content-type": "application/json" }, body: JSON.stringify({ revision: "b".repeat(40) }) });
   expect(other.status).toBe(409);
@@ -640,15 +640,15 @@ it("shows a relay PC's own update on its card and installs it from here, with it
   const started = await fetch(`${a.base}/api/machines/${machine.id}/update`, { method: "POST", headers: { origin: a.base, "x-herdr-machine": "1", "x-herdr-update": "1", "content-type": "application/json" }, body: JSON.stringify({ revision: OFFERED_RELEASE }) });
   expect(started.status).toBe(202);
   const { job_id } = await started.json() as { job_id: string };
-  expect((await step).updating).toMatchObject({ job_id, ovis: true });
+  expect((await step).updating).toMatchObject({ job_id, pastir: true });
   // the install names the release shown, and carries the id its 202 gave (POST /api/updates/install), which only a cancel by
   // the one that asked for it names
   expect(b.requests).toEqual([{ command: "install", expected_revision: OFFERED_RELEASE, install_id: expect.stringMatching(INSTALL_ID) }]);
-  const done = await machineWhen(a.base, (pc) => pc.id === machine.id && !pc.updating && pc.ovis_update === null);
+  const done = await machineWhen(a.base, (pc) => pc.id === machine.id && !pc.updating && pc.pastir_update === null);
   expect(done.update_error ?? null).toBeNull();
   const again = await machinePost(a.base, `${machine.id}/update`);
   expect(again.status).toBe(409);
-  expect(await again.json()).toEqual({ error: { code: "update_unavailable", message: "This PC's Ovis is up to date." } });
+  expect(await again.json()).toEqual({ error: { code: "update_unavailable", message: "This PC's Pastir is up to date." } });
 });
 
 it("tells why a relay PC cannot update, and Update all skips it with that reason", async () => {
@@ -656,14 +656,14 @@ it("tells why a relay PC cannot update, and Update all skips it with that reason
   const { link, startA } = await twoPcs({ updates: b.service });
   const a = startA();
   const { machine } = await (await addRelayPc(a.base, link, "Lab")).json() as { machine: Machine };
-  const offered = await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected" && pc.ovis_update != null);
-  expect(offered.ovis_update).toMatchObject({ how: "own", updatable: false, reason: expect.stringContaining("too old") });
+  const offered = await machineWhen(a.base, (pc) => pc.id === machine.id && pc.state === "connected" && pc.pastir_update != null);
+  expect(offered.pastir_update).toMatchObject({ how: "own", updatable: false, reason: expect.stringContaining("too old") });
   const refused = await machinePost(a.base, `${machine.id}/update`);
   expect(refused.status).toBe(409);
   expect((await refused.json() as { error: { code: string } }).error.code).toBe("update_unavailable");
   const all = await machinePost(a.base, "update-all");
   expect(all.status).toBe(202);
-  expect(await all.json() as PcUpdateAll).toEqual({ started: [], queued: [], skipped: [{ machine_id: machine.id, reason: offered.ovis_update!.reason! }] });
+  expect(await all.json() as PcUpdateAll).toEqual({ started: [], queued: [], skipped: [{ machine_id: machine.id, reason: offered.pastir_update!.reason! }] });
   expect(b.requests).toEqual([]);
 });
 
@@ -672,13 +672,13 @@ it("starts every relay PC's update with Update all, and reports a failure there 
   const { link, startA } = await twoPcs({ updates: b.service });
   const a = startA();
   const { machine } = await (await addRelayPc(a.base, link, "Lab")).json() as { machine: Machine };
-  await machineWhen(a.base, (pc) => pc.id === machine.id && pc.ovis_update?.updatable === true);
+  await machineWhen(a.base, (pc) => pc.id === machine.id && pc.pastir_update?.updatable === true);
   const all = await machinePost(a.base, "update-all");
   expect(all.status).toBe(202);
   const { started } = await all.json() as PcUpdateAll;
   expect(started.map((entry) => entry.machine_id)).toEqual([machine.id]);
   const failed = await machineWhen(a.base, (pc) => pc.id === machine.id && !pc.updating && typeof pc.update_error === "string");
-  expect(failed.update_error).toBe("That PC's Ovis could not update itself: The build failed.");
+  expect(failed.update_error).toBe("That PC's Pastir could not update itself: The build failed.");
 });
 
 it("races Tailscale alongside a blackholed LAN route and overlaps direct sign-in with the relay after a short head start", async () => {

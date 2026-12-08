@@ -18,11 +18,11 @@ export async function handleRelayRequest(request: Request, pathname: string, con
   const fail = (code: string, message: string, status: number) => reply({ error: { code, message } }, status);
   if (pathname === "/api/relay" && request.method === "GET") {
     setRequestRoute("/api/relay");
-    // this PC's ID and the account named for it go to its own window and CLI (`ovis status --json`, `ovis join`), not
+    // this PC's ID and the account named for it go to its own window and CLI (`pastir status --json`, `pastir join`), not
     // to every device that reads the relay's state
     return reply({
       ...service.status(),
-      ...(process.env["OVIS_SIDEBAR_AUTO_LINK_ACCOUNT_PCS"] === "1" ? { sidebar_auto_link_account_pcs: true } : {}),
+      ...(process.env["PASTIR_SIDEBAR_AUTO_LINK_ACCOUNT_PCS"] === "1" ? { sidebar_auto_link_account_pcs: true } : {}),
       ...(own ? { server_id: service.serverId() ?? null, relay_account: service.savedRelayAccount() } : {}),
     });
   }
@@ -80,8 +80,8 @@ export async function handleRelayRequest(request: Request, pathname: string, con
   if (context.peer.kind === "relay") return fail("local_required", "Control the relay from a direct connection to this PC.", 403);
   // the account this PC is to join, named by the call that makes the code (docs/account.md, "A code made for an
   // account"): a device that pairs with it is taken into that account alone. A header, as the two below
-  const account = pathname === "/api/relay/offer" || pathname === "/api/relay/code" ? request.headers.get("x-ovis-expect-account") : null;
-  const invalidAccount = () => fail("invalid_account", "x-ovis-expect-account names no account id.", 400);
+  const account = pathname === "/api/relay/offer" || pathname === "/api/relay/code" ? request.headers.get("x-pastir-expect-account") : null;
+  const invalidAccount = () => fail("invalid_account", "x-pastir-expect-account names no account id.", 400);
   try {
     // a machine makes a code for an account only (MachineCodeForAccountError), answered before the relay's state is
     // read: the same answer while the relay reconnects, so the command line takes back nothing and a code pending stays
@@ -106,16 +106,16 @@ export async function handleRelayRequest(request: Request, pathname: string, con
         if (relayStatus.phase === "error" && (relayStatus.direct?.carriers.length ?? 0) === 0) {
           return fail("relay_offline", "The relay is not reachable; wait until it is online before pairing.", 409);
         }
-        // the relay tab's QR code says what it is for (a header, as x-ovis-local-only below): it puts a PC in no
+        // the relay tab's QR code says what it is for (a header, as x-pastir-local-only below): it puts a PC in no
         // account into the account named for it, so a PC that is in one makes none (409 in_account), and neither
         // does one that no account was named for (409 no_account_named)
         if (account !== null && !ACCOUNT_ID.test(account)) return invalidAccount();
         // the code the caller made and wants this offer to carry (its `pairing.id`; 409 pairing_gone once it is no longer
         // pending, and nothing is started), or `new`: a fresh one
-        const want = request.headers.get("x-ovis-pairing");
-        if (want !== null && !/^(new|[0-9a-f]{32})$/.test(want)) return fail("invalid_pairing", "x-ovis-pairing names no pairing.", 400);
+        const want = request.headers.get("x-pastir-pairing");
+        if (want !== null && !/^(new|[0-9a-f]{32})$/.test(want)) return fail("invalid_pairing", "x-pastir-pairing names no pairing.", 400);
         const carry = want === null ? {} : { pairing: want };
-        return reply(service.offer(caller, account !== null ? { account, ...carry } : { noAccountOnly: request.headers.get("x-ovis-no-account-only") === "1", ...carry }));
+        return reply(service.offer(caller, account !== null ? { account, ...carry } : { noAccountOnly: request.headers.get("x-pastir-no-account-only") === "1", ...carry }));
       }
       case RELAY_CONTROLS.keep: {
         setRequestRoute("/api/relay/offer/keep");
@@ -133,14 +133,14 @@ export async function handleRelayRequest(request: Request, pathname: string, con
       }
       case RELAY_CONTROLS.code: {
         setRequestRoute("/api/relay/code");
-        if (request.headers.get("x-ovis-pc-add") === "1" && context.services.devices.accountPolicyActive()) {
+        if (request.headers.get("x-pastir-pc-add") === "1" && context.services.devices.accountPolicyActive()) {
           return fail("pc_add_target_bound", "That PC is in an account. Add it from that account.", 409);
         }
         if (service.status().phase === "off" || service.status().blocked) return fail("relay_off", "Start the relay before pairing.", 409);
         if (service.pairCodeOffline()) return fail("relay_offline", "The relay is not reachable; wait until it is online before pairing.", 409);
         if (account !== null && !ACCOUNT_ID.test(account)) return invalidAccount();
         const code = await service.pairCode(caller, account ?? undefined);
-        if (code === null) return fail("code_unavailable", "Pairing with a typed code needs Ovis's relay, or an app of your own (OVIS_RELAY_APP_URL) beside your own relay; scan the QR code instead.", 409);
+        if (code === null) return fail("code_unavailable", "Pairing with a typed code needs Pastir's relay, or an app of your own (PASTIR_RELAY_APP_URL) beside your own relay; scan the QR code instead.", 409);
         return reply(code);
       }
       case RELAY_CONTROLS.cancelCode:
@@ -153,11 +153,11 @@ export async function handleRelayRequest(request: Request, pathname: string, con
         // the PC's own screen waiting to be added to an account: what that link brings is approved here only
         // a query string is refused for every relay control (updateRequestAllowed), so the flag travels as a header,
         // which another site cannot set without a preflight the PC never answers
-        return reply(service.pairingLink({ localOnly: request.headers.get("x-ovis-local-only") === "1" }));
+        return reply(service.pairingLink({ localOnly: request.headers.get("x-pastir-local-only") === "1" }));
       case RELAY_CONTROLS.close:
         setRequestRoute("/api/relay/link/close");
         // Automatic cleanup may name its own window. A stale close has no effect.
-        if (!service.approvals.closeWindow(request.headers.get("x-ovis-window") ?? undefined)) return fail("internal_error", "The pairing window is closed, but its saved state could not be cleared.", 500);
+        if (!service.approvals.closeWindow(request.headers.get("x-pastir-window") ?? undefined)) return fail("internal_error", "The pairing window is closed, but its saved state could not be cleared.", 500);
         return reply({ ok: true });
       case RELAY_CONTROLS.pairing: {
         setRequestRoute("/api/relay/pairing");

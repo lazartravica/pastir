@@ -1,6 +1,6 @@
 /**
  * One agent, one host: the agent-matrix run. Starts everything of its own under a short temp root (a HOME, XDG
- * folders, a herdr-core session and an Ovis server on 127.0.0.1, all from this checkout), drives the scenarios of
+ * folders, a herdr-core session and an Pastir server on 127.0.0.1, all from this checkout), drives the scenarios of
  * scripts/agent-matrix/scenarios.ts through the server's HTTP API and a headless Chrome, and writes
  * `<out>/results.json` with a verdict per scenario plus screenshots and the server log beside it.
  *
@@ -11,7 +11,7 @@
  * every file this run writes. Without it (the default) the agent is pointed at a closed local port, so no model call
  * leaves the host and only the scenarios that need no model reply run.
  *
- * Nothing of the user's is read or written: no real HOME, agent config, Ovis state or herdr/hc session. Only the
+ * Nothing of the user's is read or written: no real HOME, agent config, Pastir state or herdr/hc session. Only the
  * processes this run started are stopped, by the PIDs it recorded.
  */
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -57,13 +57,13 @@ const write = (name: string, text: string) => writeFileSync(join(out, name), red
 
 // short: hc's and Chrome's sockets live under it (107 bytes at most)
 const root = mkdtempSync("/tmp/am-");
-const dirs = { home: join(root, "h"), config: join(root, "c"), state: join(root, "s"), data: join(root, "d"), cache: join(root, "k"), run: join(root, "r"), ovis: join(root, "o"), prefix: join(root, "p"), work: join(root, "w"), tmp: join(root, "t") };
+const dirs = { home: join(root, "h"), config: join(root, "c"), state: join(root, "s"), data: join(root, "d"), cache: join(root, "k"), run: join(root, "r"), pastir: join(root, "o"), prefix: join(root, "p"), work: join(root, "w"), tmp: join(root, "t") };
 for (const dir of Object.values(dirs)) mkdirSync(dir, { recursive: true });
 chmodSync(dirs.run, 0o700);
 
 const NO_UNIX_DIAG = "host kernel has no UNIX_DIAG: peer sockets unreadable";
 /**
- * Whether this host's kernel names a unix stream's peer, as Ovis's socket-peer session proofs need (they read
+ * Whether this host's kernel names a unix stream's peer, as Pastir's socket-peer session proofs need (they read
  * `ss -xHn state established`, server/unix-peer.ts): null when it does, else why not. Asked of a connected pair of
  * the run's own; a kernel built without CONFIG_UNIX_DIAG lists the pair with peer 0.
  */
@@ -92,10 +92,10 @@ async function peerLookup(): Promise<string | null> {
 const peerProblem = await peerLookup();
 if (peerProblem) console.log(`[agent-matrix] ${peerProblem}`);
 
-const remote = join(process.env["HOME"] ?? "", "ovis-remote", "bin");
+const remote = join(process.env["HOME"] ?? "", "pastir-remote", "bin");
 const local = join(process.env["HOME"] ?? "", ".local", "bin");
 const hcBin = [join(remote, "herdr-core"), join(local, "herdr-core")].find(existsSync);
-if (!hcBin) throw new Error("no herdr-core in ~/ovis-remote/bin or ~/.local/bin");
+if (!hcBin) throw new Error("no herdr-core in ~/pastir-remote/bin or ~/.local/bin");
 // npm-installed agents need node; on the VMs it comes from nvm, which a non-login ssh PATH lacks
 const nvm = join(process.env["HOME"] ?? "", ".nvm", "versions", "node");
 const nodeBin = Bun.which("node") ?? (existsSync(nvm) ? readdirSync(nvm).sort(Bun.semver.order).map((v) => join(nvm, v, "bin", "node")).filter(existsSync).at(-1) : undefined);
@@ -117,11 +117,11 @@ const env: Record<string, string> = {
   XDG_RUNTIME_DIR: dirs.run,
   HC_SESSION: "am",
   HC_SOCKET: join(dirs.run, "hc.sock"),
-  OVIS_RUNTIME: "herdr-core",
-  OVIS_HC_BIN: hcBin,
-  OVIS_STATE_DIR: dirs.ovis,
-  OVIS_TELEMETRY: "0",
-  OVIS_NO_OPEN: "1",
+  PASTIR_RUNTIME: "herdr-core",
+  PASTIR_HC_BIN: hcBin,
+  PASTIR_STATE_DIR: dirs.pastir,
+  PASTIR_TELEMETRY: "0",
+  PASTIR_NO_OPEN: "1",
   HOST: "127.0.0.1",
   NPM_CONFIG_PREFIX: dirs.prefix,
   NPM_CONFIG_UPDATE_NOTIFIER: "false",
@@ -166,7 +166,7 @@ async function startServer(): Promise<string> {
         const text = decoder.decode(chunk);
         writer.write(text);
         writer.flush();
-        if (text.includes("Ovis listening on")) listening();
+        if (text.includes("Pastir listening on")) listening();
       }
     })();
   }
@@ -206,7 +206,7 @@ try {
     const started = Date.now();
     let result: { verdict: Verdict; note: string; evidence?: string[] };
     if (scenario.needsModel && !endpoint) result = { verdict: "SKIP", note: "needs a model reply; run with --model on" };
-    else if (scenario.readsChat && spec.chatNeedsPeerProof && peerProblem) result = { verdict: "SKIP", note: `${peerProblem} (Ovis binds ${kind}'s chat through a socket-peer proof)` };
+    else if (scenario.readsChat && spec.chatNeedsPeerProof && peerProblem) result = { verdict: "SKIP", note: `${peerProblem} (Pastir binds ${kind}'s chat through a socket-peer proof)` };
     else if (!["boot", "launch"].includes(scenario.id) && !context.state.paneId) result = { verdict: "SKIP", note: "the agent did not start (see launch)" };
     else {
       const na = scenario.applies?.(spec) ?? null;

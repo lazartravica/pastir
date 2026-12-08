@@ -324,7 +324,7 @@ export const stoppedCleanly = (report: StopReport): boolean =>
  * environment hc runs in there. Throws before anything runs when the environment is not isolated.
  */
 export function coreFolder(base = process.env["TMPDIR"] || tmpdir()): { root: string; env: Record<string, string> } {
-  const root = mkdtempSync(join(base, "ovis-hc-"));
+  const root = mkdtempSync(join(base, "pastir-hc-"));
   for (const sub of ["home", "state", "config", "run"]) mkdirSync(join(root, sub), { mode: 0o700 });
   const env = isolatedHcEnv(root);
   const problem = isolationProblem(env, root);

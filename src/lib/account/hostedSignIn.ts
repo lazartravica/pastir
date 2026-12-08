@@ -70,7 +70,7 @@ export function shellAccountActions(): ShellAccount | null {
 }
 
 /**
- * The hosted app's sign-in, on its start screen and on a PC page it opened (app.ovis.sh/pc/…), read again on every write
+ * The hosted app's sign-in, on its start screen and on a PC page it opened (app.pastir.invalid/pc/…), read again on every write
  * to the stored sign-in, on a sign-out and on focus (another tab's): null off the hosted app and while signed out. Its Sign out ends the hosted
  * sign-in alone, never the PC's account or this device's pairing, and keeps every unsent block (AccountService.signOut).
  */
@@ -85,7 +85,7 @@ export function useHostedSignIn(): HostedSignIn | null {
       // read, never written: AccountService.session() writes the stored sign-in, whose event would read it again
       indexedAccountStore.get("session").then((session) => { if (mine === version) setSignedIn(session ?? null); }, (error: unknown) => {
         if (mine !== version) return;
-        console.warn("Ovis: the hosted sign-in could not be read", error instanceof Error ? error.name : error);
+        console.warn("Pastir: the hosted sign-in could not be read", error instanceof Error ? error.name : error);
         setSignedIn(null);
       });
     };

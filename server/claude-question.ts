@@ -1,5 +1,5 @@
 /**
- * A Claude question card answered as data: where the PermissionRequest hook of a Claude Ovis started holds the one
+ * A Claude question card answered as data: where the PermissionRequest hook of a Claude Pastir started holds the one
  * question the card shows (approvals/claude.ts), and no other request asked in the same words, the card is bound to
  * that request (prompt.ts withHeldPermission), and its answer goes back as that request's input with no key: an
  * option's label, or the words typed where the card offers a row for them, as Claude Code 2.1.330 takes them. Every

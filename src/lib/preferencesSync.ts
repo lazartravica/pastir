@@ -24,7 +24,7 @@ const PAUSED_RETRY_MAX_MS = 5 * 60_000;
  * Where a page that goes with a change unsent leaves it for the page that comes back in the same tab (a reload):
  * the browser may drop the request sent on the way out, and the change would be lost (#2374).
  */
-const CARRIED_KEY = "ovis:preferences-unsent";
+const CARRIED_KEY = "pastir:preferences-unsent";
 interface Carried { revision: number; settings: Shared }
 
 function takeCarried(): Carried | null {

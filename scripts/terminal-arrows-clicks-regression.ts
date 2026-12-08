@@ -84,7 +84,7 @@ await withLiveBrowser({
     ): Promise<void> => {
       const cwd = join(root, name);
       mkdirSync(cwd);
-      const made = await createWorkspace({ cwd, label: `ovis-test-arrows-clicks-${name}` });
+      const made = await createWorkspace({ cwd, label: `pastir-test-arrows-clicks-${name}` });
       const pane = made.root_pane.pane_id;
       const log = join(root, `${name}.hex`);
       await paneSendText(pane, `clear; printf '${modes}'; python3 -u '${probe}' '${log}' plain`);
@@ -96,7 +96,7 @@ await withLiveBrowser({
       await openPage({
         viewport: { width: 1280, height: 800 },
         language: "en",
-        storage: { [`ovis:view:${pane}`]: "terminal" },
+        storage: { [`pastir:view:${pane}`]: "terminal" },
         url: `${targetOrigin}/?pane=${encodeURIComponent(pane)}`,
         checkErrors: name,
         beforeGoto: async (page) => {

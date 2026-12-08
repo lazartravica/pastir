@@ -32,7 +32,7 @@ export const FRAME_FACTS = 5;
 /**
  * Bytes no person typed, so hc passes them to the program as DATA but does not count them as the
  * viewer's activity or a draft: reply bytes the viewer's terminal made itself (a query's answer),
- * and the keys Ovis presses for a card a person answered (herdr-core adapter, #5518). Only on a stream
+ * and the keys Pastir presses for a card a person answered (herdr-core adapter, #5518). Only on a stream
  * both ends confirmed it for (`Channel.automaticInput`): a core that does not know the kind drops
  * the frame, and the bytes with it.
  */
@@ -588,7 +588,7 @@ export function parseHello(text: string): HelloInfo | string {
   }
   if (message.error) return `hc refused hello: ${typeof message.error.message === "string" ? message.error.message : "no reason given"}`;
   const result = message.result;
-  if (result?.generation !== HC_GENERATION) return `hc speaks protocol generation ${String(result?.generation)}; Ovis speaks ${HC_GENERATION}`;
+  if (result?.generation !== HC_GENERATION) return `hc speaks protocol generation ${String(result?.generation)}; Pastir speaks ${HC_GENERATION}`;
   if (result.framed !== true) return "hc did not switch the connection to framed mode";
   if (typeof result.version !== "string" || typeof result.core?.id !== "string" || typeof result.core.name !== "string") return "hc's hello is missing its version or core";
   const strings = (list: unknown): string[] => (Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : []);

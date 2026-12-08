@@ -2,7 +2,7 @@ import type { RelayStatus } from "../../shared/protocol.ts";
 import type { HealthInfo } from "./api.ts";
 import { useScopedDismissal } from "./dismissedStorage.ts";
 
-const KEY = "ovis:relay-notice-dismissed";
+const KEY = "pastir:relay-notice-dismissed";
 
 export type RelayNoticeKind = "sign-in-grace" | "sign-in-required" | "not-listed" | "pc-limit" | "data-limit";
 

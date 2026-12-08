@@ -14,8 +14,8 @@ type InputWindow = Window & { typed_: { pane: string; text: string }[] };
 const SENT: Record<string, string | null> = { Control: null, Enter: "\r", Escape: "\x1b" };
 
 export async function checkKeyBarKeepsKeyboardDown(browser: Browser, origin: string): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-keybar-focus-")));
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-keybar-focus" });
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-keybar-focus-")));
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-keybar-focus" });
   const pane = created.root_pane.pane_id;
   try {
     for (const { mode, touch } of [{ mode: "direct", touch: true }, { mode: "line", touch: true }, { mode: "direct", touch: false }]) {
@@ -24,8 +24,8 @@ export async function checkKeyBarKeepsKeyboardDown(browser: Browser, origin: str
       try {
         // Basic's row, plus the Arrow pad: a key that opens a panel and types nothing itself
         await context.addInitScript(([m, items]) => {
-          localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: m }));
-          localStorage.setItem("ovis:key-bar", JSON.stringify({ items, custom: null }));
+          localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: m }));
+          localStorage.setItem("pastir:key-bar", JSON.stringify({ items, custom: null }));
         }, [mode, [...KEY_BAR_FULL_ITEMS, { type: "panel", panel: "arrows" }]] as const);
         await context.addInitScript(() => {
           const typed: InputWindow["typed_"] = [];
@@ -128,7 +128,7 @@ if (import.meta.main) {
   const { chromium } = await import("playwright-core");
   const { createServer } = await import("../server/index.ts");
   const { UsageService } = await import("../server/usage.ts");
-  const state = mkdtempSync(join(tmpdir(), "ovis-keybar-focus-state-"));
+  const state = mkdtempSync(join(tmpdir(), "pastir-keybar-focus-state-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state, usage: new UsageService(undefined, []) });
   const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] });
   try {

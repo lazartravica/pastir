@@ -22,7 +22,7 @@ it("serves the prompt picture from the active archive and renders a create-file 
     if (!asset || typeof asset === "string") throw new Error("missing image bytes");
     expect(asset.mediaType).toBe("image/png");
     expect(Buffer.from(asset.bytes).readUInt32BE(0)).toBe(0x89504e47);
-    expect(client.history.plan?.[0]).toMatchObject({ label: "Look up alpha in the Ovis vault.", status: "in_progress" });
+    expect(client.history.plan?.[0]).toMatchObject({ label: "Look up alpha in the Pastir vault.", status: "in_progress" });
     const edit = turns[1]?.parts.find(part => part.kind === "tool" && part.name === "edit");
     if (edit?.kind !== "tool") throw new Error("missing edit");
     expect(edit).toMatchObject({ edits: [{ path: "probe-note.txt", before: "", after: "sample" }], output: "--- probe-note.txt\n\n+++ probe-note.txt\nsample" });

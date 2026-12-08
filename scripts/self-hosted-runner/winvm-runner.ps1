@@ -5,13 +5,13 @@
 # until its one job ends. The job-started hook beside this file guards every job before its first step.
 param(
     [Parameter(Mandatory)][string]$Version,
-    [string]$Repository = 'ovis-sh/ovis',
-    [string]$Name = 'ovis-winvm',
-    [string]$Labels = 'self-hosted,self-hosted-ovis-win'
+    [string]$Repository = 'lazartravica/pastir',
+    [string]$Name = 'pastir-winvm',
+    [string]$Labels = 'self-hosted,self-hosted-pastir-win'
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
-$root = 'C:\actions-runners\ovis-win'
+$root = 'C:\actions-runners\pastir-win'
 $tokenFile = Join-Path $here 'token'
 $token = (Get-Content -Raw -LiteralPath $tokenFile).Trim()
 Remove-Item -LiteralPath $tokenFile -Force
@@ -22,7 +22,7 @@ if ($LASTEXITCODE) { throw "tar exited $LASTEXITCODE" }
 # the runner reads .env into every job's environment and its own: the hook runs before each job's first step
 Set-Content -LiteralPath (Join-Path $root '.env') -Value "ACTIONS_RUNNER_HOOK_JOB_STARTED=$(Join-Path $here 'winvm-job-started.ps1')"
 Set-Location -LiteralPath $root
-# --no-default-labels: only a job that names self-hosted-ovis-win comes here, never one asking for any Windows runner
+# --no-default-labels: only a job that names self-hosted-pastir-win comes here, never one asking for any Windows runner
 $env:ACTIONS_RUNNER_INPUT_TOKEN = $token
 Remove-Variable token
 & .\config.cmd --unattended --url "https://github.com/$Repository" --name $Name --no-default-labels `

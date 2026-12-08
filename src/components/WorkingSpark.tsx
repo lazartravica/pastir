@@ -11,7 +11,7 @@ function WoolPart({ children }: { children: ReactNode }) {
 }
 
 /**
- * Crisp solid cloud-like Ovis sheep-wool tuft whose four outer puffs swell and billow
+ * Crisp solid cloud-like Pastir sheep-wool tuft whose four outer puffs swell and billow
  * sequentially in a stepped wave, with zero blurry shadow layers. The body and each puff are
  * drawings of their own over one 24-unit square (ChatView.css), and what moves is the span a
  * puff's drawing stands in: Chrome moves a box by itself, but an SVG element only on a page that

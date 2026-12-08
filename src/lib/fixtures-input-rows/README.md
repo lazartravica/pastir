@@ -37,7 +37,7 @@ looked for an update. Each screen is `herdr pane read --source visible --format 
 `draft-empty` at rest, `draft-typed` with `leftover draft` typed into the box, `draft-slash` with `/mo` typed and
 the command list open. Redacted: the shell's user name and host read `tester0` and `host000`, at their width.
 
-`pi/powerline-draft-*-200.ansi`: recorded 2026-11-17 on herdr-core (hc, 200 columns) through Ovis's own
+`pi/powerline-draft-*-200.ansi`: recorded 2026-11-17 on herdr-core (hc, 200 columns) through Pastir's own
 `pane.read --source visible --format ansi`, pi 1.5.2 with the pi-powerline-footer 0.22.0 extension (its status
 bar above the editor) in a scratch folder: `draft-empty` at rest, `draft-typed` with `2` typed, `draft-multiline`
 with `line1`, Shift+Enter, `line2`. Only the screen's last 20 rows are kept (the status bar and the editor).
@@ -102,7 +102,7 @@ Redacted: the scratch folder's user name reads `tester0`, at its original width.
 
 ## `grok-1.0.77/`: Grok's prompt queue, as the chat's Send now reads it
 
-Recorded 2026-11-16 in the isolated herdr session `ovis-test` (herdr 0.9.5, 119 columns by 40 rows) for the chat's
+Recorded 2026-11-16 in the isolated herdr session `pastir-test` (herdr 0.9.5, 119 columns by 40 rows) for the chat's
 Send now to a working Grok (`server/core/grok-queue.ts`), read by `server/core/grok-queue.test.ts`. Grok 1.0.77 ran
 in a scratch git folder with a scratch `GROK_HOME` whose one model was a loopback stand-in (OpenAI chat completions
 that streamed a numbered word every half second, or asked for one shell command): no account, no request to a

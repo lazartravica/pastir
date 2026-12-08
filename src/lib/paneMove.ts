@@ -18,15 +18,15 @@ import { readTerminalDraft, terminalDraftSending, writeTerminalDraft } from "./t
 
 type KeyStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-const CARRIED = ["ovis:terminal-draft:", PANE_VIEW_KEY_PREFIX];
+const CARRIED = ["pastir:terminal-draft:", PANE_VIEW_KEY_PREFIX];
 
 export function carryPaneState(machineId: string, from: string, to: string, drafts: ComposerDraftStore = composerDrafts, storage: () => KeyStorage = () => paneLifetimes.paneStorage,
   comments: ReplyCommentStore = replyComments): void {
   const before = paneStorageId(machineId, from);
   const after = paneStorageId(machineId, to);
   // Inside the old ID's send lock, so no tab's send claims them half moved (#2369)
-  underSendLock(`ovis:composer-draft:${before}`, () => {
-    const draft = `ovis:composer-draft:${before}`;
+  underSendLock(`pastir:composer-draft:${before}`, () => {
+    const draft = `pastir:composer-draft:${before}`;
     const lease = sendLease(storage(), draft);
     comments.move(REPLY_COMMENTS_PREFIX + before, REPLY_COMMENTS_PREFIX + after, lease && { draft, at: lease.at });
     if (lease !== null) {
@@ -37,7 +37,7 @@ export function carryPaneState(machineId: string, from: string, to: string, draf
         comments.refresh();
       });
     }
-    drafts.move(`ovis:composer-draft:${before}`, `ovis:composer-draft:${after}`);
+    drafts.move(`pastir:composer-draft:${before}`, `pastir:composer-draft:${after}`);
   });
   const line = readTerminalDraft(before);
   if (line && !terminalDraftSending(before) && !readTerminalDraft(after)) {

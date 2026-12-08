@@ -34,7 +34,7 @@ let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 let translationSpy: ReturnType<typeof spyOn<typeof i18n, "useT">>;
 const translateEnglish: i18n.Translate = (key, vars) => i18n.translate("en", key, vars);
 const observers = new Set<TestResizeObserver>();
-const listResize = Symbol.for("ovis.test.legendListResize");
+const listResize = Symbol.for("pastir.test.legendListResize");
 class TestResizeObserver {
   readonly targets = new Set<Element>();
   constructor(readonly callback: (entries: readonly ResizeObserverEntry[]) => void) {}

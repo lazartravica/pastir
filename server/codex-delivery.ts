@@ -74,7 +74,7 @@ function nativeUserMessage(payload: UserEvent | null | undefined, session: strin
 
 /**
  * Sends whose answer never came, each kept until the thread's own record shows its user message by the
- * clientUserMessageId Ovis gave it: turn/steer (a Send now) and turn/start (a message to a Codex at rest) carry one.
+ * clientUserMessageId Pastir gave it: turn/steer (a Send now) and turn/start (a message to a Codex at rest) carry one.
  * A TUI Enter has no such receipt.
  */
 export class CodexDeliveries<T> {

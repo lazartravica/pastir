@@ -3,8 +3,8 @@
  * Its extension (server/approvals/extension.ts) holds a shell command before it runs (a `tool_call` handler, which may
  * block the call) and asks it twice at once: on pi's own screen, as a dialog drawn like OmO's permission dialog
  * (`Permission required: bash`, then `Command: $ <command>`, which dialogs/pi.ts reads), and through the hub, for
- * Ovis's card. Whichever answers first wins and closes the other. The dialog is what keeps a request Ovis can no longer
- * answer (stopped, or restarted with other keys) from being lost: it waits in pi's terminal, and on Ovis's card read
+ * Pastir's card. Whichever answers first wins and closes the other. The dialog is what keeps a request Pastir can no longer
+ * answer (stopped, or restarted with other keys) from being lost: it waits in pi's terminal, and on Pastir's card read
  * from the screen. Outside pi's terminal UI (`ctx.mode` other than "tui": its print mode, and its RPC mode, whose
  * dialogs wait on the RPC client) the extension holds nothing, as pi without it. Measured on pi 1.4.0 (`tool_call`'s
  * `{ block, reason }`, `ctx.ui.select` with a signal, `ctx.signal`, `ctx.mode`).
@@ -25,7 +25,7 @@ export const PI_HOOK_MIN_VERSION = "1.4.0";
 export const ALLOW_SESSION_LABEL = "Allow all for this session";
 
 const GLUE = `
-export default function ovisApprovals(pi) {
+export default function pastirApprovals(pi) {
   const on = createListener(pi);
   // Allow all for this session, of this process only
   let allowAll = false;

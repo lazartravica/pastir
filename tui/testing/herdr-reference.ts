@@ -1,5 +1,5 @@
 /**
- * Capture the same two-pane layout through the herdr and Ovis entries on isolated PTYs.
+ * Capture the same two-pane layout through the herdr and Pastir entries on isolated PTYs.
  * Run with a scratch TMPDIR: bun tui/testing/herdr-reference.ts /absolute/herdr /absolute/hc
  */
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { IsolatedCore, isolatedHcEnv, stoppedCleanly } from "../../scripts/test-
 import { HcConnection } from "../../server/herdr-core/connection.ts";
 import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import { connectCoreSocket } from "../../server/herdr-core/socket-transport.ts";
-import { DETACH, SOURCE_OVIS, anyFresh, closeOwnedServer, closedBoxes, entryEnv, entryPty, fresh, runBounded, visibleGrid } from "./entry-pty.ts";
+import { DETACH, SOURCE_PASTIR, anyFresh, closeOwnedServer, closedBoxes, entryEnv, entryPty, fresh, runBounded, visibleGrid } from "./entry-pty.ts";
 import { drainTail } from "./drain.ts";
 import { stopAllPtyRuns } from "./pty.ts";
 
@@ -150,7 +150,7 @@ try {
   for (const [cols, rows] of SIZES) {
     for (const [name, entry, vars] of [
       ["herdr", args, env],
-      ["Ovis", [...SOURCE_OVIS, "tui"], { ...entryEnv(core, hc), HERDR_TEST_SESSION: SESSION }],
+      ["Pastir", [...SOURCE_PASTIR, "tui"], { ...entryEnv(core, hc), HERDR_TEST_SESSION: SESSION }],
     ] as const) {
       // Start the quiet interval over whenever a chunk of a paint arrives.
       let outputArrived: (() => void) | undefined;

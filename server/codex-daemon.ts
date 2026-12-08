@@ -137,7 +137,7 @@ export class DaemonConnection {
     try {
       await this.ready;
       const initialized = await this.request("initialize", {
-        clientInfo: { name: "ovis", title: "Ovis", version: "0" },
+        clientInfo: { name: "pastir", title: "Pastir", version: "0" },
         capabilities: { experimentalApi: false },
       });
       this.userAgent = isObject(initialized) && typeof initialized.userAgent === "string" ? initialized.userAgent : "";

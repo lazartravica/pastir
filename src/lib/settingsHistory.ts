@@ -7,11 +7,11 @@
 import { SHEET_HISTORY_KEY, SHEET_UNDER_KEY, sheetStep, silentSheetLandings } from "./historyKeys.ts";
 import { pageAddress, pageSearch } from "./pageQuery.ts";
 
-const KEY = "ovis:settings";
-const BASE_KEY = "ovis:settings-base";
-const ABOVE_KEY = "ovis:settings-above";
-const LOST_KEY = "ovis:settings-base-lost";
-const ANCHOR_KEY = "ovis:settings-anchor";
+const KEY = "pastir:settings";
+const BASE_KEY = "pastir:settings-base";
+const ABOVE_KEY = "pastir:settings-above";
+const LOST_KEY = "pastir:settings-base-lost";
+const ANCHOR_KEY = "pastir:settings-anchor";
 const LANDING_MS = 1000;
 
 export interface SettingsLevel {

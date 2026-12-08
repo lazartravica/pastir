@@ -18,7 +18,7 @@ export interface RuntimeCapabilities {
    * Who works out what runs in a pane. `detected`: the runtime does, from the pane itself: which
    * agent, its status (a guess the server settles) and its session. `reported`: the runtime passes on
    * only what a program reported about itself, so every status is the program's own word, and what an
-   * agent does not report (Letta's status, an omp session on macOS) Ovis reads from the agent's own files.
+   * agent does not report (Letta's status, an omp session on macOS) Pastir reads from the agent's own files.
    */
   readonly agents: "detected" | "reported";
   /**
@@ -38,7 +38,7 @@ export interface RuntimeCapabilities {
   /** whether an agent driven over ACP can run under its keeper in one of the runtime's terminals, labelled and under its parent (server/acp/children.ts) */
   readonly acpChildren: boolean;
   /**
-   * Whether an agent start can run a launcher Ovis wrote in place of the agent's own command (`agent.start`'s
+   * Whether an agent start can run a launcher Pastir wrote in place of the agent's own command (`agent.start`'s
    * `program`, which the herdr-core adapter types into the pane's shell): how a Codex starts on its own app server
    * (server/approvals/codex.ts). herdr starts only an agent's own command.
    */

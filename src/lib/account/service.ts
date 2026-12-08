@@ -27,12 +27,12 @@ export interface PcApprovalRequest extends AccountAsker {
 }
 
 /**
- * The account service this page signs in with, from `<meta name="ovis-account-service">`: an https
+ * The account service this page signs in with, from `<meta name="pastir-account-service">`: an https
  * origin, or http on loopback for a local test. None, or one that is neither, and the page offers
  * no sign-in at all, so a build is never left with buttons for a service it cannot reach.
  */
 export function accountServiceOf(document: { querySelector(selector: string): { getAttribute(name: string): string | null } | null }): string | null {
-  const content = document.querySelector('meta[name="ovis-account-service"]')?.getAttribute("content");
+  const content = document.querySelector('meta[name="pastir-account-service"]')?.getAttribute("content");
   if (!content) return null;
   let url: URL;
   try { url = new URL(content); } catch (error) {
@@ -45,7 +45,7 @@ export function accountServiceOf(document: { querySelector(selector: string): { 
 
 /**
  * The account service the hosted shell signs in with: the page's (accountServiceOf), but in a browser
- * only on app.ovis.sh. The service sends a browser back to `<origin>/` for that origin alone, so a
+ * only on app.pastir.invalid. The service sends a browser back to `<origin>/` for that origin alone, so a
  * copy served anywhere else (the regional app beside a relay, a preview, a local test run) offers
  * no sign-in rather than one the service refuses; the phone app comes back through its own scheme.
  */
@@ -55,12 +55,12 @@ export function shellAccountServiceOf(document: { querySelector(selector: string
 
 /**
  * The account service a PC's own page signs in with (GitHub's device flow, lib/account/deviceSignIn.ts),
- * from `<meta name="ovis-pc-account-service">`, which only the PC's server writes (server/static.ts):
+ * from `<meta name="pastir-pc-account-service">`, which only the PC's server writes (server/static.ts):
  * an https origin, and only on a secure page, where WebCrypto works and no one on the network could
  * have rewritten the script that holds the sign-in. The hosted shell has its own meta and redirect.
  */
 export function pcAccountServiceOf(document: { querySelector(selector: string): { getAttribute(name: string): string | null } | null }, secure: boolean): string | null {
-  const content = document.querySelector('meta[name="ovis-pc-account-service"]')?.getAttribute("content");
+  const content = document.querySelector('meta[name="pastir-pc-account-service"]')?.getAttribute("content");
   if (!secure || !content) return null;
   // new URL in a try: an older WebView has no URL.canParse
   try {
@@ -73,7 +73,7 @@ export function pcAccountServiceOf(document: { querySelector(selector: string): 
 }
 
 export function accountProvidersOf(document: { querySelector(selector: string): { getAttribute(name: string): string | null } | null }): AccountProvider[] {
-  const named = new Set((document.querySelector('meta[name="ovis-account-providers"]')?.getAttribute("content") ?? "").split(",").map((name) => name.trim()));
+  const named = new Set((document.querySelector('meta[name="pastir-account-providers"]')?.getAttribute("content") ?? "").split(",").map((name) => name.trim()));
   const offered = ACCOUNT_PROVIDERS.filter((provider) => named.has(provider));
   return offered.length > 0 ? offered : ["github"];
 }
@@ -976,7 +976,7 @@ export class AccountService {
       if (doorbell) await doorbellPut;
       await end(replaced, doorbell);
     } catch {
-      console.warn("Ovis: the sign-in method was added, but the unused session could not be revoked");
+      console.warn("Pastir: the sign-in method was added, but the unused session could not be revoked");
     }
     return this.current({ generation: started.generation, session: after });
   }
@@ -1246,4 +1246,4 @@ export class AccountService {
 
 /** The browser's account client, shared by the sign-in surfaces and actions under that sign-in. */
 export const indexedAccountService = new AccountService({ store: indexedAccountStore });
-export const ACCOUNT_SIGN_OUT_EVENT = "ovis:account-sign-out";
+export const ACCOUNT_SIGN_OUT_EVENT = "pastir:account-sign-out";

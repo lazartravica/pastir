@@ -110,7 +110,7 @@ describe("the device flow and the link page", () => {
     const options = { service: SERVICE, fetch, wait: async () => undefined, lock: memoryLock(), emailLink: offered };
     const device = await startDeviceSignIn({ ...options, store: memoryAccountStore(), provider: "google" });
     fake.approveDevice(device.userCode, "acct_new");
-    const page = await startDeviceSignIn({ ...options, store: memoryAccountStore(), provider: "ovis" });
+    const page = await startDeviceSignIn({ ...options, store: memoryAccountStore(), provider: "pastir" });
     fake.approveOnLinkPage(page.userCode, "acct_new", "google");
     expect(starts.map((body) => body.link ?? null)).toEqual(offered ? ["auto", "auto"] : [null, null]);
     const account = offered ? "acct_made" : "acct_new";
@@ -222,7 +222,7 @@ describe("Sign in with Apple in the iOS app", () => {
     await signIn("github");
     grants.length = 0;
     Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
-      isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }],
+      isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }],
       nativePromise: async (_plugin: string, _method: string, { nonce }: { nonce: string }) => ({ idToken: fake.appleIdToken("acct_apple", nonce) }),
     } });
     const send = spyOn(globalThis, "fetch").mockImplementation(Object.assign(fetch, { preconnect: () => {} }));
@@ -237,7 +237,7 @@ describe("Sign in with Apple in the iOS app", () => {
     const { fake, fetch, signIn } = world();
     fake.emailHolders = { google: "acct_apple" };
     Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
-      isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }],
+      isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }],
       nativePromise: async (_plugin: string, _method: string, { nonce }: { nonce: string }) => ({ idToken: fake.appleIdToken("acct_apple", nonce) }),
     } });
     const send = spyOn(globalThis, "fetch").mockImplementation(Object.assign(fetch, { preconnect: () => {} }));

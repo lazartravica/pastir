@@ -33,7 +33,7 @@ export const waiterCommand = (command: readonly string[], hold: string): string[
     'esac',
     'if [ -n "$held" ]; then /bin/rm -f -- "$held"; /bin/rmdir -- "${held%/*}"; fi',
     'exit "$status"',
-  ].join("\n"), "ovis-tui", hold, undoHeld("modes"), undoHeld("modes+watch"), ...command,
+  ].join("\n"), "pastir-tui", hold, undoHeld("modes"), undoHeld("modes+watch"), ...command,
 ];
 
 function cStrings(values: readonly string[]) {

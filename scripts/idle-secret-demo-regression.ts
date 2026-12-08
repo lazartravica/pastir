@@ -46,13 +46,13 @@ const RECORDER = `<script>(() => {
   window.WebSocket = Recorded;
 })();</script>`;
 
-await withDemoBrowser({ tempPrefix: "ovis-idle-secret-", prefix: "/", afterTransport: RECORDER }, async ({ newContext, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-idle-secret-", prefix: "/", afterTransport: RECORDER }, async ({ newContext, baseUrl }) => {
   for (const ending of ["held attach", "connection lost"] as const) {
     const context = await newContext({ viewport: { width: 1000, height: 700 } });
     try {
       await context.addInitScript((pane) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", releasePaneAway: true }));
-        localStorage.setItem(`ovis:view:${pane}`, "terminal");
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", releasePaneAway: true }));
+        localStorage.setItem(`pastir:view:${pane}`, "terminal");
         Object.defineProperty(document, "hasFocus", { configurable: true, value: () => true });
       }, PANE);
       const page = await context.newPage();

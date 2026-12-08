@@ -7,7 +7,7 @@ import { setShellRoute } from "./shellRoute.ts";
 export async function readNewWindows(store: AccountStore): Promise<Readonly<Record<string, number>>> {
   const old: Record<string, number> = {};
   for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i), id = key?.match(/^ovis-new-pc:([0-9a-f]{32})$/)?.[1];
+    const key = localStorage.key(i), id = key?.match(/^pastir-new-pc:([0-9a-f]{32})$/)?.[1];
     if (key && id) {
       const until = Number((localStorage.getItem(key) ?? "").split(":")[0]);
       old[id] = until > 0 && Number.isFinite(until) ? until : Infinity;
@@ -33,12 +33,12 @@ export async function readNewWindows(store: AccountStore): Promise<Readonly<Reco
 export async function migratePageRestriction(store: AccountStore, pc: string): Promise<void> {
   let own: boolean, raw: string | null;
   try {
-    if (sessionStorage.getItem("ovis-launch-join") === pc) {
+    if (sessionStorage.getItem("pastir-launch-join") === pc) {
       setShellRoute({ join: pc });
-      sessionStorage.removeItem("ovis-launch-join");
+      sessionStorage.removeItem("pastir-launch-join");
     }
-    own = sessionStorage.getItem("ovis-device-only-pc") === pc;
-    raw = sessionStorage.getItem("ovis-confirmed-sign-in");
+    own = sessionStorage.getItem("pastir-device-only-pc") === pc;
+    raw = sessionStorage.getItem("pastir-confirmed-sign-in");
   } catch { return; }
   let named = false;
   if (raw !== null) {
@@ -46,8 +46,8 @@ export async function migratePageRestriction(store: AccountStore, pc: string): P
   }
   if (own || named) {
     await keepPairingSubject(store, pc, null);
-    if (own) sessionStorage.removeItem("ovis-device-only-pc");
-    if (named) sessionStorage.removeItem("ovis-confirmed-sign-in");
+    if (own) sessionStorage.removeItem("pastir-device-only-pc");
+    if (named) sessionStorage.removeItem("pastir-confirmed-sign-in");
   }
 }
 
@@ -57,7 +57,7 @@ export async function importAdmissions(store: AccountStore, onlyAccount?: string
   const accounts: string[] = [];
   if (onlyAccount !== undefined) accounts.push(onlyAccount);
   else {
-    const prefix = "ovis:seen-pcs:";
+    const prefix = "pastir:seen-pcs:";
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);

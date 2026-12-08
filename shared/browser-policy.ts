@@ -11,14 +11,14 @@
  * - A blocked site blocks its subdomains too. Names are compared as the URL parser leaves them
  *   (lowercase, international names in punycode, an IPv4 address in any spelling as four numbers),
  *   without a trailing dot and an IPv4-mapped IPv6 address as its IPv4 address.
- * - An Ovis server (this PC's, another PC's) is refused at its port on any name of its host, every
+ * - An Pastir server (this PC's, another PC's) is refused at its port on any name of its host, every
  *   loopback name counting as one: a tab that could open one without a token reaches every terminal
  *   of that PC. The decision reads names, not where a name resolves: the caller refuses a name that
- *   resolves to one (`ovisAt` on each resolved address), and the server lets a loopback request in
+ *   resolves to one (`pastirAt` on each resolved address), and the server lets a loopback request in
  *   only under a name of its own (server/access.ts), so a rebinding name is asked to pair.
  */
 
-export type BrowserRefusal = "invalid" | "scheme" | "opaque" | "blocked" | "ovis";
+export type BrowserRefusal = "invalid" | "scheme" | "opaque" | "blocked" | "pastir";
 
 declare const allowedBrand: unique symbol;
 
@@ -39,14 +39,14 @@ export interface Refused {
 export type BrowserDecision = Allowed | Refused;
 
 /**
- * an Ovis server: a host by any of its names (`canonicalHost`) and the port it listens on. `ovisAt`
+ * an Pastir server: a host by any of its names (`canonicalHost`) and the port it listens on. `pastirAt`
  * on a resolved address finds a server only by an address listed here, so the caller lists the
  * addresses a server is reached at as well as its names (this PC's own: loopback and each address of
  * its interfaces). A server listed by name alone (a PC added by its tailnet name) is also refused at
  * the addresses that name resolves to now: the caller resolves it and refuses a request reaching one
- * of them, by an address or another name (app/electron/src/browserTabs.ts `namedOvis`).
+ * of them, by an address or another name (app/electron/src/browserTabs.ts `namedPastir`).
  */
-export interface OvisEndpoint {
+export interface PastirEndpoint {
   host: string;
   port: number;
 }
@@ -54,7 +54,7 @@ export interface OvisEndpoint {
 export interface BrowserPolicy {
   /** blocked sites as `blockedSite` keeps them */
   blocked: readonly string[];
-  ovis: readonly OvisEndpoint[];
+  pastir: readonly PastirEndpoint[];
 }
 
 const NETWORK = new Set(["http:", "https:", "ws:", "wss:"]);
@@ -111,7 +111,7 @@ export function blockedSite(entry: string): string | null {
 }
 
 /** the PCs added by their address, as address-pcs.json lists them (server/machines.ts): each one's host and port */
-export function addressPcEndpoints(pcs: unknown): OvisEndpoint[] {
+export function addressPcEndpoints(pcs: unknown): PastirEndpoint[] {
   return (Array.isArray(pcs) ? pcs : []).flatMap((pc) => {
     const address = typeof pc === "object" && pc !== null ? (pc as { address?: unknown }).address : null;
     if (typeof address !== "string") return [];
@@ -127,7 +127,7 @@ export function addressPcEndpoints(pcs: unknown): OvisEndpoint[] {
 export const BLOCKED_SITES_MAX = 200;
 
 /** Settings → Browser for links: the id that names this built-in browser beside the browsers the PC has (app/electron/src/browsers.ts) */
-export const BUILT_IN_LINK_BROWSER = "ovis";
+export const BUILT_IN_LINK_BROWSER = "pastir";
 
 /** the block list as the shared setting `browserBlockedSites` keeps it: entries as `blockedSite` reads them, distinct, at most BLOCKED_SITES_MAX */
 export function browserBlockedSites(value: unknown): string[] {
@@ -144,10 +144,10 @@ function refused(reason: BrowserRefusal): Refused {
   return { allowed: false, reason };
 }
 
-/** Whether `hostname` (a name or an address, as the URL parser gives it) at `port` is an Ovis server of the policy. */
-export function ovisAt(hostname: string, port: number, policy: BrowserPolicy): boolean {
+/** Whether `hostname` (a name or an address, as the URL parser gives it) at `port` is an Pastir server of the policy. */
+export function pastirAt(hostname: string, port: number, policy: BrowserPolicy): boolean {
   const machine = machineHost(canonicalHost(hostname));
-  return policy.ovis.some((server) => machineHost(canonicalHost(server.host)) === machine && server.port === port);
+  return policy.pastir.some((server) => machineHost(canonicalHost(server.host)) === machine && server.port === port);
 }
 
 /** the port a network URL reaches */
@@ -159,7 +159,7 @@ function networkDecision(url: URL, address: string, policy: BrowserPolicy): Brow
   if (url.username !== "" || url.password !== "") return refused("invalid");
   const host = canonicalHost(url.hostname);
   if (host === "") return refused("invalid");
-  if (ovisAt(host, urlPort(url), policy)) return refused("ovis");
+  if (pastirAt(host, urlPort(url), policy)) return refused("pastir");
   if (hostBlocked(host, policy.blocked)) return refused("blocked");
   return { allowed: true, url: address, origin: url.origin } as Allowed;
 }

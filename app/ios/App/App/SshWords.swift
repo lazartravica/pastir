@@ -1,5 +1,5 @@
 import Foundation
-import OvisSshCore
+import PastirSshCore
 
 /// The SSH screens' words in English and Korean, the same as the Android app's (res/values/ssh_strings.xml and
 /// values-ko, from which this table was made; the Keystore note says Keychain here), and an SshFailure in the person's words, each saying what to do
@@ -46,16 +46,16 @@ enum SshWords {
         "ssh_signing_in": ("Signing in as %1$@…", "%1$@(으)로 로그인하는 중…"),
         "ssh_reading_key": ("Opening the key…", "키를 여는 중…"),
         "ssh_adding_key": ("Adding this phone's key to %1$@…", "%1$@에 이 휴대폰의 키를 추가하는 중…"),
-        "ssh_looking": ("Looking for Ovis on %1$@…", "%1$@에서 Ovis를 찾는 중…"),
-        "ssh_connected": ("Connected. Opening Ovis…", "연결했습니다. Ovis를 여는 중…"),
+        "ssh_looking": ("Looking for Pastir on %1$@…", "%1$@에서 Pastir를 찾는 중…"),
+        "ssh_connected": ("Connected. Opening Pastir…", "연결했습니다. Pastir를 여는 중…"),
         "ssh_confirm_title": ("Is this %1$@?", "이 기기가 %1$@인가요?"),
         "ssh_confirm_message": ("Its host key fingerprint:\n\n%1$@\n%2$@\n\nCheck it on that machine with\ncat /etc/ssh/ssh_host_*_key.pub | ssh-keygen -lf -\nand trust it only if it matches.", "호스트 키 지문:\n\n%1$@\n%2$@\n\n그 기기에서\ncat /etc/ssh/ssh_host_*_key.pub | ssh-keygen -lf -\n로 확인하고, 같을 때만 신뢰하세요."),
         "ssh_trust": ("Trust and connect", "신뢰하고 연결"),
-        "ssh_install_title": ("Install Ovis on %1$@?", "%1$@에 Ovis를 설치할까요?"),
-        "ssh_install_message": ("Ovis is not installed for this account there. The phone can run the official installer there now, for this account only and without sudo:\n\n%1$@\n\nIt downloads about 360 MB and needs about 1 GB of disk: half a minute on a fast connection, a few minutes on a slow one. Keep this screen open until it finishes: closing it stops the install.", "그 기기의 이 계정에는 Ovis가 설치되어 있지 않습니다. 휴대폰이 지금 그쪽에서 공식 설치 프로그램을 실행할 수 있습니다. 이 계정에만, sudo 없이 설치합니다:\n\n%1$@\n\n약 360MB를 내려받고 디스크 약 1GB가 필요합니다. 빠른 연결에서 30초쯤, 느린 연결에서 몇 분 걸립니다. 끝날 때까지 이 화면을 열어 두세요. 화면을 닫으면 설치가 멈춥니다."),
+        "ssh_install_title": ("Install Pastir on %1$@?", "%1$@에 Pastir를 설치할까요?"),
+        "ssh_install_message": ("Pastir is not installed for this account there. The phone can run the official installer there now, for this account only and without sudo:\n\n%1$@\n\nIt downloads about 360 MB and needs about 1 GB of disk: half a minute on a fast connection, a few minutes on a slow one. Keep this screen open until it finishes: closing it stops the install.", "그 기기의 이 계정에는 Pastir가 설치되어 있지 않습니다. 휴대폰이 지금 그쪽에서 공식 설치 프로그램을 실행할 수 있습니다. 이 계정에만, sudo 없이 설치합니다:\n\n%1$@\n\n약 360MB를 내려받고 디스크 약 1GB가 필요합니다. 빠른 연결에서 30초쯤, 느린 연결에서 몇 분 걸립니다. 끝날 때까지 이 화면을 열어 두세요. 화면을 닫으면 설치가 멈춥니다."),
         "ssh_install_yes": ("Install", "설치"),
         "ssh_install_no": ("Not now", "나중에"),
-        "ssh_installing": ("Installing Ovis on %1$@…\n%2$@", "%1$@에 Ovis를 설치하는 중…\n%2$@"),
+        "ssh_installing": ("Installing Pastir on %1$@…\n%2$@", "%1$@에 Pastir를 설치하는 중…\n%2$@"),
         "ssh_fail_auth_phone": ("%1$@ refused this phone's key. Add the line above to ~/.ssh/authorized_keys there, or use the password once.", "%1$@이(가) 이 휴대폰의 키를 거부했습니다. 위의 줄을 그쪽 ~/.ssh/authorized_keys에 추가하거나, 비밀번호를 한 번 쓰세요."),
         "ssh_fail_auth_pasted": ("%1$@ refused that key. Its public key has to be in ~/.ssh/authorized_keys there:\n\n%2$@", "%1$@이(가) 그 키를 거부했습니다. 그 공개 키가 그쪽 ~/.ssh/authorized_keys에 있어야 합니다:\n\n%2$@"),
         "ssh_fail_auth_password": ("%1$@ refused that password.", "%1$@이(가) 그 비밀번호를 거부했습니다."),
@@ -73,14 +73,14 @@ enum SshWords {
         "ssh_fail_unreachable": ("Could not reach %1$@ over SSH: %2$@.\n\nCheck the address and the port, that the machine is on, and that this phone reaches it (the same Wi-Fi, or Tailscale on).", "SSH로 %1$@에 연결하지 못했습니다: %2$@.\n\n주소와 포트, 기기가 켜져 있는지, 이 휴대폰이 그 기기에 닿는지(같은 Wi-Fi, 또는 Tailscale 켜짐) 확인하세요."),
         "ssh_fail_timeout": ("%1$@ did not answer in time. Check that the machine is on and that this phone reaches it (the same Wi-Fi, or Tailscale on).", "%1$@이(가) 제때 응답하지 않았습니다. 기기가 켜져 있는지, 이 휴대폰이 그 기기에 닿는지(같은 Wi-Fi, 또는 Tailscale 켜짐) 확인하세요."),
         "ssh_fail_unsupported": ("Only Linux and macOS machines can be opened from the phone for now.", "지금은 Linux와 macOS 기기만 휴대폰에서 열 수 있습니다."),
-        "ssh_fail_no_ovis": ("Ovis is not installed for this account on %1$@. Install it there, in a terminal on that machine:\n\n%2$@", "%1$@의 이 계정에는 Ovis가 설치되어 있지 않습니다. 그 기기의 터미널에서 설치하세요:\n\n%2$@"),
-        "ssh_fail_bridge_only": ("Ovis itself is not installed for this account on %1$@: only a bridge another PC's Ovis started runs there, and it serves that PC alone. Install Ovis there:\n\n%2$@", "%1$@의 이 계정에는 Ovis 자체가 설치되어 있지 않습니다. 다른 PC의 Ovis가 띄운 브리지만 있고, 그 브리지는 그 PC에만 응답합니다. 그 기기에 Ovis를 설치하세요:\n\n%2$@"),
-        "ssh_fail_not_started": ("Ovis is installed on %1$@ but did not start. Start it there, then try again:\n\n%2$@", "%1$@에 Ovis가 설치되어 있지만 시작되지 않았습니다. 그쪽에서 시작한 뒤 다시 시도하세요:\n\n%2$@"),
-        "ssh_fail_not_ovis": ("Something answers on that machine's Ovis port, but not as Ovis.", "그 기기의 Ovis 포트에서 응답이 있지만 Ovis가 아닙니다."),
+        "ssh_fail_no_pastir": ("Pastir is not installed for this account on %1$@. Install it there, in a terminal on that machine:\n\n%2$@", "%1$@의 이 계정에는 Pastir가 설치되어 있지 않습니다. 그 기기의 터미널에서 설치하세요:\n\n%2$@"),
+        "ssh_fail_bridge_only": ("Pastir itself is not installed for this account on %1$@: only a bridge another PC's Pastir started runs there, and it serves that PC alone. Install Pastir there:\n\n%2$@", "%1$@의 이 계정에는 Pastir 자체가 설치되어 있지 않습니다. 다른 PC의 Pastir가 띄운 브리지만 있고, 그 브리지는 그 PC에만 응답합니다. 그 기기에 Pastir를 설치하세요:\n\n%2$@"),
+        "ssh_fail_not_started": ("Pastir is installed on %1$@ but did not start. Start it there, then try again:\n\n%2$@", "%1$@에 Pastir가 설치되어 있지만 시작되지 않았습니다. 그쪽에서 시작한 뒤 다시 시도하세요:\n\n%2$@"),
+        "ssh_fail_not_pastir": ("Something answers on that machine's Pastir port, but not as Pastir.", "그 기기의 Pastir 포트에서 응답이 있지만 Pastir가 아닙니다."),
         "ssh_fail_install_unsupported": ("Installing from the phone works on Linux and macOS (x64 or arm64); that machine is %1$@.", "휴대폰에서 설치는 Linux와 macOS(x64 또는 arm64)에서만 됩니다. 그 기기는 %1$@입니다."),
         "ssh_fail_install_missing_tool": ("That machine has no %1$@, which the installer needs. Install it there, then try again:\n\n%2$@", "그 기기에 설치 프로그램이 쓰는 %1$@이(가) 없습니다. 그쪽에서 설치한 뒤 다시 시도하세요:\n\n%2$@"),
-        "ssh_fail_install_permission": ("This account cannot write to its home folder there, where Ovis installs.", "이 계정은 Ovis가 설치되는 자기 홈 폴더에 쓸 수 없습니다."),
-        "ssh_fail_install_disk": ("That machine has %1$@ free in its home folder; installing Ovis needs about 1 GB.", "그 기기의 홈 폴더에 남은 공간이 %1$@입니다. Ovis 설치에는 약 1GB가 필요합니다."),
+        "ssh_fail_install_permission": ("This account cannot write to its home folder there, where Pastir installs.", "이 계정은 Pastir가 설치되는 자기 홈 폴더에 쓸 수 없습니다."),
+        "ssh_fail_install_disk": ("That machine has %1$@ free in its home folder; installing Pastir needs about 1 GB.", "그 기기의 홈 폴더에 남은 공간이 %1$@입니다. Pastir 설치에는 약 1GB가 필요합니다."),
         "ssh_fail_install_failed": ("The install did not finish. %1$@\n\nRun it there to see why:\n\n%2$@", "설치가 끝나지 않았습니다. %1$@\n\n그쪽에서 직접 실행해 이유를 보세요:\n\n%2$@"),
         "ssh_fail_other": ("Could not finish: %1$@", "끝내지 못했습니다: %1$@"),
     ]
@@ -114,10 +114,10 @@ enum SshWords {
         case "unreachable": return text("ssh_fail_unreachable", place, detail)
         case "timeout": return text("ssh_fail_timeout", place)
         case "unsupported": return text("ssh_fail_unsupported")
-        case "no-ovis": return text("ssh_fail_no_ovis", place, command)
+        case "no-pastir": return text("ssh_fail_no_pastir", place, command)
         case "bridge-only": return text("ssh_fail_bridge_only", place, command)
         case "not-started": return text("ssh_fail_not_started", place, command)
-        case "not-ovis": return text("ssh_fail_not_ovis")
+        case "not-pastir": return text("ssh_fail_not_pastir")
         case "install-unsupported": return text("ssh_fail_install_unsupported", detail)
         case "install-missing-tool": return text("ssh_fail_install_missing_tool", detail, command)
         case "install-permission": return text("ssh_fail_install_permission")

@@ -1,7 +1,7 @@
 /**
  * End-to-end checks of a built desktop app, on a PC without herdr: everything runs in a fresh
  * temporary HOME with its own hc session, user data folder and PATH, so the PC's own herdr, hc
- * core and Ovis state are never touched.
+ * core and Pastir state are never touched.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -24,12 +24,12 @@ const updateMode = flag("--update");
 const fromTray = flag("--from-tray");
 const keep = flag("--keep");
 const appArg = argv.find((arg, index) => !arg.startsWith("--") && argv[index - 1] !== "--out");
-if (!updateMode && !appArg) throw new Error("Usage: bun scripts/e2e.ts <Ovis AppImage or Ovis.app> | --update [--from-tray] [--out dir] [--keep]");
+if (!updateMode && !appArg) throw new Error("Usage: bun scripts/e2e.ts <Pastir AppImage or Pastir.app> | --update [--from-tray] [--out dir] [--keep]");
 if (updateMode && process.platform !== "linux") throw new Error("--update runs on Linux only (a macOS update needs a signed app)");
 
 // macOS's own temporary folder is too deep for hc's socket path (at most 103 bytes there)
-const root = mkdtempSync(join(process.platform === "darwin" ? "/tmp" : tmpdir(), "ovis-e2e-"));
-const out = resolve(option("--out") ?? mkdtempSync(join(tmpdir(), "ovis-e2e-out-")));
+const root = mkdtempSync(join(process.platform === "darwin" ? "/tmp" : tmpdir(), "pastir-e2e-"));
+const out = resolve(option("--out") ?? mkdtempSync(join(tmpdir(), "pastir-e2e-out-")));
 mkdirSync(out, { recursive: true });
 /** in the environment of every process the run starts, and inherited by theirs: what cleanup ends, and the inspector proves */
 const runId = randomUUID();
@@ -150,8 +150,8 @@ function appEnv(extra: Record<string, string> = {}): Record<string, string> {
     XDG_DATA_HOME: join(home, ".local", "share"),
     XDG_CACHE_HOME: join(home, ".cache"),
     HC_SESSION: session,
-    OVIS_E2E_RUN: runId,
-    OVIS_UPDATES: "0",
+    PASTIR_E2E_RUN: runId,
+    PASTIR_UPDATES: "0",
     ...(display ? { DISPLAY: display } : {}),
     ...(noFuse2 ? { APPIMAGE_EXTRACT_AND_RUN: "1" } : {}),
     ...extra,
@@ -204,7 +204,7 @@ class Inspector {
   }
 
   async eval<T = unknown>(expression: string): Promise<T> {
-    const result = await this.send("Runtime.evaluate", { expression: `(async () => { const e2e = globalThis.__ovisE2e; return (${expression}); })()`, awaitPromise: true, returnByValue: true });
+    const result = await this.send("Runtime.evaluate", { expression: `(async () => { const e2e = globalThis.__pastirE2e; return (${expression}); })()`, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
     return result.result.value as T;
   }
@@ -216,7 +216,7 @@ class Inspector {
 
 const HOOK = `(() => {
   const electron = require("electron");
-  const e2e = globalThis.__ovisE2e = { electron, fs: require("fs"), trayMenu: null, opened: [], loads: [], notifications: [], updateChecks: [] };
+  const e2e = globalThis.__pastirE2e = { electron, fs: require("fs"), trayMenu: null, opened: [], loads: [], notifications: [], updateChecks: [] };
   electron.app.on("web-contents-created", (_event, contents) => contents.on("did-finish-load", () => e2e.loads.push(contents.getURL())));
   const setContextMenu = electron.Tray.prototype.setContextMenu;
   electron.Tray.prototype.setContextMenu = function (menu) { e2e.trayMenu = menu; return setContextMenu.call(this, menu); };
@@ -245,7 +245,7 @@ function command(app: string): string {
 }
 
 /** Electron's own user data folder in the run's HOME, as an app started without --user-data-dir uses */
-const defaultUserData = () => process.platform === "darwin" ? join(home, "Library", "Application Support", "Ovis") : join(home, ".config", "Ovis");
+const defaultUserData = () => process.platform === "darwin" ? join(home, "Library", "Application Support", "Pastir") : join(home, ".config", "Pastir");
 
 async function launch(app: string, userData: string | null, options: { env?: Record<string, string>; args?: string[]; label: string }): Promise<App> {
   const port = await freePort();
@@ -263,7 +263,7 @@ async function launch(app: string, userData: string | null, options: { env?: Rec
   await inspector.send("Runtime.runIfWaitingForDebugger");
   const frame = (await within(paused, 60_000, "the app's first pause")).callFrames[0];
   // another program may have taken the port between the probe and the app: only this run's app is driven
-  const whose = await inspector.send("Debugger.evaluateOnCallFrame", { callFrameId: frame.callFrameId, expression: "process.env.OVIS_E2E_RUN ?? null", returnByValue: true });
+  const whose = await inspector.send("Debugger.evaluateOnCallFrame", { callFrameId: frame.callFrameId, expression: "process.env.PASTIR_E2E_RUN ?? null", returnByValue: true });
   if (whose.result?.value !== runId) throw new Error(`The inspector on port ${port} is not this run's app`);
   const hooked = await inspector.send("Debugger.evaluateOnCallFrame", { callFrameId: frame.callFrameId, expression: HOOK, returnByValue: true });
   if (hooked.exceptionDetails) throw new Error(`The hook failed: ${hooked.exceptionDetails.exception?.description ?? hooked.exceptionDetails.text}`);
@@ -285,8 +285,8 @@ async function screenshot(app: App, name: string): Promise<void> {
 type Saved = { port: number | null; server: { pid: number; bun: string; started: string | null } | null };
 const saved = (app: Pick<App, "userData">): Saved => JSON.parse(readFileSync(join(app.userData, "desktop.json"), "utf8")) as Saved;
 
-async function ovisLoaded(app: App, timeoutMs = 120_000): Promise<string> {
-  return until("Ovis to load in the window", async () => {
+async function pastirLoaded(app: App, timeoutMs = 120_000): Promise<string> {
+  return until("Pastir to load in the window", async () => {
     const state = await app.inspector.eval<{ url: string; loading: boolean; drawn: number } | null>(`(async () => {
       const window = e2e.window();
       if (!window) return null;
@@ -329,7 +329,7 @@ async function panes(origin: string): Promise<Pane[]> {
 }
 
 async function quit(app: App, how: "quit" | "tray" | "close"): Promise<boolean> {
-  await app.inspector.eval(how === "tray" ? `e2e.press("Quit Ovis")`
+  await app.inspector.eval(how === "tray" ? `e2e.press("Quit Pastir")`
     : how === "close" ? "(e2e.window().close(), true)" : "(e2e.electron.app.quit(), true)").catch(() => {});
   // a process with an inspector attached waits at its exit for it to go
   app.inspector.close();
@@ -360,24 +360,24 @@ async function lifecycle(app: string): Promise<void> {
   // a screenshot only while it is still up: on a fast PC the server answers before the window is shown
   const stillConnecting = await until("the window shown", () => first.inspector.eval<string | null>("(e2e.window()?.isVisible() && e2e.window().webContents.getURL()) || null"), 30_000).catch(() => "");
   if (stillConnecting.startsWith("file:")) await screenshot(first, "1-connection-screen");
-  const origin = await ovisLoaded(first).catch((error) => (check("first launch opens Ovis", false, String(error)), null));
+  const origin = await pastirLoaded(first).catch((error) => (check("first launch opens Pastir", false, String(error)), null));
   if (!origin) {
     await screenshot(first, "1-failed");
     log(`the window says: ${(await pageText(first).catch(() => "")).replace(/\s+/g, " ").slice(0, 400)}`);
     return;
   }
-  check("first launch opens Ovis", true, origin);
+  check("first launch opens Pastir", true, origin);
   await until("the page's sidebar", async () => (await pageText(first)).includes("New workspace") || null, 30_000).catch(() => null);
   const pushFault = await until("an alerts notice", async () => /push subscription is missing/.test(await pageText(first)) || null, 10_000).catch(() => false);
   knownBug("a fresh first launch shows no alerts fault", pushFault !== true, PUSH_ISSUE, pushFault === true ? "This device's push subscription is missing. Turn alerts on again." : "");
-  await screenshot(first, "2-ovis-loaded");
+  await screenshot(first, "2-pastir-loaded");
   if (pushFault === true && await pressButton(first, "Turn alerts on again")) {
     const after = await until("the repair's answer", async () => { const text = await pageText(first); return /push subscription is missing\. Turn alerts on again\./.test(text) ? null : text; }, 15_000).catch(() => null);
     const notice = (after ?? await pageText(first)).split("\n").find((line) => /alert|push|notif/i.test(line)) ?? "no notice left";
     log(`after Turn alerts on again: ${notice}`);
     await screenshot(first, "2b-after-turn-alerts-on");
   }
-  await pressButton(first, "I've used Ovis before");
+  await pressButton(first, "I've used Pastir before");
   check("the core runs from a copy in the user data folder", existsSync(join(userData, "bin", "herdr-core")));
 
   const terminal = await api<{ pane_id: string }>(origin, "/api/workspace/create", { label: "e2e terminal", cwd: join(root, "work") });
@@ -387,11 +387,11 @@ async function lifecycle(app: string): Promise<void> {
     return JSON.stringify(read).includes(`${marker}`) && JSON.stringify(read).split(marker).length > 2 ? true : null;
   }, 30_000).catch(() => false);
   check("a new terminal runs what is typed into it", echoed === true, terminal.pane_id);
-  // an agent typed in it reaches the app's own ovis by name, and by OVIS_CLI where a profile sets PATH afresh
-  const launcher = join(userData, "cli", "ovis");
-  await api(origin, "/api/pane/input", { pane_id: terminal.pane_id, text: `[ "$(command -v ovis)" = "$OVIS_CLI" ] && "$OVIS_CLI" browser --help >/dev/null && echo ${marker}_"cli"_"$OVIS_CLI"\r` });
-  const named = await until("the app's ovis in the terminal", async () => JSON.stringify(await api(origin, `/api/pane/read?pane_id=${encodeURIComponent(terminal.pane_id)}&source=recent&lines=50`)).includes(`${marker}_cli_${launcher}`) || null, 30_000).catch(() => false);
-  check("a new terminal runs the app's ovis, first on its PATH and named in OVIS_CLI", named === true, launcher);
+  // an agent typed in it reaches the app's own pastir by name, and by PASTIR_CLI where a profile sets PATH afresh
+  const launcher = join(userData, "cli", "pastir");
+  await api(origin, "/api/pane/input", { pane_id: terminal.pane_id, text: `[ "$(command -v pastir)" = "$PASTIR_CLI" ] && "$PASTIR_CLI" browser --help >/dev/null && echo ${marker}_"cli"_"$PASTIR_CLI"\r` });
+  const named = await until("the app's pastir in the terminal", async () => JSON.stringify(await api(origin, `/api/pane/read?pane_id=${encodeURIComponent(terminal.pane_id)}&source=recent&lines=50`)).includes(`${marker}_cli_${launcher}`) || null, 30_000).catch(() => false);
+  check("a new terminal runs the app's pastir, first on its PATH and named in PASTIR_CLI", named === true, launcher);
   const agent = await api<{ pane_id: string; agent_started: boolean; error?: { message: string } }>(origin, "/api/workspace/create", { label: "e2e agent", cwd: join(root, "work"), agent: { kind: "claude" } });
   check("an agent pane starts", agent.agent_started, agent.error?.message ?? agent.pane_id);
   const running = await until("claude in front of the agent pane", async () => runsClaude(await terminalInfo(userData, agent.pane_id)) || null, 30_000).catch(() => false);
@@ -400,7 +400,7 @@ async function lifecycle(app: string): Promise<void> {
   // hc names a pane's agent only from what the agent reports itself (its hooks); the stand-in reports nothing
   log(`roster agent for ${agent.pane_id}: ${(await panes(origin)).find((pane) => pane.pane_id === agent.pane_id)?.agent ?? "none"}`);
   await first.inspector.eval("e2e.window()?.webContents.reload()");
-  await ovisLoaded(first);
+  await pastirLoaded(first);
   check("the window lists the terminal and the agent", await listsBoth(first));
   await screenshot(first, "3-terminal-and-agent");
   if (process.platform !== "darwin") {
@@ -423,7 +423,7 @@ async function lifecycle(app: string): Promise<void> {
   check("the terminals keep running after quit", term?.state === "live" && agentTerm?.state === "live" && runsClaude(agentTerm), `${term?.state} / ${agentTerm?.state} ${agentTerm?.foreground?.name ?? ""}`);
 
   let second = await launch(app, userData, { label: "2-relaunch" });
-  const origin2 = await ovisLoaded(second);
+  const origin2 = await pastirLoaded(second);
   check("relaunch keeps the address (and the page's storage)", origin2 === origin, `${origin} -> ${origin2}`);
   const found = (await panes(origin2)).map((pane) => pane.pane_id);
   check("relaunch finds the terminal and the agent", found.includes(terminal.pane_id) && found.includes(agent.pane_id), found.join(", "));
@@ -433,7 +433,7 @@ async function lifecycle(app: string): Promise<void> {
   await screenshot(second, "4-after-relaunch");
 
   const items = await until("the tray menu", () => second.inspector.eval<string[] | null>("e2e.tray()"), 10_000);
-  check("the tray menu has its items", ["Open Ovis", "Open in Browser", "Restart Ovis Server", "Quit Ovis"].every((label) => items.includes(label)), items.join(" / "));
+  check("the tray menu has its items", ["Open Pastir", "Open in Browser", "Restart Pastir Server", "Quit Pastir"].every((label) => items.includes(label)), items.join(" / "));
   await second.inspector.eval(`e2e.press("Open in Browser")`);
   const opened = await second.inspector.eval<string[]>("e2e.opened");
   check("tray: Open in Browser opens the server's address", opened.some((url) => url.startsWith(origin2)), opened.join(", "));
@@ -443,34 +443,34 @@ async function lifecycle(app: string): Promise<void> {
   } else {
     await second.inspector.eval("e2e.window().close()");
     const hidden = await until("the window to hide", async () => (await second.inspector.eval<boolean>("e2e.window()?.isVisible() ?? false")) ? null : true, 5_000).catch(() => false);
-    check("closing the window keeps Ovis in the tray", hidden === true && alive(second.mainPid) && saved(second).server !== null);
-    await second.inspector.eval(`e2e.press("Open Ovis")`);
+    check("closing the window keeps Pastir in the tray", hidden === true && alive(second.mainPid) && saved(second).server !== null);
+    await second.inspector.eval(`e2e.press("Open Pastir")`);
     const shown = await until("the window to show", () => second.inspector.eval<boolean>("e2e.window()?.isVisible() ?? false"), 5_000).catch(() => false);
-    check("tray: Open Ovis shows the window again", shown === true);
+    check("tray: Open Pastir shows the window again", shown === true);
   }
   const before = saved(second).server?.pid ?? -1;
-  await second.inspector.eval(`e2e.press("Restart Ovis Server")`);
+  await second.inspector.eval(`e2e.press("Restart Pastir Server")`);
   const after = await until("a new server", () => { const pid = saved(second).server?.pid; return pid !== undefined && pid !== before ? pid : null; }, 60_000).catch(() => -1);
-  await ovisLoaded(second).catch(() => null);
-  check("tray: Restart Ovis Server starts a new server", after !== -1 && !alive(before) && (await panes(origin2).catch(() => [])).length > 0, `${before} -> ${after}`);
+  await pastirLoaded(second).catch(() => null);
+  check("tray: Restart Pastir Server starts a new server", after !== -1 && !alive(before) && (await panes(origin2).catch(() => [])).length > 0, `${before} -> ${after}`);
   await until("the roster drawn", async () => (await pageText(second)).includes("e2e terminal") || null, 20_000).catch(() => null);
   await screenshot(second, "5-after-tray-restart");
   const server2 = saved(second).server?.pid ?? -1;
-  check("tray: Quit Ovis ends the app", await quit(second, "tray"));
-  check("tray: Quit Ovis stops the server", !alive(server2) && saved(second).server === null);
+  check("tray: Quit Pastir ends the app", await quit(second, "tray"));
+  check("tray: Quit Pastir stops the server", !alive(server2) && saved(second).server === null);
 
   const third = await launch(app, userData, { label: "3-before-kill" });
-  await ovisLoaded(third);
+  await pastirLoaded(third);
   const orphan = saved(third).server?.pid ?? -1;
   third.inspector.close();
   process.kill(third.mainPid, "SIGKILL");
   await exited(third.proc, 30_000);
   check("after kill -9 the server is left running", alive(orphan), `pid ${orphan}`);
   const fourth = await launch(app, userData, { label: "4-after-kill" });
-  const origin4 = await ovisLoaded(fourth).catch(() => null);
+  const origin4 = await pastirLoaded(fourth).catch(() => null);
   const ended = await until("the old server to end", () => !alive(orphan), 15_000).catch(() => false);
   check("the next start ends the server left behind", ended === true, `pid ${orphan}`);
-  check("the next start serves Ovis again", origin4 !== null && (saved(fourth).server?.pid ?? orphan) !== orphan, origin4 ?? "");
+  check("the next start serves Pastir again", origin4 !== null && (saved(fourth).server?.pid ?? orphan) !== orphan, origin4 ?? "");
   const found4 = origin4 ? (await panes(origin4)).map((pane) => pane.pane_id) : [];
   check("the terminals survive a killed app", found4.includes(terminal.pane_id) && found4.includes(agent.pane_id));
   await until("the roster drawn", async () => (await pageText(fourth)).includes("e2e terminal") || null, 20_000).catch(() => null);
@@ -478,7 +478,7 @@ async function lifecycle(app: string): Promise<void> {
   await quit(fourth, "quit");
 }
 
-/** Closing the main window must not quit while another one is open; starting Ovis again restores its main page. */
+/** Closing the main window must not quit while another one is open; starting Pastir again restores its main page. */
 async function linuxSecondInstance(binary: string, app: App, origin: string): Promise<void> {
   const ids = await app.inspector.eval<{ main: number; extra: number }>(`(() => {
     const main = e2e.window();
@@ -500,25 +500,25 @@ async function linuxSecondInstance(binary: string, app: App, origin: string): Pr
   check("a second Linux launch forwards to the running app and exits", await exited(second, 30_000) && second.exitCode === 0, `pid ${second.pid}`);
   await until("the reopened window", () => app.inspector.eval<boolean>(`e2e.electron.BrowserWindow.getAllWindows().some((window) => window.id !== ${ids.extra} && window.isVisible())`), 10_000);
   await app.inspector.eval(`e2e.electron.BrowserWindow.fromId(${ids.extra}).close()`);
-  check("a second Linux launch reopens the window on the running server", await ovisLoaded(app) === origin);
+  check("a second Linux launch reopens the window on the running server", await pastirLoaded(app) === origin);
 }
 
 /** Settings → Browser for links, through the page's own bridge: the run's browser is listed, chosen, and given a link as one argument */
 async function linkBrowser(app: App): Promise<void> {
   const inPage = <T>(script: string) => app.inspector.eval<T>(`e2e.window().webContents.executeJavaScript(${JSON.stringify(script)})`);
-  const listed = await inPage<{ browsers: { id: string; name: string }[]; chosen: string | null } | null>("window.ovisBrowsers.list()");
+  const listed = await inPage<{ browsers: { id: string; name: string }[]; chosen: string | null } | null>("window.pastirBrowsers.list()");
   const id = "desktop:e2e-browser.desktop";
   check("Browser for links lists the browsers, the system default chosen", listed?.chosen === null && listed.browsers.some((browser) => browser.id === id && browser.name === "E2E Browser"), JSON.stringify(listed));
-  const refused = await inPage<boolean>("window.ovisBrowsers.choose('/bin/sh').then(() => false, () => true)");
+  const refused = await inPage<boolean>("window.pastirBrowsers.choose('/bin/sh').then(() => false, () => true)");
   check("Browser for links refuses a browser it did not find", refused);
-  await inPage(`window.ovisBrowsers.choose(${JSON.stringify(id)})`);
+  await inPage(`window.pastirBrowsers.choose(${JSON.stringify(id)})`);
   const link = "https://example.com/a b?q=\"x\"&y='z' $(id)";
   const before = (await app.inspector.eval<string[]>("e2e.opened")).length;
-  await inPage(`window.ovisBrowsers.open(${JSON.stringify(link)})`);
+  await inPage(`window.pastirBrowsers.open(${JSON.stringify(link)})`);
   const got = await until("the run's browser to open the link", () => existsSync(linkBrowserOutput) ? readFileSync(linkBrowserOutput, "utf8") : null, 15_000).catch(() => "");
   check("Browser for links opens a web link in the chosen browser, as one argument", got === `1|${new URL(link).href}`, got);
   check("Browser for links leaves the system browser out of it", (await app.inspector.eval<string[]>("e2e.opened")).length === before);
-  await inPage("window.ovisBrowsers.choose(null)");
+  await inPage("window.pastirBrowsers.choose(null)");
 }
 
 async function packageVersion(version: string, output: string, feed?: string): Promise<void> {
@@ -532,7 +532,7 @@ async function update(): Promise<void> {
   if (!existsSync(join(here, "stage", "versions.json")) || !existsSync(join(here, "out", "main.js"))) throw new Error("Build first (bun run dist): --update packages stage/ and out/");
   const builds = join(root, "builds");
   // electron-builder writes latest-linux.yml only for a build that names a feed, as a release build does;
-  // the old one is pointed at the local feed at run time with OVIS_UPDATE_URL
+  // the old one is pointed at the local feed at run time with PASTIR_UPDATE_URL
   await packageVersion("0.0.1", join(builds, "old"), "https://127.0.0.1/");
   await packageVersion("0.0.2", join(builds, "new"), "https://127.0.0.1/");
   const oldImage = readdirSync(join(builds, "old")).find((name) => name.endsWith(".AppImage"))!;
@@ -572,9 +572,9 @@ async function update(): Promise<void> {
       const fixedData = join(root, "user-data-fixed");
       chmodSync(join(root, "Applications"), 0o555);
       try {
-        const fixed = await launch(installed, fixedData, { label: "5a-update-unwritable", env: { OVIS_UPDATES: "1", OVIS_UPDATE_URL: `https://127.0.0.1:${feed.port}/` }, args: ["--ignore-certificate-errors"] });
-        await ovisLoaded(fixed);
-        const said = await until("the app's word on its updates", () => readFileSync(join(fixedData, "logs", "ovis.log"), "utf8").split("\n").find((line) => line.startsWith("Updates")) ?? null, 30_000).catch(() => "");
+        const fixed = await launch(installed, fixedData, { label: "5a-update-unwritable", env: { PASTIR_UPDATES: "1", PASTIR_UPDATE_URL: `https://127.0.0.1:${feed.port}/` }, args: ["--ignore-certificate-errors"] });
+        await pastirLoaded(fixed);
+        const said = await until("the app's word on its updates", () => readFileSync(join(fixedData, "logs", "pastir.log"), "utf8").split("\n").find((line) => line.startsWith("Updates")) ?? null, 30_000).catch(() => "");
         check("an AppImage in a folder that cannot be written does not update itself", /^Updates are off: the AppImage is in a folder that cannot be written/.test(said) && requests.length === 0, `${said}; feed asked ${requests.length} times`);
         await quit(fixed, "quit");
         await within(hc(fixedData, "server", "stop"), 30_000, "hc server stop").catch(() => {});
@@ -585,10 +585,10 @@ async function update(): Promise<void> {
 
     const app = await launch(installed, null, {
       label: "5-update",
-      env: { OVIS_UPDATES: "1", OVIS_UPDATE_URL: `https://127.0.0.1:${feed.port}/` },
+      env: { PASTIR_UPDATES: "1", PASTIR_UPDATE_URL: `https://127.0.0.1:${feed.port}/` },
       args: ["--ignore-certificate-errors"],
     });
-    await ovisLoaded(app);
+    await pastirLoaded(app);
     check("the old build runs as 0.0.1", await app.inspector.eval<string>("e2e.electron.app.getVersion()") === "0.0.1");
     const items = await until("Restart to Update in the tray", async () => {
       const labels = await app.inspector.eval<string[] | null>("e2e.tray()");
@@ -597,7 +597,7 @@ async function update(): Promise<void> {
     check("the update downloads and the tray offers Restart to Update", items !== null, `feed asked for: ${[...new Set(requests)].join(", ")}`);
     if (!items) return;
 
-    const ready = "Ovis 0.0.2 is ready";
+    const ready = "Pastir 0.0.2 is ready";
     const notifies = await app.inspector.eval<boolean>("e2e.electron.Notification.isSupported()");
     if (notifies) {
       const notified = await until("the update's notification", async () => {
@@ -615,7 +615,7 @@ async function update(): Promise<void> {
       log("this PC shows no notifications (no libnotify): the update's notification is not checked");
     }
 
-    await pressButton(app, "I've used Ovis before");
+    await pressButton(app, "I've used Pastir before");
     const lined = async () => { const text = await pageText(app); return text.includes(`${ready}.`) && await hasButton(app, "Restart to Update"); };
     const line = await until("the update's line in the window", async () => (await lined()) || null, 30_000).catch(() => false);
     check("the window says the update is ready, with Restart to Update", line === true);
@@ -631,7 +631,7 @@ async function update(): Promise<void> {
     }
 
     const feedAsked = () => requests.filter((name) => name === "latest-linux.yml").length;
-    const downloadsLogged = () => readFileSync(join(app.userData, "logs", "ovis.log"), "utf8").split("\n").filter((line) => line.startsWith("Update 0.0.2 is downloaded")).length;
+    const downloadsLogged = () => readFileSync(join(app.userData, "logs", "pastir.log"), "utf8").split("\n").filter((line) => line.startsWith("Update 0.0.2 is downloaded")).length;
     const notifiedCount = async () => (await app.inspector.eval<unknown[]>("e2e.notified()")).length;
     const before = { asked: feedAsked(), downloads: downloadsLogged(), notified: await notifiedCount() };
     const hourly = await app.inspector.eval<number>("(e2e.updateChecks.forEach((run) => run()), e2e.updateChecks.length)");
@@ -650,21 +650,21 @@ async function update(): Promise<void> {
     process.kill(stopped, "SIGKILL");
     const offered = await until("the connection screen's update line", async () => {
       const text = await pageText(app);
-      return (text.includes("Ovis stopped") && text.includes(ready) && await hasButton(app, "Restart to Update")) || null;
+      return (text.includes("Pastir stopped") && text.includes(ready) && await hasButton(app, "Restart to Update")) || null;
     }, 30_000).catch(() => false);
     check("the connection screen offers the update when the server has stopped", offered === true);
     await screenshot(app, "8-update-ready-connection-screen");
     await pressButton(app, "Try again");
-    await ovisLoaded(app);
+    await pastirLoaded(app);
     let server = await until("a new server", () => { const pid = saved(app).server?.pid; return pid !== undefined && pid !== stopped ? pid : null; }, 60_000).catch(() => -1);
     if (notifies) check("one notification so far, recorded for its version", (await app.inspector.eval<unknown[]>("e2e.notified()")).length === 1 && notices().notified === "0.0.2", JSON.stringify(notices()));
 
-    const heldFile = join(home, ".cache", "ovis-desktop-updater", "pending", newImage);
+    const heldFile = join(home, ".cache", "pastir-desktop-updater", "pending", newImage);
     const offers = async () => (await app.inspector.eval<string[] | null>("e2e.tray()"))?.includes("Restart to Update") === true;
     const lost = existsSync(heldFile) && await app.inspector.eval<boolean>(`(e2e.press("Restart to Update"), e2e.fs.rmSync(${JSON.stringify(heldFile)}), true)`).catch(() => false);
-    const resumed = await until("Ovis started again", () => { const pid = saved(app).server?.pid; return pid !== undefined && pid !== server ? pid : null; }, 60_000).catch(() => -1);
-    await ovisLoaded(app).catch(() => null);
-    check("an update gone by the time the server has stopped starts Ovis again as it was, without the offer", lost === true && resumed !== -1 && !alive(server) && alive(app.mainPid) && !(await offers()),
+    const resumed = await until("Pastir started again", () => { const pid = saved(app).server?.pid; return pid !== undefined && pid !== server ? pid : null; }, 60_000).catch(() => -1);
+    await pastirLoaded(app).catch(() => null);
+    check("an update gone by the time the server has stopped starts Pastir again as it was, without the offer", lost === true && resumed !== -1 && !alive(server) && alive(app.mainPid) && !(await offers()),
       `server ${server} -> ${resumed}, tray: ${(await app.inspector.eval<string[] | null>("e2e.tray()"))?.join(" / ")}`);
     if (resumed !== -1) server = resumed;
     await app.inspector.eval("(e2e.updateChecks.forEach((run) => run()), true)");
@@ -687,7 +687,7 @@ async function update(): Promise<void> {
     const replaced = await until("the new AppImage in place", () => readdirSync(join(root, "Applications")).find((name) => name.endsWith(".AppImage") && sha(join(root, "Applications", name)) === want) ?? null, 30_000).catch(() => null);
     check("the AppImage on disk is the new version", replaced !== null && readdirSync(join(root, "Applications")).length === 1, readdirSync(join(root, "Applications")).join(", "));
     const port = saved(app).port;
-    const relaunched = await until("the updated app to serve Ovis", async () => {
+    const relaunched = await until("the updated app to serve Pastir", async () => {
       const now = saved(app).server;
       if (!now || now.pid === server || !(await fetch(`http://127.0.0.1:${port}/api/session`)).ok) return null;
       const list = await Bun.$`ps -eo args=`.quiet().text();
@@ -702,7 +702,7 @@ async function update(): Promise<void> {
 
 /** the processes this run started, and theirs: every one whose environment carries the run's id */
 async function runProcesses(): Promise<number[]> {
-  const mark = `OVIS_E2E_RUN=${runId}`;
+  const mark = `PASTIR_E2E_RUN=${runId}`;
   if (process.platform === "linux") {
     return readdirSync("/proc").filter((name) => /^\d+$/.test(name)).filter((pid) => {
       try { return readFileSync(`/proc/${pid}/environ`, "latin1").split("\0").includes(mark); } catch { return false; }

@@ -136,14 +136,14 @@ export function useUpdates(enabled: boolean) {
   // read once: this page is what the last reload brought up
   const [reloaded] = useState(() => {
     const storage = deviceStorage();
-    try { return storage === null ? [] : reloadedPairs(storage); } catch (error) { console.warn("Ovis: the reloads this device asked for could not be read", error); return []; }
+    try { return storage === null ? [] : reloadedPairs(storage); } catch (error) { console.warn("Pastir: the reloads this device asked for could not be read", error); return []; }
   });
   // only "updated" is remembered: a part that failed to load is asked again each time, as no revision says it is fixed
   const remembered = reason === "updated" && pair !== null && reloaded.includes(pair);
   const reload = remembered ? (chunkFailed ? "incomplete" : null) : reason;
   const reloadApp = useCallback(() => {
     const storage = deviceStorage();
-    try { if (storage !== null && pair !== null && reload === "updated") rememberReload(storage, pair); } catch (error) { console.warn("Ovis: the reload was not remembered, so its line may come back", error); }
+    try { if (storage !== null && pair !== null && reload === "updated") rememberReload(storage, pair); } catch (error) { console.warn("Pastir: the reload was not remembered, so its line may come back", error); }
     window.location.reload();
   }, [pair, reload]);
   const needsReload = reload !== null;

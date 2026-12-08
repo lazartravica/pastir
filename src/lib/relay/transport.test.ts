@@ -220,7 +220,7 @@ it("resets the server request when an AbortSignal interrupts a streaming respons
 it("sends a request body where the browser has no Request.body, as Firefox", async () => {
   const native = globalThis.Request;
   globalThis.Request = class extends native {
-    override get body() { return this.url.startsWith("https://relay.ovis.invalid/") ? undefined as unknown as null : super.body; }
+    override get body() { return this.url.startsWith("https://relay.pastir.invalid/") ? undefined as unknown as null : super.body; }
   };
   cleanups.push(() => { globalThis.Request = native; });
   const f = await fixture({ dispatch: async (request) => new Response(await request.text()) });
@@ -232,7 +232,7 @@ it("sends a request body where the browser has no Request.body, as Firefox", asy
 function firefoxRequests(hold: Promise<void> = Promise.resolve()) {
   const native = globalThis.Request;
   const reads = { count: 0, bodies: 0 };
-  const page = (url: string): boolean => url.startsWith("https://relay.ovis.invalid/");
+  const page = (url: string): boolean => url.startsWith("https://relay.pastir.invalid/");
   globalThis.Request = class extends native {
     constructor(input: RequestInfo | URL, init?: RequestInit) {
       super(input, init);
@@ -1174,7 +1174,7 @@ it("falls back to the global relay when a regional one cannot be reached, and re
   expect(f.attempts.relays).toEqual([REGIONAL_RELAYS[0]!, GLOBAL_RELAY, GLOBAL_RELAY]);
 });
 
-it("never falls back from a relay that is not one of Ovis's regional relays", async () => {
+it("never falls back from a relay that is not one of Pastir's regional relays", async () => {
   await expect(fixture({}, { relay: "wss://relay.example", unreachable: 1 })).rejects.toBeInstanceOf(RelayUnreachableError);
 });
 

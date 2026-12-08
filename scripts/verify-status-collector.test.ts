@@ -5,7 +5,7 @@ import { collectorPins, drift } from "./verify-status-collector.ts";
 
 const procedure = `Collector or wire code changed in the declarations below.
 1. Read the changed guards against .claude/skills/verify-status-collector/README.md. If the wire or scheduling contract changed, update the fake, bounds and mutations first.
-2. From the repo root, export TMPDIR=$HOME/.cache/ovis-tmp/status-collector; mkdir -p "$TMPDIR"
+2. From the repo root, export TMPDIR=$HOME/.cache/pastir-tmp/status-collector; mkdir -p "$TMPDIR"
    check=.claude/skills/verify-status-collector/check.ts
    for run in $(bun "$check" --list); do bun "$check" "$run" || break; done
    (each run is one process; growth, the longest, takes about seven minutes on a loaded P620)

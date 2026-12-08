@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { appFaces } from "./app-faces.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 
-await withDemoBrowser({ tempPrefix: "ovis-header-context-", prefix: "/" }, async ({ newContext, baseUrl, evidence }) => {
+await withDemoBrowser({ tempPrefix: "pastir-header-context-", prefix: "/" }, async ({ newContext, baseUrl, evidence }) => {
   for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
     const context = await newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, isMobile: width === 390, hasTouch: width === 390 });
     try {
       await context.addInitScript(({ width, theme }) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme }));
-        if (width === 1440) sessionStorage.setItem("ovis:split", JSON.stringify({ other: { machineId: "local", paneId: "w1C:p1" }, bSide: "right", active: "a" }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme }));
+        if (width === 1440) sessionStorage.setItem("pastir:split", JSON.stringify({ other: { machineId: "local", paneId: "w1C:p1" }, bSide: "right", active: "a" }));
       }, { width, theme });
       for (const pane of [
         { id: "w1H:p1", title: "Fix the flaky retry test", agent: "Claude Code", workspace: "flaky-retry-test" },

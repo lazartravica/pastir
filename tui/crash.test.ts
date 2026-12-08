@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crashRecord, recordCrash } from "./crash.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-crash-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-crash-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const AT = new Date(Date.UTC(2030, 0, 1));
 

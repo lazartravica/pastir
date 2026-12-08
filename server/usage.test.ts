@@ -471,7 +471,7 @@ describe("providers", () => {
     write(join(home, ".claude", ".credentials.json"), { claudeAiOauth: { accessToken: "k", expiresAt: NOW + 24 * HOUR } });
     write(join(home, ".claude.json"), { oauthAccount: { accountUuid: "a" } });
     const path = join(home, ".herdr", "statusline-last.json");
-    // a session Ovis started keeps the status line fresh, from the server's start on
+    // a session Pastir started keeps the status line fresh, from the server's start on
     const capture = (fiveHour: number) => {
       write(path, { _herdr: { account: { id: "a" } }, rate_limits: {
         five_hour: { used_percentage: fiveHour, resets_at: (now + HOUR) / 1000 }, seven_day: { used_percentage: 64, resets_at: (NOW + 96 * HOUR) / 1000 },

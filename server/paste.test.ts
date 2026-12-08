@@ -8,53 +8,53 @@ import * as client from "./herdr/client.ts";
 import { MAX_IMAGE_BYTES, PasteImageError, pasteDirectory, preparePasteDirectory, savePaneImage } from "./paste.ts";
 
 describe("pasteDirectory", () => {
-  const previous = process.env["OVIS_PASTE_DIR"];
+  const previous = process.env["PASTIR_PASTE_DIR"];
   afterEach(() => {
-    if (previous === undefined) delete process.env["OVIS_PASTE_DIR"]; else process.env["OVIS_PASTE_DIR"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_PASTE_DIR"]; else process.env["PASTIR_PASTE_DIR"] = previous;
   });
 
   it("keeps attachments next to the pane, or in the temp dir without a cwd", () => {
-    delete process.env["OVIS_PASTE_DIR"];
-    expect(pasteDirectory("/work/repo")).toBe(join("/work/repo", ".ovis"));
-    expect(pasteDirectory(null)).toBe(join(tmpdir(), "ovis", ".ovis"));
+    delete process.env["PASTIR_PASTE_DIR"];
+    expect(pasteDirectory("/work/repo")).toBe(join("/work/repo", ".pastir"));
+    expect(pasteDirectory(null)).toBe(join(tmpdir(), "pastir", ".pastir"));
   });
 
-  it("uses OVIS_PASTE_DIR for every pane when set, as an absolute path", () => {
-    process.env["OVIS_PASTE_DIR"] = "/var/tmp/pastes";
+  it("uses PASTIR_PASTE_DIR for every pane when set, as an absolute path", () => {
+    process.env["PASTIR_PASTE_DIR"] = "/var/tmp/pastes";
     expect(pasteDirectory("/work/repo")).toBe(resolve("/var/tmp/pastes"));
     expect(pasteDirectory(undefined)).toBe(resolve("/var/tmp/pastes"));
-    process.env["OVIS_PASTE_DIR"] = "pastes";
+    process.env["PASTIR_PASTE_DIR"] = "pastes";
     expect(pasteDirectory("/work/repo")).toBe(resolve("pastes"));
   });
 
   it("expands a leading ~ to the home directory", () => {
-    process.env["OVIS_PASTE_DIR"] = "~/pastes";
+    process.env["PASTIR_PASTE_DIR"] = "~/pastes";
     expect(pasteDirectory("/work/repo")).toBe(join(homedir(), "pastes"));
-    process.env["OVIS_PASTE_DIR"] = "~";
+    process.env["PASTIR_PASTE_DIR"] = "~";
     expect(pasteDirectory("/work/repo")).toBe(homedir());
-    process.env["OVIS_PASTE_DIR"] = "~/";
+    process.env["PASTIR_PASTE_DIR"] = "~/";
     expect(pasteDirectory("/work/repo")).toBe(homedir());
   });
 
   it("stays under the home directory with a doubled or a Windows separator after ~", () => {
-    process.env["OVIS_PASTE_DIR"] = "~//pastes";
+    process.env["PASTIR_PASTE_DIR"] = "~//pastes";
     expect(pasteDirectory("/work/repo")).toBe(join(homedir(), "pastes"));
-    process.env["OVIS_PASTE_DIR"] = "~\\pastes";
+    process.env["PASTIR_PASTE_DIR"] = "~\\pastes";
     expect(pasteDirectory("/work/repo")).toBe(join(homedir(), "pastes"));
-    process.env["OVIS_PASTE_DIR"] = "~pastes";
+    process.env["PASTIR_PASTE_DIR"] = "~pastes";
     expect(pasteDirectory("/work/repo")).toBe(resolve("~pastes"));
   });
 
   it("ignores spaces around the value, and a value of only spaces", () => {
-    process.env["OVIS_PASTE_DIR"] = "  /var/tmp/pastes  ";
+    process.env["PASTIR_PASTE_DIR"] = "  /var/tmp/pastes  ";
     expect(pasteDirectory("/work/repo")).toBe(resolve("/var/tmp/pastes"));
-    process.env["OVIS_PASTE_DIR"] = "   ";
-    expect(pasteDirectory("/work/repo")).toBe(join("/work/repo", ".ovis"));
+    process.env["PASTIR_PASTE_DIR"] = "   ";
+    expect(pasteDirectory("/work/repo")).toBe(join("/work/repo", ".pastir"));
   });
 
-  it("treats an empty OVIS_PASTE_DIR as unset", () => {
-    process.env["OVIS_PASTE_DIR"] = "";
-    expect(pasteDirectory("/work/repo")).toBe(join("/work/repo", ".ovis"));
+  it("treats an empty PASTIR_PASTE_DIR as unset", () => {
+    process.env["PASTIR_PASTE_DIR"] = "";
+    expect(pasteDirectory("/work/repo")).toBe(join("/work/repo", ".pastir"));
   });
 });
 
@@ -81,19 +81,19 @@ describe("savePaneImage", () => {
     bytes([0xc7, 0xc9, 0xc6, 0x38, 0x39, 0xe1]),
     bytes([0xd2, 0xc9, 0xc6, 0xc6, 4, 0, 0, 0, 0xd7, 0xc5, 0xc2, 0xd0]),
   ];
-  const previous = process.env["OVIS_PASTE_DIR"];
+  const previous = process.env["PASTIR_PASTE_DIR"];
   let cwd = "";
   let paneGet: ReturnType<typeof spyOn<typeof client, "paneGet">>;
 
   beforeEach(() => {
-    delete process.env["OVIS_PASTE_DIR"];
-    cwd = mkdtempSync(join(tmpdir(), "ovis-paste-"));
+    delete process.env["PASTIR_PASTE_DIR"];
+    cwd = mkdtempSync(join(tmpdir(), "pastir-paste-"));
     paneGet = spyOn(client, "paneGet").mockResolvedValue({ pane_id: "w1:p1", cwd } as PaneInfo);
   });
   afterEach(() => {
     paneGet.mockRestore();
     rmSync(cwd, { recursive: true, force: true });
-    if (previous === undefined) delete process.env["OVIS_PASTE_DIR"]; else process.env["OVIS_PASTE_DIR"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_PASTE_DIR"]; else process.env["PASTIR_PASTE_DIR"] = previous;
   });
 
   const save = (contentType: string, data: Buffer | string, name?: string) =>
@@ -108,7 +108,7 @@ describe("savePaneImage", () => {
     for (const [extension, data] of [...Object.entries(RASTERS), ["gif", GIF89A] as const]) {
       for (const contentType of RASTER_TYPES) {
         const path = await save(contentType, data, "shot.png");
-        expect(dirname(path)).toBe(join(cwd, ".ovis"));
+        expect(dirname(path)).toBe(join(cwd, ".pastir"));
         expect(basename(path)).toMatch(new RegExp(`^paste-\\d{8}-\\d{6}-[0-9a-f]{8}\\.${extension}$`));
         expect(readFileSync(path).equals(data)).toBe(true);
         if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(0o600);
@@ -124,7 +124,7 @@ describe("savePaneImage", () => {
       }
     }
     expect(paneGet).not.toHaveBeenCalled();
-    expect(existsSync(join(cwd, ".ovis"))).toBe(false);
+    expect(existsSync(join(cwd, ".pastir"))).toBe(false);
     expect((await refusal(save("image/png", ""))).code).toBe("empty_image");
     expect((await refusal(save("image/png", "A".repeat(Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 8)))).code).toBe("image_too_large");
     expect(paneGet).not.toHaveBeenCalled();
@@ -155,21 +155,21 @@ describe("savePaneImage", () => {
 });
 
 describe("preparePasteDirectory", () => {
-  const saved = { dir: process.env["OVIS_PASTE_DIR"], tmp: process.env["TMPDIR"] };
+  const saved = { dir: process.env["PASTIR_PASTE_DIR"], tmp: process.env["TMPDIR"] };
   const roots: string[] = [];
   const temp = () => { const root = mkdtempSync(join(tmpdir(), "herdr-paste-dir-")); roots.push(root); return root; };
   afterEach(() => {
-    if (saved.dir === undefined) delete process.env["OVIS_PASTE_DIR"]; else process.env["OVIS_PASTE_DIR"] = saved.dir;
+    if (saved.dir === undefined) delete process.env["PASTIR_PASTE_DIR"]; else process.env["PASTIR_PASTE_DIR"] = saved.dir;
     if (saved.tmp === undefined) delete process.env["TMPDIR"]; else process.env["TMPDIR"] = saved.tmp;
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   });
 
   it("creates a self-ignoring default paste directory", () => {
     for (const value of [undefined, "", "   "]) {
-      if (value === undefined) delete process.env["OVIS_PASTE_DIR"]; else process.env["OVIS_PASTE_DIR"] = value;
+      if (value === undefined) delete process.env["PASTIR_PASTE_DIR"]; else process.env["PASTIR_PASTE_DIR"] = value;
       const cwd = temp();
       const directory = preparePasteDirectory(cwd);
-      expect(directory).toBe(join(cwd, ".ovis"));
+      expect(directory).toBe(join(cwd, ".pastir"));
       expect(readFileSync(join(directory, ".gitignore"), "utf8")).toBe("*\n");
       if (process.platform !== "win32") expect(statSync(join(directory, ".gitignore")).mode & 0o777).toBe(0o600);
       expect(preparePasteDirectory(cwd)).toBe(directory);
@@ -178,60 +178,60 @@ describe("preparePasteDirectory", () => {
   });
 
   it.skipIf(process.platform === "win32")("ignores the temp-dir fallback of a pane without a cwd too", () => {
-    delete process.env["OVIS_PASTE_DIR"];
+    delete process.env["PASTIR_PASTE_DIR"];
     const tmp = temp();
     process.env["TMPDIR"] = tmp;
     const directory = preparePasteDirectory(null);
-    expect(directory).toBe(join(tmp, "ovis", ".ovis"));
+    expect(directory).toBe(join(tmp, "pastir", ".pastir"));
     expect(readFileSync(join(directory, ".gitignore"), "utf8")).toBe("*\n");
   });
 
   it("keeps an ignore file that is already there, a link included, byte for byte", () => {
-    delete process.env["OVIS_PASTE_DIR"];
+    delete process.env["PASTIR_PASTE_DIR"];
     const custom = temp();
-    mkdirSync(join(custom, ".ovis"));
-    writeFileSync(join(custom, ".ovis", ".gitignore"), "# mine\n*.png\n!keep.txt");
+    mkdirSync(join(custom, ".pastir"));
+    writeFileSync(join(custom, ".pastir", ".gitignore"), "# mine\n*.png\n!keep.txt");
     preparePasteDirectory(custom);
-    expect(readFileSync(join(custom, ".ovis", ".gitignore"), "utf8")).toBe("# mine\n*.png\n!keep.txt");
+    expect(readFileSync(join(custom, ".pastir", ".gitignore"), "utf8")).toBe("# mine\n*.png\n!keep.txt");
     if (process.platform === "win32") return; // creating a symlink needs developer mode there
     const outside = temp();
     writeFileSync(join(outside, "rules"), "shared\n");
     for (const target of [join(outside, "rules"), join(outside, "missing")]) {
       const cwd = temp();
-      mkdirSync(join(cwd, ".ovis"));
-      symlinkSync(target, join(cwd, ".ovis", ".gitignore"));
+      mkdirSync(join(cwd, ".pastir"));
+      symlinkSync(target, join(cwd, ".pastir", ".gitignore"));
       preparePasteDirectory(cwd);
-      expect(lstatSync(join(cwd, ".ovis", ".gitignore")).isSymbolicLink()).toBe(true);
-      expect(readlinkSync(join(cwd, ".ovis", ".gitignore"))).toBe(target);
+      expect(lstatSync(join(cwd, ".pastir", ".gitignore")).isSymbolicLink()).toBe(true);
+      expect(readlinkSync(join(cwd, ".pastir", ".gitignore"))).toBe(target);
     }
     // neither the link's file nor a dangling link's target is written through it
     expect(readFileSync(join(outside, "rules"), "utf8")).toBe("shared\n");
     expect(existsSync(join(outside, "missing"))).toBe(false);
   });
 
-  it.skipIf(process.platform === "win32")("writes no ignore file through a .ovis that is a link to another folder", () => {
-    delete process.env["OVIS_PASTE_DIR"];
+  it.skipIf(process.platform === "win32")("writes no ignore file through a .pastir that is a link to another folder", () => {
+    delete process.env["PASTIR_PASTE_DIR"];
     const outside = temp();
     writeFileSync(join(outside, "user-file"), "theirs\n");
     const cwd = temp();
-    symlinkSync(outside, join(cwd, ".ovis"));
-    expect(preparePasteDirectory(cwd)).toBe(join(cwd, ".ovis"));
+    symlinkSync(outside, join(cwd, ".pastir"));
+    expect(preparePasteDirectory(cwd)).toBe(join(cwd, ".pastir"));
     expect(readdirSync(outside)).toEqual(["user-file"]);
   });
 
   it("never creates an ignore in a trimmed nonempty override", () => {
     const cwd = temp();
     const override = join(temp(), "pastes");
-    process.env["OVIS_PASTE_DIR"] = `  ${override}  `;
+    process.env["PASTIR_PASTE_DIR"] = `  ${override}  `;
     expect(preparePasteDirectory(cwd)).toBe(override);
     expect(statSync(override).isDirectory()).toBe(true);
     expect(existsSync(join(override, ".gitignore"))).toBe(false);
-    process.env["OVIS_PASTE_DIR"] = join(cwd, ".ovis");
-    expect(preparePasteDirectory(cwd)).toBe(join(cwd, ".ovis"));
-    expect(existsSync(join(cwd, ".ovis", ".gitignore"))).toBe(false);
+    process.env["PASTIR_PASTE_DIR"] = join(cwd, ".pastir");
+    expect(preparePasteDirectory(cwd)).toBe(join(cwd, ".pastir"));
+    expect(existsSync(join(cwd, ".pastir", ".gitignore"))).toBe(false);
     const home = temp();
     const child = Bun.spawnSync([process.execPath, "-e", `const { preparePasteDirectory } = await import(${JSON.stringify(join(import.meta.dir, "paste.ts"))}); console.log(preparePasteDirectory(${JSON.stringify(cwd)}));`], {
-      env: { ...process.env, HOME: home, USERPROFILE: home, OVIS_PASTE_DIR: " ~/pastes " },
+      env: { ...process.env, HOME: home, USERPROFILE: home, PASTIR_PASTE_DIR: " ~/pastes " },
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -242,15 +242,15 @@ describe("preparePasteDirectory", () => {
   });
 
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("reports an ignore file it could not create", () => {
-    delete process.env["OVIS_PASTE_DIR"];
+    delete process.env["PASTIR_PASTE_DIR"];
     const cwd = temp();
-    mkdirSync(join(cwd, ".ovis"));
-    chmodSync(join(cwd, ".ovis"), 0o500);
+    mkdirSync(join(cwd, ".pastir"));
+    chmodSync(join(cwd, ".pastir"), 0o500);
     try {
       expect(() => preparePasteDirectory(cwd)).toThrow(expect.objectContaining({ code: "EACCES" }));
-      expect(existsSync(join(cwd, ".ovis", ".gitignore"))).toBe(false);
+      expect(existsSync(join(cwd, ".pastir", ".gitignore"))).toBe(false);
     } finally {
-      chmodSync(join(cwd, ".ovis"), 0o700);
+      chmodSync(join(cwd, ".pastir"), 0o700);
     }
   });
 });

@@ -66,14 +66,14 @@ jobs:
       - name: Build ${{ matrix.target }}
         working-directory: app/electron
         env:
-          OVIS_RELEASE_TAG: ''
-          OVIS_UPDATE_FEED: ''
+          PASTIR_RELEASE_TAG: ''
+          PASTIR_UPDATE_FEED: ''
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: bun run dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ovis-desktop-check-${{ matrix.target }}
+          name: pastir-desktop-check-${{ matrix.target }}
           path: |
-            app/electron/dist/Ovis-*
+            app/electron/dist/Pastir-*
             app/electron/dist/latest*.yml
           if-no-files-found: error

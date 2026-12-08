@@ -32,7 +32,7 @@ export function useOwnWindowPrompts(relayPairings: readonly RelayPairingRequest[
     if (!ownWindow || !unlocked) return;
     const resume = new AbortController();
     void resumePcMove(resume.signal).catch((error: unknown) => {
-      if (!resume.signal.aborted) console.warn("Ovis: the pending PC move could not resume", error instanceof Error ? error.name : error);
+      if (!resume.signal.aborted) console.warn("Pastir: the pending PC move could not resume", error instanceof Error ? error.name : error);
     });
     // a PC whose account no longer exists goes into the account this window is signed in to, with no question
     let moving = false;
@@ -43,7 +43,7 @@ export function useOwnWindowPrompts(relayPairings: readonly RelayPairingRequest[
       if (moving) { again = (again ?? false) || fresh; return; }
       moving = true;
       void moveFromGoneAccount(resume.signal, { fresh }).catch((error: unknown) => {
-        if (!resume.signal.aborted) console.warn("Ovis: this PC could not leave the account that no longer exists", error instanceof Error ? error.name : error);
+        if (!resume.signal.aborted) console.warn("Pastir: this PC could not leave the account that no longer exists", error instanceof Error ? error.name : error);
       }).finally(() => {
         moving = false;
         const next = again;

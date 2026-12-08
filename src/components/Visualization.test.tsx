@@ -14,7 +14,7 @@ let page: Page;
 let asked: string[] = [];
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   jest.useFakeTimers();
   Object.defineProperties(page.window, {
     setTimeout: { configurable: true, value: setTimeout },

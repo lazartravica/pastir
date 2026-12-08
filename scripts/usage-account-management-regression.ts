@@ -8,7 +8,7 @@ import { buildDemoApp } from "./demo-build.ts";
 import { chromePath } from "./chrome-path.ts";
 import type { UsageContext } from "../server/usage.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-account-management-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-account-management-"));
 process.env["HERDR_SOCKET"] = join(root, "absent-herdr.sock");
 const { createServer } = await import("../server/index.ts");
 const { UsageLoginService } = await import("../server/usage-login.ts");
@@ -89,7 +89,7 @@ for await (const code of console) {
     api = start();
     const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 1000 }, locale: "en-US", colorScheme: theme, isMobile: width === 390, hasTouch: width === 390 });
     await context.addInitScript((theme) => {
-      if (!localStorage.getItem("ovis:settings")) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme, showUsage: true }));
+      if (!localStorage.getItem("pastir:settings")) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme, showUsage: true }));
     }, theme);
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);

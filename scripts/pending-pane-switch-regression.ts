@@ -25,9 +25,9 @@ async function until(check: () => boolean | Promise<boolean>, label: string): Pr
 }
 const paste = (text: string) => `\u001b[200~${text}\u001b[201~\r`;
 try {
-  const owner = await workspaceCreate({ cwd: root, label: "ovis-test-pending-owner" });
+  const owner = await workspaceCreate({ cwd: root, label: "pastir-test-pending-owner" });
   workspaces.push(owner.workspace.workspace_id);
-  const away = await workspaceCreate({ cwd: root, label: "ovis-test-pending-away" });
+  const away = await workspaceCreate({ cwd: root, label: "pastir-test-pending-away" });
   workspaces.push(away.workspace.workspace_id);
   const pane = owner.root_pane.pane_id;
   await tabRename(owner.root_pane.tab_id, "Pending owner");
@@ -51,7 +51,7 @@ try {
   server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: join(root, "state"), usage: new UsageService(undefined, []) });
   browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox", "--accept-lang=en-US"] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
-  await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "chat", alertsOn: false })));
+  await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "chat", alertsOn: false })));
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   const errors: string[] = [];
@@ -371,7 +371,7 @@ try {
 
   // (a) another browser session: its saved copy, but none of this browser's receipts
   const otherBrowser = await queue("unproven in another browser session");
-  await page.evaluate(() => localStorage.setItem("ovis:pi-receipt-resume", crypto.randomUUID()));
+  await page.evaluate(() => localStorage.setItem("pastir:pi-receipt-resume", crypto.randomUUID()));
   await reload();
   await unproven(otherBrowser.text, "another browser session");
 
@@ -379,19 +379,19 @@ try {
   const provenThenMoved = await queue("proven here, unproven in another browser session");
   await lostConnection();
   await until(async () => await rows().filter({ hasText: provenThenMoved.text }).getAttribute("data-state") === "held", "the copy is proven held on this page first");
-  await page.evaluate(() => localStorage.setItem("ovis:pi-receipt-resume", crypto.randomUUID()));
+  await page.evaluate(() => localStorage.setItem("pastir:pi-receipt-resume", crypto.randomUUID()));
   await reload();
   await unproven(provenThenMoved.text, "proven on another page");
 
   // (b) past the ten minutes the bridge keeps a held receipt. A witness tab with this browser's resume
   // ID but storage of its own is told the receipt once the bridge kept it: only then does the clock move.
   const expired = await queue("unproven after the receipt expired");
-  const resumeId = await page.evaluate(() => localStorage.getItem("ovis:pi-receipt-resume"));
+  const resumeId = await page.evaluate(() => localStorage.getItem("pastir:pi-receipt-resume"));
   assert.ok(resumeId, "this browser has a resume ID");
   const witness = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   await witness.addInitScript((id) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "chat", alertsOn: false }));
-    localStorage.setItem("ovis:pi-receipt-resume", id);
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "chat", alertsOn: false }));
+    localStorage.setItem("pastir:pi-receipt-resume", id);
   }, resumeId);
   const witnessPage = await witness.newPage();
   let witnessAttached = false, witnessTold = false;

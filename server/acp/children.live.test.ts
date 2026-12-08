@@ -12,9 +12,9 @@ import { FAKE_AGENT, KEEPER_BUILD, keeperBuilt, until } from "./keeper.fake.ts";
 
 /**
  * AcpChildren against a real hc, in a core of its own (scripts/test-hc.ts): a session, state, config and runtime folders
- * no other core uses, so the user's core and the Herdr app never see it. Run with OVIS_TEST_HC_BIN set to an hc.
+ * no other core uses, so the user's core and the Herdr app never see it. Run with PASTIR_TEST_HC_BIN set to an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 const TEST_MS = 30_000;
 const WAIT_MS = 10_000;
 

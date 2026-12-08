@@ -7,7 +7,7 @@ import type { ConversationPart } from "../shared/protocol.ts";
 import { createClaudeTranscriptParser, forgetTranscriptState, parseClaudeTranscript, transcriptPage, transcriptToolOutput } from "./conversation.ts";
 
 // Recorded from OmO (senpi 2026.10, anthropic-subscription) driving Claude Code 2.1.295 through its SDK; only the
-// home directory and two settings' pre-Ovis names are renamed. senpi runs each tool on its host: Claude Code records the call with senpi's
+// home directory and two settings' pre-Pastir names are renamed. senpi runs each tool on its host: Claude Code records the call with senpi's
 // PreToolUse denial, then the host's result arrives as the next prompt's text, `Tool result (<tool>, id=<id>):`.
 // The first record answers a call made before the recording starts; the last prompt carries two results and a
 // message the lead typed meanwhile.
@@ -51,7 +51,7 @@ describe("senpi host tool results in a Claude Code transcript", () => {
   describe("read in pages, as the chat reads a file", () => {
     const roots: string[] = [];
     afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); forgetTranscriptState(); });
-    const file = (): string => { const root = mkdtempSync(join(tmpdir(), "ovis-host-tools-")); roots.push(root); return join(root, "session.jsonl"); };
+    const file = (): string => { const root = mkdtempSync(join(tmpdir(), "pastir-host-tools-")); roots.push(root); return join(root, "session.jsonl"); };
     const lines = recorded.split("\n").filter(Boolean);
     const expected = parseClaudeTranscript(recorded);
 
@@ -79,7 +79,7 @@ describe("senpi host tool results in a Claude Code transcript", () => {
     const roots: string[] = [];
     afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); forgetTranscriptState(); });
     const page = (records: unknown[]) => {
-      const root = mkdtempSync(join(tmpdir(), "ovis-host-tools-")); roots.push(root);
+      const root = mkdtempSync(join(tmpdir(), "pastir-host-tools-")); roots.push(root);
       const path = join(root, "session.jsonl");
       writeFileSync(path, `${records.map((record) => JSON.stringify(record)).join("\n")}\n`);
       return said(transcriptPage("claude-transcript", path).turns);

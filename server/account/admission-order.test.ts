@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-admission-order-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-admission-order-"));
   dirs.push(dir);
   return dir;
 }

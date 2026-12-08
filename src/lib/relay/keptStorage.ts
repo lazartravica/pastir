@@ -7,7 +7,7 @@ import { KEPT_COOKIE, KEPT_PATH } from "../../../shared/web-policy.ts";
  *
  * `keep` asks the browser to keep the page's storage (navigator.storage.persist) and has the host set a mark: the
  * cookie the host sends with `KEPT_PATH` (scripts/shell-build.ts shellHeaders), which those clearings leave, as they
- * leave every cookie a server set. A front page with nothing saved and that mark knows this browser held Ovis before, and
+ * leave every cookie a server set. A front page with nothing saved and that mark knows this browser held Pastir before, and
  * says so instead of greeting a new device (RelayShell's `wiped`). The person removing the last of it (Forget, Sign
  * out) drops the mark with it.
  */

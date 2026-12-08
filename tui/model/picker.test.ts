@@ -15,7 +15,7 @@ const after = (state: ModelState, ...events: ModelEvent[]): ModelState => events
 
 const world: World = {
   workspaces: [
-    { id: "w1", name: "ovis", tabs: [{ id: "t1", name: "main", panes: [{ id: "p1", name: "lead", agent: "claude" }, { id: "p2", name: "shell" }] }, { id: "t2", name: "logs", panes: [{ id: "p3", name: "tail" }] }] },
+    { id: "w1", name: "pastir", tabs: [{ id: "t1", name: "main", panes: [{ id: "p1", name: "lead", agent: "claude" }, { id: "p2", name: "shell" }] }, { id: "t2", name: "logs", panes: [{ id: "p3", name: "tail" }] }] },
     { id: "w2", name: "docs", tabs: [{ id: "t3", name: "notes", panes: [{ id: "p4", name: "문서" }] }] },
   ],
 };
@@ -138,7 +138,7 @@ describe("the picker on screen", () => {
     expect(row).toBeGreaterThan(3);
     await run.keys(`click@10:${row}`);
     await run.advance(10);
-    expect([run.loop.model().overlays, run.loop.model().focus.tabs["w-ovis"]]).toEqual([[], "t-logs"]);
+    expect([run.loop.model().overlays, run.loop.model().focus.tabs["w-pastir"]]).toEqual([[], "t-logs"]);
   }, TEST_MS);
 
   const received = (run: Run) => Object.fromEntries(["t1", "t2", "t4"].map((id) => [id, run.core.program(id).receivedHex()]).filter(([, hex]) => hex !== ""));

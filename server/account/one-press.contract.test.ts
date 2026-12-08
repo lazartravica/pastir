@@ -40,7 +40,7 @@ async function admitAt(f: Pc, account: string, twoStep: boolean | null = true): 
   const token = f.account.issueToken(account, { twoStep });
   const call = (path: string, method: string, body: unknown) =>
     f.account.fetch(new Request(`https://account.test${path}`, { method, headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }));
-  const listed = await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" });
+  const listed = await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" });
   if (!listed.ok) throw new Error(`The PC was not listed: ${listed.status} ${await listed.text()}`);
   const admitted = await call(`/v1/pcs/${identity.server_id}/admit`, "POST", {});
   if (!admitted.ok) throw new Error(`The PC was not admitted: ${admitted.status} ${await admitted.text()}`);
@@ -305,7 +305,7 @@ const bindingOf = (stateDir: string) => JSON.parse(readFileSync(join(stateDir, "
  */
 async function restartedFrom(f: Pc, options: { legacy?: boolean; receipt?: boolean; pull?: boolean; fetch?: (request: Request) => Promise<Response>; edit?: (state: { clears: Record<string, unknown>[] }) => void } = {}) {
   await f.app.stop();
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-upgrade-listing-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-upgrade-listing-"));
   cpSync(f.stateDir, stateDir, { recursive: true });
   const path = join(stateDir, "account-pc.json");
   const state = JSON.parse(readFileSync(path, "utf8"));
@@ -1133,7 +1133,7 @@ test("removed PC: restarting after a bare relist cannot release the old phone ro
   await remove();
   await relist();
   // A distinct folder forces all path-keyed state handles to reopen the files from disk.
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relisted-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relisted-"));
   cpSync(f.stateDir, stateDir, { recursive: true });
   const app = createServer({ stateDir, port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null,
     registerBridge: false, sidecar: false, accountOpensAll: true, accountService: { url: "https://account.test", fetch: f.account.fetch } });
@@ -1212,8 +1212,8 @@ test("a device through the relay cannot press, and a watching one cannot either:
   await admitAt(f, "acct_1");
   const serverId = f.app.context.services.relay.currentIdentity()!.server_id;
   const relayed = async (role: "drive" | "watch") => {
-    const response = await handleRequest(new Request("https://relay.ovis.invalid/api/account/one-press", {
-      method: "POST", headers: { origin: "https://relay.ovis.invalid", "x-herdr-machine": "1", "content-type": "application/json" }, body: JSON.stringify({ account: "acct_1" }),
+    const response = await handleRequest(new Request("https://relay.pastir.invalid/api/account/one-press", {
+      method: "POST", headers: { origin: "https://relay.pastir.invalid", "x-herdr-machine": "1", "content-type": "application/json" }, body: JSON.stringify({ account: "acct_1" }),
     }), { ...f.app.context, peer: { kind: "relay", device: { id: "aaaaaaaaaaaaaaaa", label: "Relay", role }, sessionId: "s", serverId, key: "" }, timeout: () => {} });
     return [response?.status, ((await response!.json()) as { error: { code: string } }).error.code];
   };
@@ -1223,7 +1223,7 @@ test("a device through the relay cannot press, and a watching one cannot either:
 });
 
 test("an open LAN window cannot press", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-one-press-open-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-one-press-open-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, machines: false, sidecar: false, accountOpensAll: true });
   try {
     const base = `http://192.168.1.10:${app.port}`;
@@ -1271,7 +1271,7 @@ test("service unlisting clears one-press status without a screen channel", async
   expect(await f.status()).toMatchObject({ account: null });
 });
 
-test.skipIf(process.platform !== "linux").each(["herdr-web-ui", "ovis"])("sibling unlisting: offline restart from %s keeps only this PC's pairings", async restartFolder => {
+test.skipIf(process.platform !== "linux").each(["herdr-web-ui", "pastir"])("sibling unlisting: offline restart from %s keeps only this PC's pairings", async restartFolder => {
   const screen = new TransformStream<Uint8Array, Uint8Array>();
   const writer = screen.writable.getWriter();
   const legacy = await memberRow("acct_1");
@@ -1313,7 +1313,7 @@ test.skipIf(process.platform !== "linux").each(["herdr-web-ui", "ovis"])("siblin
   await f.app.stop();
   const root = mkdtempSync(join(tmpdir(), "unlisting-siblings-"));
   try {
-    const active = join(root, "herdr-web-ui"), sibling = join(root, "ovis");
+    const active = join(root, "herdr-web-ui"), sibling = join(root, "pastir");
     for (const dest of [active, sibling]) cpSync(f.stateDir, dest, { recursive: true });
     // the sibling's registry is the copy the bound start's merge writes there (imported rows without an origin)
     rmSync(join(sibling, "devices.json"));
@@ -1366,7 +1366,7 @@ test.skipIf(process.platform !== "linux" || process.getuid?.() === 0).each(["wri
   await f.app.stop();
   const root = mkdtempSync(join(tmpdir(), "unlisting-readd-"));
   try {
-    const active = join(root, "herdr-web-ui"), sibling = join(root, "ovis");
+    const active = join(root, "herdr-web-ui"), sibling = join(root, "pastir");
     cpSync(f.stateDir, active, { recursive: true });
     mkdirSync(sibling, { mode: 0o700 });
     const start = () => createServer({ port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, registerBridge: false, sidecar: false,
@@ -1469,7 +1469,7 @@ test("first-PC exemption: an account whose only device key (revoked included) ca
 });
 
 test("a LAN window holding the access token, or any window that is not this PC's own, cannot press", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-one-press-token-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-one-press-token-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "secret-token", tailscaleOwner: null, machines: false, sidecar: false, accountOpensAll: true });
   try {
     const base = `http://192.168.1.10:${app.port}`;
@@ -1531,7 +1531,7 @@ test("first-PC exemption: a device key the admitting sign-in registered itself d
   const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   f.account.registerSessionKey(token, await exportAccountKey(keys.publicKey), "This browser");
   const call = (path: string, method: string, body: unknown) => f.account.fetch(new Request(`https://account.test${path}`, { method, headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }));
-  expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" })).ok).toBe(true);
+  expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" })).ok).toBe(true);
   expect((await call(`/v1/pcs/${identity.server_id}/admit`, "POST", {})).status).toBe(200);
   expect((await press(f, "acct_own")).status).toBe(200);
 });
@@ -1590,7 +1590,7 @@ test("first-PC exemption: the same sign-in may repeat its admit before the PC re
   const identity = f.app.context.services.relay.currentIdentity()!;
   const token = f.account.issueToken("acct_retry", { twoStep: null });
   const call = (path: string, method: string, body: unknown) => f.account.fetch(new Request(`https://account.test${path}`, { method, headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }));
-  expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" })).ok).toBe(true);
+  expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" })).ok).toBe(true);
   const first = await (await call(`/v1/pcs/${identity.server_id}/admit`, "POST", {})).json() as { admitted_at: string };
   const again = await call(`/v1/pcs/${identity.server_id}/admit`, "POST", {});
   expect(again.status).toBe(200);

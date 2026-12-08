@@ -33,7 +33,7 @@ it("checks the PC surfaces in every directory the PC row rule names", () => {
 });
 
 it("reports direct and computed MyPc.accountOpen reads but not a chosen Attempt key or row write", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-pc-row-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-pc-row-"));
   const file = join(dir, "PcRowFixture.tsx");
   const imported = (path: string): string => JSON.stringify(join(repo, path).replaceAll("\\", "/"));
   try {
@@ -196,7 +196,7 @@ const atBase = (base: string, file: string): string | null => {
 
 describe("the ratchets' base", () => {
   it("is the commit CI names, fails when that commit is not in the checkout, and is else where the branch left origin/main", () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-ratchet-base-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-ratchet-base-"));
     try {
       const git = (...args: string[]) => gitIn(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args);
       git("init", "-q", "-b", "work");
@@ -463,7 +463,7 @@ describe("the tools typecheck", () => {
   });
 
   it("finds a hidden file whatever its name", () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-hidden-sources-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-hidden-sources-"));
     try {
       mkdirSync(join(root, "scripts"));
       for (const name of [".x.ts", ".숨김.ts", "plain.ts"]) writeFileSync(join(root, "scripts", name), "");
@@ -542,14 +542,14 @@ describe("demo transport", () => {
     "/api/worktree/remove-checked": "Only the terminal screen sends checkout mutations bound to a herdr-core identity.",
     "/api/account/confirm": "a PC-local screen confirmation (the PC's own confirm page); a browser over the demo never answers one",
     "/api/account/confirm-page": "opens the PC's own confirm page for a key that waits: only with the release flag on, which the demo never is",
-    "/api/account/forget": "a PC-local recovery act (ovis recover / the PC's screen); the demo's browser never asks for it",
+    "/api/account/forget": "a PC-local recovery act (pastir recover / the PC's screen); the demo's browser never asks for it",
     "/api/account/leave": "the PC leaving its account is a PC-local act; the app's own leave goes through the account service",
     "/api/account/pc-proof": "this PC's own proof for its listing: asked only by a signed-in window on this PC itself, which the demo never is",
     "/api/runtime/move/install": "the demo reports runtime move unavailable (not_herdr), so the app never offers an install",
     "/api/runtime/move/stop": "the demo reports runtime move unavailable (not_herdr), so the app never offers a stop",
     "/api/runtime/move/stop-all": "the demo reports runtime move unavailable (not_herdr), so the app never offers a stop",
     "/api/account/enroll": "account linking: no screen of the app asks for it yet (the account screens come with their own demo answers)",
-    "/api/updates/cancel": "a connection server asks a PC's own Ovis to stop its update; the demo's browser never does",
+    "/api/updates/cancel": "a connection server asks a PC's own Pastir to stop its update; the demo's browser never does",
     "/api/account/introduce": "account linking: no screen of the app asks for it yet (the account screens come with their own demo answers)",
     "/api/account/introduction": "account linking: no screen of the app asks for it yet (the account screens come with their own demo answers)",
     "/api/account/link": "account linking: no screen of the app asks for it yet (the account screens come with their own demo answers)",
@@ -562,7 +562,7 @@ describe("demo transport", () => {
     "/api/account/unlock": "strict mode: only with the release flag on, which the demo never is",
     "/api/account/local-confirm": "refused to every caller (local_required): an act is confirmed on the PC's own screen, never through a route",
     "/api/account/relay-account": "relay pass: named by a signed-in owner's account screen, which the demo never reaches (no sign-in there)",
-    "/api/account/ssh-add": "adding another PC to the account over SSH: this PC's own window, signed in, after a setup job reached that PC's own Ovis; the demo has no sign-in and no SSH",
+    "/api/account/ssh-add": "adding another PC to the account over SSH: this PC's own window, signed in, after a setup job reached that PC's own Pastir; the demo has no sign-in and no SSH",
     "/api/account/one-press": "one-press PC add: only with the release flag on and after the account service admitted the PC, which the demo never reaches (no sign-in there)",
     "/api/account/move": "moving a PC requires its own window and an account sign-in, neither of which the demo offers",
     "/api/devices/pair/cancel": "called by the plugin's terminal `link --code` only (scripts/plugin-link.ts); no screen of the app asks for it",
@@ -618,7 +618,7 @@ describe("demo transport", () => {
   });
 });
 
-describe("names from before Ovis", () => {
+describe("names from before Pastir", () => {
   const CARRY_OVER: Record<string, string> = {
     "server/legacy-env.ts": "maps each old setting to its new name",
     "server/legacy-env.test.ts": "tests that mapping",
@@ -631,10 +631,10 @@ describe("names from before Ovis", () => {
     "server/pty/host.test.ts": "tests that the PTY host keeps the token from the command under either name",
     "server/remote-host.ts": "a remote bundle published before the rename reads the old name",
     "install.sh": "reads the old settings of an earlier install",
-    "scripts/plugin-tui.ts": "withholds the old token name from ovis tui too, as a shell set up for an earlier install may export it",
-    "scripts/plugin-tui.test.ts": "tests that ovis tui gets the old token name no more than the new one",
+    "scripts/plugin-tui.ts": "withholds the old token name from pastir tui too, as a shell set up for an earlier install may export it",
+    "scripts/plugin-tui.test.ts": "tests that pastir tui gets the old token name no more than the new one",
     "scripts/install-herdr-core.test.ts": "tests that install.sh replaces an earlier install's runtime under its old name",
-    "scripts/install-ovis-command.test.ts": "tests that the ovis command reads an earlier install's state dir setting under its old name",
+    "scripts/install-pastir-command.test.ts": "tests that the pastir command reads an earlier install's state dir setting under its old name",
     "install.ps1": "reads the old settings of an earlier install",
     "app/windows/src/Setup.cs": "reads the token of an earlier install's settings, as install.ps1 does",
     "app/windows/tests/SetupTests.cs": "tests that read",
@@ -648,6 +648,6 @@ describe("names from before Ovis", () => {
     const grep = spawnSync("git", ["grep", "--untracked", "-I", "-l", "-E", "HERDR_WEB_[A-Z0-9_]+|herdr_web_(token|device)|herdr-web-ui[:]|[/\"'`][.]herdr-web-ui([^a-z.-]|$)", "--", ".", ...HISTORY], { cwd: repo, encoding: "utf8" });
     if (grep.status === null || grep.status > 1) return;
     const offenders = grep.stdout.split("\n").filter((file) => file !== "" && !(file in CARRY_OVER));
-    fail(offenders, "Use the Ovis names: OVIS_* for settings, ovis_token and ovis_device for cookies, ovis:* for browser storage keys, .ovis for pasted files. The old names are read only by the files in CARRY_OVER (scripts/conventions.test.ts), which carry an older install over.");
+    fail(offenders, "Use the Pastir names: PASTIR_* for settings, pastir_token and pastir_device for cookies, pastir:* for browser storage keys, .pastir for pasted files. The old names are read only by the files in CARRY_OVER (scripts/conventions.test.ts), which carry an older install over.");
   });
 });

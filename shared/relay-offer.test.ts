@@ -4,7 +4,7 @@ import { decodeOffer, encodeOffer, isOfferDirectCarrier, rankOfferDirectCarriers
 
 const SERVER_ID = "0123456789abcdef0123456789abcdef";
 const OTHER_ID = "fedcba9876543210fedcba9876543210";
-const APP = "https://ovis.example.ts.net";
+const APP = "https://pastir.example.ts.net";
 
 const offer = (extra: Partial<RelayOffer> = {}): RelayOffer => ({
   v: 1, server_id: SERVER_ID, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.example.com", ...extra,

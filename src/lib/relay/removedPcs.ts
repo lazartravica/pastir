@@ -14,13 +14,13 @@
  * fact wins.
  *
  * Kept in a key of its own (docs/development.md, "Stored-format changes"). The front page's older record
- * (`ovis-removed-pcs`, shellState.removedPcs, which its page still writes) is read as revoked entries; only its
+ * (`pastir-removed-pcs`, shellState.removedPcs, which its page still writes) is read as revoked entries; only its
  * `removed` marks end here, its `hidden` ones (a Forget) are left to it.
  */
 import { useSyncExternalStore } from "react";
 
-export const REMOVED_PCS_KEY = "ovis:removed-pcs";
-const OLDER_KEY = "ovis-removed-pcs";
+export const REMOVED_PCS_KEY = "pastir:removed-pcs";
+const OLDER_KEY = "pastir-removed-pcs";
 export const REMOVED_PCS_MAX = 64;
 
 export interface PcRemoval {

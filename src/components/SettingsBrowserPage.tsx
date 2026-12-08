@@ -12,7 +12,7 @@ import { CHROME_DOWNLOAD_POLL_MS, chromeDownload } from "../lib/serverBrowser.ts
 import { useOwnBrowsers } from "../lib/ownBrowsers.ts";
 import type { ChromeDownloadState } from "../../shared/protocol.ts";
 import { browserBlockedSites } from "../../shared/browser-policy.ts";
-import { OVIS_AGENT_BROWSER, ownBrowser, type OwnBrowserId, type OwnBrowserState } from "../../shared/browser-own.ts";
+import { PASTIR_AGENT_BROWSER, ownBrowser, type OwnBrowserId, type OwnBrowserState } from "../../shared/browser-own.ts";
 import { BROWSER_TOOL_AGENTS, BROWSER_TOOL_IDS, BROWSER_TOOLS, BUILT_IN_BROWSER_TOOL, withBuiltInBrowserTool, type BrowserToolChoice } from "../../shared/browser-tools.ts";
 import { LinkBrowserRow } from "./LinkBrowserRow.tsx";
 import { BrowserToolRow } from "./AgentsSettings.tsx";
@@ -27,7 +27,7 @@ const AGENT_NAMES: Readonly<Record<(typeof BROWSER_TOOL_AGENTS)[number], string>
  * Settings → Browser: where web addresses open, the app's own browser, the browser agents use, and the browser tool each
  * agent gets (T3 Code's Browser page). `pcName`: the PC's name where this page is another device's, as the browsers
  * listed are that PC's and never this device's. `appPc`: that PC's server is part of the desktop app there, whose
- * built-in browser is then its Ovis browser.
+ * built-in browser is then its Pastir browser.
  */
 export function BrowserPage({ pcName = null, appPc = false }: { pcName?: string | null; appPc?: boolean }) {
   const t = useT();
@@ -41,12 +41,12 @@ export function BrowserPage({ pcName = null, appPc = false }: { pcName?: string 
   const browserOffer = useServerBrowserOffer(inDesktopApp() || appPc ? null : "local");
   const serverBrowser = browserOffer === "server-browser";
   const builtInOn = settings.builtInBrowser && (builtInBrowserForAgents() || serverBrowser);
-  // the Ovis browser tool drives whichever browser agents use: the Ovis one while it is on, or the person's own
+  // the Pastir browser tool drives whichever browser agents use: the Pastir one while it is on, or the person's own
   const own = ownBrowser(settings.agentBrowser);
-  const offersOvisTool = builtInOn || own !== null;
-  const offered = BROWSER_TOOL_IDS.filter((tool) => tool !== BUILT_IN_BROWSER_TOOL || offersOvisTool);
+  const offersPastirTool = builtInOn || own !== null;
+  const offered = BROWSER_TOOL_IDS.filter((tool) => tool !== BUILT_IN_BROWSER_TOOL || offersPastirTool);
   // each offered tool by the name its choice shows: a search finds the row by it too
-  const toolName = (known: (typeof offered)[number]): string => known !== BUILT_IN_BROWSER_TOOL ? BROWSER_TOOLS[known].name : own !== null ? t("Your {browser}", { browser: own.name }) : t("Ovis built-in browser");
+  const toolName = (known: (typeof offered)[number]): string => known !== BUILT_IN_BROWSER_TOOL ? BROWSER_TOOLS[known].name : own !== null ? t("Your {browser}", { browser: own.name }) : t("Pastir built-in browser");
   const filledOnOpen = useRef(false);
   useEffect(() => {
     if (filledOnOpen.current || !local || !builtInOn) return;
@@ -67,8 +67,8 @@ export function BrowserPage({ pcName = null, appPc = false }: { pcName?: string 
       <LinkBrowserRow />
       {(hasDesktopBrowser() || serverBrowser) && <BuiltInBrowserRow server={serverBrowser} />}
       {!hasDesktopBrowser() && browserOffer === "server-browser-download" && <ChromeDownloadRow />}
-      {canReuseExternalLinkTab() && <SettingsRow icon={ExternalLinkIcon} label={t("Reuse tab for external links")} description={t("Links that open outside Ovis reuse one browser tab and do not open a new one each time.")} reset={["reuseExternalLinkTab"]}
-        condition={<span className="settings-condition">{t("The site in that tab can see and navigate this Ovis tab.")}</span>}>
+      {canReuseExternalLinkTab() && <SettingsRow icon={ExternalLinkIcon} label={t("Reuse tab for external links")} description={t("Links that open outside Pastir reuse one browser tab and do not open a new one each time.")} reset={["reuseExternalLinkTab"]}
+        condition={<span className="settings-condition">{t("The site in that tab can see and navigate this Pastir tab.")}</span>}>
         <Toggle label={t("Reuse tab for external links")} checked={settings.reuseExternalLinkTab} onChange={(reuseExternalLinkTab) => update({ reuseExternalLinkTab })} />
       </SettingsRow>}
     </SettingsGroup>
@@ -102,9 +102,9 @@ function BuiltInBrowserRow({ server }: { server: boolean }) {
   const t = useT();
   const { settings, update } = useSettings();
   return <SettingsRow icon={AppWindow} label={t("Built-in browser")} description={server
-    ? t("This PC runs a browser without a window for the agents Ovis starts here, one you choose as an agent's browser tool: it signs in to nothing you use elsewhere, and keeps what you sign in to for the next agent.")
+    ? t("This PC runs a browser without a window for the agents Pastir starts here, one you choose as an agent's browser tool: it signs in to nothing you use elsewhere, and keeps what you sign in to for the next agent.")
     : t(builtInBrowserForAgents()
-    ? "Opens web pages in tabs inside this app: they are listed under Browser in the sidebar and open beside the pane. Agents you start from Ovis afterwards browse here too (Settings → Browser → Browser tool). Its tabs are signed in to nothing you use elsewhere, and an agent's tabs keep cookies of their own."
+    ? "Opens web pages in tabs inside this app: they are listed under Browser in the sidebar and open beside the pane. Agents you start from Pastir afterwards browse here too (Settings → Browser → Browser tool). Its tabs are signed in to nothing you use elsewhere, and an agent's tabs keep cookies of their own."
     : "Opens web pages in tabs inside this app: they are listed under Browser in the sidebar and open beside the pane. Its tabs are signed in to nothing you use elsewhere, and an agent's tabs keep cookies of their own.")} reset={["builtInBrowser"]}>
     <Toggle label={t("Built-in browser")} checked={settings.builtInBrowser} onChange={(builtInBrowser) => update((current) => ({ builtInBrowser, ...(builtInBrowser ? { agentBrowserTools: withBuiltInBrowserTool(current.agentBrowserTools, builtInBrowserForAgents() || server) } : {}) }))} />
   </SettingsRow>;
@@ -114,7 +114,7 @@ function BuiltInBrowserRow({ server }: { server: boolean }) {
  * Settings → Browser → Browser agents use: the browser the agents' browser calls drive on this PC (the shared
  * `agentBrowser` setting, shared/browser-own.ts), as two choices. My browser: a browser of the person's that the PC's
  * server found, one chip each, with how the chosen one stands, and its one-time step until that is done (the switch
- * Chrome DevTools MCP's auto-connect asks for). Or the Ovis browser: the desktop app's built-in one (`app`), else the
+ * Chrome DevTools MCP's auto-connect asks for). Or the Pastir browser: the desktop app's built-in one (`app`), else the
  * one the PC's server runs; `builtInRow` says its switch is on this page. A PC with no browser of the person's has no
  * choice to make, so the two rows are left out there. Blocked sites holds for whichever browser is chosen.
  */
@@ -147,19 +147,19 @@ function AgentBrowserGroup({ pcName, app, builtInRow }: { pcName: string | null;
         {chosen !== null && state === "needs_step" && <OneTimeStep name={chosen.name} />}
       </div>
     </SettingsRow>}
-    {choices && <SettingsRow icon={app ? AppWindow : Server} label={app ? t("Ovis built-in browser") : t("PC server browser")} htmlFor="settings-agent-browser-ovis"
+    {choices && <SettingsRow icon={app ? AppWindow : Server} label={app ? t("Pastir built-in browser") : t("PC server browser")} htmlFor="settings-agent-browser-pastir"
       description={app
-        ? t("Agents browse in tabs of their own inside the Ovis app, signed in to nothing you use elsewhere.")
+        ? t("Agents browse in tabs of their own inside the Pastir app, signed in to nothing you use elsewhere.")
         : t("Agents browse in a browser this PC runs without a window, signed in to nothing you use elsewhere.")}
       condition={chosen === null && builtInRow && !settings.builtInBrowser ? <span className="settings-condition">{t("Turn on Built-in browser above")}</span> : undefined}
-      lead={<SettingsRadio id="settings-agent-browser-ovis" name="settings-agent-browser" checked={chosen === null} onChoose={() => update({ agentBrowser: OVIS_AGENT_BROWSER })} />} />}
+      lead={<SettingsRadio id="settings-agent-browser-pastir" name="settings-agent-browser" checked={chosen === null} onChoose={() => update({ agentBrowser: PASTIR_AGENT_BROWSER })} />} />}
     {blocked && <BlockedSitesRow />}
   </SettingsGroup>;
 }
 
 /**
  * What a browser of the person's needs once before agents can use it (shared/browser-own.ts `needs_step`): its own
- * switch for remote debugging, then its ask to let Ovis in. The page to open is no link (a page cannot open
+ * switch for remote debugging, then its ask to let Pastir in. The page to open is no link (a page cannot open
  * chrome:// addresses): it is text of its own in the sentence, taken whole by one press, to paste in that browser.
  */
 function OneTimeStep({ name }: { name: string }) {
@@ -169,9 +169,9 @@ function OneTimeStep({ name }: { name: string }) {
     <p className="settings-steps-title">{t("One-time step")}</p>
     <ol>
       <li>{open}<span className="settings-steps-address">chrome://inspect/#remote-debugging</span>{then}</li>
-      <li>{t("Press Allow when {name} asks, the first time Ovis connects.", { name })}</li>
+      <li>{t("Press Allow when {name} asks, the first time Pastir connects.", { name })}</li>
     </ol>
-    <p>{t("If {name} asks again while Ovis is connected, it is not Ovis asking.", { name })}</p>
+    <p>{t("If {name} asks again while Pastir is connected, it is not Pastir asking.", { name })}</p>
   </div>;
 }
 
@@ -189,7 +189,7 @@ function BlockedSitesRow() {
       if (box.dataset["edited"] === "true") update$.current({ browserBlockedSites: browserBlockedSites(box.value.split("\n")) });
     };
   }, []);
-  return <SettingsRow icon={Ban} label={t("Blocked sites")} description={t("Ovis never loads these sites or their subdomains for agents, in its browser or yours; a browser tool an agent runs itself is not covered. The built-in browser keeps them from your tabs too. One site per line.")} wide reset={["browserBlockedSites"]}>
+  return <SettingsRow icon={Ban} label={t("Blocked sites")} description={t("Pastir never loads these sites or their subdomains for agents, in its browser or yours; a browser tool an agent runs itself is not covered. The built-in browser keeps them from your tabs too. One site per line.")} wide reset={["browserBlockedSites"]}>
     <textarea ref={holdBlockedBox} key={settings.browserBlockedSites.join("\n")} className="input settings-blocked-sites" rows={4} aria-label={t("Blocked sites")} placeholder="bank.example" defaultValue={settings.browserBlockedSites.join("\n")}
       autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onInput={(event) => { event.currentTarget.dataset["edited"] = "true"; }} onBlur={(event) => {
         // what is kept, shown as kept: lines that are not a site are dropped from the box too
@@ -224,7 +224,7 @@ function ChromeDownloadRow() {
   }, [busy]);
   const percent = status.state === "downloading" && status.total > 0 ? Math.floor(status.received / status.total * 100) : 0;
   return <>
-    <SettingsRow icon={AppWindow} label={t("Built-in browser")} description={t("This PC has no Chrome or Edge for the browser Ovis runs for its agents. Ovis can download Chrome for Testing from Google for it, once (about 200 MB), apart from every browser you use.")}>
+    <SettingsRow icon={AppWindow} label={t("Built-in browser")} description={t("This PC has no Chrome or Edge for the browser Pastir runs for its agents. Pastir can download Chrome for Testing from Google for it, once (about 200 MB), apart from every browser you use.")}>
       <button type="button" className="btn" disabled={busy} onClick={() => { setStatus({ state: "downloading", received: 0, total: 0 }); void chromeDownload(true).then(setStatus); }}>
         {status.state === "downloading" ? t("Downloading {percent}%", { percent: String(percent) })
           : status.state === "installing" ? t("Installing…")

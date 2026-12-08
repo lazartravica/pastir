@@ -15,8 +15,8 @@ import { startFakePushService } from "./push.fake.ts";
 describe("slow structural roster refreshes", () => {
   for (const remote of [false, true]) {
     it(`publishes each slow ${remote ? "remote" : "local"} roster while structural changes continue`, async () => {
-      const root = mkdtempSync(join(tmpdir(), "ovis-test-slow-roster-"));
-      const workspace = await workspaceCreate({ cwd: root, label: "ovis-test-slow-roster" });
+      const root = mkdtempSync(join(tmpdir(), "pastir-test-slow-roster-"));
+      const workspace = await workspaceCreate({ cwd: root, label: "pastir-test-slow-roster" });
       let manager: MachineManager | undefined;
       let bridge: ReturnType<typeof Bun.serve> | undefined;
       let pending: { snapshot: SessionSnapshot; resolve: (snapshot: SessionSnapshot) => void } | undefined;
@@ -78,7 +78,7 @@ describe("slow structural roster refreshes", () => {
           pending = undefined;
           parked = Promise.withResolvers<void>();
           entered = Promise.withResolvers<void>();
-          const marker = `ovis-test-slow-roster-held-${pass}`;
+          const marker = `pastir-test-slow-roster-held-${pass}`;
           const marked = { ...response.snapshot, workspaces: response.snapshot.workspaces.map((item) => item.workspace_id === workspace.workspace.workspace_id ? { ...item, label: marker } : item) };
           let published = false;
           const stopListening = manager.subscribe((event) => {
@@ -120,8 +120,8 @@ describe("slow structural roster refreshes", () => {
 });
 
 it("cancels a deferred remote question when a refresh sees it answered without a status frame", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-test-remote-alert-"));
-  const workspace = await workspaceCreate({ cwd: root, label: "ovis-test-remote-alert" });
+  const root = mkdtempSync(join(tmpdir(), "pastir-test-remote-alert-"));
+  const workspace = await workspaceCreate({ cwd: root, label: "pastir-test-remote-alert" });
   const source = await sessionSnapshot();
   const paneId = workspace.root_pane.pane_id;
   const device = await startFakePushService();
@@ -167,11 +167,11 @@ it("cancels a deferred remote question when a refresh sees it answered without a
 
 describe("workspace order evidence across a real bridge", () => {
   it("relays the source's own move receipt, and the roster carries the source's pairs untouched", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-test-order-bridge-"));
-    const first = await workspaceCreate({ cwd: root, label: "ovis-test-order-bridge-first" });
-    const second = await workspaceCreate({ cwd: root, label: "ovis-test-order-bridge-second" });
-    const managedBoot = process.env["OVIS_BOOT_ID"];
-    delete process.env["OVIS_BOOT_ID"];
+    const root = mkdtempSync(join(tmpdir(), "pastir-test-order-bridge-"));
+    const first = await workspaceCreate({ cwd: root, label: "pastir-test-order-bridge-first" });
+    const second = await workspaceCreate({ cwd: root, label: "pastir-test-order-bridge-second" });
+    const managedBoot = process.env["PASTIR_BOOT_ID"];
+    delete process.env["PASTIR_BOOT_ID"];
     const token = "test-order-bridge-token";
     const bridge = createServer({ port: 0, hostname: "127.0.0.1", token, machines: false, stateDir: join(root, "bridge"), tailscaleOwner: null });
     let clock = 0;
@@ -215,7 +215,7 @@ describe("workspace order evidence across a real bridge", () => {
     } finally {
       manager.stop();
       bridge.stop();
-      if (managedBoot === undefined) delete process.env["OVIS_BOOT_ID"]; else process.env["OVIS_BOOT_ID"] = managedBoot;
+      if (managedBoot === undefined) delete process.env["PASTIR_BOOT_ID"]; else process.env["PASTIR_BOOT_ID"] = managedBoot;
       await workspaceClose(first.workspace.workspace_id).catch(() => {});
       await workspaceClose(second.workspace.workspace_id).catch(() => {});
       rmSync(root, { recursive: true, force: true });

@@ -6,11 +6,11 @@ import { buildBinary } from "../scripts/server-artifact.ts";
 import { coreFolder, IsolatedCore, stoppedCleanly } from "../scripts/test-hc.ts";
 import { FakeHcCore } from "../server/herdr-core/core.fake.ts";
 import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL } from "../server/herdr-core/snapshot.ts";
-import { DETACH, entryEnv, entryPty, fresh, RESTORE, SOURCE_OVIS, visibleGrid } from "./testing/entry-pty.ts";
+import { DETACH, entryEnv, entryPty, fresh, RESTORE, SOURCE_PASTIR, visibleGrid } from "./testing/entry-pty.ts";
 import { stopAllPtyRuns, type SupervisedRun } from "./testing/pty.ts";
 
-const bin = process.env["OVIS_TEST_HC_BIN"];
-const evidence = process.env["OVIS_TEST_ENTRY_GRIDS"] === "1";
+const bin = process.env["PASTIR_TEST_HC_BIN"];
+const evidence = process.env["PASTIR_TEST_ENTRY_GRIDS"] === "1";
 const unsupported = process.platform === "win32" || (process.arch !== "x64" && process.arch !== "arm64");
 const labels = { [SPACE_LABEL]: "entry", [TAB_LABEL]: "one" };
 const EXITS = { SIGTERM: 143, SIGHUP: 129 } as const;
@@ -32,7 +32,7 @@ async function expectRestored(run: SupervisedRun, code: number): Promise<void> {
   expect(await run.exited).toBe(code);
 }
 
-describe.skipIf(unsupported)("the source and packaged Ovis launchers in a real PTY", () => {
+describe.skipIf(unsupported)("the source and packaged Pastir launchers in a real PTY", () => {
   const cleanup: (() => Promise<unknown>)[] = [];
   let built = "";
   let building: Promise<void> | undefined;
@@ -50,10 +50,10 @@ describe.skipIf(unsupported)("the source and packaged Ovis launchers in a real P
     [signal, () => { void stop().finally(() => process.exit(128 + constants.signals[signal])); }] as const);
   beforeAll(async () => {
     for (const [signal, handler] of signals) process.once(signal, handler);
-    built = mkdtempSync(join(tmpdir(), "ovis-entry-"));
+    built = mkdtempSync(join(tmpdir(), "pastir-entry-"));
     const platform = process.platform === "darwin" ? "darwin" : "linux";
     const architecture = process.arch === "arm64" ? "arm64" : "x64";
-    building = buildBinary(`${platform}-${architecture}`, join(built, "ovis-server"));
+    building = buildBinary(`${platform}-${architecture}`, join(built, "pastir-server"));
     await building;
   }, WAIT_MS);
   afterAll(async () => {
@@ -78,7 +78,7 @@ describe.skipIf(unsupported)("the source and packaged Ovis launchers in a real P
 
   for (const build of ["source", "compiled"] as const) {
     const command = (args: string[] = ["tui"]) => [
-      ...(build === "source" ? SOURCE_OVIS : [join(built, "ovis-server"), "plugin"]), ...args,
+      ...(build === "source" ? SOURCE_PASTIR : [join(built, "pastir-server"), "plugin"]), ...args,
     ];
 
     it(`${build}: n declines the cooked prompt without starting a core`, async () => {
@@ -108,7 +108,7 @@ exit 3
       await clean();
     }, WAIT_MS);
 
-    it(`${build}: without a running core, bare ovis does exactly what status does on the same PTY`, async () => {
+    it(`${build}: without a running core, bare pastir does exactly what status does on the same PTY`, async () => {
       const folder = coreFolder();
       cleanup.push(async () => { rmSync(folder.root, { recursive: true, force: true }); });
       const env = entryEnv(folder);
@@ -129,7 +129,7 @@ exit 3
       }
     }, WAIT_MS);
 
-    if (bin) it(`${build}: bare ovis joins a real core and detaches without stopping it`, async () => {
+    if (bin) it(`${build}: bare pastir joins a real core and detaches without stopping it`, async () => {
       const core = new IsolatedCore(bin);
       const clean = async () => { expect(stoppedCleanly(await core.stop())).toBe(true); };
       cleanup.push(clean);

@@ -22,7 +22,7 @@ interface TabMark { name: string; agent: boolean; markOffset: number; boxHeight:
 async function check(browser: Browser, baseUrl: string, evidence: string | null, testCase: (typeof CASES)[number]): Promise<void> {
   const context = await appContext(browser, { viewport: { width: testCase.width, height: 900 }, hasTouch: testCase.touch });
   try {
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", alertsOn: false })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", alertsOn: false })));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));

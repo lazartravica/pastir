@@ -1,6 +1,6 @@
 # Terminal input
 
-libghostty runs the terminal (Ovis draws its rows, `src/lib/ghostty/`) and herdr owns the PTY. Keys, composition and the mouse go through
+libghostty runs the terminal (Pastir draws its rows, `src/lib/ghostty/`) and herdr owns the PTY. Keys, composition and the mouse go through
 `src/lib/terminalInput/`, adapted from xterm.js. Mobile input improvements live at that input
 boundary; the terminal screen is still rendered from the attach stream.
 
@@ -339,7 +339,7 @@ events do not exercise the input-source transition. Record the input-source swit
 (Caps Lock, Control+Space or the input menu) with the result. Chrome is a useful control.
 
 The command builds the real client into a temporary directory with diagnostic-only hooks. It
-creates a raw-byte capture process in an isolated `ovis-test-ime` workspace; it never
+creates a raw-byte capture process in an isolated `pastir-test-ime` workspace; it never
 attaches to a user's pane. `HERDR_TEST_SESSION` may select another isolated session and
 `HERDR_TEST_LIVE=1` is refused. The ordinary app build has no trace hooks or recording endpoint.
 
@@ -348,7 +348,7 @@ textarea values and selections, xterm `onData`, and outgoing WS `input` frames),
 (the bytes delivered to the owned local PTY), and `run.json`. Ctrl+C or the 15-minute deadline
 closes the owned workspace and servers and writes `summary.json`, comparing `onData`, WS text
 and received bytes. Artifacts are retained for inspection. The test herdr session can then be
-stopped with `herdr --session ovis-test-ime server stop` (use the override if set).
+stopped with `herdr --session pastir-test-ime server stop` (use the override if set).
 
 Compare the intended text with every boundary, not just the final equality flags: all three
 boundaries can agree on already-corrupted input. Mouse reports and bracketed-paste delimiters
@@ -407,16 +407,16 @@ Updated: 2026-10-29
 
 In the iOS 27.0 simulator (iPhone 18 Pro, on-screen Korean 2-set keyboard driven by
 WebDriverAgent taps, `scripts/terminal-ime-diagnostic.ts`), typing 안녕 then Space sent `안녕 `
-from a Safari tab and from the page added to the Home Screen, but `ㅇㅏㄴㄴㅕㅇ ` from the Ovis
+from a Safari tab and from the page added to the Home Screen, but `ㅇㅏㄴㄴㅕㅇ ` from the Pastir
 iOS app. The DOM events were the same in all three; only the user agent differed. The app's
 WKWebView reports `… AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148`, with no `Version/`
 or `Safari/`, and the xterm patch's replacement path was gated on xterm's `isSafari`. So each
 jamo went out on its keypress, while iOS still composed it in the field. (The Mac app appends
-`Safari/` to its user agent itself, `app/mac/Sources/OvisMac/WebPage.swift`; the iOS app did not.)
+`Safari/` to its user agent itself, `app/mac/Sources/PastirMac/WebPage.swift`; the iOS app did not.)
 The path now runs on a Mac, iPad or iPhone for Safari and for any page whose user agent names
 `AppleWebKit/` and neither Chrome nor Android: the iOS app, other iOS web views, and Mac WebKit
 web views. Chrome, Edge and Opera on a Mac still say Chrome and stay out.
-This applies to installed apps as soon as the PC's Ovis is updated, with no new app build. The
+This applies to installed apps as soon as the PC's Pastir is updated, with no new app build. The
 replay runs the same trace under the app's recorded user agent.
 
 #### A keyboard that commits a whole string as one key (#1488)

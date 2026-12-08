@@ -38,18 +38,18 @@ async function settleFrames(page: Page): Promise<void> {
 }
 
 export async function checkTabWorkspaceDrag(browser: Browser, origin: string): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-tab-ws-drag-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-tab-ws-drag-")));
   let sourceId: string | null = null;
   let targetId: string | null = null;
   try {
-    const source = await workspaceCreate({ cwd: root, label: "ovis-drag-source" });
+    const source = await workspaceCreate({ cwd: root, label: "pastir-drag-source" });
     sourceId = source.workspace.workspace_id;
     await tabRename(source.tab.tab_id, "stay");
     const mover = await tabCreate({ workspaceId: sourceId, cwd: root, label: "mover" });
     const splitTab = await tabCreate({ workspaceId: sourceId, cwd: root, label: "split-tab" });
     await paneSplit(splitTab.root_pane.pane_id, "right", false);
 
-    const target = await workspaceCreate({ cwd: root, label: "ovis-drag-target" });
+    const target = await workspaceCreate({ cwd: root, label: "pastir-drag-target" });
     targetId = target.workspace.workspace_id;
     await tabRename(target.tab.tab_id, "target-home");
 
@@ -141,5 +141,5 @@ export async function checkTabWorkspaceDrag(browser: Browser, origin: string): P
 }
 
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-tab-ws-drag-state-" }, ({ browser, origin }) => checkTabWorkspaceDrag(browser, origin));
+  await withLiveBrowser({ tempPrefix: "pastir-tab-ws-drag-state-" }, ({ browser, origin }) => checkTabWorkspaceDrag(browser, origin));
 }

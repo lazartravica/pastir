@@ -6,7 +6,7 @@ import { attachEndpoint, ChromePipe, ChromeSocket } from "./chrome.ts";
 import { ServerBrowser } from "./host.ts";
 
 let root: string;
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), "ovis-chrome-start-")); });
+beforeEach(() => { root = mkdtempSync(join(tmpdir(), "pastir-chrome-start-")); });
 afterEach(() => { rmSync(root, { recursive: true, force: true }); });
 
 it.skipIf(process.platform === "win32")("ends a browser that runs but never answers its first command, and frees its profile", async () => {
@@ -33,7 +33,7 @@ it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("starts noth
   mkdirSync(tokensDir, { mode: 0o700 });
   writeFileSync(join(tokensDir, `${key}.token`), token, { mode: 0o600 });
   writeFileSync(join(tokensDir, `${key}.pane`), "pa", { mode: 0o600 });
-  const host = new ServerBrowser({ dir, tokensDir, program: () => program, enabled: () => true, rules: { policy: () => ({ blocked: [], ovis: [] }), ownAddresses: () => [] } });
+  const host = new ServerBrowser({ dir, tokensDir, program: () => program, enabled: () => true, rules: { policy: () => ({ blocked: [], pastir: [] }), ownAddresses: () => [] } });
   await host.start();
   try {
     // an agent's first request starts the browser
@@ -57,7 +57,7 @@ it("finds the person's browser's socket in the file it writes while open to agen
   await expect(attachEndpoint(join(root, "none"))).rejects.toThrow();
 });
 
-it("tells an agent the person's browser still asks them to allow Ovis, and lets the next command in once they did", async () => {
+it("tells an agent the person's browser still asks them to allow Pastir, and lets the next command in once they did", async () => {
   // a browser whose connection waits for the person's Allow, as one opened from chrome://inspect does
   const allowed = Promise.withResolvers<void>();
   let asked = 0;
@@ -79,7 +79,7 @@ it("tells an agent the person's browser still asks them to allow Ovis, and lets 
   writeFileSync(join(tokensDir, `${key}.token`), token, { mode: 0o600 });
   writeFileSync(join(tokensDir, `${key}.pane`), "pa", { mode: 0o600 });
   const host = new ServerBrowser({ dir: join(root, "browser"), tokensDir, program: () => null, attach: () => ({ id: "chrome", name: "Chrome", portFile }), enabled: () => true, allowWaitMs: 200,
-    rules: { policy: () => ({ blocked: [], ovis: [] }), ownAddresses: () => [] } });
+    rules: { policy: () => ({ blocked: [], pastir: [] }), ownAddresses: () => [] } });
   await host.start();
   const agent = new WebSocket(`ws://127.0.0.1:${host.door.address}/devtools/browser/${token}`);
   type Answer = { result?: unknown; error?: { message: string } };
@@ -90,7 +90,7 @@ it("tells an agent the person's browser still asks them to allow Ovis, and lets 
     await new Promise((open, failed) => { agent.onopen = open; agent.onerror = failed; });
     const first = answer(1);
     agent.send(JSON.stringify({ id: 1, method: "Target.getTargets" }));
-    expect((await first).error?.message).toMatch(/Chrome is asking the person to allow Ovis/);
+    expect((await first).error?.message).toMatch(/Chrome is asking the person to allow Pastir/);
     allowed.resolve();
     const second = answer(2);
     agent.send(JSON.stringify({ id: 2, method: "Target.getTargets" }));
@@ -113,13 +113,13 @@ it("answers a browser discovery while the person's browser asks, and stops witho
   writeFileSync(join(tokensDir, `${key}.token`), token, { mode: 0o600 });
   writeFileSync(join(tokensDir, `${key}.pane`), "pa", { mode: 0o600 });
   const host = new ServerBrowser({ dir: join(root, "browser"), tokensDir, program: () => null, attach: () => ({ id: "chrome", name: "Chrome", portFile }), enabled: () => true, allowWaitMs: 200,
-    rules: { policy: () => ({ blocked: [], ovis: [] }), ownAddresses: () => [] } });
+    rules: { policy: () => ({ blocked: [], pastir: [] }), ownAddresses: () => [] } });
   await host.start();
   try {
     // what Playwright's connectOverCDP asks first
     const version = await fetch(`http://127.0.0.1:${host.door.address}/${token}/json/version`);
     expect(version.status).toBe(503);
-    expect(await version.text()).toMatch(/Chrome is asking the person to allow Ovis/);
+    expect(await version.text()).toMatch(/Chrome is asking the person to allow Pastir/);
     // the right panel's tabs are none meanwhile, not an answer that waits for the person
     expect(await host.tabs()).toEqual([]);
   } finally {
@@ -130,7 +130,7 @@ it("answers a browser discovery while the person's browser asks, and stops witho
 }, 10_000);
 
 it("lets go of a browser still asking when another is chosen, and drives the chosen one at once", async () => {
-  // Chrome never gets the person's answer; Edge lets Ovis in at once
+  // Chrome never gets the person's answer; Edge lets Pastir in at once
   const chrome = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Promise<Response>(() => {}) });
   const edge = Bun.serve({
     port: 0, hostname: "127.0.0.1",
@@ -149,7 +149,7 @@ it("lets go of a browser still asking when another is chosen, and drives the cho
   writeFileSync(join(tokensDir, `${key}.pane`), "pa", { mode: 0o600 });
   let chosen: "chrome" | "edge" = "chrome";
   const host = new ServerBrowser({ dir: join(root, "browser"), tokensDir, program: () => null, attach: () => ({ id: chosen, name: chosen === "chrome" ? "Chrome" : "Edge", portFile: files[chosen] }), enabled: () => true, allowWaitMs: 200,
-    rules: { policy: () => ({ blocked: [], ovis: [] }), ownAddresses: () => [] } });
+    rules: { policy: () => ({ blocked: [], pastir: [] }), ownAddresses: () => [] } });
   await host.start();
   const version = () => fetch(`http://127.0.0.1:${host.door.address}/${token}/json/version`);
   try {
@@ -177,7 +177,7 @@ it("lets go of a browser still asking once another is chosen, with no agent call
   writeFileSync(join(tokensDir, `${key}.pane`), "pa", { mode: 0o600 });
   let chosen: "chrome" | "edge" = "chrome";
   const host = new ServerBrowser({ dir: join(root, "browser"), tokensDir, program: () => null, attach: () => ({ id: chosen, name: chosen, portFile: files[chosen] }), enabled: () => true, allowWaitMs: 200,
-    rules: { policy: () => ({ blocked: [], ovis: [] }), ownAddresses: () => [] } });
+    rules: { policy: () => ({ blocked: [], pastir: [] }), ownAddresses: () => [] } });
   await host.start();
   try {
     expect((await fetch(`http://127.0.0.1:${host.door.address}/${token}/json/version`)).status).toBe(503);
@@ -194,8 +194,8 @@ it("lets go of a browser still asking once another is chosen, with no agent call
   }
 }, 10_000);
 
-it("refuses a command while the person's browser let Ovis in but does not answer, never running it later", async () => {
-  // a browser that lets Ovis in and then says nothing
+it("refuses a command while the person's browser let Pastir in but does not answer, never running it later", async () => {
+  // a browser that lets Pastir in and then says nothing
   const browser = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (request, server) => server.upgrade(request) ? undefined : new Response(null, { status: 400 }), websocket: { message() {} } });
   const portFile = join(root, "DevToolsActivePort"), tokensDir = join(root, "tokens"), key = `claude-${"a".repeat(32)}`, token = "A".repeat(43);
   writeFileSync(portFile, `${browser.port}\n/devtools/browser/abc\n`);
@@ -203,12 +203,12 @@ it("refuses a command while the person's browser let Ovis in but does not answer
   writeFileSync(join(tokensDir, `${key}.token`), token, { mode: 0o600 });
   writeFileSync(join(tokensDir, `${key}.pane`), "pa", { mode: 0o600 });
   const host = new ServerBrowser({ dir: join(root, "browser"), tokensDir, program: () => null, attach: () => ({ id: "chrome", name: "Chrome", portFile }), enabled: () => true, allowWaitMs: 200,
-    rules: { policy: () => ({ blocked: [], ovis: [] }), ownAddresses: () => [] } });
+    rules: { policy: () => ({ blocked: [], pastir: [] }), ownAddresses: () => [] } });
   await host.start();
   try {
     const version = await fetch(`http://127.0.0.1:${host.door.address}/${token}/json/version`);
     expect(version.status).toBe(503);
-    expect(await version.text()).toMatch(/Chrome let Ovis in but has not answered yet/);
+    expect(await version.text()).toMatch(/Chrome let Pastir in but has not answered yet/);
   } finally {
     await host.stop(false);
     browser.stop(true);
@@ -238,7 +238,7 @@ function ownHost(portFile: () => string | null, name = "Chrome", allowWaitMs = 2
   writeFileSync(join(tokensDir, `claude-${"a".repeat(32)}.pane`), "pa", { mode: 0o600 });
   return new ServerBrowser({ dir: join(root, "browser"), tokensDir, program: () => null, enabled: () => true, allowWaitMs,
     attach: () => { const file = portFile(); return file === null ? null : { id: "chrome", name, portFile: file }; },
-    rules: { policy: () => ({ blocked: [], ovis: [] }), ownAddresses: () => [] } });
+    rules: { policy: () => ({ blocked: [], pastir: [] }), ownAddresses: () => [] } });
 }
 
 it("never runs a command waiting on the person's browser there once another browser was chosen", async () => {
@@ -252,7 +252,7 @@ it("never runs a command waiting on the person's browser there once another brow
   try {
     const waiting = fetch(`http://127.0.0.1:${host.door.address}/${"A".repeat(43)}/json/version`);
     await asked.promise;
-    // the person picks the Ovis browser, then presses Allow in Chrome: the command was Chrome's, and goes nowhere
+    // the person picks the Pastir browser, then presses Allow in Chrome: the command was Chrome's, and goes nowhere
     chosen = null;
     allowed.resolve();
     const answer = await waiting;
@@ -273,7 +273,7 @@ it("lets go of the person's browser that falls silent while it is set up, never 
   await host.start();
   try {
     const answer = await fetch(`http://127.0.0.1:${host.door.address}/${"A".repeat(43)}/json/version`);
-    expect(await answer.text()).toMatch(/Chrome let Ovis in but has not answered yet/);
+    expect(await answer.text()).toMatch(/Chrome let Pastir in but has not answered yet/);
     expect(await host.tabs()).toEqual([]);
   } finally {
     // within the test's 10 s: the setup's commands fail as the connection is let go of
@@ -282,7 +282,7 @@ it("lets go of the person's browser that falls silent while it is set up, never 
   }
 }, 10_000);
 
-it("says the person's browser refused when it closes the connection before letting Ovis in", async () => {
+it("says the person's browser refused when it closes the connection before letting Pastir in", async () => {
   // a browser that turned remote debugging off, or whose person pressed Cancel on its allow prompt
   const refusing = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response(null, { status: 403 }) });
   try {

@@ -104,8 +104,8 @@ await withDemoBrowser({ tempPrefix: "herdr-chat-selection-turn-end-", beforeTran
     const context = await newContext({ viewport: { width: shape.width, height: shape.height }, reducedMotion: shape.still ? "reduce" : "no-preference", hasTouch: shape.mobile, isMobile: shape.mobile });
     try {
       await context.addInitScript(([id, last]) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex" }));
-        localStorage.setItem(`ovis:view:${id}`, "chat");
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex" }));
+        localStorage.setItem(`pastir:view:${id}`, "chat");
         (window as unknown as { endingTurnLast: boolean }).endingTurnLast = last;
       }, [PANE, shape.last] as const);
       const page = await context.newPage();
@@ -161,8 +161,8 @@ await withDemoBrowser({ tempPrefix: "herdr-chat-selection-turn-end-", beforeTran
     const context = await newContext({ viewport: { width: 1280, height: 800 } });
     try {
       await context.addInitScript((id) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex" }));
-        localStorage.setItem(`ovis:view:${id}`, "chat");
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex" }));
+        localStorage.setItem(`pastir:view:${id}`, "chat");
       }, PANE);
       const page = await context.newPage();
       page.setDefaultTimeout(WAIT.timeout);

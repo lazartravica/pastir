@@ -76,7 +76,7 @@ async function check(browser: Browser, origin: string, width: 390 | 1440, theme:
   const label = `${width}px ${theme} ${language}`;
   const context = await appContext(browser, { viewport: { width, height: phone ? 844 : 900 }, deviceScaleFactor: phone ? 3 : 1, isMobile: phone, hasTouch: phone, colorScheme: theme, locale: language === "ko" ? "ko-KR" : "en-US" });
   try {
-    await context.addInitScript((theme) => { if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme })); }, theme);
+    await context.addInitScript((theme) => { if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme })); }, theme);
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
     const errors: string[] = [];
@@ -87,7 +87,7 @@ async function check(browser: Browser, origin: string, width: 390 | 1440, theme:
     await pastDemoTurn(page);
     await openDiff(page, phone, "src/money.ts");
     if (language === "ko") {
-      await page.evaluate((theme) => localStorage.setItem("ovis:settings", JSON.stringify({ language: "ko", theme })), theme);
+      await page.evaluate((theme) => localStorage.setItem("pastir:settings", JSON.stringify({ language: "ko", theme })), theme);
       await page.reload();
       await pastDemoTurn(page);
       await page.locator(".repo-diff-viewer").waitFor();
@@ -256,7 +256,7 @@ async function checkIpad(browser: Browser, origin: string, width: 1180 | 820, ui
     await context.addInitScript((uiFontSize) => {
       Object.defineProperty(Navigator.prototype, "platform", { configurable: true, get: () => "MacIntel" });
       Object.defineProperty(Navigator.prototype, "maxTouchPoints", { configurable: true, get: () => 5 });
-      if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", ...(uiFontSize === null ? {} : { uiFontSize }) }));
+      if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", ...(uiFontSize === null ? {} : { uiFontSize }) }));
     }, uiFontSize);
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);

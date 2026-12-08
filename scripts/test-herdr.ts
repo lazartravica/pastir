@@ -1,6 +1,6 @@
 /**
  * Tests talk to their own herdr: a headless server for the named session
- * `ovis-test` (HERDR_TEST_SESSION overrides), started on first use and left
+ * `pastir-test` (HERDR_TEST_SESSION overrides), started on first use and left
  * running for the next run. The workspaces, panes and agents the tests create never
  * show in the herdr the user works in.
  *
@@ -21,7 +21,7 @@ process.env["TMPDIR"] = realpathSync(tmpdir());
 
 // the config folder this run started with: the live-herdr guard (server/herdr/client.ts) refuses its
 // herdr socket, in this process and the children tests spawn, whatever XDG_CONFIG_HOME a test sets later
-process.env["OVIS_TEST_USER_XDG_CONFIG_HOME"] ??= process.env["XDG_CONFIG_HOME"] ?? "";
+process.env["PASTIR_TEST_USER_XDG_CONFIG_HOME"] ??= process.env["XDG_CONFIG_HOME"] ?? "";
 
 // under bun test, no test runs the account's ssh -G or reads its SSH config: addresses resolve as written, and a test that
 // needs another answer replaces the resolver itself (server/ssh-address.ts)
@@ -33,7 +33,7 @@ if (process.env["NODE_ENV"] === "test") {
   tailscaleWhois.read = async () => null;
 }
 
-export const TEST_SESSION = process.env["HERDR_TEST_SESSION"] || "ovis-test";
+export const TEST_SESSION = process.env["HERDR_TEST_SESSION"] || "pastir-test";
 
 /**
  * Where herdr puts a named session's socket: under XDG_CONFIG_HOME when it is set, on Windows too
@@ -52,7 +52,7 @@ export function testConfigHome(socket: string = testSocketPath()): string {
 }
 
 function herdrBinary(): string | null {
-  const configured = process.env["OVIS_HERDR_BIN"];
+  const configured = process.env["PASTIR_HERDR_BIN"];
   if (configured) return configured;
   const found = Bun.which("herdr");
   return found ?? null;
@@ -87,7 +87,7 @@ export function agentStandIns(dir: string): string {
   return dir;
 }
 
-const UNIT_SOCKET = (): string => join(tmpdir(), "ovis-unit-tests-have-no-herdr.sock");
+const UNIT_SOCKET = (): string => join(tmpdir(), "pastir-unit-tests-have-no-herdr.sock");
 
 /**
  * HERDR_TEST_MODE=unit for one server-backed unit test file, however it is run: a file run alone
@@ -117,14 +117,14 @@ export async function useTestHerdr(): Promise<string | null> {
   const herdr = herdrBinary();
   // no herdr to isolate: a socket that does not exist, never the default one (the user's own session)
   if (!herdr) {
-    process.env["HERDR_SOCKET"] = join(tmpdir(), "ovis-tests-found-no-herdr.sock");
+    process.env["HERDR_SOCKET"] = join(tmpdir(), "pastir-tests-found-no-herdr.sock");
     return null;
   }
   // herdr reads "default" as the user's own session: `herdr --session default server stop` would stop it
   if (TEST_SESSION === "default") throw new Error("HERDR_TEST_SESSION=default names the user's own herdr session; pick another name");
   const socket = testSocketPath();
   // herdr runs every plugin in its config folder's plugins.json (XDG_CONFIG_HOME/herdr), in each server it starts:
-  // the user's installed Ovis would start the user's own Ovis from inside this session. The server reads a
+  // the user's installed Pastir would start the user's own Pastir from inside this session. The server reads a
   // config and state folder of its own instead (no plugins, nor the user's config.toml, nor writes to the user's
   // state), and listens where the session's socket is (HERDR_SOCKET_PATH), so `herdr --session <name> server stop`
   // still stops it. This process stops it by that socket too, whichever herdr answers there.
@@ -174,7 +174,7 @@ export async function useTestHerdr(): Promise<string | null> {
     }
   }
   if ((await sessionSnapshot(socket)).workspaces.length === 0) {
-    await workspaceCreate({ cwd: homedir(), label: "ovis-test-resident" }, socket);
+    await workspaceCreate({ cwd: homedir(), label: "pastir-test-resident" }, socket);
   }
   process.env["HERDR_SOCKET"] = socket;
   return socket;

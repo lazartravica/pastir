@@ -77,7 +77,7 @@ export function movedAgentGroup(groupOf: Readonly<Record<string, string>>, machi
   return next;
 }
 
-const FOLDER_GROUPS_KEY = "ovis:agent-group-by-folder";
+const FOLDER_GROUPS_KEY = "pastir:agent-group-by-folder";
 const MAX_FOLDER_GROUPS = 100;
 
 function folderKey(machineId: string, folder: string): string {
@@ -115,7 +115,7 @@ export function renameDeviceAgentGroup(from: string, to: string | null): void {
   saveFoldedAgentGroups(loadFoldedAgentGroups().flatMap((name) => name !== from ? [name] : to === null ? [] : [to]));
 }
 
-const FOLDS_KEY = "ovis:agent-group-folds";
+const FOLDS_KEY = "pastir:agent-group-folds";
 
 export function loadFoldedAgentGroups(): string[] {
   try {

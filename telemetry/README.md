@@ -19,7 +19,7 @@ A second table, `active`, holds one row per install and UTC day the app was open
 the app was installed, the terminal runtime, the country, and `harnesses`, a JSON array of the kinds of coding agents
 running that day, from the fixed list `TELEMETRY_HARNESSES` in `shared/telemetry.ts` (any other
 agent is `other`), and `usage`, the day's use as JSON (`TelemetryUsage`). A newer app's `usage` also has
-`agents`, per kind of agent seen that day the most panes seen at one visit that an Ovis server started (`ovis`) and
+`agents`, per kind of agent seen that day the most panes seen at one visit that an Pastir server started (`pastir`) and
 the rest (`other`), and the major.minor versions its sessions named (`versions`, at most four), and `answers`, the bucket
 of the day's answers per way (`native`, `record`, `screen`, `terminal`; `TELEMETRY_ANSWER_WAYS`), both or neither: no
 column of their own, so no ALTER, but a Worker deployed before them refuses a message that has them, so it goes out
@@ -141,10 +141,10 @@ edit to `telemetry/worker.ts` or `shared/telemetry.ts` counts, comments included
 changes nothing is sometimes the price.
 
 The Worker answers at `https://herdr-web-ui-telemetry.<account>.workers.dev/v1/events`, and
-`TELEMETRY_URL` in `server/telemetry.ts` must name that address. `OVIS_TELEMETRY_URL` does not
+`TELEMETRY_URL` in `server/telemetry.ts` must name that address. `PASTIR_TELEMETRY_URL` does not
 exist on purpose: an install cannot be pointed elsewhere by its environment.
 
-The Worker and its D1 database keep the `herdr-web-ui-telemetry` name they had before Ovis took its
+The Worker and its D1 database keep the `herdr-web-ui-telemetry` name they had before Pastir took its
 name: installs already send to that address, and a D1 database cannot be renamed.
 
 ## Reading the counts
@@ -202,12 +202,12 @@ GROUP BY way.value ORDER BY installs DESC, ingress;
 SELECT day, COUNT(*) AS installs, SUM(json_extract(usage, '$.prompt_answers')) AS prompt_answers,
   SUM(json_extract(usage, '$.alerts_delivered')) AS alerts_delivered, SUM(json_extract(usage, '$.alerts_opened')) AS alerts_opened
 FROM active WHERE usage IS NOT NULL GROUP BY day ORDER BY day;
--- panes per kind of agent an Ovis server started and the others, summed over each install's most at once per day,
+-- panes per kind of agent an Pastir server started and the others, summed over each install's most at once per day,
 -- the last 7 days (rows from newer apps only)
-SELECT kind.key AS agent, SUM(json_extract(kind.value, '$.ovis')) AS ovis, SUM(json_extract(kind.value, '$.other')) AS other
+SELECT kind.key AS agent, SUM(json_extract(kind.value, '$.pastir')) AS pastir, SUM(json_extract(kind.value, '$.other')) AS other
 FROM active CROSS JOIN json_each(active.usage, '$.agents') AS kind
 WHERE active.day >= date('now', '-6 days') AND json_type(active.usage, '$.agents') IS NOT NULL
-GROUP BY kind.key ORDER BY ovis + other DESC;
+GROUP BY kind.key ORDER BY pastir + other DESC;
 -- installs per kind of agent and major.minor version in the last 30 days
 SELECT kind.key AS agent, version.value AS version, COUNT(DISTINCT active.install_id) AS installs
 FROM active CROSS JOIN json_each(active.usage, '$.agents') AS kind CROSS JOIN json_each(kind.value, '$.versions') AS version

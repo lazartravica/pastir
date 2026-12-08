@@ -30,16 +30,16 @@ const runs: Run[] = readdirSync(out)
   .filter((name) => existsSync(join(out, name, "results.json")))
   .map((name) => ({ dir: name, ...JSON.parse(readFileSync(join(out, name, "results.json"), "utf8")) }));
 const full = (run: Run) => run.results.length >= SCENARIOS.length;
-// Ovis says itself that it reads no chat of this agent ("Ovis can't read X conversations yet"): a chat scenario's
+// Pastir says itself that it reads no chat of this agent ("Pastir can't read X conversations yet"): a chat scenario's
 // failure there is that stated limit, shown as N/A with the reason, the original verdict kept in the note
-const UNREAD_CHAT = /Ovis can't read [A-Za-z ]+ conversations yet/;
+const UNREAD_CHAT = /Pastir can't read [A-Za-z ]+ conversations yet/;
 for (const run of runs) {
   const told = run.results.find((result) => UNREAD_CHAT.test(result.note))?.note.match(UNREAD_CHAT)?.[0];
   if (!told) continue;
   for (const result of run.results) {
     if (result.verdict !== "FAIL" || !["chat-first", "status-working-ready", "multi-turn", "markdown", "long-output", "korean-chat", "approval-deny", "approval-approve", "approval-always", "question-card", "interrupt", "queued-input"].includes(result.id)) continue;
     result.verdict = "N/A";
-    result.note = `Ovis: "${told}" (chat unsupported by design; was FAIL: ${result.note.slice(0, 160)})`;
+    result.note = `Pastir: "${told}" (chat unsupported by design; was FAIL: ${result.note.slice(0, 160)})`;
   }
 }
 const latest = new Map<string, Run>();

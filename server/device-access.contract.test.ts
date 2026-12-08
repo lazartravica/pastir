@@ -21,7 +21,7 @@ import type { DevicePairedEvent, DevicesRevokedAll, MachineEvent, ServerMessage 
 const guard = { "x-herdr-machine": "1", "content-type": "application/json" };
 
 it.each([false, true])("pairs a relay device, authenticates its key, and dispatches with the stored role (Step 2: %s)", async accountOpensAll => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-contract-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-contract-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "configured", tailscaleOwner: null, machines: false, sidecar: false, accountOpensAll });
   try {
     const store = app.context.services.devices;
@@ -31,31 +31,31 @@ it.each([false, true])("pairs a relay device, authenticates its key, and dispatc
     if (!paired) throw new Error("Expected relay enrollment");
     const nonce = crypto.getRandomValues(new Uint8Array(32));
     const signature = Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, keys.privateKey,
-      Buffer.concat([Buffer.from("ovis-relay-auth/1"), nonce, Buffer.from("server-contract")]))).toString("base64url");
+      Buffer.concat([Buffer.from("pastir-relay-auth/1"), nonce, Buffer.from("server-contract")]))).toString("base64url");
     for (const role of ["drive", "watch"] as const) {
       store.update(paired.device.id, { role });
       const device = await store.matchRelay(paired.device.id, nonce, signature, "server-contract");
       expect(device?.role).toBe(role);
       if (!device) throw new Error("Expected authenticated relay device");
       const ctx: ServerContext = { ...app.context, peer: { kind: "relay", device, sessionId: `session-${role}`, serverId: "0123456789abcdef0123456789abcdef", key: "" }, requestIP: () => null, timeout: () => {} };
-      const health = await handleRequest(new Request("https://relay.ovis.invalid/api/health"), ctx);
+      const health = await handleRequest(new Request("https://relay.pastir.invalid/api/health"), ctx);
       expect(health?.status).toBe(200);
       expect(await health?.json()).toMatchObject({ auth: { via: "relay", role }, security: { observed_ingress: "relay", pairing_gate: "closed" } });
-      const listing = await handleRequest(new Request("https://relay.ovis.invalid/api/devices"), ctx);
+      const listing = await handleRequest(new Request("https://relay.pastir.invalid/api/devices"), ctx);
       const roster = await listing?.json() as { devices: { remote_revoke?: string }[] };
       expect(roster).toEqual({ devices: [expect.objectContaining({ id: device.id, role, current: true, via_relay: true })] });
       expect(roster.devices[0]).not.toHaveProperty("remote_revoke");
       if (role === "watch") {
         for (const prefix of ["/api", "/api/machines/other"]) for (const action of ["cancel", "release"]) {
-          const res = await handleRequest(new Request(`https://relay.ovis.invalid${prefix}/pane/turn/${action}`, { method: "POST", headers: guard, body: "{}" }), ctx);
+          const res = await handleRequest(new Request(`https://relay.pastir.invalid${prefix}/pane/turn/${action}`, { method: "POST", headers: guard, body: "{}" }), ctx);
           expect(res?.status).toBe(403);
           expect(await res?.json()).toMatchObject({ error: { code: "read_only" } });
         }
-        const mutation = await handleRequest(new Request("https://relay.ovis.invalid/api/preferences", { method: "PUT", headers: guard, body: "{}" }), ctx);
+        const mutation = await handleRequest(new Request("https://relay.pastir.invalid/api/preferences", { method: "PUT", headers: guard, body: "{}" }), ctx);
         expect(mutation?.status).toBe(403);
         expect(await mutation?.json()).toMatchObject({ error: { code: "read_only" } });
       } else {
-        const cookiePair = await handleRequest(new Request("https://relay.ovis.invalid/api/devices/pair", { method: "POST", headers: guard, body: "{}" }), ctx);
+        const cookiePair = await handleRequest(new Request("https://relay.pastir.invalid/api/devices/pair", { method: "POST", headers: guard, body: "{}" }), ctx);
         expect(cookiePair?.status).toBe(403);
         expect(await cookiePair?.json()).toMatchObject({ error: { code: "device_key_required" } });
         expect(cookiePair?.headers.has("set-cookie")).toBe(false);
@@ -68,12 +68,12 @@ it.each([false, true])("pairs a relay device, authenticates its key, and dispatc
 });
 
 it("never promotes forged relay headers or cookies on a real HTTP socket", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-forged-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-forged-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "configured", tailscaleOwner: "owner@example.com", machines: false, sidecar: false });
   try {
     for (const headers of [
-      new Headers({ "x-ovis-relay-peer": "1" }),
-      new Headers({ "x-ovis-relay-peer": "1", "x-forwarded-for": "100.64.0.9", "tailscale-user-login": "another@example.com", cookie: "ovis_device=relay:0123456789abcdef" }),
+      new Headers({ "x-pastir-relay-peer": "1" }),
+      new Headers({ "x-pastir-relay-peer": "1", "x-forwarded-for": "100.64.0.9", "tailscale-user-login": "another@example.com", cookie: "pastir_device=relay:0123456789abcdef" }),
     ]) {
       const health = await fetch(`http://127.0.0.1:${app.port}/api/health`, { headers });
       expect(await health.json()).toMatchObject({ auth: { authenticated: false, reason: "token_required" } });
@@ -87,7 +87,7 @@ it("never promotes forged relay headers or cookies on a real HTTP socket", async
 });
 
 it("returns pairing_rate_limited on the eleventh HTTP code issue", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-issue-limit-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-issue-limit-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, machines: false, sidecar: false });
   try {
     for (let i = 0; i < 10; i++) {
@@ -133,7 +133,7 @@ async function until(check: () => boolean): Promise<void> {
 
 it("keeps the gate closed, and a device paired in the install's other state dir signed in, on a fresh state dir", async () => {
   const root = mkdtempSync(join(tmpdir(), "herdr-device-access-"));
-  const [active, sibling] = [join(root, "herdr-web-ui"), join(root, "ovis")];
+  const [active, sibling] = [join(root, "herdr-web-ui"), join(root, "pastir")];
   for (const dir of [active, sibling]) mkdirSync(dir);
   const token = "7".repeat(64);
   const created = "2026-10-25T05:20:00.000Z";
@@ -159,7 +159,7 @@ it("keeps the gate closed, and a device paired in the install's other state dir 
 
 it("takes nothing from another PC's state dir, Step 2 off too: a device paired to that PC is not let in here", async () => {
   const root = mkdtempSync(join(tmpdir(), "herdr-device-access-"));
-  const [active, sibling] = [join(root, "herdr-web-ui"), join(root, "ovis")];
+  const [active, sibling] = [join(root, "herdr-web-ui"), join(root, "pastir")];
   for (const dir of [active, sibling]) mkdirSync(dir);
   expect(loadRelayIdentity(active).server_id).not.toBe(loadRelayIdentity(sibling).server_id);
   const token = "6".repeat(64);
@@ -181,16 +181,16 @@ it("takes nothing from another PC's state dir, Step 2 off too: a device paired t
 
 it("serves the state dir it merged into, even when the merge gave the old dir files of its own", async () => {
   const root = mkdtempSync(join(tmpdir(), "herdr-device-access-"));
-  const [legacy, next] = [join(root, "herdr-web-ui"), join(root, "ovis")];
+  const [legacy, next] = [join(root, "herdr-web-ui"), join(root, "pastir")];
   mkdirSync(join(legacy, "bridges"), { recursive: true });
   writeFileSync(join(legacy, "bridges", "local.json"), "{}");
   mkdirSync(next);
   const token = "8".repeat(64);
   const created = "2026-10-25T05:20:00.000Z";
   writeFileSync(join(next, "devices.json"), JSON.stringify({ gate_closed_at: created, devices: [{ id: "0123456789abcdef", label: "Phone", role: "drive", token_hash: createHash("sha256").update(token).digest("hex"), created_at: created, last_seen_at: null }] }));
-  const env = { XDG_CONFIG_HOME: process.env["XDG_CONFIG_HOME"], OVIS_STATE_DIR: process.env["OVIS_STATE_DIR"] };
+  const env = { XDG_CONFIG_HOME: process.env["XDG_CONFIG_HOME"], PASTIR_STATE_DIR: process.env["PASTIR_STATE_DIR"] };
   process.env["XDG_CONFIG_HOME"] = root;
-  delete process.env["OVIS_STATE_DIR"];
+  delete process.env["PASTIR_STATE_DIR"];
   const rename = privateStateFs.renameSync;
   const failing = spyOn(privateStateFs, "renameSync").mockImplementation((from, to) => {
     if (to === join(legacy, "devices.json")) throw Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
@@ -270,7 +270,7 @@ async function openEvents(base: string, headers: Record<string, string>, signal:
 }
 
 it("a join waits on the PC until one window sees it: told to a window opened later, after a restart too, never to the device itself", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-waiting-join-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-waiting-join-"));
   const start = () => createServer({ port: 0, hostname: "127.0.0.1", stateDir: root, token: "", tailscaleOwner: null, sidecar: false });
   // each run's streams end before its server stops: a server stopping under a stream cuts it
   let abort = new AbortController();
@@ -328,7 +328,7 @@ it("a join waits on the PC until one window sees it: told to a window opened lat
 
 for (const action of ["revoke", "role change"] as const) {
 it(`keeps native WS and SSE open on rename until ${action}`, async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-native-rename-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-native-rename-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir: root, token: "", tailscaleOwner: null, sidecar: false });
   const base = `http://127.0.0.1:${server.port}`;
   const store = server.context.services.devices;
@@ -404,7 +404,7 @@ it("revocation closes an active device's terminal and roster stream without disc
     const cookieA = await pair("A");
     const cookieB = await pair("B");
     const { devices } = await (await fetch(`${base}/api/devices`, { headers: admin })).json() as { devices: { id: string; label: string }[] };
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-device-revocation" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-device-revocation" });
     workspaceId = created.workspace.workspace_id;
     const paneId = created.root_pane.pane_id;
     const a = await connect(`${base.replace("http:", "ws:")}/ws`, cookieA); sockets.push(a.socket);
@@ -655,12 +655,12 @@ it("a revocation of every device that cannot be persisted changes nothing, and o
   // There is no durable credential yet: an unsuccessful first gate write must spend neither candidate nor code.
   const options = { port: 0, stateDir: root, token: "", tailscaleOwner: null } as const;
   const startOptedOut = () => {
-    const previous = process.env["OVIS_ACCOUNT_OPENS_ALL"];
-    process.env["OVIS_ACCOUNT_OPENS_ALL"] = "0";
+    const previous = process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+    process.env["PASTIR_ACCOUNT_OPENS_ALL"] = "0";
     try { return createServer(options); }
     finally {
-      if (previous === undefined) delete process.env["OVIS_ACCOUNT_OPENS_ALL"];
-      else process.env["OVIS_ACCOUNT_OPENS_ALL"] = previous;
+      if (previous === undefined) delete process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+      else process.env["PASTIR_ACCOUNT_OPENS_ALL"] = previous;
     }
   };
   let server = startOptedOut();
@@ -808,7 +808,7 @@ it("never tells a browser of the device it paired itself, on any stream or push 
   const isPairing = (label: string) => (event: MachineEvent): event is DevicePairedEvent => event.type === "device-paired" && event.label === label;
   const pairedLabels = (stream: { events: MachineEvent[] }) => stream.events.filter((event) => event.type === "device-paired").map((event) => (event as DevicePairedEvent).label);
   const pushed = (label: string) => (push: { payload: { body: string } }) => push.payload.body === `New device paired: ${label}`;
-  const issued = /^ovis_stream_([0-9a-f]{32})=1; Path=\/; HttpOnly; SameSite=Strict; Max-Age=31536000$/;
+  const issued = /^pastir_stream_([0-9a-f]{32})=1; Path=\/; HttpOnly; SameSite=Strict; Max-Age=31536000$/;
   const selfPair = async (jar: ReturnType<typeof cookieJar>, label: string) => {
     const { code } = await (await fetch(`${base}/api/devices/pair/start`, { method: "POST", headers: { ...guard, ...bearer, cookie: jar.header() } })).json() as { code: string };
     const response = await fetch(`${base}/api/devices/pair`, { method: "POST", headers: { ...guard, ...bearer, cookie: jar.header() }, body: JSON.stringify({ code, label }) });
@@ -835,7 +835,7 @@ it("never tells a browser of the device it paired itself, on any stream or push 
     const ownSubscription = await subscribe(selfPush.subscription, browser.header());
     expect(ownSubscription.status).toBe(204);
     expect(ownSubscription.headers.getSetCookie()).toEqual([]);
-    expect(JSON.parse(readFileSync(join(root, "push-subscriptions.json"), "utf8"))[0]).toMatchObject({ device_id: null, browser_keys: expect.arrayContaining(browser.names().map((name) => name.slice("ovis_stream_".length))) });
+    expect(JSON.parse(readFileSync(join(root, "push-subscriptions.json"), "utf8"))[0]).toMatchObject({ device_id: null, browser_keys: expect.arrayContaining(browser.names().map((name) => name.slice("pastir_stream_".length))) });
 
     const other = cookieJar();
     const otherSubscription = await subscribe(otherPush.subscription, "");
@@ -844,7 +844,7 @@ it("never tells a browser of the device it paired itself, on any stream or push 
     other.take(otherSubscription.headers.getSetCookie());
     const owner = await openEvents(base, { ...bearer, cookie: other.header() }, abort.signal);
     expect(owner.setCookies).toEqual([]);
-    const malformed = await openEvents(base, { ...bearer, cookie: `ovis_stream_${"A".repeat(32)}=1; ovis_stream_${"a".repeat(32)}=0; ovis_stream=${"a".repeat(32)}` }, abort.signal);
+    const malformed = await openEvents(base, { ...bearer, cookie: `pastir_stream_${"A".repeat(32)}=1; pastir_stream_${"a".repeat(32)}=0; pastir_stream=${"a".repeat(32)}` }, abort.signal);
     expect(malformed.setCookies).toHaveLength(1);
     expect(malformed.setCookies[0]).toMatch(issued);
 
@@ -855,7 +855,7 @@ it("never tells a browser of the device it paired itself, on any stream or push 
     const self = (await Promise.all(heardSelf))[0] as DevicePairedEvent;
     await pushedSelf;
     // a key grants nothing: from another address, the browser's keys alone are refused like no cookie at all
-    const keysOnly = browser.header().split("; ").filter((pair) => pair.startsWith("ovis_stream_")).join("; ");
+    const keysOnly = browser.header().split("; ").filter((pair) => pair.startsWith("pastir_stream_")).join("; ");
     expect(keysOnly.split("; ")).toHaveLength(2);
     expect((await fetch(`${base}/api/machines/events`, { headers: { cookie: keysOnly, "x-forwarded-for": "192.0.2.1" } })).status).toBe(401);
     const tabs = [tab, otherTab, thirdTab];
@@ -896,7 +896,7 @@ it("watch credentials cannot mutate HTTP state, read credential files, or elevat
   store.match(watch.token);
   const server = createServer({ port: 0, stateDir: root, token: "test-watch", tailscaleOwner: null, machines: false });
   const base = `http://127.0.0.1:${server.port}`;
-  const cookie = `ovis_device=${watch.token}`;
+  const cookie = `pastir_device=${watch.token}`;
   const headers = { ...guard, cookie };
   const sockets: WebSocket[] = [];
   const relays: MachineRelay[] = [];
@@ -980,18 +980,18 @@ it("a route spelled with a trailing, doubled or encoded slash is no route, for a
       "api/machines/pc1/workspace/directories/", "api/machines/pc1/pane/commands/",
     ];
     for (const [label, token] of [["watch", watch.token], ["drive", drive.token]] as const) {
-      const headers = { cookie: `ovis_device=${token}` };
+      const headers = { cookie: `pastir_device=${token}` };
       for (const path of spellings) {
         const response = await fetch(`${base}/${path}${query}`, { headers });
         expect([label, path, response.status]).toEqual([label, path, 404]);
       }
     }
     for (const path of ["api/sessions/history", "api/machines/local/sessions/history", "api/machines/pc1/sessions/history"]) {
-      const response = await fetch(`${base}/${path}${query}`, { headers: { cookie: `ovis_device=${watch.token}` } });
+      const response = await fetch(`${base}/${path}${query}`, { headers: { cookie: `pastir_device=${watch.token}` } });
       expect([path, response.status, ((await response.json()) as { error: { code: string } }).error.code]).toEqual([path, 403, "read_only"]);
     }
-    const driving = { cookie: `ovis_device=${drive.token}` };
-    const absent = await fetch(`${base}/api/sessions/history?workspace_id=ovis-test-absent&agent=pi`, { headers: driving });
+    const driving = { cookie: `pastir_device=${drive.token}` };
+    const absent = await fetch(`${base}/api/sessions/history?workspace_id=pastir-test-absent&agent=pi`, { headers: driving });
     expect([absent.status, ((await absent.json()) as { error: { code: string } }).error.code]).toEqual([404, "workspace_not_found"]);
     expect((await fetch(`${base}/api/machines/pc1/sessions/history${query}`, { headers: driving })).status).toBe(503);
   } finally {
@@ -1008,14 +1008,14 @@ it("a pane's command rows are refused to a watching device on this PC, its alias
   store.match(drive.token);
   const server = createServer({ port: 0, stateDir: root, token: "test-pane-commands", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
-  const query = "?pane_id=ovis-test-absent:p1";
+  const query = "?pane_id=pastir-test-absent:p1";
   try {
     // a custom command's row carries its file's first line and its path: what a folder's command files hold
     for (const path of ["api/pane/commands", "api/machines/local/pane/commands", "api/machines/pc1/pane/commands"]) {
-      const response = await fetch(`${base}/${path}${query}`, { headers: { cookie: `ovis_device=${watch.token}` } });
+      const response = await fetch(`${base}/${path}${query}`, { headers: { cookie: `pastir_device=${watch.token}` } });
       expect([path, response.status, ((await response.json()) as { error: { code: string } }).error.code]).toEqual([path, 403, "read_only"]);
     }
-    const driving = { cookie: `ovis_device=${drive.token}` };
+    const driving = { cookie: `pastir_device=${drive.token}` };
     for (const path of ["api/pane/commands", "api/machines/local/pane/commands"]) {
       const response = await fetch(`${base}/${path}${query}`, { headers: driving });
       expect([path, response.status, ((await response.json()) as { error: { code: string } }).error.code]).toEqual([path, 404, "pane_not_found"]);
@@ -1036,16 +1036,16 @@ it("the paths under a pane's folder and a plugin run's output are refused to a w
   const server = createServer({ port: 0, stateDir: root, token: "test-pane-files", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   // the @-mention picker's paths, and where a plugin action's run stands (what its command printed when it failed)
-  const routes = ["pane/files?pane_id=ovis-test-absent:p1&q=commands", "plugin/action?plugin_id=ovis-test-absent&log_id=plugin-log-1", "pane/docs?pane_id=ovis-test-absent:p1"];
+  const routes = ["pane/files?pane_id=pastir-test-absent:p1&q=commands", "plugin/action?plugin_id=pastir-test-absent&log_id=plugin-log-1", "pane/docs?pane_id=pastir-test-absent:p1"];
   try {
     for (const route of routes) {
       for (const prefix of ["api", "api/machines/local", "api/machines/pc1"]) {
         const path = `${prefix}/${route}`;
-        const response = await fetch(`${base}/${path}`, { headers: { cookie: `ovis_device=${watch.token}` } });
+        const response = await fetch(`${base}/${path}`, { headers: { cookie: `pastir_device=${watch.token}` } });
         expect([path, response.status, ((await response.json()) as { error: { code: string } }).error.code]).toEqual([path, 403, "read_only"]);
       }
     }
-    const driving = { cookie: `ovis_device=${drive.token}` };
+    const driving = { cookie: `pastir_device=${drive.token}` };
     for (const prefix of ["api", "api/machines/local"]) {
       for (const [route, code] of [[routes[0], "pane_not_found"], [routes[1], "plugin_log_not_found"], [routes[2], "pane_not_found"]] as const) {
         const response = await fetch(`${base}/${prefix}/${route}`, { headers: driving });
@@ -1068,20 +1068,20 @@ it("a repository's checkouts are refused to a watching device on this PC, its al
   const server = createServer({ port: 0, stateDir: root, token: "test-worktree-list", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   try {
-    for (const route of ["worktree/list?workspace_id=ovis-test-absent", "worktree/inventory?workspace_id=ovis-test-absent"]) for (const prefix of ["api", "api/machines/local", "api/machines/pc1"]) {
+    for (const route of ["worktree/list?workspace_id=pastir-test-absent", "worktree/inventory?workspace_id=pastir-test-absent"]) for (const prefix of ["api", "api/machines/local", "api/machines/pc1"]) {
       const path = `${prefix}/${route}`;
-      const response = await fetch(`${base}/${path}`, { headers: { cookie: `ovis_device=${watch.token}` } });
+      const response = await fetch(`${base}/${path}`, { headers: { cookie: `pastir_device=${watch.token}` } });
       expect([path, response.status, ((await response.json()) as { error: { code: string } }).error.code]).toEqual([path, 403, "read_only"]);
     }
-    const driving = { cookie: `ovis_device=${drive.token}` };
-    const route = "worktree/list?workspace_id=ovis-test-absent";
+    const driving = { cookie: `pastir_device=${drive.token}` };
+    const route = "worktree/list?workspace_id=pastir-test-absent";
     for (const prefix of ["api", "api/machines/local"]) {
       const response = await fetch(`${base}/${prefix}/${route}`, { headers: driving });
       expect([prefix, response.status, ((await response.json()) as { error: { code: string } }).error.code]).toEqual([prefix, 404, "workspace_not_found"]);
-      const inventory = await fetch(`${base}/${prefix}/worktree/inventory?workspace_id=ovis-test-absent`, { headers: driving });
+      const inventory = await fetch(`${base}/${prefix}/worktree/inventory?workspace_id=pastir-test-absent`, { headers: driving });
       expect([prefix, inventory.status, ((await inventory.json()) as { entries: { error?: { code: string } }[] }).entries.map((entry) => entry.error?.code)]).toEqual([prefix, 200, ["workspace_not_found"]]);
     }
-    for (const path of [route, "worktree/inventory?workspace_id=ovis-test-absent"]) expect((await fetch(`${base}/api/machines/pc1/${path}`, { headers: driving })).status).toBe(503);
+    for (const path of [route, "worktree/inventory?workspace_id=pastir-test-absent"]) expect((await fetch(`${base}/api/machines/pc1/${path}`, { headers: driving })).status).toBe(503);
   } finally {
     server.stop(); rmSync(root, { recursive: true, force: true });
   }
@@ -1181,7 +1181,7 @@ it("never announces a pairing to a stream that came in through the open LAN: it 
 });
 
 it("a script pairs for its token in JSON and authenticates with Authorization: Device under the cookie's role, last-seen and revocation (#2744)", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-device-header-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-device-header-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "configured", tailscaleOwner: null, machines: false, sidecar: false });
   const base = `http://127.0.0.1:${app.port}`;
   const admin = { ...guard, authorization: "Bearer configured" };
@@ -1192,7 +1192,7 @@ it("a script pairs for its token in JSON and authenticates with Authorization: D
     expect(browser.status).toBe(204);
     expect(await browser.text()).toBe("");
     const browserCookie = browser.headers.get("set-cookie")!.split(";")[0]!;
-    expect(browserCookie).toStartWith("ovis_device=");
+    expect(browserCookie).toStartWith("pastir_device=");
     expect((await fetch(`${base}/api/session`, { headers: { cookie: browserCookie } })).status).toBe(200);
 
     const paired = await fetch(`${base}/api/devices/pair`, { method: "POST", headers: { ...guard, accept: "application/json" }, body: JSON.stringify({ code: await code(), label: "Script" }) });
@@ -1200,7 +1200,7 @@ it("a script pairs for its token in JSON and authenticates with Authorization: D
     expect(paired.headers.get("cache-control")).toBe("no-store");
     const { token } = await paired.json() as { token: string };
     expect(token).toMatch(/^\S{16,}$/);
-    expect(paired.headers.get("set-cookie")).toContain(`ovis_device=${encodeURIComponent(token)}`);
+    expect(paired.headers.get("set-cookie")).toContain(`pastir_device=${encodeURIComponent(token)}`);
 
     const session = (authorization: string) => fetch(`${base}/api/session`, { headers: { authorization } });
     const listed = async () => ((await (await fetch(`${base}/api/devices`, { headers: admin })).json()) as { devices: { id: string; label: string; last_seen_at: string | null }[] }).devices.find((d) => d.label === "Script")!;
@@ -1231,7 +1231,7 @@ it("a script pairs for its token in JSON and authenticates with Authorization: D
 });
 
 it("a device downgraded to watch while its relayed /ws?machine_id= upgrade is pending is ended at admission, not left driving", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-device-downgrade-relay-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-device-downgrade-relay-"));
   let reached!: () => void, release!: () => void;
   const reachedRemote = new Promise<void>((resolve) => { reached = resolve; });
   const released = new Promise<void>((resolve) => { release = resolve; });
@@ -1283,7 +1283,7 @@ it("a device downgraded to watch while its relayed /ws?machine_id= upgrade is pe
 }, 15_000);
 
 it("a script's first pairing on a fresh install is kept at once, so its token still works after a restart (#2744)", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-device-header-first-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-device-header-first-"));
   const options = { port: 0, hostname: "127.0.0.1", stateDir, token: "configured", tailscaleOwner: null, machines: false, sidecar: false } as const;
   let app = createServer(options);
   try {
@@ -1306,7 +1306,7 @@ it("a script's first pairing on a fresh install is kept at once, so its token st
 });
 
 it("a PC in no account lets a revoked key pair again with a code started through the relay, which clears its tombstone", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-repair-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-repair-"));
   try {
     const store = new DeviceStore(stateDir);
     const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -1324,7 +1324,7 @@ it("a PC in no account lets a revoked key pair again with a code started through
 });
 
 it("a PC in no account still refuses, with a code started through the relay, a key its account removed", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-account-removed-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-account-removed-"));
   try {
     const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
     const publicKey = Buffer.from(await crypto.subtle.exportKey("spki", keys.publicKey)).toString("base64url");
@@ -1338,7 +1338,7 @@ it("a PC in no account still refuses, with a code started through the relay, a k
 });
 
 it("a PC in no account whose tombstone file will not parse refuses a code started through the relay", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-tombstones-broken-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-tombstones-broken-"));
   try {
     writeFileSync(join(stateDir, "account-tombstones.json"), "{broken", { mode: 0o600 });
     const store = new DeviceStore(stateDir);
@@ -1351,7 +1351,7 @@ it("a PC in no account whose tombstone file will not parse refuses a code starte
 });
 
 it("a key re-paired on a PC in no account with a code another device started stays when its tombstone comes back", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-repair-starter-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-repair-starter-"));
   try {
     const store = new DeviceStore(stateDir);
     const fresh = async () => {
@@ -1416,7 +1416,7 @@ it("POST /api/devices/pair/cancel with a code ends only that pairing, not one st
 });
 
 it("ends an events stream the open LAN let in once the gate closes, and refuses its next one", () => withTestServer({
-  prefix: "ovis-open-stream-", tailscaleOwner: null, sidecar: false,
+  prefix: "pastir-open-stream-", tailscaleOwner: null, sidecar: false,
 }, async (app) => {
   const base = `http://127.0.0.1:${app.port}`;
   const stranger = { "x-forwarded-for": "192.168.0.20" };
@@ -1434,7 +1434,7 @@ it("ends an events stream the open LAN let in once the gate closes, and refuses 
 }), 15_000);
 
 it("ends a socket the open LAN let in once the first device is paired, and refuses its next one", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-open-socket-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-open-socket-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, machines: false, sidecar: false });
   const base = `http://127.0.0.1:${app.port}`;
   const stranger = { "x-forwarded-for": "192.168.0.20" };
@@ -1473,7 +1473,7 @@ it("ends a socket the open LAN let in once the first device is paired, and refus
 }, 15_000);
 
 it("a pairing code the open LAN started does not pair once the first device closed the gate", () => withTestServer({
-  prefix: "ovis-open-code-", tailscaleOwner: null, machines: false, sidecar: false,
+  prefix: "pastir-open-code-", tailscaleOwner: null, machines: false, sidecar: false,
 }, async (app) => {
   const base = `http://127.0.0.1:${app.port}`;
   const stranger = { ...guard, "x-forwarded-for": "192.168.0.20" };

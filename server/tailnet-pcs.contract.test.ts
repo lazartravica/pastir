@@ -20,7 +20,7 @@ const OWN_RELAY = "wss://relay.own.test";
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-tailnet-pcs-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-tailnet-pcs-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -155,7 +155,7 @@ it("adds a PC on a relay of its own by looking its code up on that relay", async
   expect(reached[0]).toBe(OWN_RELAY);
 });
 
-it("looks a code up on Ovis's relay when the PC names a relay that is not a wss origin", async () => {
+it("looks a code up on Pastir's relay when the PC names a relay that is not a wss origin", async () => {
   const { serveUrl, local } = await pcB("me@example.com", { ownRelay: true, codeRelay: `${OWN_RELAY}/elsewhere` });
   const reached: string[] = [];
   const { ask } = await pcA([{ name: "pc-b", user: "9007199254740993" }], { "pc-b.tail.ts.net": serveUrl }, (url) => { reached.push(new URL(url).origin); return local(url); });
@@ -225,18 +225,18 @@ it("does not list a PC that does not let this PC's login drive it", async () => 
 });
 
 /**
- * A PC whose Ovis predates typed codes (0.4.22 and before), answering as that release does: its health names no
+ * A PC whose Pastir predates typed codes (0.4.22 and before), answering as that release does: its health names no
  * relay ID, and it refuses `POST /api/relay/code` as an unknown relay action.
  */
-function olderOvis(options: { serverId?: unknown; phase?: string; refusal?: { status: number; code: string }; code?: object } = {}) {
+function olderPastir(options: { serverId?: unknown; phase?: string; refusal?: { status: number; code: string }; code?: object } = {}) {
   const asked: string[] = [];
   const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(request) {
     const { pathname } = new URL(request.url);
     asked.push(`${request.method} ${pathname}`);
     if (pathname === "/api/health") return Response.json({ ok: true, auth: { required: false, authenticated: true, via: "tailscale", role: "drive" },
-      relay: { phase: options.phase ?? "online", relay: "wss://relay.example", app: "https://app.ovis.sh", sessions: 0, blocked: null, error: null },
+      relay: { phase: options.phase ?? "online", relay: "wss://relay.example", app: "https://app.pastir.invalid", sessions: 0, blocked: null, error: null },
       web_ui: { boot_id: "b", revision: null, ...(options.serverId ? { server_id: options.serverId } : {}) } });
-    // a current Ovis, or one that answers its code request as it likes
+    // a current Pastir, or one that answers its code request as it likes
     if (pathname === "/api/relay/code" && options.code !== undefined) return Response.json(options.code);
     const refusal = options.refusal ?? { status: 405, code: "method_not_allowed" };
     return Response.json({ error: { code: refusal.code, message: "Unknown relay action." } }, { status: refusal.status });
@@ -247,8 +247,8 @@ function olderOvis(options: { serverId?: unknown; phase?: string; refusal?: { st
 
 const onePeer = async () => status([{ name: "pc-b", user: "9007199254740993" }]);
 
-it("lists a PC with an older Ovis as one to update, and asks it for no code", async () => {
-  const old = olderOvis();
+it("lists a PC with an older Pastir as one to update, and asks it for no code", async () => {
+  const old = olderPastir();
   const pcs = new TailnetPcs({ readStatus: onePeer, ports: [443], origin: () => old.url });
   expect(await pcs.list()).toEqual([{ name: "pc-b", url: old.url, relay: "online", outdated: true, server_id: null }]);
   const failure = await pcs.code(old.url, new Set()).catch((error: unknown) => error);
@@ -257,30 +257,30 @@ it("lists a PC with an older Ovis as one to update, and asks it for no code", as
   expect(old.asked).not.toContain("POST /api/relay/code");
 });
 
-it("lists the current Ovis of a PC that also runs an older one on another port", async () => {
-  const old = olderOvis();
-  const current = olderOvis({ serverId: "a".repeat(32) });
+it("lists the current Pastir of a PC that also runs an older one on another port", async () => {
+  const old = olderPastir();
+  const current = olderPastir({ serverId: "a".repeat(32) });
   const pcs = new TailnetPcs({ readStatus: onePeer, ports: [443, 8443], origin: (_dnsName, port) => port === 443 ? old.url : current.url });
   expect(await pcs.list()).toEqual([{ name: "pc-b", url: current.url, relay: "online", outdated: false, server_id: "a".repeat(32) }]);
 });
 
 it("passes on only a relay ID shaped as one, whatever that PC's health sends", async () => {
   for (const serverId of [42, "A".repeat(32), "a".repeat(43), "../x", { id: "a".repeat(32) }]) {
-    const odd = olderOvis({ serverId });
+    const odd = olderPastir({ serverId });
     const pcs = new TailnetPcs({ readStatus: onePeer, ports: [443], origin: () => odd.url });
     expect((await pcs.list()).map((pc) => pc.server_id)).toEqual([null]);
   }
 });
 
-it("lists an Ovis whose relay is off, which may be a current one, over an older one", async () => {
-  const older = olderOvis();
-  const relayOff = olderOvis({ phase: "off" });
+it("lists an Pastir whose relay is off, which may be a current one, over an older one", async () => {
+  const older = olderPastir();
+  const relayOff = olderPastir({ phase: "off" });
   const pcs = new TailnetPcs({ readStatus: onePeer, ports: [443, 8443], origin: (_dnsName, port) => port === 443 ? older.url : relayOff.url });
   expect(await pcs.list()).toEqual([{ name: "pc-b", url: relayOff.url, relay: "off", outdated: false, server_id: null }]);
 });
 
 async function codeOf(code: object, resolveHost?: (host: string) => Promise<string[]>) {
-  const pc = olderOvis({ serverId: "a".repeat(32), code: { code: "7-ABCD-EFGH", ...code } });
+  const pc = olderPastir({ serverId: "a".repeat(32), code: { code: "7-ABCD-EFGH", ...code } });
   const pcs = new TailnetPcs({ readStatus: onePeer, ports: [443], origin: () => pc.url, resolveMs: 50, ...(resolveHost ? { resolveHost } : {}) });
   await pcs.list();
   return await pcs.code(pc.url, new Set()).catch((error: unknown) => error);
@@ -292,7 +292,7 @@ it("refuses a code beside another relay ID than the one that PC's health named",
   expect((failure as TailnetPcError).failure).toBe("mismatch");
 });
 
-it("looks a code up only on one of Ovis's relays or a relay at a public address", async () => {
+it("looks a code up only on one of Pastir's relays or a relay at a public address", async () => {
   const resolved: string[] = [];
   const dns: Record<string, string[]> = { "relay.own.test": ["203.0.113.7", "2001:db8::7"], "inside.test": ["203.0.113.7", "10.0.0.5"], "loop.test": ["127.0.0.1"], "mapped.test": ["::ffff:127.0.0.1"] };
   const resolveHost = async (host: string) => {
@@ -324,7 +324,7 @@ it("tells each refusal of the code request in its own failure, never with that P
     [{ status: 500, code: "internal" }, "no_code"],
   ];
   for (const [refusal, expected] of cases) {
-    const refusing = olderOvis({ serverId: "a".repeat(32), refusal });
+    const refusing = olderPastir({ serverId: "a".repeat(32), refusal });
     const pcs = new TailnetPcs({ readStatus: onePeer, ports: [443], origin: () => refusing.url });
     await pcs.list();
     const failure = await pcs.code(refusing.url, new Set()).catch((error: unknown) => error) as TailnetPcError;

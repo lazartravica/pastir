@@ -46,7 +46,7 @@ export interface UpdateLine {
   action: string;
 }
 
-const resources = app.isPackaged ? join(process.resourcesPath, "ovis") : process.env["OVIS_DESKTOP_STAGE"] || join(app.getAppPath(), "stage");
+const resources = app.isPackaged ? join(process.resourcesPath, "pastir") : process.env["PASTIR_DESKTOP_STAGE"] || join(app.getAppPath(), "stage");
 const staging = app.isPackaged && process.platform === "darwin" ? readStagingProfile({ resources, env: process.env }) : null;
 if (staging) {
   Object.assign(process.env, staging.env);
@@ -62,7 +62,7 @@ const versions = (() => {
 })();
 const logs = join(app.getPath("userData"), "logs");
 const savedPath = join(app.getPath("userData"), "desktop.json");
-const stateDir = process.env["OVIS_STATE_DIR"] || join(app.getPath("userData"), "server");
+const stateDir = process.env["PASTIR_STATE_DIR"] || join(app.getPath("userData"), "server");
 // from the app's root (this folder, or app.asar): the bundler fixes __dirname to where it was built
 const connectPage = join(app.getAppPath(), "renderer", "connect.html");
 const connectPageUrl = pathToFileURL(connectPage).href;
@@ -128,7 +128,7 @@ let savedLinkBrowser = readLinkBrowser(linkBrowserPath);
 const linkBrowser = () => linkBrowserFor(savedLinkBrowser, browser !== null);
 let browsersFound: Promise<FoundBrowsers> | null = null;
 let text = desktopText("en");
-/** the pane an `ovis://open` link names (openLink.ts), as its query: told to the server's page once it shows */
+/** the pane an `pastir://open` link names (openLink.ts), as its query: told to the server's page once it shows */
 let pendingLink: string | null = null;
 /** the built-in browser while its setting is on (browserTabs.ts), and the port of the server it keeps out */
 let browser: BrowserTabs | null = null;
@@ -146,11 +146,11 @@ const openDoor = (): void => {
 const accountService = accountServiceOf(process.env);
 /** made for this launch: the server is told it (serverEnv) and this app's own windows send it (markOwnWindow) */
 const windowSecret = randomBytes(32).toString("base64url");
-/** the `ovis` command (terminalCommand.ts): written on each start, linked onto the PATH from Settings → About */
+/** the `pastir` command (terminalCommand.ts): written on each start, linked onto the PATH from Settings → About */
 const commandDir = join(app.getPath("userData"), "cli");
 let commandLauncher: string | null = null;
 
-const accountProviders = (process.env["OVIS_ACCOUNT_PROVIDERS"] ?? "").split(",").map((name) => name.trim()).filter((name) => name === "github" || name === "google" || name === "apple");
+const accountProviders = (process.env["PASTIR_ACCOUNT_PROVIDERS"] ?? "").split(",").map((name) => name.trim()).filter((name) => name === "github" || name === "google" || name === "apple");
 
 function serverOrigin(): string | null {
   return server ? new URL(server.url).origin : null;
@@ -165,10 +165,10 @@ function writeCommand(): void {
       stateDir,
       configDir: join(app.getPath("userData"), "cli-settings"),
       coreSession: coreSession(process.env),
-      accountService: process.env["OVIS_ACCOUNT_SERVICE_URL"]?.trim() || null,
+      accountService: process.env["PASTIR_ACCOUNT_SERVICE_URL"]?.trim() || null,
     });
   } catch (error) {
-    console.error(`Writing the ovis command in ${commandDir} failed: ${message(error)}`);
+    console.error(`Writing the pastir command in ${commandDir} failed: ${message(error)}`);
   }
 }
 
@@ -211,7 +211,7 @@ function serverPage(frame: Electron.WebFrameMain | null | undefined): boolean {
 
 function setStatus(next: Partial<Status>): void {
   status = { ...status, ...next };
-  window?.webContents.send("ovis:status", status);
+  window?.webContents.send("pastir:status", status);
   rebuildTrayMenu();
 }
 
@@ -267,7 +267,7 @@ function browserView(): { tabs: ReturnType<BrowserTabs["list"]>; results: Return
 /** to the server's own page alone */
 function tellBrowser(): void {
   const contents = window?.webContents;
-  if (contents && serverPage(contents.mainFrame)) contents.send("ovis:tabs", browserView());
+  if (contents && serverPage(contents.mainFrame)) contents.send("pastir:tabs", browserView());
 }
 
 function showWindow(): void {
@@ -278,7 +278,7 @@ function showWindow(): void {
   window!.focus();
 }
 
-/** An `ovis://open` link: the window comes forward and its page selects the link's pane, now or once the server's page has loaded. */
+/** An `pastir://open` link: the window comes forward and its page selects the link's pane, now or once the server's page has loaded. */
 function openLink(query: string): void {
   pendingLink = query;
   if (!app.isReady()) return;
@@ -291,7 +291,7 @@ function tellLink(loaded = false): void {
   const contents = window?.webContents;
   const page = contents ? { ours: ours(contents.getURL()), loadingMainFrame: contents.isLoadingMainFrame() } : null;
   if (!contents || !tellsLink(pendingLink, page, loaded)) return;
-  contents.send("ovis:open-link", pendingLink);
+  contents.send("pastir:open-link", pendingLink);
   pendingLink = null;
 }
 
@@ -320,14 +320,14 @@ async function launch(): Promise<void> {
   let log: WriteStream | null = null;
   try {
     if (!isFile(programs.serverBinary) || !isFile(programs.hc)) {
-      setStatus({ core: "failed", detail: `This build has no bundled herdr-core and Ovis server in ${resources}. Build it with \`bun scripts/build.ts stage\` in app/electron.` });
+      setStatus({ core: "failed", detail: `This build has no bundled herdr-core and Pastir server in ${resources}. Build it with \`bun scripts/build.ts stage\` in app/electron.` });
       return;
     }
     // Probe alongside core startup; a slow profile need not add its full wait to the server start.
     const startupPath = process.platform === "darwin" ? terminalPath() : Promise.resolve(null);
     let hc: string;
     try {
-      log = openLog(join(logs, "ovis.log"));
+      log = openLog(join(logs, "pastir.log"));
       hc = await installCore(programs.hc, join(app.getPath("userData"), "bin"), coreEnv(process.env), log);
       await startCore(hc, coreEnv(process.env), log);
       setStatus({ core: "ok" });
@@ -343,7 +343,7 @@ async function launch(): Promise<void> {
       const env = await serverEnv(process.env, { hc, stateDir, port, terminalPath: async () => path, windowSecret, ...(cdpFile === null ? {} : { browserDoor: cdpFile }), ...(commandLauncher === null ? {} : { commandDir }) });
       if (quitting) return;
       // recorded as soon as it runs, so a crash of the app before it listens still leaves its pid behind
-      const running = await startServer(programs, { ...env, OVIS_DESKTOP_COMMAND_RECORD: savedPath }, log, 60_000, (child) => {
+      const running = await startServer(programs, { ...env, PASTIR_DESKTOP_COMMAND_RECORD: savedPath }, log, 60_000, (child) => {
         spawning = child;
         if (child.pid === undefined) return;
         writeSaved(savedPath, { port, server: { pid: child.pid, bun: programs.serverBinary, started: processStartSync(child.pid), ready: false } });
@@ -370,7 +370,7 @@ async function launch(): Promise<void> {
         writeSaved(savedPath, { port, server: null });
         if (quitting) return;
         const how = code !== null ? `exit code ${code}` : `signal ${running.child.signalCode ?? "unknown"}`;
-        setStatus({ server: "stopped", detail: `The Ovis server stopped (${how}). Its output is in the logs.` });
+        setStatus({ server: "stopped", detail: `The Pastir server stopped (${how}). Its output is in the logs.` });
         showConnect();
       });
       setStatus({ server: "ok" });
@@ -415,7 +415,7 @@ function createWindow(): void {
     height: 820,
     minWidth: 420,
     minHeight: 480,
-    title: "Ovis",
+    title: "Pastir",
     backgroundColor: "#12100e",
     autoHideMenuBar: true,
     show: false,
@@ -468,7 +468,7 @@ function createWindow(): void {
 }
 
 /**
- * The server's own pages may open more Ovis windows; any other address goes to the default browser.
+ * The server's own pages may open more Pastir windows; any other address goes to the default browser.
  * A blank window a page opens to send somewhere next (a sign-in) is allowed: once it heads for
  * another address, that address opens in the default browser and the window closes.
  */
@@ -540,7 +540,7 @@ async function openWebLink(url: string): Promise<void> {
 /**
  * A web link in a tab of the person's own in the built-in browser, which the page then shows beside the pane. When
  * the page cannot show a tab now (a narrow window, a mode), the browser was turned off since, or its policy refuses
- * the address (an Ovis server) or the page does not load, the system browser opens it, so a click never opens a tab
+ * the address (an Pastir server) or the page does not load, the system browser opens it, so a click never opens a tab
  * nobody sees or an empty one.
  */
 async function openInBuiltIn(address: string): Promise<void> {
@@ -559,7 +559,7 @@ async function showBuiltInLink(address: string, stillAllowed = () => true): Prom
     if (id !== null) tabs.close(id);
     return false;
   }
-  contents.send("ovis:tabs-opened", id);
+  contents.send("pastir:tabs-opened", id);
   return true;
 }
 
@@ -594,10 +594,10 @@ function rebuildTrayMenu(): void {
   if (!tray) return;
   const url = server?.url ?? null;
   const holding = awakeBlocker !== null ? awakeLabel(awakeWorking, text) : null;
-  tray.setToolTip(holding ? `Ovis: ${holding}` : "Ovis");
+  tray.setToolTip(holding ? `Pastir: ${holding}` : "Pastir");
   const items: MenuItemConstructorOptions[] = [
     ...(holding ? [{ label: holding, enabled: false }, { type: "separator" as const }] : []),
-    { label: text("Open Ovis"), click: showWindow },
+    { label: text("Open Pastir"), click: showWindow },
     { label: text("Open in Browser"), enabled: url !== null, click: () => url && openOutside(url) },
     { type: "separator" },
     {
@@ -608,17 +608,17 @@ function rebuildTrayMenu(): void {
       ],
     },
     { type: "separator" },
-    { label: text("Restart Ovis Server"), enabled: busy === null, click: () => void restart() },
+    { label: text("Restart Pastir Server"), enabled: busy === null, click: () => void restart() },
     ...(offer.ready ? [{ label: text("Restart to Update"), click: installUpdate }] : []),
     { type: "separator" },
-    { label: text("Quit Ovis"), click: () => app.quit() },
+    { label: text("Quit Pastir"), click: () => app.quit() },
   ];
   tray.setContextMenu(Menu.buildFromTemplate(items));
 }
 
 function createTray(): void {
   tray = new Tray(trayIconImage());
-  tray.setToolTip("Ovis");
+  tray.setToolTip("Pastir");
   tray.on("click", showWindow);
   rebuildTrayMenu();
 }
@@ -644,7 +644,7 @@ function createMenu(): void {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-/** The server's pages in this window may reach Ovis's relays, for the account's other PCs (relayPages.ts). */
+/** The server's pages in this window may reach Pastir's relays, for the account's other PCs (relayPages.ts). */
 function admitRelays(): void {
   const relays = desktopRelays(process.env);
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -668,7 +668,7 @@ function markOwnWindow(): void {
 }
 
 function allowPermissions(): void {
-  // the Ovis page may use the microphone (dictation, never the camera), the clipboard and notifications; nothing else asks
+  // the Pastir page may use the microphone (dictation, never the camera), the clipboard and notifications; nothing else asks
   const allowed = new Set(["clipboard-sanitized-write", "clipboard-read", "notifications", "fullscreen"]);
   session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
     if (!ours(details.requestingUrl)) return callback(false);
@@ -689,19 +689,19 @@ function updateLog(line: string): void {
   console.log(line);
   try {
     mkdirSync(logs, { recursive: true });
-    appendFileSync(join(logs, "ovis.log"), `${line}\n`);
+    appendFileSync(join(logs, "pastir.log"), `${line}\n`);
   } catch (error) { console.error(`Writing to ${logs} failed: ${message(error)}`); }
 }
 
 function updateLine(): UpdateLine | null {
   if (!offer.ready) return null;
   const { version } = offer.ready;
-  return { version, closed: !updateNotice(version, notices).line, text: text("Ovis {version} is ready", { version }), action: text("Restart to Update") };
+  return { version, closed: !updateNotice(version, notices).line, text: text("Pastir {version} is ready", { version }), action: text("Restart to Update") };
 }
 
 /** to the app's window: the windows a page opens carry no preload, and so no line */
 function sendUpdateLine(): void {
-  window?.webContents.send("ovis:update", updateLine());
+  window?.webContents.send("pastir:update", updateLine());
 }
 
 /** an update whose file is gone is not offered here either (heldUpdate), checked each time this is told */
@@ -713,7 +713,7 @@ function appUpdate(): AppUpdateState {
 /** to the server's own page alone, as About is drawn only there (tellBrowser) */
 function sendAppUpdate(): void {
   const contents = window?.webContents;
-  if (contents && serverPage(contents.mainFrame)) contents.send("ovis:update-state", appUpdate());
+  if (contents && serverPage(contents.mainFrame)) contents.send("pastir:update-state", appUpdate());
 }
 
 function setAppCheck(next: AppCheck): void {
@@ -748,7 +748,7 @@ function announceUpdate(): void {
   if (handedToNotify === version || !updateNotice(version, notices).notify || !Notification.isSupported()) return;
   handedToNotify = version;
   const notification = new Notification({
-    title: text("Ovis {version} is ready", { version }),
+    title: text("Pastir {version} is ready", { version }),
     body: text("Restart to update."),
     silent: true,
     // a Linux desktop draws the app's own icon only for an installed package
@@ -775,7 +775,7 @@ function installUpdate(): void {
 /**
  * Restart to Update where the app is replaced as it runs (the AppImage, Windows, a Mac): the
  * server stops first, since the new copy starts at once. An install that then cannot go ahead
- * (the held file gone while the server stopped, an installer that fails at once) starts Ovis
+ * (the held file gone while the server stopped, an installer that fails at once) starts Pastir
  * again as it was, instead of leaving the window on a server that is gone.
  */
 async function stopAndInstall(updater: { quitAndInstall(): void; once(event: "error", listener: () => void): unknown; removeListener(event: "error", listener: () => void): unknown }): Promise<void> {
@@ -789,7 +789,7 @@ async function stopAndInstall(updater: { quitAndInstall(): void; once(event: "er
     updater.removeListener("error", failed);
   }
   if (!refused) return;
-  updateLog("Restart to Update could not install the update: Ovis starts again as it was.");
+  updateLog("Restart to Update could not install the update: Pastir starts again as it was.");
   quitting = false;
   stopped = false;
   for (const answer of installWaiters.splice(0)) answer();
@@ -816,9 +816,9 @@ async function startUpdates(): Promise<void> {
   }
   const updater = await import("electron-updater");
   // one privileged apt-get and nothing else. DebUpdater's own dpkg path follows any failure with
-  // `apt-get install -f` (a cancelled prompt asked again, and a no-op repair restarted Ovis on its
+  // `apt-get install -f` (a cancelled prompt asked again, and a no-op repair restarted Pastir on its
   // old version); its apt path allows unauthenticated, downgraded and held packages.
-  class OvisDebUpdater extends updater.DebUpdater {
+  class PastirDebUpdater extends updater.DebUpdater {
     protected override doInstall(options: { isForceRunAfter: boolean }): boolean {
       const file = this.installerPath;
       if (file == null) {
@@ -835,7 +835,7 @@ async function startUpdates(): Promise<void> {
       return true;
     }
   }
-  const autoUpdater = plan.installer === "deb" ? new OvisDebUpdater() : plan.installer === "appimage" ? new updater.AppImageUpdater() : updater.autoUpdater;
+  const autoUpdater = plan.installer === "deb" ? new PastirDebUpdater() : plan.installer === "appimage" ? new updater.AppImageUpdater() : updater.autoUpdater;
   let feeds = checkFeeds(plan);
   appChannel = channelSwitch(plan, { version: app.getVersion(), platform: process.platform, staging: staging !== null, env: process.env });
   const readFrom = (source: FeedSource) => {
@@ -958,50 +958,50 @@ if (!app.requestSingleInstanceLock()) {
     if (query !== null) openLink(query);
     else if (app.isReady()) showWindow();
   });
-  ipcMain.handle("ovis:status", () => status);
-  ipcMain.on("ovis:retry", (event) => {
+  ipcMain.handle("pastir:status", () => status);
+  ipcMain.on("pastir:retry", (event) => {
     if (event.senderFrame?.url.startsWith("file:")) void (server ? restart() : start());
   });
-  ipcMain.on("ovis:logs", (event) => {
+  ipcMain.on("pastir:logs", (event) => {
     if (event.senderFrame?.url.startsWith("file:")) void shell.openPath(logs);
   });
   // the downloaded update's line: for the connection screen and the server's own pages, nothing else
   const ownPage = (url: string | undefined) => url !== undefined && (url.startsWith("file:") || ours(url));
-  ipcMain.handle("ovis:update", (event) => ownPage(event.senderFrame?.url) ? updateLine() : null);
-  ipcMain.handle("ovis:update-install", (event) => {
+  ipcMain.handle("pastir:update", (event) => ownPage(event.senderFrame?.url) ? updateLine() : null);
+  ipcMain.handle("pastir:update-install", (event) => {
     if (!ownPage(event.senderFrame?.url)) return undefined;
     installUpdate();
     // Answered at once when the install returned: a .deb's prompt
-    // cancelled, with Ovis running on (or a .deb installed, a moment before it quits)
+    // cancelled, with Pastir running on (or a .deb installed, a moment before it quits)
     return quitting ? new Promise<void>((answer) => { installWaiters.push(answer); }) : undefined;
   });
   // Settings → About: the app's version and its own check, which the button there starts now
   // only the server's own page by its frame's origin: the server also shows a file's HTML at its own address
-  ipcMain.handle("ovis:update-state", (event) => serverPage(event.senderFrame) ? appUpdate() : null);
-  ipcMain.handle("ovis:update-check", (event) => {
+  ipcMain.handle("pastir:update-state", (event) => serverPage(event.senderFrame) ? appUpdate() : null);
+  ipcMain.handle("pastir:update-check", (event) => {
     if (serverPage(event.senderFrame)) void checkNow?.();
   });
   // Get beta updates: written to the state dir's update-channel file, then checked on the new channel
-  ipcMain.handle("ovis:update-channel", (event, name: unknown) => {
+  ipcMain.handle("pastir:update-channel", (event, name: unknown) => {
     const channel = readUpdateChannel(typeof name === "string" ? name : null);
     if (channel && appChannel !== null && serverPage(event.senderFrame)) return switchChannel?.(channel);
   });
-  ipcMain.on("ovis:update-close", (event, version: unknown) => {
+  ipcMain.on("pastir:update-close", (event, version: unknown) => {
     if (!ownPage(event.senderFrame?.url) || !offer.ready || version !== offer.ready.version) return;
     saveNotices({ ...notices, closed: offer.ready.version });
     sendUpdateLine();
   });
   // signing in to the account (accountSignIn.ts): only the server's own pages may, and only to the account service named
   let signIn: LoopbackSignIn | null = null;
-  ipcMain.on("ovis:account-service", (event) => {
+  ipcMain.on("pastir:account-service", (event) => {
     event.returnValue = ours(event.senderFrame?.url ?? "") && accountService !== null ? { service: accountService, providers: accountProviders } : null;
   });
-  ipcMain.handle("ovis:account-start", async (event) => {
+  ipcMain.handle("pastir:account-start", async (event) => {
     if (!ours(event.senderFrame?.url ?? "") || accountService === null) throw new Error("Signing in is not offered here");
     signIn = await startLoopbackSignIn();
     return signIn.redirectUri;
   });
-  ipcMain.handle("ovis:account-open", async (event, url: unknown) => {
+  ipcMain.handle("pastir:account-open", async (event, url: unknown) => {
     if (!ours(event.senderFrame?.url ?? "") || accountService === null || signIn === null) throw new Error("No sign-in is waiting");
     if (typeof url !== "string" || new URL(url).origin !== accountService) throw new Error("That is not the account service");
     const waiting = signIn;
@@ -1012,25 +1012,25 @@ if (!app.requestSingleInstanceLock()) {
     try { return await waiting.returned; } finally { if (signIn === waiting) signIn = null; }
   });
   // Settings → Browser for links: the server's own page lists the browsers, chooses one by its id and opens its web links in it.
-  ipcMain.handle("ovis:browsers", async (event) => {
+  ipcMain.handle("pastir:browsers", async (event) => {
     if (!serverPage(event.senderFrame)) return null;
     const found = await browsers(true);
     return { browsers: linkBrowserChoices(found.browsers, browser !== null), systemDefault: found.systemDefault, chosen: linkBrowser() };
   });
-  ipcMain.handle("ovis:browser-choose", async (event, id: unknown) => {
+  ipcMain.handle("pastir:browser-choose", async (event, id: unknown) => {
     if (!serverPage(event.senderFrame)) throw new Error("Choosing a browser is not offered here");
     if (!choosableLinkBrowser(id, (await browsers()).browsers, browser !== null)) throw new Error("That browser is not on this computer");
     writeLinkBrowser(linkBrowserPath, id);
     savedLinkBrowser = id;
   });
-  ipcMain.on("ovis:browser-open", (event, url: unknown) => {
+  ipcMain.on("pastir:browser-open", (event, url: unknown) => {
     if (serverPage(event.senderFrame) && typeof url === "string") void openWebLink(url);
   });
   // Only our own desktop window can forward a link, and only into the separate browser profile.
   const canForward = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => event.sender === window?.webContents
     && serverPage(event.senderFrame) && linkBrowser() === BUILT_IN_LINK_BROWSER && browser !== null && tabsShowable;
-  ipcMain.on("ovis:browser-can-forward", (event) => { event.returnValue = canForward(event); });
-  ipcMain.handle("ovis:browser-open-forwarded", async (event, url: unknown) => {
+  ipcMain.on("pastir:browser-can-forward", (event) => { event.returnValue = canForward(event); });
+  ipcMain.handle("pastir:browser-open-forwarded", async (event, url: unknown) => {
     if (!canForward(event) || typeof url !== "string") return false;
     const address = webAddress(url);
     if (address === null || !isForwardLoopbackHost(new URL(address).hostname)) return false;
@@ -1039,9 +1039,9 @@ if (!app.requestSingleInstanceLock()) {
     return showBuiltInLink(address, () => canForward(event));
   });
   // Settings → About → Terminal command (terminalCommand.ts): only the server's own page, and only once the launcher is written
-  ipcMain.handle("ovis:command", (event) => serverPage(event.senderFrame) && commandLauncher !== null ? commandState(commandHost(commandLauncher)) : null);
-  ipcMain.handle("ovis:command-install", (event) => {
-    if (!serverPage(event.senderFrame) || commandLauncher === null) throw new Error("Adding the ovis command is not offered here");
+  ipcMain.handle("pastir:command", (event) => serverPage(event.senderFrame) && commandLauncher !== null ? commandState(commandHost(commandLauncher)) : null);
+  ipcMain.handle("pastir:command-install", (event) => {
+    if (!serverPage(event.senderFrame) || commandLauncher === null) throw new Error("Adding the pastir command is not offered here");
     return installCommand(commandHost(commandLauncher));
   });
 
@@ -1050,51 +1050,51 @@ if (!app.requestSingleInstanceLock()) {
   const browserFor = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => serverPage(event.senderFrame) ? browser : null;
   const tabId = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) ? value : null;
   const steered = (tabs: BrowserTabs, id: number | null) => id !== null && tabs.list().some((tab) => tab.id === id && (tab.profile === "mine" || tab.held));
-  ipcMain.handle("ovis:tabs", (event) => browserFor(event) ? browserView() : null);
+  ipcMain.handle("pastir:tabs", (event) => browserFor(event) ? browserView() : null);
   // which panes' agents were started with the built-in browser as their tool, and as which agent, so the page can tell
   // the one that was not (the right panel) and Settings how many of an agent's running launches have it
-  ipcMain.handle("ovis:tabs-agent-panes", (event) => browserFor(event) && cdpDoor ? grantedPanes(join(stateDir, BROWSER_TOKENS_DIR)) : null);
-  ipcMain.handle("ovis:tabs-open", (event, url: unknown) => typeof url === "string" ? browserFor(event)?.open(url, "mine") ?? null : null);
-  ipcMain.on("ovis:tabs-show", (event, id: unknown, bounds: unknown) => {
+  ipcMain.handle("pastir:tabs-agent-panes", (event) => browserFor(event) && cdpDoor ? grantedPanes(join(stateDir, BROWSER_TOKENS_DIR)) : null);
+  ipcMain.handle("pastir:tabs-open", (event, url: unknown) => typeof url === "string" ? browserFor(event)?.open(url, "mine") ?? null : null);
+  ipcMain.on("pastir:tabs-show", (event, id: unknown, bounds: unknown) => {
     const box = bounds as Partial<BrowserBounds> | null;
     const numbers = box !== null && typeof box === "object" && [box.x, box.y, box.width, box.height].every((value) => typeof value === "number" && Number.isFinite(value));
     const tabs = browserFor(event), tab = tabId(id);
     if (tabs && tab !== null && numbers) tabs.show(tab, box as BrowserBounds);
   });
-  ipcMain.on("ovis:tabs-hide", (event) => browserFor(event)?.hide());
-  ipcMain.handle("ovis:tabs-freeze", (event, id: unknown) => browserFor(event)?.freeze(tabId(id)) ?? null);
-  ipcMain.on("ovis:tabs-showable", (event, showable: unknown) => { if (serverPage(event.senderFrame)) tabsShowable = showable === true; });
-  ipcMain.handle("ovis:tabs-thumbnail", (event, id: unknown) => {
+  ipcMain.on("pastir:tabs-hide", (event) => browserFor(event)?.hide());
+  ipcMain.handle("pastir:tabs-freeze", (event, id: unknown) => browserFor(event)?.freeze(tabId(id)) ?? null);
+  ipcMain.on("pastir:tabs-showable", (event, showable: unknown) => { if (serverPage(event.senderFrame)) tabsShowable = showable === true; });
+  ipcMain.handle("pastir:tabs-thumbnail", (event, id: unknown) => {
     const tab = tabId(id);
     return tab === null ? null : browserFor(event)?.thumbnail(tab) ?? null;
   });
   // shows a kept download in its folder; main never opens it
-  ipcMain.on("ovis:tabs-reveal", (event, id: unknown) => {
+  ipcMain.on("pastir:tabs-reveal", (event, id: unknown) => {
     const path = typeof id === "string" ? browserFor(event)?.resultPath(id) ?? null : null;
     if (path !== null) shell.showItemInFolder(path);
   });
-  ipcMain.on("ovis:tabs-close", (event, id: unknown) => {
+  ipcMain.on("pastir:tabs-close", (event, id: unknown) => {
     const tab = tabId(id);
     if (tab !== null) browserFor(event)?.close(tab);
   });
-  ipcMain.handle("ovis:tabs-navigate", (event, id: unknown, url: unknown) => {
+  ipcMain.handle("pastir:tabs-navigate", (event, id: unknown, url: unknown) => {
     const tabs = browserFor(event), tab = tabId(id);
     return tabs !== null && tab !== null && typeof url === "string" && steered(tabs, tab) && tabs.navigate(tab, url);
   });
-  ipcMain.on("ovis:tabs-go", (event, id: unknown, step: unknown) => {
+  ipcMain.on("pastir:tabs-go", (event, id: unknown, step: unknown) => {
     const tabs = browserFor(event), tab = tabId(id);
     if (tabs && tab !== null && steered(tabs, tab) && (step === "back" || step === "forward" || step === "reload" || step === "stop")) tabs.go(tab, step);
   });
-  ipcMain.on("ovis:tabs-hold", (event, id: unknown, held: unknown) => {
+  ipcMain.on("pastir:tabs-hold", (event, id: unknown, held: unknown) => {
     const tab = tabId(id);
     if (tab !== null && typeof held === "boolean") browserFor(event)?.hold(tab, held);
   });
-  ipcMain.handle("ovis:tabs-pick", (event, id: unknown) => {
+  ipcMain.handle("pastir:tabs-pick", (event, id: unknown) => {
     const tabs = browserFor(event), tab = tabId(id);
     if (!tabs || tab === null || !steered(tabs, tab)) return null;
     return tabs.pick(tab);
   });
-  ipcMain.on("ovis:tabs-pick-cancel", (event, id: unknown) => {
+  ipcMain.on("pastir:tabs-pick-cancel", (event, id: unknown) => {
     const tabs = browserFor(event);
     if (!tabs) return;
     const tab = id === undefined ? undefined : tabId(id);
@@ -1129,7 +1129,7 @@ if (!app.requestSingleInstanceLock()) {
     text = desktopText(desktopLocale(app.getLocale()));
     // Windows opens a link by starting the app with it: the installer does not register the scheme, so
     // the app does (a Mac's Info.plist and Linux's .desktop file name it: electron-builder.yml `protocols`),
-    // and only while no program has it: another program's ovis:// stays its own, and this app's own
+    // and only while no program has it: another program's pastir:// stays its own, and this app's own
     // registration needs no writing again. The `--` ends Chromium's switches, so a link is never read as
     // one. The uninstaller removes the registration only when it starts this install (windows/installer.nsh)
     if (app.isPackaged && process.platform === "win32" && !app.getApplicationNameForProtocol(`${LINK_SCHEME}://`)) {

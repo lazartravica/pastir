@@ -19,7 +19,7 @@ import { TelemetryControls } from "./TelemetryControls.tsx";
 import { DeviceTimingRow } from "./DeviceTimingRow.tsx";
 import { ExternalLink } from "../lib/externalLink.ts";
 
-const RUNTIME_HELP = "https://github.com/ovis-sh/ovis/blob/main/docs/guide.md#herdr-app-terminals";
+const RUNTIME_HELP = "https://github.com/lazartravica/pastir/blob/main/docs/guide.md#herdr-app-terminals";
 
 function PluginsGroup() {
   const t = useT();
@@ -76,9 +76,9 @@ export function RuntimeFacts({ title, version, runtime, core, facts: healthFacts
   if (restarting !== null) {
     return (
       <SettingsGroup title={title ?? t("Terminal runtime")} section="runtime">
-        <p className="settings-item settings-hint" role="status">{restarting.phase === "not-confirmed" ? t("Ovis is responding, but the restart could not be confirmed. Reload this page to check which runtime is in use.")
-          : restarting.phase === "unreachable" ? t("Ovis is not responding. Reload this page in a moment; if it stays away, start Ovis again on this PC.")
-          : restarting.to === "herdr-core" ? t("Restarting Ovis on the Herdr app…") : t("Restarting Ovis on herdr TUI…")}</p>
+        <p className="settings-item settings-hint" role="status">{restarting.phase === "not-confirmed" ? t("Pastir is responding, but the restart could not be confirmed. Reload this page to check which runtime is in use.")
+          : restarting.phase === "unreachable" ? t("Pastir is not responding. Reload this page in a moment; if it stays away, start Pastir again on this PC.")
+          : restarting.to === "herdr-core" ? t("Restarting Pastir on the Herdr app…") : t("Restarting Pastir on herdr TUI…")}</p>
         {move}
       </SettingsGroup>
     );
@@ -87,12 +87,12 @@ export function RuntimeFacts({ title, version, runtime, core, facts: healthFacts
   const onCore = served === "herdr-core";
   const target = facts?.switch_to ?? null;
   const hint = facts?.fallback === "no_herdr_core" ? t("The Herdr app was chosen here, but no herdr-core answered, so herdr TUI is shown.")
-    : facts?.fallback === "no_alt_runtime" ? t("alt-runtime was chosen here, but this Ovis cannot start it, so herdr TUI is shown.")
-    : facts?.locked === "desktop" ? t("The Ovis desktop app always shows its own Herdr app's terminals. To show herdr TUI's terminals, run Ovis as a herdr plugin instead.")
-    : facts?.locked === "env" ? t("OVIS_RUNTIME in Ovis's environment decides which terminals this PC shows; change it there to switch.")
-    // where the OS does not serve herdr-core, setting OVIS_RUNTIME=herdr-core would stop Ovis: no how-to
+    : facts?.fallback === "no_alt_runtime" ? t("alt-runtime was chosen here, but this Pastir cannot start it, so herdr TUI is shown.")
+    : facts?.locked === "desktop" ? t("The Pastir desktop app always shows its own Herdr app's terminals. To show herdr TUI's terminals, run Pastir as a herdr plugin instead.")
+    : facts?.locked === "env" ? t("PASTIR_RUNTIME in Pastir's environment decides which terminals this PC shows; change it there to switch.")
+    // where the OS does not serve herdr-core, setting PASTIR_RUNTIME=herdr-core would stop Pastir: no how-to
     : target !== null || onCore || !core?.version || facts?.locked === "platform" || moveOffered ? null
-    : <span>{t("The Herdr app's core (hc {version}) is on this PC too. Ovis can show its terminals instead of herdr's.", { version: core.version })} <ExternalLink kind="link" className="settings-link" href={RUNTIME_HELP}>{t("How to switch")}</ExternalLink></span>;
+    : <span>{t("The Herdr app's core (hc {version}) is on this PC too. Pastir can show its terminals instead of herdr's.", { version: core.version })} <ExternalLink kind="link" className="settings-link" href={RUNTIME_HELP}>{t("How to switch")}</ExternalLink></span>;
   const toCore = target === "herdr-core";
   const coreInstalled = core?.version != null;
   const tuiInstalled = facts?.tui.installed ?? !onCore;
@@ -107,7 +107,7 @@ export function RuntimeFacts({ title, version, runtime, core, facts: healthFacts
         const said = [runtime === "herdr-core" ? t("Default") : null, runtime === served ? t("In use") : null, installed(runtime) ? versionOf(runtime) : null].filter(Boolean).join(" · ");
         return (
           <SettingsRow key={runtime} label={name(runtime)} icon={runtime === "herdr-core" ? Box : SquareTerminal}
-            description={runtime === "herdr-core" ? t("The Herdr app's core: terminals run with no herdr window open.") : t("herdr's own terminal app: Ovis shows the terminals it runs.")}
+            description={runtime === "herdr-core" ? t("The Herdr app's core: terminals run with no herdr window open.") : t("herdr's own terminal app: Pastir shows the terminals it runs.")}
             condition={runtime === "herdr" && !onCore && facts?.tui.running === false ? <span className="settings-hint">{t("herdr's TUI server is not running.")}</span> : undefined}>
             {runtime === target
               ? <>{said && <span className="settings-fact">{said}</span>}<button type="button" className="btn" onClick={() => setConfirming(true)}>{t("Use this")}</button></>
@@ -124,8 +124,8 @@ export function RuntimeFacts({ title, version, runtime, core, facts: healthFacts
         <ConfirmDialog
           title={toCore ? t("Show the Herdr app's terminals?") : t("Show herdr TUI's terminals?")}
           body={toCore
-            ? t("Ovis restarts and shows the Herdr app's terminals instead of herdr TUI's; this page reconnects by itself. herdr's panes keep running.")
-            : `${t("Ovis restarts and shows herdr TUI's terminals instead of the Herdr app's; this page reconnects by itself. The app's terminals keep running.")}${facts?.tui.running === false ? ` ${t("herdr's TUI server is not running: start herdr after the switch.")}` : ""}`}
+            ? t("Pastir restarts and shows the Herdr app's terminals instead of herdr TUI's; this page reconnects by itself. herdr's panes keep running.")
+            : `${t("Pastir restarts and shows herdr TUI's terminals instead of the Herdr app's; this page reconnects by itself. The app's terminals keep running.")}${facts?.tui.running === false ? ` ${t("herdr's TUI server is not running: start herdr after the switch.")}` : ""}`}
           confirmLabel={t("Switch and restart")}
           onConfirm={async () => {
             const from = await fetchBridgeHealth().then((health) => health.web_ui?.boot_id ?? bootId, () => bootId);
@@ -165,15 +165,15 @@ export function AboutPage({ updates, herdrVersion, herdrRuntime, herdrRuntimeFac
         <DeviceTimingRow />
         <div className="settings-row">
           <div className="settings-row-text">
-            <span className="settings-label-line"><Globe className="settings-row-icon" aria-hidden="true" /><ExternalLink kind="link" className="settings-link" href="https://ovis.sh/">ovis.sh</ExternalLink></span>
+            <span className="settings-label-line"><Globe className="settings-row-icon" aria-hidden="true" /><ExternalLink kind="link" className="settings-link" href="https://pastir.invalid/">pastir.invalid</ExternalLink></span>
           </div>
-          <ExternalLink kind="link" className="btn" href="https://github.com/ovis-sh/ovis"><Star aria-hidden="true" />{t("Star on GitHub")}</ExternalLink>
+          <ExternalLink kind="link" className="btn" href="https://github.com/lazartravica/pastir"><Star aria-hidden="true" />{t("Star on GitHub")}</ExternalLink>
         </div>
         <div className="settings-row">
           <div className="settings-row-text">
             <span className="settings-label-line"><MessagesSquare className="settings-row-icon" aria-hidden="true" />{t("Questions and chat")}</span>
           </div>
-          <ExternalLink kind="link" className="btn" href="https://ovis.sh/discord">{t("Join Discord")}</ExternalLink>
+          <ExternalLink kind="link" className="btn" href="https://pastir.invalid/discord">{t("Join Discord")}</ExternalLink>
         </div>
       </SettingsGroup>
     </SettingsBare.Provider>

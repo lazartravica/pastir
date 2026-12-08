@@ -10,9 +10,9 @@ import { visitPcList } from "./relay-qa-list.ts";
  * `connect` seam, and the browser's through Playwright's WebSocket routing, bridged here frame by
  * frame to the same relay.
  *
- * The sign-in screen and the signed-in Add a PC need the account service, which the shell offers on app.ovis.sh alone
- * (lib/account/service.ts shellAccountServiceOf): that part routes https://app.ovis.sh to the same built shell and
- * https://account.ovis.sh to the in-memory account service (shared/account-service-fake.ts), which its PCs use too.
+ * The sign-in screen and the signed-in Add a PC need the account service, which the shell offers on app.pastir.invalid alone
+ * (lib/account/service.ts shellAccountServiceOf): that part routes https://app.pastir.invalid to the same built shell and
+ * https://account.pastir.invalid to the in-memory account service (shared/account-service-fake.ts), which its PCs use too.
  *
  * Headless Chrome has no push service: each PC's server pushes to a fake one (server/push.fake.ts,
  * which decrypts what it gets as a browser would), and the page's PushManager hands over that
@@ -58,12 +58,12 @@ import { answerServerChallenge, deriveServerId } from "../shared/relay-server-pr
 
 export async function relayShellQa(tree: RelayServerTree): Promise<void> {
   // The remaining cross-version paths require direct pairing, without PC fingerprint confirmation.
-  const prior = process.env["OVIS_ACCOUNT_OPENS_ALL"];
-  process.env["OVIS_ACCOUNT_OPENS_ALL"] = "0";
+  const prior = process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+  process.env["PASTIR_ACCOUNT_OPENS_ALL"] = "0";
   try { await legacyRelayShellQa(tree); }
   finally {
-    if (prior === undefined) delete process.env["OVIS_ACCOUNT_OPENS_ALL"];
-    else process.env["OVIS_ACCOUNT_OPENS_ALL"] = prior;
+    if (prior === undefined) delete process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+    else process.env["PASTIR_ACCOUNT_OPENS_ALL"] = prior;
   }
 }
 
@@ -97,7 +97,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
   let relayPort = relay.port;
   const relayUrl = (url: string): string => { const target = new URL(url); return `ws://127.0.0.1:${relayPort}${target.pathname}${target.search}`; };
   let synced = deferred<void>();
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-shell-qa-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-shell-qa-"));
   const herdrConfigPath = join(stateDir, "config.toml");
   writeFileSync(herdrConfigPath, "[ui]\ncopy_on_select = true\n");
   const dataSockets = new Set<WebSocket>();
@@ -147,7 +147,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     await bounded(synced.promise, "the PC reconnected to the restarted relay", 45_000);
   };
 
-  const shellDir = mkdtempSync(join(tmpdir(), "ovis-relay-shell-qa-site-"));
+  const shellDir = mkdtempSync(join(tmpdir(), "pastir-relay-shell-qa-site-"));
   const built = Bun.spawnSync([process.execPath, "--bun", join(repo, "node_modules/.bin/vite"), "build", "--mode", "shell", "--outDir", shellDir, "--emptyOutDir", "--logLevel", "warn"], { cwd: repo, stdout: "inherit", stderr: "inherit" });
   if (built.exitCode !== 0) throw new Error(`the shell build failed with exit code ${built.exitCode}`);
   const hostRequests: string[] = [];
@@ -274,7 +274,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     return { offer, serverId, stop: () => { for (const socket of sockets) socket.close(); } };
   }
 
-  const stateDir2 = mkdtempSync(join(tmpdir(), "ovis-relay-shell-qa-2-"));
+  const stateDir2 = mkdtempSync(join(tmpdir(), "pastir-relay-shell-qa-2-"));
   let synced2 = deferred<void>();
   const service2 = new RelayService({ stateDir: stateDir2, relay: RELAY, connect: (url) => {
     const socket = new WebSocket(relayUrl(url));
@@ -312,8 +312,8 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
         localStorage.setItem(held, JSON.stringify(key));
         return made(key) as unknown as PushSubscription;
       };
-      const settings = JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as Record<string, unknown>;
-      localStorage.setItem("ovis:settings", JSON.stringify({ ...settings, alertsOn: true }));
+      const settings = JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as Record<string, unknown>;
+      localStorage.setItem("pastir:settings", JSON.stringify({ ...settings, alertsOn: true }));
     }, subscriptions);
   };
 
@@ -329,7 +329,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     await page.evaluate(async (entries) => {
       const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open("ovis-relay", 2);
+        const request = indexedDB.open("pastir-relay", 2);
         request.onupgradeneeded = () => {
           for (const name of ["devices", "pending-push"]) if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name, { keyPath: "server_id" });
         };
@@ -349,7 +349,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
   };
   const saved = (page: Page, serverId: string): Promise<{ device_id: string | null; enrollment: string | null } | null> => page.evaluate(async (serverId) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("ovis-relay", 2);
+      const request = indexedDB.open("pastir-relay", 2);
       request.onupgradeneeded = () => {
         for (const name of ["devices", "pending-push"]) if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name, { keyPath: "server_id" });
       };
@@ -381,7 +381,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       await page.clock.pauseAt(new Date(time.getTime() + 1000));
     }
     // a test that sets qa-language in the tab's sessionStorage reloads in that language
-    await page.addInitScript((theme) => localStorage.setItem("ovis:settings", JSON.stringify({ language: sessionStorage.getItem("qa-language") ?? "en", theme })), options.theme ?? "dark");
+    await page.addInitScript((theme) => localStorage.setItem("pastir:settings", JSON.stringify({ language: sessionStorage.getItem("qa-language") ?? "en", theme })), options.theme ?? "dark");
     csp.push(await watchCsp(page));
     return { context, page, bridge };
   };
@@ -404,8 +404,8 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
   };
 
   async function accountQa(): Promise<void> {
-    const APP = "https://app.ovis.sh";
-    const ACCOUNT_SERVICE = "https://account.ovis.sh";
+    const APP = "https://app.pastir.invalid";
+    const ACCOUNT_SERVICE = "https://account.pastir.invalid";
     const ACCT = "acct_github";
     const { FakeAccountService } = await import("../shared/account-service-fake.ts");
     const fake = new FakeAccountService();
@@ -444,7 +444,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
 
     const pcs9: { stop: () => Promise<void> }[] = [];
     const accountPc = async (name: string) => {
-      const dir = mkdtempSync(join(tmpdir(), "ovis-relay-account-qa-"));
+      const dir = mkdtempSync(join(tmpdir(), "pastir-relay-account-qa-"));
       let ready = deferred<void>();
       const pcRelay = new RelayService({ stateDir: dir, relay: RELAY, connect: (url) => {
         const socket = new WebSocket(relayUrl(url));
@@ -533,11 +533,11 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       contexts.push(context);
       const bridge = new Bridge();
       await bridgeRelay(context, bridge);
-      await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, async (route) => {
+      await context.route(/^https:\/\/app\.pastir\.sh\//, whileOpen(context, async (route) => {
         const url = new URL(route.request().url());
         await route.fulfill({ response: await route.fetch({ url: `${origin}${url.pathname}${url.search}` }) });
       }));
-      await context.route(/^https:\/\/account\.ovis\.sh\//, async (route) => {
+      await context.route(/^https:\/\/account\.pastir\.sh\//, async (route) => {
         const request = route.request();
         const cors = { "access-control-allow-origin": APP, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };
         if (request.method() === "OPTIONS") { await route.fulfill({ status: 204, headers: cors }); return; }
@@ -553,8 +553,8 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
         }
         const body = request.postDataBuffer();
         const answer = await fake.fetch(new Request(request.url(), { method: request.method(), headers: request.headers(), ...(body === null ? {} : { body }) }));
-        // a redirect fulfilled here is followed on the network, past these routes (to the real app.ovis.sh): the sign-in's
-        // way back is a new navigation instead, which the app.ovis.sh route serves
+        // a redirect fulfilled here is followed on the network, past these routes (to the real app.pastir.invalid): the sign-in's
+        // way back is a new navigation instead, which the app.pastir.invalid route serves
         const location = answer.headers.get("location");
         if (answer.status === 302 && location !== null && location.startsWith(`${APP}/`)) {
           await route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><meta http-equiv="refresh" content="0;url=${location.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}">` });
@@ -570,14 +570,14 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => { if (message.type() === "warning" || message.type() === "error") consoleLines.push(`${options.width}: ${message.text()}`); });
       await page.addInitScript((theme) => {
-        if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme }));
+        if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme }));
       }, options.theme);
       csp.push(await watchCsp(page));
       return { context, page, bridge, errors };
     };
     const setTheme = async (page: Page, theme: "dark" | "light"): Promise<void> => {
       await page.evaluate((theme) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as object, theme }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as object, theme }));
       }, theme);
       await page.emulateMedia({ colorScheme: theme });
       await page.reload();
@@ -590,9 +590,9 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     const signInScreen = async (page: Page): Promise<void> => {
       await page.getByRole("heading", { name: "Connect a PC" }).waitFor();
       assert.deepEqual(await page.locator(".connect-start-tabs > button").evaluateAll((tabs) => tabs.map((tab) => [tab.textContent, tab.getAttribute("aria-pressed")])),
-        [["Ovis relay", "true"], ["Tailscale", "false"], ["SSH", "false"]], "the three tabs, Ovis relay chosen");
+        [["Pastir relay", "true"], ["Tailscale", "false"], ["SSH", "false"]], "the three tabs, Pastir relay chosen");
       assert.equal(await page.locator('[data-tab-panel="relay"]').getByRole("button", { name: "Continue with GitHub" }).count(), 1, "the sign-in is inside the relay tab");
-      assert.equal(await page.getByRole("heading", { name: /Sign in to your Ovis account/ }).count(), 0, "no sign-in screen first");
+      assert.equal(await page.getByRole("heading", { name: /Sign in to your Pastir account/ }).count(), 0, "no sign-in screen first");
       assert.equal(await page.getByRole("button", { name: "Start without signing in" }).count(), 0);
       assert.equal(await page.locator(".relay-shell-pcs, input").count(), 0, "no code field on the relay tab");
     };
@@ -626,7 +626,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           await closeMarked(context);
         }
       }
-      log9("connect tabs: Connect a PC, Ovis relay (chosen, Continue with GitHub inside) / Tailscale / SSH (one address field + Connect each); no sign-in screen first, no Start without signing in");
+      log9("connect tabs: Connect a PC, Pastir relay (chosen, Continue with GitHub inside) / Tailscale / SSH (one address field + Connect each); no sign-in screen first, no Start without signing in");
 
       const pc1 = await accountPc("Desk PC");
       const A = await hosted({ width: 1440, height: 900, theme: "dark" });
@@ -712,7 +712,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
         body: JSON.stringify({ label: "Mac mini", public_key: Buffer.from(pc2.offer.server_public_key, "base64").toString("hex"), relay: RELAY }),
       }));
       assert.equal(put.status, 200, `Mac mini listed itself: ${await put.text()}`);
-      assert.equal((await pc2.local("/api/relay/link", { headers: { "x-ovis-local-only": "1" } })).status, 200);
+      assert.equal((await pc2.local("/api/relay/link", { headers: { "x-pastir-local-only": "1" } })).status, 200);
       // #27 (the owner's word): My PCs also lists the account's PCs this device can open (Mac mini listed its key and relay,
       // so its own page joins it), once each
       await visitPcList(a);
@@ -766,7 +766,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       const B = await hosted({ width: 390, height: 844, theme: "dark" });
       const b = B.page;
       // Give the phone its own Desk PC pairing before testing its signed-in My PCs menu and Forget controls.
-      const phoneOffer = await pc1.local("/api/relay/offer", { headers: { "x-ovis-pairing": "new" } });
+      const phoneOffer = await pc1.local("/api/relay/offer", { headers: { "x-pastir-pairing": "new" } });
       assert.equal(phoneOffer.status, 200, `Desk PC's phone offer: ${await phoneOffer.clone().text()}`);
       const { url } = await phoneOffer.json() as { url: string };
       const phoneLink = decodeOffer(url);
@@ -816,7 +816,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           // back to My PCs: on a phone Add a PC's Back (and with it goes its own history entry); beside it at 1440 there is none
           if (!desk) await front(page).locator('[data-view="add-pc"] .relay-add-back').click();
           await pcLink(page, "Desk PC").waitFor();
-          await page.waitForFunction(() => !Object.keys(history.state ?? {}).includes("ovis:sheet"));
+          await page.waitForFunction(() => !Object.keys(history.state ?? {}).includes("pastir:sheet"));
           // the account is in the ⋮ menu at the top of My PCs: who is signed in, Manage account and Sign out, after
           // Forget PCs (Desk PC is this device's own); a row carries no Forget of its own
           assert.equal(await front(page).locator('[data-action="manage-account"]').count(), 0, "no Manage account link on My PCs");
@@ -829,7 +829,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           await page.keyboard.press("Escape");
           await menu.waitFor({ state: "detached" });
           // a phone's menu is a sheet with a history entry: its Escape goes back, and the next goto must not cut that short
-          await page.waitForFunction(() => !Object.keys(history.state ?? {}).includes("ovis:sheet"));
+          await page.waitForFunction(() => !Object.keys(history.state ?? {}).includes("pastir:sheet"));
           // Forget PCs: Forget in the chevron's place on Desk PC, whose row opens nothing, until Done
           await front(page).locator('[data-action="account-menu"]').click();
           await menu.locator('[data-item="forget-pcs"]').click();
@@ -839,7 +839,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           await capture(page, `forget-pcs-${width}-${theme}`);
           await front(page).locator('[data-action="forget-done"]').click();
           await front(page).locator("li.my-pc", { hasText: "Desk PC" }).locator("a.relay-add-saved-pc").waitFor();
-          await page.waitForFunction(() => !Object.keys(history.state ?? {}).includes("ovis:sheet"));
+          await page.waitForFunction(() => !Object.keys(history.state ?? {}).includes("pastir:sheet"));
         }
       }
       // a short desktop window with more PCs than it can hold: each pane scrolls on its own under a mouse wheel, so Pair
@@ -867,7 +867,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       assert.ok(await listPane.evaluate((pane) => pane.scrollTop > 0), "the wheel scrolled My PCs' own pane");
       await capture(a, "short-window-1024x400");
       await a.evaluate(async (ids) => {
-        const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("ovis-relay", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+        const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("pastir-relay", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
         await new Promise<void>((resolve, reject) => { const tx = db.transaction("devices", "readwrite"); for (const id of ids) tx.objectStore("devices").delete(id); tx.oncomplete = () => resolve(); tx.onabort = () => reject(tx.error); });
         db.close();
       }, extra.map((pc) => pc.server_id));
@@ -950,7 +950,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
     // shell host hears of nothing but the PC's id in the path. Only the page's fragment, which no
     // request carries, says what is open.
     {
-      const folder = mkdtempSync(join(tmpdir(), "ovis-relay-private-folder-"));
+      const folder = mkdtempSync(join(tmpdir(), "pastir-relay-private-folder-"));
       writeFileSync(join(folder, "private-notes.md"), "# Private notes\n\nSee [the other notes](other-notes.md).\n");
       writeFileSync(join(folder, "other-notes.md"), "# Other notes\n");
       const workspace = await workspaceCreate({ cwd: folder, label: "Private Plans" });
@@ -1095,14 +1095,14 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       await openSettingsPage(page, "PCs & devices");
       await page.getByRole("button", { name: "Rename Renamed QA phone", exact: true }).waitFor();
       // the hosted shell offers no relay at all (a relayed phone can neither pair nor reset there:
-      // relayOffered in components/ConnectPhoneDialog.tsx): no Ovis relay group in More settings, checked once the page consumed the relay status the group would follow,
+      // relayOffered in components/ConnectPhoneDialog.tsx): no Pastir relay group in More settings, checked once the page consumed the relay status the group would follow,
       // plus two frames for its render
       await page.waitForFunction((seen) => ((window as unknown as { qaRelayStatuses?: number }).qaRelayStatuses ?? 0) > seen, statusesBefore);
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const settings = page.locator(".settings-dialog");
       assert.equal(await settings.locator('[data-section="devices"]').count(), 1, "the shell's PCs & devices lists the devices");
-      assert.equal(await settings.locator('[data-section="relay"]').count(), 0, "the hosted shell's PCs & devices has no Ovis relay group");
-      assert.equal(await settings.getByRole("switch", { name: "Ovis relay", exact: true }).count(), 0, "no relay switch under the shell");
+      assert.equal(await settings.locator('[data-section="relay"]').count(), 0, "the hosted shell's PCs & devices has no Pastir relay group");
+      assert.equal(await settings.getByRole("switch", { name: "Pastir relay", exact: true }).count(), 0, "no relay switch under the shell");
       note(`settings: Phone & devices in the shell lists the phone and has no relay group (relay statuses consumed: ${await relayStatuses()})`);
       await inApp(page);
       assert.equal(service.status().sessions, 1, "renaming keeps the admitted PC session");
@@ -1364,7 +1364,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           manifestHref: new URL(manifestLink.href).pathname,
           manifest: { id: manifest["id"], start_url: manifest["start_url"], scope: manifest["scope"] },
           workerType: worker.headers.get("content-type"),
-          meta: document.querySelector('meta[name="ovis-shell"]')?.getAttribute("content") ?? null,
+          meta: document.querySelector('meta[name="pastir-shell"]')?.getAttribute("content") ?? null,
         };
       }, ID);
       assert.deepEqual(facts, {
@@ -1554,14 +1554,14 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
         const windows = (await (self as unknown as ServiceWorkerGlobalScope).clients.matchAll({ type: "window", includeUncontrolled: true })).length;
         self.dispatchEvent(event);
         await Promise.all(waits);
-        const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("ovis-relay", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+        const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("pastir-relay", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
         const record = await new Promise<unknown>((resolve) => { const request = db.transaction("pending-push").objectStore("pending-push").getAll(); request.onsuccess = () => resolve(request.result); });
         db.close();
         return { windows, record };
       }, { fresh: { endpoint: fresh.subscription.endpoint, expirationTime: null, keys: fresh.subscription.keys }, old: old.subscription.endpoint });
       const browserHolds = (fake: FakePushService) => context.addInitScript(({ id, json }) => { localStorage.setItem(`qa-push-json:${id}`, JSON.stringify(json)); }, { id: A, json: fake.subscription });
       const pendingCleared = (page: Page) => page.waitForFunction(async () => {
-        const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("ovis-relay", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+        const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("pastir-relay", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
         const count = await new Promise<number>((resolve) => { const request = db.transaction("pending-push").objectStore("pending-push").count(); request.onsuccess = () => resolve(request.result); });
         db.close();
         return count === 0;
@@ -1571,7 +1571,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       assert.equal(first.windows, 0, "no window client was open");
       assert.deepEqual(first.record, [{ server_id: A, subscription: { endpoint: fakeA2.subscription.endpoint, expirationTime: null, keys: fakeA2.subscription.keys }, old_endpoint: fakeA.subscription.endpoint }]);
       assert.equal(countOf(fakeA2), 0, "the worker could not and did not reach the PC");
-      tell(`pending (permission granted): pushsubscriptionchange in PC A's worker (${scopeOf(A)}sw.js) with ${first.windows} window clients -> IndexedDB ovis-relay/pending-push = ${JSON.stringify(first.record)}`);
+      tell(`pending (permission granted): pushsubscriptionchange in PC A's worker (${scopeOf(A)}sw.js) with ${first.windows} window clients -> IndexedDB pastir-relay/pending-push = ${JSON.stringify(first.record)}`);
       await browserHolds(fakeA2);
       const granted = await context.newPage();
       csp.push(await watchCsp(granted));
@@ -1625,7 +1625,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       const shot19 = async (page: Page, name: string): Promise<void> => { if (evidence) await page.screenshot({ path: join(evidence, `task-19-${name}.png`) }); };
       /** `floor`: the oldest client it says it supports in WELCOME (server/relay/client-floor.ts), this checkout's servers only */
       const skewPc = async (version: string, updates?: UpdateService, floor?: string) => {
-        const dir = mkdtempSync(join(tmpdir(), "ovis-relay-skew-qa-"));
+        const dir = mkdtempSync(join(tmpdir(), "pastir-relay-skew-qa-"));
         const ready = deferred<void>();
         const pcRelay = new RelayService({ stateDir: dir, relay: RELAY, serverVersion: version, ...(floor ? { minSupportedClient: floor } : {}), connect: (url) => {
           const socket = new WebSocket(relayUrl(url));
@@ -1664,7 +1664,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           const { context, page } = await open();
           await pairFrom(page, pc.offer);
           await state(page, "pc-outdated").waitFor();
-          await page.getByRole("heading", { name: `Update Ovis on PC ${below}` }).waitFor();
+          await page.getByRole("heading", { name: `Update Pastir on PC ${below}` }).waitFor();
           assert.equal(await page.locator(".app").count(), 0, "no app for a PC below the minimum");
           assert.equal(await page.locator(".relay-shell-command").count(), 0, "a managed PC shows no steps by hand");
           assert.deepEqual(updates.requests, [], "nothing is installed before the tap");
@@ -1690,8 +1690,8 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           await state(page, "pc-outdated").waitFor();
           await page.locator(".relay-shell-command").first().waitFor();
           assert.equal(await page.getByRole("button", { name: "Update now" }).count(), 0, "no Update button for an unmanaged install");
-          assert.match(await page.locator(".relay-shell-command").first().innerText(), /curl -fsSL https:\/\/ovis\.sh\/install\.sh \| sh/);
-          assert.match(await page.locator(".relay-shell-command").nth(1).innerText(), /herdr plugin install ovis-sh\/ovis/);
+          assert.match(await page.locator(".relay-shell-command").first().innerText(), /curl -fsSL https:\/\/pastir\.sh\/install\.sh \| sh/);
+          assert.match(await page.locator(".relay-shell-command").nth(1).innerText(), /herdr plugin install pastir-sh\/pastir/);
           await shot19(page, "instructions");
           note(`pc-outdated (unmanaged): WELCOME ${below}, GET /api/updates managed=false -> installer one-liner and plugin steps, no Update button`);
           const enrolled = pc.devices.list(null).map((device) => device.id);
@@ -1746,7 +1746,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
       if (resolve(tree.dir) === resolve(repo)) {
         // the phone app's own copy of the client: what the app sets at document start (lib/appShell.ts)
         const bundled = (context: BrowserContext) => context.addInitScript(() => {
-          Object.defineProperty(window, "__ovisAppShell", { value: { bundled: true, platform: "android", appVersion: "1.1.0", build: 15 } });
+          Object.defineProperty(window, "__pastirAppShell", { value: { bundled: true, platform: "android", appVersion: "1.1.0", build: 15 } });
         });
         {
           const pc = await skewPc(newer, undefined, newer);
@@ -1760,7 +1760,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
             await page.getByRole("heading", { name: "Update the app" }).waitFor();
             await page.getByText(`PC ${newer} needs a newer version of this app.`).waitFor();
             const store = page.getByRole("link", { name: "Open the store" });
-            assert.equal(await store.getAttribute("href"), "https://play.google.com/store/apps/details?id=sh.ovis.app", "the store page of the app's platform");
+            assert.equal(await store.getAttribute("href"), "https://play.google.com/store/apps/details?id=sh.pastir.app", "the store page of the app's platform");
             assert.equal(await page.locator(".app").count(), 0, "no app for a PC that no longer supports this copy");
             assert.equal(loads.length, 1, `the app's own copy never reloads for a newer PC (loads: ${JSON.stringify(loads)})`);
             assert.equal(pc.devices.list(null).length, 1, "the pairing itself was made: the updated app opens the PC by it");
@@ -1828,7 +1828,7 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           await inApp(page);
           assert.equal(loads.length, 3, `once gone, a later load loads once (loads: ${JSON.stringify(loads)})`);
           assert.equal(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0, "the app's own copy registers none");
-          const left = await page.evaluate(async () => (await caches.keys()).filter((name) => name !== "ovis-files-v1"));
+          const left = await page.evaluate(async () => (await caches.keys()).filter((name) => name !== "pastir-files-v1"));
           assert.deepEqual(left, [], "no worker's cache is left");
           lines.push("the app's own copy over a hosted page's worker: unregistered, caches deleted, the page loaded once more without it; pairing and settings kept; none registered after");
           note("app copy: the hosted page's worker and caches removed on its first load, one more load from the app, the pairing kept, no worker registered again");

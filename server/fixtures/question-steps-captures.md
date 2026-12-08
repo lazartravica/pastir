@@ -111,7 +111,7 @@ Installed version: `0.21.5+8892.g354724f` (upstream `354724fb`).
 Pane: `w1:p3`, 120 x 40. The existing configuration selects provider
 `openai-codex` and model `gpt-6-luna`; neither was changed.
 
-The Ovis reader explicitly targets `ui-tui/src/components/prompts.tsx`, so
+The Pastir reader explicitly targets `ui-tui/src/components/prompts.tsx`, so
 classic CLI output was not substituted for the requested Ink TUI.
 
 All three launch attempts exited before a prompt could be sent:

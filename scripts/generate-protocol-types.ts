@@ -3,9 +3,9 @@
  *   bun run scripts/generate-protocol-types.ts            # write shared/herdr-api.generated.ts
  *   bun run scripts/generate-protocol-types.ts --check     # fail if the committed output is stale
  *   bun run scripts/generate-protocol-types.ts --refresh   # re-read the schema from `herdr api schema --json`
- *                                                           (OVIS_HERDR_BIN picks the herdr binary)
+ *                                                           (PASTIR_HERDR_BIN picks the herdr binary)
  *   bun run scripts/generate-protocol-types.ts --refresh-hc  # re-read herdr-core's from `hc schema`
- *                                                           (OVIS_HC_BIN picks the hc binary; use the
+ *                                                           (PASTIR_HC_BIN picks the hc binary; use the
  *                                                           newest version in the HC_RELEASES list of ci.yml's herdr-core-live job)
  *
  * - String enums become unions widened with `(string & {})`. herdr gives no
@@ -219,7 +219,7 @@ function generate(schema: Json): string {
 
 async function loadSchema(refresh: boolean): Promise<Json> {
   if (refresh) {
-    const herdr = process.env["OVIS_HERDR_BIN"] || "herdr";
+    const herdr = process.env["PASTIR_HERDR_BIN"] || "herdr";
     const proc = Bun.spawn([herdr, "api", "schema", "--json"], { stdout: "pipe", stderr: "pipe" });
     const text = await new Response(proc.stdout).text();
     if ((await proc.exited) !== 0) throw new Error("herdr api schema --json failed");
@@ -232,7 +232,7 @@ async function loadSchema(refresh: boolean): Promise<Json> {
 
 async function loadHcSchema(refresh: boolean): Promise<Json> {
   if (refresh) {
-    const hc = process.env["OVIS_HC_BIN"] || "hc";
+    const hc = process.env["PASTIR_HC_BIN"] || "hc";
     const proc = Bun.spawn([hc, "schema"], { stdout: "pipe", stderr: "pipe" });
     const text = await new Response(proc.stdout).text();
     if ((await proc.exited) !== 0) throw new Error("hc schema failed");

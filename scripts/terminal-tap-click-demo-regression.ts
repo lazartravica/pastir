@@ -38,7 +38,7 @@ await withDemoBrowser({ tempPrefix: "terminal-tap-click-demo-", afterTransport: 
   for (const [name, modes] of [["mode 1000 (X10 bytes)", "\x1b[?1000h"], ["SGR pixels (1016)", "\x1b[?1000h\x1b[?1006h\x1b[?1016h"]] as const) {
     const context = await newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     try {
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "line", alertsOn: false })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "line", alertsOn: false })));
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
       await page.goto(`${baseUrl}?pane=${encodeURIComponent(panes.shell)}&view=terminal&modes=${encodeURIComponent(modes)}`);

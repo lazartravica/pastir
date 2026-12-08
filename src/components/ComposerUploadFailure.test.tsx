@@ -11,13 +11,13 @@ import { composerDrafts } from "../lib/composerDraft.ts";
 import { ApiError, uploadPaneImage } from "../lib/api.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
-const pane = "upload-failure-pane", draftKey = `ovis:composer-draft:${pane}`;
+const pane = "upload-failure-pane", draftKey = `pastir:composer-draft:${pane}`;
 const browserGlobals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"] as const;
 const saved = new Map<string, PropertyDescriptor | undefined>();
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const [key, value] of Object.entries({ languages: ["en"], userAgent: "test", maxTouchPoints: 0 })) {
     Object.defineProperty(page.window.navigator, key, { configurable: true, value });
   }
@@ -62,7 +62,7 @@ it("posts non-images named .jpe and .jfif as ordinary attachments", async () => 
   const requests: { name: string; content_type: string; data_base64: string }[] = [];
   const capture: typeof fetch = Object.assign(async (_url: RequestInfo | URL, init?: RequestInit) => {
     requests.push(JSON.parse(String(init?.body)));
-    return Response.json({ path: "/work/.ovis/meeting-notes" });
+    return Response.json({ path: "/work/.pastir/meeting-notes" });
   }, { preconnect: globalThis.fetch.preconnect });
   spyOn(globalThis, "fetch").mockImplementation(capture);
   await page.render(<Composer paneId={pane} agent="claude" agentStatus="idle" connected autoFocus={false} onSend={() => true} onAbort={() => {}} onUploadImage={(file) => uploadPaneImage(pane, file)} />);

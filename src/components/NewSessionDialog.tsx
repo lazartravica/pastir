@@ -86,7 +86,7 @@ function readNewSessionDraft(key: string): NewSessionDraft | null {
   const mem = newSessionDrafts.get(key);
   if (mem !== undefined) return mem;
   try {
-    const raw = window.sessionStorage?.getItem(`ovis:new-session-draft:${key}`);
+    const raw = window.sessionStorage?.getItem(`pastir:new-session-draft:${key}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<NewSessionDraft>;
     if (typeof parsed.cwd === "string" && typeof parsed.name === "string" && typeof parsed.prompt === "string") {
@@ -99,18 +99,18 @@ function readNewSessionDraft(key: string): NewSessionDraft | null {
 function writeNewSessionDraft(key: string, draft: NewSessionDraft | null): void {
   if (draft === null || (!draft.cwdEdited && draft.name === "" && draft.prompt === "")) {
     newSessionDrafts.delete(key);
-    try { window.sessionStorage?.removeItem(`ovis:new-session-draft:${key}`); } catch {}
+    try { window.sessionStorage?.removeItem(`pastir:new-session-draft:${key}`); } catch {}
     return;
   }
   newSessionDrafts.set(key, draft);
-  try { window.sessionStorage?.setItem(`ovis:new-session-draft:${key}`, JSON.stringify(draft)); } catch {}
+  try { window.sessionStorage?.setItem(`pastir:new-session-draft:${key}`, JSON.stringify(draft)); } catch {}
 }
 
 export function clearNewSessionDrafts(): void {
   newSessionDrafts.clear();
   try {
     for (const key of Object.keys(window.sessionStorage ?? {})) {
-      if (key.startsWith("ovis:new-session-draft:")) window.sessionStorage.removeItem(key);
+      if (key.startsWith("pastir:new-session-draft:")) window.sessionStorage.removeItem(key);
     }
   } catch {}
 }
@@ -360,7 +360,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
         }
         if (!last) { setError({ message: t("It is installed. Waiting for this PC to offer it here…"), detail: null }); return false; }
         if (outcome.kind === "failed") setError(userErrorMessage(outcome.reason));
-        else setError({ message: t("It is installed, but this PC does not offer it here yet. Restart Ovis on the PC, or start it in a terminal tab."), detail: null });
+        else setError({ message: t("It is installed, but this PC does not offer it here yet. Restart Pastir on the PC, or start it in a terminal tab."), detail: null });
         setRefreshing(false);
         return true;
       },
@@ -421,7 +421,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
       }
       const outcome = firstMessageOutcome(request, result);
       if (outcome.kind === "not_queued") {
-        composerDrafts.set(`ovis:composer-draft:${paneStorageId(machineId, result.pane_id)}`, request.first_message!, "replace");
+        composerDrafts.set(`pastir:composer-draft:${paneStorageId(machineId, result.pane_id)}`, request.first_message!, "replace");
         writeNewSessionDraft(draftKey, null);
         setPending(false);
         setError({
@@ -593,7 +593,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
                 {can.efforts.map((level) => <option key={level} value={level}>{level}</option>)}
               </select>
               {/* dsh-tui keeps the level in its own file for every later session (server/agent-launch.ts) */}
-              <span id="new-session-effort-hint" className="field-hint">{agentKind === "dsh-tui" ? t("Saved as dsh-tui's default for every later session, outside Ovis too. A default set in dsh-tui's /settings wins over it.") : t("Levels depend on the model.")}</span>
+              <span id="new-session-effort-hint" className="field-hint">{agentKind === "dsh-tui" ? t("Saved as dsh-tui's default for every later session, outside Pastir too. A default set in dsh-tui's /settings wins over it.") : t("Levels depend on the model.")}</span>
             </div>}
           </div>}
           {can.ultracode && <div className="new-session-ultracode" title={t("Dynamic workflows at any effort level. Needs Claude Code 2.1.284 or later.")}>

@@ -64,27 +64,27 @@ const button = (page: Page, label: string) => ([...page.window.document.querySel
 test("offers Chrome for Testing to download where the PC has no browser, and the built-in browser once it has", () =>
   withBrowserPage((method) => Response.json(method === "POST" ? { state: "downloading", received: 50, total: 200 } : { state: "idle" }, { status: method === "POST" ? 202 : 200 }), async (page, list) => {
     expect(button(page, "Download Chrome")).not.toBeNull();
-    expect(page.window.document.body.textContent).not.toContain("This PC runs a browser without a window for the agents Ovis starts here");
+    expect(page.window.document.body.textContent).not.toContain("This PC runs a browser without a window for the agents Pastir starts here");
     await act(async () => { button(page, "Download Chrome")!.click(); });
     expect(button(page, "Downloading 25%")?.disabled).toBe(true);
     await list(["server-browser"]);
     expect(button(page, "Downloading 25%")).toBeNull();
     expect(button(page, "Download Chrome")).toBeNull();
-    expect(page.window.document.body.textContent).toContain("This PC runs a browser without a window for the agents Ovis starts here");
+    expect(page.window.document.body.textContent).toContain("This PC runs a browser without a window for the agents Pastir starts here");
   }));
 
-test("shows no start command an agent typed in a terminal could copy: Ovis fills the endpoint and token in at launch", () =>
+test("shows no start command an agent typed in a terminal could copy: Pastir fills the endpoint and token in at launch", () =>
   withBrowserPage(() => Response.json({ state: "idle" }), async (page) => {
     const document = page.window.document;
     expect(document.querySelectorAll("select").length).toBeGreaterThan(0);
     expect(document.querySelector("code")).toBeNull();
-    // the line in its place says who gets the tool: the built-in browser points a terminal's agent to `ovis browser`,
+    // the line in its place says who gets the tool: the built-in browser points a terminal's agent to `pastir browser`,
     // an MCP tool names the agent's own command, which gets nothing typed in a terminal
     const rows = [...document.querySelectorAll(".settings-row")] as unknown as HTMLElement[];
     const line = (agent: string) => rows.find((each) => each.querySelector(`#settings-${agent}-browser-tool`) !== null)?.querySelector(".settings-condition")?.textContent;
-    expect(line("claude")).toContain("ovis browser");
+    expect(line("claude")).toContain("pastir browser");
     expect(line("codex")).toContain("codex");
-  }, { features: ["server-browser"], settings: { builtInBrowser: true, agentBrowserTools: { claude: "ovis", codex: "playwright" } } }));
+  }, { features: ["server-browser"], settings: { builtInBrowser: true, agentBrowserTools: { claude: "pastir", codex: "playwright" } } }));
 
 test("says why a download did not start, and offers it again", () =>
   withBrowserPage((method) => method === "POST" ? Response.json({ error: { code: "forbidden", message: "Only this PC's owner can download its browser" } }, { status: 403 }) : Response.json({ state: "idle" }), async (page) => {
@@ -95,7 +95,7 @@ test("says why a download did not start, and offers it again", () =>
 
 const idle = () => Response.json({ state: "idle" });
 /** the PC's answer for its own browsers: each one found, and how it stands for agents */
-const found = (...browsers: [id: string, state: string][]) => Response.json({ chosen: "ovis", browsers: browsers.map(([id, state]) => ({ id, name: id, state })) });
+const found = (...browsers: [id: string, state: string][]) => Response.json({ chosen: "pastir", browsers: browsers.map(([id, state]) => ({ id, name: id, state })) });
 const radios = (page: Page) => [...page.window.document.querySelectorAll('input[type="radio"]')] as unknown as HTMLInputElement[];
 const chips = (page: Page) => [...page.window.document.querySelectorAll(".settings-chip")] as unknown as HTMLButtonElement[];
 const chip = (page: Page, name: string) => chips(page).find((each) => each.textContent === name)!;
@@ -145,7 +145,7 @@ test("is found in Settings' search by the name of a browser it lists", async () 
   await withBrowserPage(idle, async (page) => { expect(row(page)).toBeNull(); }, { features: [], own, words: ["firefox"] });
 });
 
-test("saves the browser a chip names for the agents, reads how it stands again, and goes back to the Ovis browser from its row", () => {
+test("saves the browser a chip names for the agents, reads how it stands again, and goes back to the Pastir browser from its row", () => {
   let asked = 0;
   return withBrowserPage(idle, async (page) => {
     const before = asked;
@@ -155,7 +155,7 @@ test("saves the browser a chip names for the agents, reads how it stands again, 
     expect(chip(page, "ego lite").getAttribute("aria-pressed")).toBe("true");
     expect(asked).toBeGreaterThan(before);
     await act(async () => { radios(page)[1]!.click(); });
-    expect(agentBrowser(page)).toBe("ovis");
+    expect(agentBrowser(page)).toBe("pastir");
     // My browser itself takes the first one the PC lists
     await act(async () => { radios(page)[0]!.click(); });
     expect(agentBrowser(page)).toBe("chrome");
@@ -194,15 +194,15 @@ test("keeps the blocked sites while a browser of the person's is chosen and the 
   await withBrowserPage(idle, async (page) => { expect(box(page)).toBeNull(); }, { features: [], settings: { builtInBrowser: false } });
 });
 
-test("offers every agent the Ovis browser tool while a browser of the person's is chosen", async () => {
-  const offered = (page: Page) => ([...page.window.document.querySelectorAll('select option[value="ovis"]')] as unknown as HTMLOptionElement[]).map((option) => option.disabled);
+test("offers every agent the Pastir browser tool while a browser of the person's is chosen", async () => {
+  const offered = (page: Page) => ([...page.window.document.querySelectorAll('select option[value="pastir"]')] as unknown as HTMLOptionElement[]).map((option) => option.disabled);
   // the tool for every agent, then Claude Code, Codex, GitHub Copilot and OmO
   await withBrowserPage(idle, async (page) => { expect(offered(page)).toEqual([false, false, false, false, false]); }, { features: [], settings: { agentBrowser: "chrome" } });
   await withBrowserPage(idle, async (page) => { expect(offered(page)).toEqual([]); }, { features: [] });
 });
 
-test("says to turn the built-in browser on where the Ovis browser is chosen while its switch on this page is off", () => {
-  const hint = (page: Page) => page.window.document.getElementById("settings-agent-browser-ovis")!.closest(".settings-row")!.querySelectorAll(".settings-condition").length;
+test("says to turn the built-in browser on where the Pastir browser is chosen while its switch on this page is off", () => {
+  const hint = (page: Page) => page.window.document.getElementById("settings-agent-browser-pastir")!.closest(".settings-row")!.querySelectorAll(".settings-condition").length;
   return withBrowserPage(idle, async (page) => {
     expect(hint(page)).toBe(1);
     await act(async () => { (page.window.document.querySelector('[role="switch"]') as unknown as HTMLButtonElement).click(); });

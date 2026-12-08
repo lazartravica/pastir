@@ -3,7 +3,7 @@
  * writes or edits, a page it fetches and an MCP tool through its own PermissionRequest hook, its turns through its
  * UserPromptSubmit and Stop hooks, and the commands it ran through its PostCompact, SessionStart and UserPromptExpansion
  * hooks. The hooks go in a `--settings` file (0600, in the hub's folder), never the user's
- * settings, with the status line that hands Ovis Claude's context window (statusLineOf).
+ * settings, with the status line that hands Pastir Claude's context window (statusLineOf).
  * Measured on Claude Code 2.1.330:
  * - the terminal draws its own dialog while the hook waits, and whichever answers first wins;
  * - answered in the terminal, the hook's request stays open and a later answer to it is ignored, so a request the
@@ -37,7 +37,7 @@ const MATCHER = "^(?:Bash|Monitor|Edit|Write|WebFetch|AskUserQuestion|mcp__.+)$"
 
 /**
  * The hooks that tell a command Claude ran (command), each matched to the case that is one: a SessionStart's matcher is its
- * source, a PostCompact's its trigger. Every other start, resume and compact runs no hook of Ovis's.
+ * source, a PostCompact's its trigger. Every other start, resume and compact runs no hook of Pastir's.
  */
 const COMMAND_EVENTS: Record<string, string | null> = { PostCompact: "manual", SessionStart: "clear", UserPromptExpansion: null };
 /** Seconds Claude waits on such a hook at most (its default is ten minutes) */
@@ -55,12 +55,12 @@ function settingSources(flags: readonly string[]): SettingSource[] {
 }
 
 /**
- * The status line of a Claude Ovis starts in `cwd`, which hands Ovis the payload Claude gives its status line (its
+ * The status line of a Claude Pastir starts in `cwd`, which hands Pastir the payload Claude gives its status line (its
  * context window, among the rest) and draws the user's own line (`approval-hook --statusline`, server/approvals/
  * statusline.ts): the one Claude would draw, from the `--settings` the launch had or else the settings files it reads,
  * with its own members (padding, refreshInterval). Only where the user set one: Claude 2.1.330 drops the `? for
  * shortcuts` hint from its footer under any status line, even one that prints nothing, and a pane must look as it would
- * without Ovis. None where the project folder is not known (its settings rank above the user's), nor on Windows, where
+ * without Pastir. None where the project folder is not known (its settings rank above the user's), nor on Windows, where
  * the line is not run through `sh`.
  */
 function statusLineOf(given: unknown, hook: { command: string; args: string[] }, sources: readonly SettingSource[], cwd: string | null): Record<string, unknown> | null {
@@ -188,7 +188,7 @@ export const claudeApprovals: ApprovalAdapter = {
         hookEventName: "PermissionRequest",
         // No, as the terminal's No: Claude stops and waits for the user. A question's answer replaces its input whole,
         // so it goes with the questions it was asked
-        decision: decision === "deny" ? { behavior: "deny", message: "The user declined this command in Ovis.", interrupt: true }
+        decision: decision === "deny" ? { behavior: "deny", message: "The user declined this command in Pastir.", interrupt: true }
           : answered === undefined ? { behavior: "allow" } : { behavior: "allow", updatedInput: { ...answered.input, answers: answered.answers } },
       },
     });

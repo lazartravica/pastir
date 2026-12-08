@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 function dir(): string {
-  const made = mkdtempSync(join(tmpdir(), "ovis-order-dirs-"));
+  const made = mkdtempSync(join(tmpdir(), "pastir-order-dirs-"));
   dirs.push(made);
   return made;
 }

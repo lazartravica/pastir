@@ -16,7 +16,7 @@ async function run(browser: Browser, origin: string, port: number, width: number
   const tag = `${width} ${theme}`;
   const context = await appContext(browser, { viewport: { width, height: phone ? 844 : 900 }, ...(phone ? { deviceScaleFactor: 3, isMobile: true, hasTouch: true } : {}), colorScheme: theme });
   await context.addInitScript((settings) => {
-    localStorage.setItem("ovis:settings", settings);
+    localStorage.setItem("pastir:settings", settings);
   }, JSON.stringify({ language: "en", theme, webLinks: "panel", fileOpen: "panel" }));
   const page = await context.newPage();
   const errors: string[] = [];
@@ -44,7 +44,7 @@ async function run(browser: Browser, origin: string, port: number, width: number
   await page.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "detached" });
   assert.equal(await page.locator(".web-panel-page").getAttribute("src"), pageUrl, `${tag}: the panel frames the typed page`);
   if (phone) {
-    await page.waitForFunction(() => window.history.state?.["ovis:web-panel"] !== undefined);
+    await page.waitForFunction(() => window.history.state?.["pastir:web-panel"] !== undefined);
     await page.getByRole("dialog", { name: `127.0.0.1:${port}`, exact: true }).waitFor();
   } else {
     assert.equal(await page.getByRole("dialog").count(), 0, `${tag}: a wide window docks the page beside the pane`);
@@ -56,7 +56,7 @@ async function run(browser: Browser, origin: string, port: number, width: number
     await search.fill(`localhost:${port}/second`);
     await search.press("Enter");
     await page.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "detached" });
-    await page.waitForFunction(() => window.history.state?.["ovis:web-panel"]?.url?.endsWith("/second") === true && window.history.state?.["ovis:sheet"] === undefined);
+    await page.waitForFunction(() => window.history.state?.["pastir:web-panel"]?.url?.endsWith("/second") === true && window.history.state?.["pastir:sheet"] === undefined);
     assert.equal(await page.locator(".web-panel-page").getAttribute("src"), `http://127.0.0.1:${port}/second`, `${tag}: the second page replaces the first in the popup`);
     await page.goBack();
     await page.waitForFunction((first) => document.querySelector(".web-panel-page")?.getAttribute("src") === first, pageUrl);
@@ -69,11 +69,11 @@ async function run(browser: Browser, origin: string, port: number, width: number
       await search.fill(`localhost:${port}${path}`);
       await search.press("Enter");
       await page.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "detached" });
-      await page.waitForFunction((end) => window.history.state?.["ovis:web-panel"]?.url?.endsWith(end) === true && window.history.state?.["ovis:sheet"] === undefined, path);
+      await page.waitForFunction((end) => window.history.state?.["pastir:web-panel"]?.url?.endsWith(end) === true && window.history.state?.["pastir:sheet"] === undefined, path);
     }
     await page.getByRole("button", { name: "Close page", exact: true }).click();
     await page.locator(".web-panel-popup").waitFor({ state: "detached" });
-    await page.waitForFunction(() => window.history.state?.["ovis:web-panel"] === undefined);
+    await page.waitForFunction(() => window.history.state?.["pastir:web-panel"] === undefined);
     assert.equal(await page.locator(".web-panel-popup").count(), 0, `${tag}: Close page closes the popup over two pages`);
     assert.equal(page.url(), before, `${tag}: Close page goes back to the pane`);
 
@@ -90,10 +90,10 @@ async function run(browser: Browser, origin: string, port: number, width: number
     await search.fill(`localhost:${port}/#/graph`);
     await search.press("Enter");
     await page.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "detached" });
-    await page.waitForFunction(() => window.history.state?.["ovis:web-panel"] !== undefined && window.history.state?.["ovis:sheet"] === undefined);
+    await page.waitForFunction(() => window.history.state?.["pastir:web-panel"] !== undefined && window.history.state?.["pastir:sheet"] === undefined);
     await page.keyboard.press("ControlOrMeta+Shift+K");
     await search.waitFor();
-    await page.waitForFunction(() => typeof window.history.state?.["ovis:sheet"] === "string");
+    await page.waitForFunction(() => typeof window.history.state?.["pastir:sheet"] === "string");
     await page.reload();
     await page.locator(".conn-live").waitFor();
     await page.getByRole("dialog", { name: `127.0.0.1:${port}`, exact: true }).waitFor();
@@ -104,10 +104,10 @@ async function run(browser: Browser, origin: string, port: number, width: number
       await search.fill(`localhost:${port}${path}`);
       await search.press("Enter");
       await page.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "detached" });
-      await page.waitForFunction((end) => window.history.state?.["ovis:web-panel"]?.url?.endsWith(end) === true && window.history.state?.["ovis:sheet"] === undefined, path);
+      await page.waitForFunction((end) => window.history.state?.["pastir:web-panel"]?.url?.endsWith(end) === true && window.history.state?.["pastir:sheet"] === undefined, path);
     }
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.waitForFunction(() => window.history.state?.["ovis:web-panel-docked"] === true);
+    await page.waitForFunction(() => window.history.state?.["pastir:web-panel-docked"] === true);
     await page.locator(".header-files-button").click();
     await page.evaluate(() => {
       const demoFetch = window.fetch;
@@ -138,10 +138,10 @@ async function run(browser: Browser, origin: string, port: number, width: number
       await search.fill(`localhost:${port}${path}`);
       await search.press("Enter");
       await page.getByRole("dialog", { name: "Command palette" }).waitFor({ state: "detached" });
-      await page.waitForFunction((end) => window.history.state?.["ovis:web-panel"]?.url?.endsWith(end) === true && window.history.state?.["ovis:sheet"] === undefined, path);
+      await page.waitForFunction((end) => window.history.state?.["pastir:web-panel"]?.url?.endsWith(end) === true && window.history.state?.["pastir:sheet"] === undefined, path);
     }
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.waitForFunction(() => window.history.state?.["ovis:web-panel-docked"] === true);
+    await page.waitForFunction(() => window.history.state?.["pastir:web-panel-docked"] === true);
     await page.locator(".header-files-button").click();
     await page.locator(".files-dialog-tabs").getByRole("button", { name: "Documents", exact: true }).click();
     await page.locator(".md-docs .md-docs-item", { hasText: "README.md" }).click();
@@ -221,7 +221,7 @@ async function run(browser: Browser, origin: string, port: number, width: number
 
 async function runDefault(browser: Browser, origin: string, port: number): Promise<void> {
   const context = await appContext(browser, { viewport: { width: 1280, height: 900 } });
-  await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+  await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
   const page = await context.newPage();
   await page.goto(`${origin}?pane=${encodeURIComponent(panes.api)}`);
   await page.locator(".conn-live").waitFor();
@@ -237,7 +237,7 @@ async function runDefault(browser: Browser, origin: string, port: number): Promi
   console.log("PASS local page from the palette: off while Web links open in a new tab");
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-local-page-demo-", prefix: "/" }, async ({ browser, baseUrl: origin }) => {
+await withDemoBrowser({ tempPrefix: "pastir-local-page-demo-", prefix: "/" }, async ({ browser, baseUrl: origin }) => {
   // a page of another origin on this machine, as a local tool serves one
   const tool = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response(TOOL_PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }) });
   try {

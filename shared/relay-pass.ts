@@ -1,12 +1,12 @@
 /**
- * The relay pass: what lets a PC onto Ovis's own relays (docs/relay.md, "Relay pass"). The account
+ * The relay pass: what lets a PC onto Pastir's own relays (docs/relay.md, "Relay pass"). The account
  * service signs one for a PC whose relay key it saw proven and that an account lists; the relay
  * checks it offline with the service's public key, once per socket, never per frame. A pass names
  * the PC (`sid`, its server_id) and nothing about the account, and is only ever accepted together
  * with the server proof of that server_id's key, so a copied pass does not open a socket.
  *
  * Text form: `ovp1.<payload>.<signature>`, both base64url without padding. The signature is Ed25519
- * (WebCrypto) over the ASCII bytes `ovis-relay-pass/1.` followed by the payload's base64url text.
+ * (WebCrypto) over the ASCII bytes `pastir-relay-pass/1.` followed by the payload's base64url text.
  * The payload is JSON with exactly `v` (1), `kid`, `aud`, `sid`, `iat` and `exp` (seconds), or a v2
  * payload: those fields with `v` 2 and `new`, 1 when new client sessions to the PC are allowed and 0
  * when they are not for the pass's lifetime. A v1 pass allows them. A relay that enforces passes
@@ -17,14 +17,14 @@
  */
 
 /** The upgrade request header a PC sends its pass in; never the URL. */
-export const RELAY_PASS_HEADER = "x-ovis-relay-pass";
+export const RELAY_PASS_HEADER = "x-pastir-relay-pass";
 /** How long a pass is good for, and when the PC asks for the next one (seconds from issue). */
 export const RELAY_PASS_LIFETIME_S = 48 * 3600;
 export const RELAY_PASS_REFRESH_S = 12 * 3600;
 /** Clock difference the relay allows between itself and the account service. */
 export const RELAY_PASS_SKEW_S = 300;
-/** The only audience: Ovis's relays. */
-export const RELAY_PASS_AUDIENCE = "ovis-relay";
+/** The only audience: Pastir's relays. */
+export const RELAY_PASS_AUDIENCE = "pastir-relay";
 
 export const RELAY_PASS_CLOSE = 4402;
 export const RELAY_PASS_REQUIRED = "relay pass required";
@@ -41,7 +41,7 @@ export const RELAY_CLIENTS_FULL = "too many clients for this server";
 export const RELAY_PENDING_FULL = "too many clients waiting for this server";
 
 const PREFIX = "ovp1.";
-const SIGNING_PREFIX = "ovis-relay-pass/1.";
+const SIGNING_PREFIX = "pastir-relay-pass/1.";
 /** A pass is about 250 characters; anything far past that is not one. */
 const MAX_LENGTH = 512;
 const HEX32 = /^[0-9a-f]{32}$/;

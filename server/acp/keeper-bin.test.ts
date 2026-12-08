@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ACP_KEEPER_BUILD, acpKeeperBin } from "./keeper-bin.ts";
 
-const fixtures = mkdtempSync(join(tmpdir(), "ovis-acp-keeper-bin-"));
+const fixtures = mkdtempSync(join(tmpdir(), "pastir-acp-keeper-bin-"));
 afterAll(() => rmSync(fixtures, { recursive: true, force: true }));
 
-const KEEPER = "#!/bin/sh\nprintf 'Usage: ovis-acp-keeper ROOT [--cwd DIR] -- AGENT [ARGS...]\\n' >&2\nexit 2\n";
+const KEEPER = "#!/bin/sh\nprintf 'Usage: pastir-acp-keeper ROOT [--cwd DIR] -- AGENT [ARGS...]\\n' >&2\nexit 2\n";
 const PTY_HOST = "#!/bin/sh\nprintf 'pty-sidecar: usage: fixture\\n' >&2\nexit 2\n";
 
 function script(path: string, body: string): string {
@@ -21,8 +21,8 @@ function layout(options: { installed?: string; record?: "vouches" | "stale"; bui
   const dir = join(fixtures, crypto.randomUUID());
   mkdirSync(join(dir, "bin"), { recursive: true });
   writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "9.9.9" }));
-  const installed = join(dir, "bin", "ovis-acp-keeper");
-  const build = join(dir, "build", "ovis-acp-keeper");
+  const installed = join(dir, "bin", "pastir-acp-keeper");
+  const build = join(dir, "build", "pastir-acp-keeper");
   if (options.installed !== undefined) script(installed, options.installed);
   if (options.installed !== undefined && options.record !== undefined) {
     const sha256 = createHash("sha256").update(options.installed).digest("hex");
@@ -36,16 +36,16 @@ function layout(options: { installed?: string; record?: "vouches" | "stale"; bui
 }
 
 describe.skipIf(process.platform === "win32")("acpKeeperBin", () => {
-  it("takes OVIS_ACP_KEEPER_BIN when it runs as the keeper, and nothing else when it does not", () => {
+  it("takes PASTIR_ACP_KEEPER_BIN when it runs as the keeper, and nothing else when it does not", () => {
     const said = spyOn(console, "error").mockImplementation(() => {});
     try {
       const paths = layout({ installed: KEEPER, record: "vouches", build: KEEPER });
       const chosen = script(join(fixtures, crypto.randomUUID()), KEEPER);
-      expect(acpKeeperBin({ OVIS_ACP_KEEPER_BIN: chosen }, paths)).toBe(chosen);
+      expect(acpKeeperBin({ PASTIR_ACP_KEEPER_BIN: chosen }, paths)).toBe(chosen);
       const host = script(join(fixtures, crypto.randomUUID()), PTY_HOST);
-      expect(acpKeeperBin({ OVIS_ACP_KEEPER_BIN: host }, paths)).toBeNull();
-      expect(acpKeeperBin({ OVIS_ACP_KEEPER_BIN: join(fixtures, "missing") }, paths)).toBeNull();
-      expect(acpKeeperBin({ OVIS_ACP_KEEPER_BIN: "ovis-acp-keeper" }, paths)).toBeNull();
+      expect(acpKeeperBin({ PASTIR_ACP_KEEPER_BIN: host }, paths)).toBeNull();
+      expect(acpKeeperBin({ PASTIR_ACP_KEEPER_BIN: join(fixtures, "missing") }, paths)).toBeNull();
+      expect(acpKeeperBin({ PASTIR_ACP_KEEPER_BIN: "pastir-acp-keeper" }, paths)).toBeNull();
       expect(said.mock.calls.map((call) => String(call[0]))).toEqual([
         expect.stringContaining("not the ACP keeper (exit 2: pty-sidecar: usage: fixture)"),
         expect.stringContaining("ENOENT"),
@@ -85,6 +85,6 @@ describe.skipIf(process.platform === "win32")("acpKeeperBin", () => {
   });
 
   it.skipIf(!existsSync(ACP_KEEPER_BUILD))("passes the keeper cargo builds", () => {
-    expect(acpKeeperBin({ OVIS_ACP_KEEPER_BIN: ACP_KEEPER_BUILD })).toBe(ACP_KEEPER_BUILD);
+    expect(acpKeeperBin({ PASTIR_ACP_KEEPER_BIN: ACP_KEEPER_BUILD })).toBe(ACP_KEEPER_BUILD);
   });
 });

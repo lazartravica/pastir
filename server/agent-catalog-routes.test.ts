@@ -28,7 +28,7 @@ describe("GET /api/agent-catalog", () => {
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
   beforeAll(() => {
-    root = mkdtempSync(join(tmpdir(), "ovis-catalog-route-"));
+    root = mkdtempSync(join(tmpdir(), "pastir-catalog-route-"));
     bin = join(root, "bin");
     mkdirSync(bin);
     const state = join(root, "state");
@@ -76,7 +76,7 @@ describe("GET /api/agent-catalog", () => {
     process.env["PATH"] = bin;
     const checks = profileChecks;
     expect((await fetch(url("/api/agent-catalog"))).status).toBe(401);
-    const watched = await fetch(url("/api/agent-catalog"), { headers: { cookie: `ovis_device=${WATCH_TOKEN}`, "x-forwarded-for": "100.64.0.9" } });
+    const watched = await fetch(url("/api/agent-catalog"), { headers: { cookie: `pastir_device=${WATCH_TOKEN}`, "x-forwarded-for": "100.64.0.9" } });
     expect(watched.status).toBe(200);
     expect((await fetch(url("/api/agent-catalog?profile-recheck=0"), { headers: bearer(BRIDGE_TOKEN) })).status).toBe(200);
     expect(profileChecks).toBe(checks);
@@ -84,7 +84,7 @@ describe("GET /api/agent-catalog", () => {
     expect(profileChecks).toBeGreaterThan(checks);
     expect((await fetch(url("/api/agent-catalog"), { headers: bearer(BROWSER_TOKEN) })).status).toBe(200);
     expect(profileChecks).toBeGreaterThan(checks);
-    const watchPost = await fetch(url("/api/agent-catalog"), { method: "POST", headers: { cookie: `ovis_device=${WATCH_TOKEN}`, "x-forwarded-for": "100.64.0.9", origin: url("") } });
+    const watchPost = await fetch(url("/api/agent-catalog"), { method: "POST", headers: { cookie: `pastir_device=${WATCH_TOKEN}`, "x-forwarded-for": "100.64.0.9", origin: url("") } });
     expect([watchPost.status, ((await watchPost.json()) as { error: { code: string } }).error.code]).toEqual([403, "read_only"]);
     const post = await fetch(url("/api/agent-catalog"), { method: "POST", headers: { ...bearer(BROWSER_TOKEN), origin: url("") } });
     expect([post.status, ((await post.json()) as { error: { code: string } }).error.code]).toEqual([400, "method_not_allowed"]);
@@ -133,9 +133,9 @@ it("says why the interactive shell's PATH was not read, and has Check again read
   let rereads = 0;
   let problem: string | null = "/bin/zsh -l timed out after 2000 ms";
   const probe: LoginPathProbe = Object.assign(async () => ({ path: "/nonexistent" }), { reread: () => { rereads += 1; problem = null; }, problem: () => problem });
-  await withTempDir("ovis-catalog-problem-", async (home) => {
+  await withTempDir("pastir-catalog-problem-", async (home) => {
     const detector = new AgentDetector({ locate: catalogLocator({ probe, servicePath: () => "/nonexistent" }), home, env: {} });
-    const read = async (query: string, readOnly = false) => (await (await handleAgentCatalogRequest(new Request(`http://ovis/api/agent-catalog${query}`), "/api/agent-catalog", detector, "linux", readOnly))!.json()) as AgentCatalogResponse;
+    const read = async (query: string, readOnly = false) => (await (await handleAgentCatalogRequest(new Request(`http://pastir/api/agent-catalog${query}`), "/api/agent-catalog", detector, "linux", readOnly))!.json()) as AgentCatalogResponse;
     expect((await read("")).path_problem).toBe("/bin/zsh -l timed out after 2000 ms");
     expect(rereads).toBe(0);
     // a watching device reads it as kept: it never has the user's shell run again
@@ -148,7 +148,7 @@ it("says why the interactive shell's PATH was not read, and has Check again read
 });
 
 it("serves the first agent catalog GET from the startup warm cache without another version read", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-catalog-warm-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-catalog-warm-"));
   const executable = join(root, "claude");
   writeFileSync(executable, "fixture executable");
   const started = Promise.withResolvers<void>();
@@ -209,7 +209,7 @@ it("serves the first agent catalog GET from the startup warm cache without anoth
 }, 5_000);
 
 it("a GET during the warm-up joins its version reads: no agent's --version runs twice, queued ones included", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-catalog-warm-join-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-catalog-warm-join-"));
   const ids = ["claude", "codex", "copilot", "opencode", "grok", "pi"];
   const executables = new Map(ids.map((id) => [id, join(root, id)]));
   for (const path of executables.values()) writeFileSync(path, "fixture executable");
@@ -262,7 +262,7 @@ it("a GET during the warm-up joins its version reads: no agent's --version runs 
 }, 5_000);
 
 it("does not warm the agent catalog until explicitly requested", () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-catalog-no-warm-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-catalog-no-warm-"));
   const agentDetector = new AgentDetector({ locate: async () => null, home: root, env: {} });
   const state = spyOn(agentDetector, "state");
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir: root, token: "", machines: false, sidecar: false, tailscaleOwner: null, agentDetector });
@@ -276,7 +276,7 @@ it("does not warm the agent catalog until explicitly requested", () => {
 });
 
 it("logs a failed startup catalog warm-up and keeps serving requests", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-catalog-warm-error-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-catalog-warm-error-"));
   const logged = Promise.withResolvers<void>();
   const log = spyOn(console, "error").mockImplementation((message: unknown) => {
     if (typeof message === "string" && message.includes("agent catalog warm-up failed: fixture lookup failed")) logged.resolve();
@@ -302,7 +302,7 @@ it("logs a failed startup catalog warm-up and keeps serving requests", async () 
 });
 
 it.skipIf(process.platform === "win32")("kills held warm-up processes on stop without launching queued or new probes", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-catalog-warm-stop-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-catalog-warm-stop-"));
   const started = Promise.withResolvers<void>();
   const ended = Promise.withResolvers<void>();
   let launches = 0;

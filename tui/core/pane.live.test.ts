@@ -18,9 +18,9 @@ import { picture, type Screen, Stage } from "../testing/pane-harness.ts";
  * new epoch on the next core at the same socket with none of it sent. A second case puts two screens
  * on one terminal: the terminal keeps the rectangle of the screen that attached with its own last,
  * also when that screen's window changed again in the very turn of the other screen's repaint. Runs
- * only where OVIS_TEST_HC_BIN names an hc.
+ * only where PASTIR_TEST_HC_BIN names an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 
 /** how long one event of the real core may take to arrive (a pinned, loaded machine is slow) */
 const WAIT_MS = 20_000;

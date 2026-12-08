@@ -719,7 +719,7 @@ try {
     const context = await appContext(browser, { viewport: { width, height: phone ? 844 : 900 }, deviceScaleFactor: phone ? 3 : 1, isMobile: phone, hasTouch: phone, colorScheme: theme });
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await context.addInitScript((theme) => {
-      if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme }));
+      if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme }));
       const tasks: { start: number; elapsed: number }[] = [];
       Reflect.set(window, "repoDiffLongTasks", tasks);
       new PerformanceObserver((list) => {
@@ -856,7 +856,7 @@ try {
       await page.waitForFunction(() => document.querySelector(".repo-diff diffs-container")?.shadowRoot?.querySelector("pre")?.getAttribute("data-diff-type") === "split");
       const splitRows = await mounted(page);
       assert.ok(splitRows.rows > 0 && splitRows.rows < 600 && splitRows.inView > 0, `${label}: bounded split rows: ${JSON.stringify(splitRows)}`);
-      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:settings")!).diffStyle), "split", `${label}: the layout is a saved setting`);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:settings")!).diffStyle), "split", `${label}: the layout is a saved setting`);
       await shot(page, `split-${width}-${theme}`);
       await page.reload();
       await page.getByRole("dialog", { name: "Changes to big.ts", exact: true }).waitFor();
@@ -1231,7 +1231,7 @@ try {
 
   {
     const context = await appContext(browser, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: "dark" });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "ko", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "ko", theme: "dark" })));
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     const errors: string[] = [];
@@ -1244,7 +1244,7 @@ try {
 
   {
     const context = await appContext(browser, { viewport: { width: 1440, height: 900 } });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" })));
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     await page.goto(origin);
@@ -1272,7 +1272,7 @@ try {
   for (const width of [1440, 390] as const) {
     const phone = width === 390;
     const context: BrowserContext = await appContext(browser, { viewport: { width, height: phone ? 844 : 900 }, deviceScaleFactor: phone ? 3 : 1, isMobile: phone, hasTouch: phone });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" })));
     const page: Page = await context.newPage();
     page.setDefaultTimeout(15_000);
     const errors: string[] = [];
@@ -1325,7 +1325,7 @@ try {
 
   {
     const context = await appContext(browser, { viewport: { width: 1440, height: 900 } });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" })));
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     await page.goto(origin);
@@ -1357,7 +1357,7 @@ try {
       return await body.exists() ? new Response(body) : new Response("not found", { status: 404 });
     } });
     const context = await appContext(browser, { viewport: { width: 1440, height: 900 } });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" })));
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
     const missing: string[] = [];

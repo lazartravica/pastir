@@ -9,10 +9,10 @@
  * mouse reports such as `click@30:5`, anything else typed as written). `--dump` prints the final
  * cell grid as text, one line a row. `--cut-line` ends the fake core's line after the first frame. `--crash` forces an
  * unexpected error after the keys (one write the host refuses with EBADF) and writes the crash record the entry would,
- * into OVIS_TUI_STATE_DIR. Exit code 2 for a wrong call. Nothing here waits for real time but the socket's own turns.
+ * into PASTIR_TUI_STATE_DIR. Exit code 2 for a wrong call. Nothing here waits for real time but the socket's own turns.
  */
 
-import type { OvisServer } from "../core/ovis-server.ts";
+import type { PastirServer } from "../core/pastir-server.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -102,8 +102,8 @@ export interface RunOptions {
   home?: string;
   /** the wall clock the screen reads (the loop's `wall`); unset: the run's own clock, so no test waits on real time */
   wall?: () => number;
-  /** the Ovis server the launcher named (the loop's `server`) */
-  server?: OvisServer;
+  /** the Pastir server the launcher named (the loop's `server`) */
+  server?: PastirServer;
 }
 
 export class Run {
@@ -363,7 +363,7 @@ async function main(argv: string[]): Promise<number> {
     else if (word === "--crash") choice.crash = true;
     else return usage(`unknown argument ${JSON.stringify(word)}`);
   }
-  if (choice.crash && !process.env["OVIS_TUI_STATE_DIR"]) return usage("--crash writes its record only into OVIS_TUI_STATE_DIR: set it");
+  if (choice.crash && !process.env["PASTIR_TUI_STATE_DIR"]) return usage("--crash writes its record only into PASTIR_TUI_STATE_DIR: set it");
   const run = await Run.start({ fixture: FIXTURES[choice.fixture]!, ...choice.size });
   await run.live();
   if (choice.cut) {
@@ -378,8 +378,8 @@ async function main(argv: string[]): Promise<number> {
     await run.advance(100);
     const end = await Promise.race([run.loop.done, Promise.resolve(null)]);
     if (end?.kind !== "crashed") throw new Error(`the forced error did not end the screen: ${end?.kind ?? "still running"}`);
-    const where = recordCrash(() => run.host.leave(), process.env["OVIS_TUI_STATE_DIR"]!, () => crashRecord(version, run.loop.report(), end.error, new Date()), process.pid);
-    process.stderr.write(`ovis tui: crashed: a record is in ${where}\n`);
+    const where = recordCrash(() => run.host.leave(), process.env["PASTIR_TUI_STATE_DIR"]!, () => crashRecord(version, run.loop.report(), end.error, new Date()), process.pid);
+    process.stderr.write(`pastir tui: crashed: a record is in ${where}\n`);
   }
   if (choice.dump) process.stdout.write(`${run.grid().join("\n")}\n`);
   const report = run.loop.report();

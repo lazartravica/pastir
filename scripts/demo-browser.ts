@@ -87,7 +87,7 @@ export async function withDemoBrowser<T>(
  * "control" also lets this connection take its agents' tabs
  */
 export function serverBrowserFeature(): void {
-  const said = localStorage.getItem("ovis:test-server-browser");
+  const said = localStorage.getItem("pastir:test-server-browser");
   if (said !== "1" && said !== "download" && said !== "control") return;
   let features = said === "download" ? ["server-browser-download"] : said === "control" ? ["server-browser", "browser-control"] : ["server-browser"];
   const Demo = window.WebSocket;
@@ -101,7 +101,7 @@ export function serverBrowserFeature(): void {
       push({ ...frame, features: [...listed.features, ...features] });
     };
     // the PC lists its features anew, as a server does once Chrome for Testing is in (server/core/socket.ts featuresChanged)
-    (window as unknown as { ovisTestServerBrowser: (next: string) => void }).ovisTestServerBrowser = (next) => {
+    (window as unknown as { pastirTestServerBrowser: (next: string) => void }).pastirTestServerBrowser = (next) => {
       features = [next];
       if (listed !== null) push({ type: "features", features: [...listed.features, ...features], herdr_lifetime: listed.lifetime, server_time: Date.now() });
     };

@@ -7,11 +7,11 @@ import { projectKeyOf, remoteKey } from "./project-key.ts";
 
 describe("remoteKey", () => {
   it.each([
-    ["git@github.com:devswha/ovis.git", "git:github.com/devswha/ovis"],
-    ["https://github.com/devswha/ovis", "git:github.com/devswha/ovis"],
-    ["ssh://git@github.com/devswha/ovis.git", "git:github.com/devswha/ovis"],
-    ["https://GitHub.com/Devswha/Ovis.git/", "git:github.com/devswha/ovis"],
-    ["ssh://git@github.com:22/devswha/ovis.git", "git:github.com/devswha/ovis"],
+    ["git@github.com:devswha/pastir.git", "git:github.com/devswha/pastir"],
+    ["https://github.com/devswha/pastir", "git:github.com/devswha/pastir"],
+    ["ssh://git@github.com/devswha/pastir.git", "git:github.com/devswha/pastir"],
+    ["https://GitHub.com/Devswha/Pastir.git/", "git:github.com/devswha/pastir"],
+    ["ssh://git@github.com:22/devswha/pastir.git", "git:github.com/devswha/pastir"],
     ["https://git.example.com:8443/team/app.git", "git:git.example.com:8443/team/app"],
     ["git://example.org/a/b", "git:example.org/a/b"],
   ])("reads %p as %p", (url, key) => {
@@ -19,8 +19,8 @@ describe("remoteKey", () => {
   });
 
   it("drops the user part, where a token can be, and keeps nothing of it", () => {
-    const key = remoteKey("https://x-access-token:ghs_abcdef0123456789@github.com/devswha/ovis.git");
-    expect(key).toBe("git:github.com/devswha/ovis");
+    const key = remoteKey("https://x-access-token:ghs_abcdef0123456789@github.com/devswha/pastir.git");
+    expect(key).toBe("git:github.com/devswha/pastir");
   });
 
   it("drops a port only where it is that scheme's default, so two services never share a key", () => {
@@ -35,7 +35,7 @@ describe("remoteKey", () => {
 });
 
 describe("projectKeyOf", () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-memory-project-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-memory-project-"));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
   const git = async (cwd: string, ...args: string[]) => {
     const proc = Bun.spawn(["git", "-C", cwd, ...args], { stdout: "ignore", stderr: "ignore" });
@@ -46,9 +46,9 @@ describe("projectKeyOf", () => {
     const repo = join(root, "repo");
     mkdirSync(join(repo, "src", "deep"), { recursive: true });
     await git(repo, "init", "-q");
-    await git(repo, "remote", "add", "upstream", "https://github.com/someone/ovis.git");
-    await git(repo, "remote", "add", "origin", "git@github.com:devswha/ovis.git");
-    expect(await projectKeyOf(join(repo, "src", "deep"))).toBe("git:github.com/devswha/ovis");
+    await git(repo, "remote", "add", "upstream", "https://github.com/someone/pastir.git");
+    await git(repo, "remote", "add", "origin", "git@github.com:devswha/pastir.git");
+    expect(await projectKeyOf(join(repo, "src", "deep"))).toBe("git:github.com/devswha/pastir");
   });
 
   it("takes the only remote when there is no origin, and none when several are not origin", async () => {

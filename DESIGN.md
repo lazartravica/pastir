@@ -1,4 +1,4 @@
-# Ovis Design System
+# Pastir Design System
 
 Extracted from the shipped client (`src/styles.css`, `src/components/*`), not invented. The machine
 copy of every token is the `:root` block in `src/styles.css`; every table below mirrors it value for
@@ -56,7 +56,7 @@ Messages say only what the person needs now, not everything the app knows:
   The approval card names the waiting device and the target PC; the older device shows
   the system, location and time beside its single Allow action. The PC's own card
   also offers Decline to revoke the key here. Turning the switch off does not decide
-  cards already waiting. Use the existing Ovis
+  cards already waiting. Use the existing Pastir
   pairing card rather than a terminal permission dialog: this decision is about a PC
   connection, not an agent tool call.
 - The resting screen is calm: a destructive control looks neutral until it asks to confirm;
@@ -365,7 +365,7 @@ blocks of `src/styles.css`.
   the app is; over a relay it opens the reader, which is this viewer and starts without scripts.
   The reason is what the page's sandbox was measured to hold, by probes that frame a page as the
   viewer does (Chrome 156 and WebKit 26.6; the scripts are kept outside the tree, in
-  `~/.local/state/ovis-probes/page-sandbox/` on the maintainer's PC). A page's script reaches no
+  `~/.local/state/pastir-probes/page-sandbox/` on the maintainer's PC). A page's script reaches no
   other host by a fetch, an image, a form, a popup or a navigation. It does reach one by WebRTC (a
   STUN or TURN server of its choosing carries its data), in WebKit by a `preconnect` too; it can
   move its frame to another port of the host name the browser used for the app; and it takes the
@@ -393,7 +393,7 @@ blocks of `src/styles.css`.
 - A rendered page (Page) looks as before; what changed is where its files come from. The pictures,
   scripts and stylesheets it takes from its folder, and the videos it plays from this server, are
   read only from a descriptor whose opened file was shown to lie in the page's folder (or a folder
-  in `OVIS_MEDIA_ROOTS`) with no hidden name on the way (`openAuthorized` in
+  in `PASTIR_MEDIA_ROOTS`) with no hidden name on the way (`openAuthorized` in
   `server/file-view.ts`). The page's path is resolved once, before the page is opened (a page that
   is itself a link, to the file it leads to), and that file is opened and proven from its descriptor,
   never by a second lookup of a path: on Linux the kernel's path of the descriptor must be that path;
@@ -530,9 +530,9 @@ floor of `--fs-meta` holds at scale 1 and only grows with it.
 - JetBrains Mono (regular and bold) is the code face of the terminal, the chat and the chrome,
   loaded under the family name `"JetBrains Mono Web"` from the bundled files only. It is the
   terminal's first text font on every device (`src/lib/fontFamily.ts`). Measured at 13px, Chrome,
-  Safari and Ovis for Mac on a Mac and Chrome on Linux draw the same 7.8px cell and 17px row:
+  Safari and Pastir for Mac on a Mac and Chrome on Linux draw the same 7.8px cell and 17px row:
   before, each device's own font sized it (Menlo, Noto Sans Mono CJK KR), and an installed
-  JetBrains Mono drew in Chrome while Safari and Ovis for Mac's canvas could not see it, so the
+  JetBrains Mono drew in Chrome while Safari and Pastir for Mac's canvas could not see it, so the
   same Mac showed 17px rows in Chrome and 16.5px in the app. It is never a `local()` copy,
   which the app's canvas cannot measure either. A font typed in Settings still goes ahead of it. The
   terminal opens without it until it has loaded and the font effect then sets it, as for a typed
@@ -540,7 +540,7 @@ floor of `--fs-meta` holds at scale 1 and only grows with it.
   once that first font is set (within the font effect's 3 s wait), so its pty is sized for the
   face's grid, not for a fallback's and then again. Zed likewise draws its terminal in a
   face it ships (`.ZedMono`) rather than the system's.
-- Ovis Hangul Mono is the terminal's Hangul: the syllables and compatibility jamo of D2Coding
+- Pastir Hangul Mono is the terminal's Hangul: the syllables and compatibility jamo of D2Coding
   1.3.2, renamed because its license reserves the name, 265 KB regular and 277 KB bold, each
   fetched only once a pane prints Korean that reaches it (`unicode-range`, `PaneTerminal.css`): a
   Korean font installed ahead of it that draws the syllable leaves it unfetched, and a font typed in
@@ -572,10 +572,10 @@ floor of `--fs-meta` holds at scale 1 and only grows with it.
   row, where a fixed 1.1 took a tenth of them for nothing. The row is counted in whole device pixels, as xterm
   counts it (`src/lib/ghostty/cellMetrics.ts`). Zed's terminal also draws taller rows than its font's line ("comfortable", 1.618, by
   default), and Warp defaults to 1.2.
-- Except in Ovis for Mac's window: WebKit there draws a font the user installed, but its canvas,
+- Except in Pastir for Mac's window: WebKit there draws a font the user installed, but its canvas,
   which the terminal's cell size and the glyph fit measure with, sees only the system's fonts. The terminal leaves
   such a font out of its stack (`measurableFontStack`) and draws what Safari draws, Menlo with
-  Hangul in Ovis Hangul Mono, rather than a grid measured in one font and drawn in another. It follows
+  Hangul in Pastir Hangul Mono, rather than a grid measured in one font and drawn in another. It follows
   Zed and Warp, whose terminals size a cell with the font that draws it. VS Code's xterm.js
   terminal, the nearest web one, never meets the case: in Electron the canvas and the page see
   the same installed fonts. A WKWebView's canvas cannot, so here the font is dropped rather than
@@ -684,16 +684,16 @@ floor of `--fs-meta` holds at scale 1 and only grows with it.
   edge on `--bg-elevated`, the text keeping its width, as GitHub's file outline does. The drawer
   takes the focus on the marked entry, centered; a choice, Escape or a press outside closes it and
   the focus goes back to the button.
-- Web links from every agent's chat and terminal open in a new tab by default. The device setting `reuseExternalLinkTab` follows the Codex app's reusable-tab choice: one Ovis page keeps one external tab and replaces its address on later clicks. A browser lets a page steer a tab of another site only as its opener, so that tab keeps Ovis as its opener: the site in it can see and navigate the Ovis tab, which is why the setting is off by default and says so (Ovis's `Referrer-Policy: no-referrer` still sends no address). A new tab has no opener. If the browser refuses to steer the tab, the link opens in a new tab. Reuse is best effort: a site that sets Cross-Origin-Opener-Policy cuts the link, and the next click opens a new tab. Ctrl, Cmd and Alt clicks still open a new tab, and the iOS, Android, Mac and desktop apps, which hand links to the system browser, neither show the setting nor reuse a tab. The Web links panel choice and Shift-click behavior stay independent.
+- Web links from every agent's chat and terminal open in a new tab by default. The device setting `reuseExternalLinkTab` follows the Codex app's reusable-tab choice: one Pastir page keeps one external tab and replaces its address on later clicks. A browser lets a page steer a tab of another site only as its opener, so that tab keeps Pastir as its opener: the site in it can see and navigate the Pastir tab, which is why the setting is off by default and says so (Pastir's `Referrer-Policy: no-referrer` still sends no address). A new tab has no opener. If the browser refuses to steer the tab, the link opens in a new tab. Reuse is best effort: a site that sets Cross-Origin-Opener-Policy cuts the link, and the next click opens a new tab. Ctrl, Cmd and Alt clicks still open a new tab, and the iOS, Android, Mac and desktop apps, which hand links to the system browser, neither show the setting nor reuse a tab. The Web links panel choice and Shift-click behavior stay independent.
 - Browser for links (the desktop and Mac apps only, Settings → Chat → Files, under Web links): one select, the
   system default first and named when the system says which it is, then the browsers the app found
-  on the PC (app/electron/src/browsers.ts, app/mac/Sources/OvisMac/LinkBrowsers.swift). The Codex and Claude apps, Paseo and T3 Code hand every
+  on the PC (app/electron/src/browsers.ts, app/mac/Sources/PastirMac/LinkBrowsers.swift). The Codex and Claude apps, Paseo and T3 Code hand every
   link to the system default; the row follows the system's own default-browser list instead, and
-  only for web links (`kind` link): sign-ins, Ovis pages and mailto stay with the system default.
+  only for web links (`kind` link): sign-ins, Pastir pages and mailto stay with the system default.
   The row is missing where the browser itself shows the link (a browser tab, the phone apps).
 - Antigravity (Settings → Agents) distinguishes API-key mode from account sign-in, as the
   [Codex app's profile menu](https://developers.openai.com/codex/auth#check-authentication-or-sign-out)
-  does. Ovis uses the existing agent status line, hides the OAuth controls in that mode, and
+  does. Pastir uses the existing agent status line, hides the OAuth controls in that mode, and
   does not present the API key as a subscription.
 - New agents (Settings → Agents): `claudeLaunchMode` (`--permission-mode`: `acceptEdits`,
   `auto`, `plan`, `dontAsk`, `bypassPermissions`) and `codexLaunchMode` (`readOnly`, `auto`,
@@ -707,15 +707,15 @@ floor of `--fs-meta` holds at scale 1 and only grows with it.
   flag. Only what that agent's launch takes is kept (`launchChoiceFault`: one `--model` name,
   an effort level it names), so a value never reaches another agent's command line, and an
   effort the reader picked in the dialog stays when the next agent has none set. Codex and the
-  Claude Code app keep a default model and effort per agent the same way; Ovis never writes the
+  Claude Code app keep a default model and effort per agent the same way; Pastir never writes the
   agent's own config file for it.
 - Mod+Shift+E focuses the selected pane's existing composer, terminal input line or xterm input,
   preferring a mounted secret-input field. The callback is synchronous with the hardware key
   event, scoped to the active, presented pane and its PC; a modal or observe mode blocks it.
   It sends no text or keys and never takes an attach. The binding follows the existing shortcut
   customization and Mod+Shift policy.
-- Settings share one sanitized `localStorage["ovis:settings"]` record, except the interface font,
-  which is kept in `localStorage["ovis:ui-font"]` so an older tab's whole-record save cannot erase it.
+- Settings share one sanitized `localStorage["pastir:settings"]` record, except the interface font,
+  which is kept in `localStorage["pastir:ui-font"]` so an older tab's whole-record save cannot erase it.
 
 ## 4. Spacing & Layout
 
@@ -866,7 +866,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   PC › workspace › folder crumb; the Chat/Terminal switch; the connection chip while the bridge is
   not live, the offline pill and the More menu (`⋯`). From `769px` with one pane in view the row is
   a browser's tab strip (Chrome's, sized after the Herdr app's tab bar, THIRD_PARTY_NOTICES.md):
-  the sidebar's head (`.header-side`: the Ovis wordmark, `src/assets/brand/logo-light.png`
+  the sidebar's head (`.header-side`: the Pastir wordmark, `src/assets/brand/logo-light.png`
   or `logo-dark.png` by the resolved theme, the New workspace `+` while the rows are one line —
   which takes `.palette-button`'s place in that row, while two-line rows omit `+` and show
   `.palette-button` — then the sidebar toggle, as the Herdr
@@ -880,7 +880,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   of the tab). Tabs that do not fit at 120px wait behind a More button after `+` (`.tab-strip-more`:
   a chevron and how many), whose list holds each with its agent's mark and state, as Firefox's
   List all tabs and VS Code's tab overflow do, rather than Chrome's tabs shrinking to their icon:
-  an Ovis tab is told apart by its name, and a tab too narrow for it is a close button to
+  an Pastir tab is told apart by its name, and a tab too narrow for it is a close button to
   misclick. The open tab is always in the row (the last place when it is past the others), and
   one picked from the list opens there; `lib/tabOverflow.ts` picks them. The row is the panel's surface and the
   open tab a raised pill on it (`--bg-elevated`); its close (×) shows on the open tab alone, and a
@@ -917,7 +917,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   meters, memory bytes, load averages, uptime and per-mount disks; at its end View only on a watching
   device, a tinted "N waiting for you" button that opens the next session waiting (the count is the agents that go no further
   until someone looks: the ones that ask and the ones whose turn failed; it also stands first in the page's title,
-  "(2) name · Ovis", and on the installed app's icon through the Badging API where the browser has it, as a mail client
+  "(2) name · Pastir", and on the installed app's icon through the Badging API where the browser has it, as a mail client
   shows unread on a tab that is not in front), and the connection (Connected, or the word while it
   is not live). The header draws no session counts and no connection route; More's first item
   still jumps to the next waiting session, with a waiting dot on its button on a phone. More's
@@ -961,7 +961,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   it to resize the sidebar between `240px` and `520px`, never past half the window; the arrow
   keys move the focused edge `16px`, Home and End go to the limits, and a double-click returns to
   `--sidebar-w`. The seam shows `--border-strong` under a pointer and `--accent` while held or
-  focused. The chosen width is kept per device (`ovis:sidebar-width`) and written as
+  focused. The chosen width is kept per device (`pastir:sidebar-width`) and written as
   `--sidebar-user-w` on `.app`; the sidebar and its top row in the header both read
   `--sidebar-shown-w`. A phone's drawer keeps `--sidebar-w`.
 - The sidebar keeps its width on desktop until its edge is dragged, and is a `<=768px` drawer. The desktop collapse removes its
@@ -981,8 +981,8 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   but still close an open drawer. Interior strokes remain uncancelled until they reach `56px`
   horizontally at that angle, letting an initially flat stroke turn into vertical scrolling.
   [Paseo phone web](https://github.com/getpaseo/paseo/blob/main/packages/app/src/mobile-panels/gesture-intent.ts)
-  keeps opening edge-only to protect interior scrollers. Ovis deliberately allows a flatter interior
-  stroke as agreed in [#2705](https://github.com/ovis-sh/ovis/issues/2705), retaining its existing
+  keeps opening edge-only to protect interior scrollers. Pastir deliberately allows a flatter interior
+  stroke as agreed in [#2705](https://github.com/lazartravica/pastir/issues/2705), retaining its existing
   horizontal-scroll, input, selection and modal exclusions. While the finger is
   down the drawer is under it and the scrim darkens with it; let go, it stays open when more than half
   shows or a flick (`0.35` px/ms, not after a `100ms` rest) went that way, and slides the rest from there.
@@ -1008,7 +1008,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   Settled openings hold neither a lock nor scroll ownership. Programmatic streaming and cursor follows still
   work while locked. An actual movement despite the lock retains the scroll-yield fallback. Native end/cancel
   events still reach their consumers to finish pinch, reorder and other gesture cleanup.
-- A phone's open drawer has no X: the drawer toggle's place holds the Ovis mark (`.drawer-toggle.is-mark`, `OvisMark`),
+- A phone's open drawer has no X: the drawer toggle's place holds the Pastir mark (`.drawer-toggle.is-mark`, `PastirMark`),
   still the toggle, named **Close workspace list**, as the app's mark at the head of the Codex and Claude apps'
   sidebars. Beside it the header names the PC and the workspace the list is on (`.drawer-head-title`: the PC, then
   the workspace under it, or **Reconnecting…** there, after **View only ·** on a PC this device only watches), never the pane's agent mark and name, which the
@@ -1037,7 +1037,7 @@ Component-level implementation details live in `src/components/` and Git history
 - A working tab's mark breathes as its sidebar row's dot does: the owner chose the dot over a ring with a gap
   (2026-12-05), as #860 took the turning arc out of the sidebar, where several at once read as flicker.
 - An agent resting on a failed turn draws a warning triangle on its row, tab and alert, where it read as ready
-  (#5340): the Claude app shows the error in the chat and T3 Code a banner, but Ovis has many agents in one list.
+  (#5340): the Claude app shows the error in the chat and T3 Code a banner, but Pastir has many agents in one list.
 - Dragging a one-pane tab onto another workspace's sidebar row on the same PC moves it there, with Move to
   workspace…'s guards, as VS Code, Zed and Chrome drag tabs across groups and windows (#4458).
 - The split view always takes rows and columns, up to four slots; the `splitGrid` setting that kept the two
@@ -1116,7 +1116,7 @@ Component-level implementation details live in `src/components/` and Git history
   the account that failed, one not yet approved for this device, one that never checked in with the account, a PC new
   in the account) says why in the same muted line, ahead of any session failure, with no green dot and no Check again
   while it answers its checks. A pairing saved here is no reason: the account key opens the account's PCs first, and a
-  finished pairing opens only a PC that does not take the account's way (an older Ovis).
+  finished pairing opens only a PC that does not take the account's way (an older Pastir).
 - A connected other PC whose roster is read every few seconds rather than pushed (its PC ended or refused the event
   stream to this device) draws its dot as a `--hairline` ring of `--status-done`, with "On · updated every 5 s"
   (the poll interval) as its tooltip; a PC on the live stream draws no dot, as before.
@@ -1315,11 +1315,11 @@ The values are the ones in `src/styles.css`.
   wakes the main thread at every iteration's end, and the Wool's four puffs, a quarter of a cycle apart by
   delay, woke it four times as often as one animation does.
 - Until the app's script runs, `index.html` draws one loading status in `#root` (`.boot`, #2329): a
-  28px ring stepped round once per `--dur-spin` on the saved theme's surface, centred, with "Loading Ovis"
+  28px ring stepped round once per `--dur-spin` on the saved theme's surface, centred, with "Loading Pastir"
   drawn under it in `--text-dim` at `--fs-sm` in a generic sans-serif no `@font-face` backs (the ring
   `aria-hidden`, the words the status read out), shown only after 400ms so a fast start does not flash it, and
   still under reduced motion. React's first frame replaces it. It follows T3 Code's `index.html`
-  boot shell, which React also replaces; Ovis draws a spinner rather than a still logo, because
+  boot shell, which React also replaces; Pastir draws a spinner rather than a still logo, because
   on a slow link a still picture is what looked frozen.
 - The connection map (Settings → PCs & devices, on the page and over the app) is still until
   **Agents & motion** is switched on. Then a working agent's mark and a connecting PC's line pulse as

@@ -23,7 +23,7 @@ const recorded = (name: string): string => stripVTControlCharacters(readFileSync
 const recorded167 = (name: string): string => readFileSync(new URL(`../../src/lib/fixtures-input-rows/codex-0.167.0/${name}.txt`, import.meta.url), "utf8");
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "ovis-codex-screen-send-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-codex-screen-send-"));
   calls = [];
   colored = undefined;
   agent = "codex";

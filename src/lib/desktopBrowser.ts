@@ -1,6 +1,6 @@
 /**
  * The desktop app's built-in browser as its bridge tells this page (app/electron/src/preload.ts,
- * `window.ovisBrowser`): the tabs main lists once their address was allowed, and what the browser
+ * `window.pastirBrowser`): the tabs main lists once their address was allowed, and what the browser
  * kept (downloads, an agent's screenshots). Null without the desktop app or while its setting is
  * off, where main answers null. Main is the authority on every field; this only reads them.
  */
@@ -85,7 +85,7 @@ interface Bridge {
 }
 
 function bridge(): Bridge | undefined {
-  const found = typeof window === "undefined" ? undefined : (window as Window & { ovisBrowser?: Partial<Bridge> }).ovisBrowser;
+  const found = typeof window === "undefined" ? undefined : (window as Window & { pastirBrowser?: Partial<Bridge> }).pastirBrowser;
   return typeof found?.current === "function" && typeof found.onChange === "function" && typeof found.close === "function" ? found as Bridge : undefined;
 }
 

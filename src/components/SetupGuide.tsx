@@ -28,7 +28,7 @@ import { useOtherDevice, useSignedInUsage } from "../lib/useSetupGuide.ts";
 import { userErrorMessage, userFailure } from "../lib/userError.ts";
 import { AgentMark } from "./AgentMark.tsx";
 import { AgentTile } from "./AgentTile.tsx";
-import { OvisMark } from "./OvisMark.tsx";
+import { PastirMark } from "./PastirMark.tsx";
 import { ChipToggles, Segmented } from "./SettingsControls.tsx";
 import { ThemeCard, THEME_NAMES } from "./ThemeCard.tsx";
 import { themeLabel } from "./ThemeFiles.tsx";
@@ -174,7 +174,7 @@ export function SetupGuide(props: SetupGuideProps) {
           find it, as the drawer and the docked WebPanel drop theirs */}
       <section ref={surface} className="modal setup-dialog" role={hidden ? undefined : "dialog"} aria-modal={hidden ? undefined : true} aria-labelledby={hidden ? undefined : "setup-dialog-name"} tabIndex={-1}>
         <header className="modal-header setup-head">
-          <span className="setup-brand" id="setup-dialog-name"><OvisMark width={24} height={24} />{t("Set up Ovis")}</span>
+          <span className="setup-brand" id="setup-dialog-name"><PastirMark width={24} height={24} />{t("Set up Pastir")}</span>
           {/* the steps' list sits here once the guide has more than one step */}
           {<StepList page={page} agent={catalog !== null && agentRows(catalog, ready).some((row) => installedHere(row, ready))} />}
           <button type="button" className="icon-button" aria-label={t("Close setup")} title={t("Close setup")} onClick={onClose}><X aria-hidden="true" /></button>
@@ -431,7 +431,7 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
     <>
       <div className="modal-body setup-body setup-body-single">
         <div className="setup-main">
-          <StepTitle firstFocus={firstFocus}>{t("Ovis is ready")}</StepTitle>
+          <StepTitle firstFocus={firstFocus}>{t("Pastir is ready")}</StepTitle>
           <p className="setup-lead">{folder === HOME
             ? t("{agent} starts in your home folder.", { agent: chosen.name })
             : t("{agent} starts in {folder}.", { folder, agent: chosen.name })}</p>
@@ -584,7 +584,7 @@ function ThemePreview() {
 }
 
 /**
- * The test is the page's own notification, as an open tab of Ovis shows its alerts, so it works in the
+ * The test is the page's own notification, as an open tab of Pastir shows its alerts, so it works in the
  * desktop app too, where web push does not reach; Settings → Alerts' test goes through the push service.
  */
 function AlertsHere({ onEnable, notifications: state, alerts, uncheckable, failure, onFailure }: { onEnable: () => Promise<PushActionResult>; notifications: NotificationState; alerts: AlertsAnswer; uncheckable: boolean; failure: string | null; onFailure: (text: string | null) => void }) {
@@ -1225,7 +1225,7 @@ function AlertsPicture({ alerts, phoneName }: { alerts: AlertsAnswer; phoneName:
   return (
     <>
       <div className="setup-alert-sample" role="img" aria-label={t("A sample alert: Claude Code needs your input")}>
-        <OvisMark width={28} height={28} />
+        <PastirMark width={28} height={28} />
         <span className="setup-alert-sample-text">
           <span className="setup-alert-sample-title">Claude Code · api-server</span>
           <span>{t("Needs your input")}</span>

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE } from "../../server/herdr-core/connection.ts";
 import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { type OvisLayout, OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { type PastirLayout, PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { place } from "../testing/fixtures/fixture.ts";
 import { Run } from "../testing/run.ts";
 import { FRAME_PASS_MS } from "./deadlines.ts";
@@ -165,7 +165,7 @@ function twoWorkspaces(zoomed: string | null = null): FakeHcCore {
     const root = panes.slice(1).reduce<unknown>((tree, leaf) => ({ split: "right", ratio: 0.5, first: tree, second: { leaf } }), { leaf: panes[0] });
     return { id: space, tabs: [{ id: tab, root, zoomed: space === "w" ? zoomed : null }] };
   });
-  core.docs.set(OVIS_LAYOUT_DOC, { value: { schema: 1, workspaces: tabs }, version: 1 });
+  core.docs.set(PASTIR_LAYOUT_DOC, { value: { schema: 1, workspaces: tabs }, version: 1 });
   return core;
 }
 
@@ -221,7 +221,7 @@ describe("navigate mode on screen", () => {
       // the pane the zoom now shows is attached again at its new size before the next key is read (row 23's drain)
       await run.live();
       await run.advance(1);
-      const zoomed = (run.core.docs.get(OVIS_LAYOUT_DOC)?.value as { workspaces: { tabs: { zoomed: string | null }[] }[] }).workspaces[0]!.tabs[0]!.zoomed;
+      const zoomed = (run.core.docs.get(PASTIR_LAYOUT_DOC)?.value as { workspaces: { tabs: { zoomed: string | null }[] }[] }).workspaces[0]!.tabs[0]!.zoomed;
       expect(run.loop.model().focus.previous).toBe(pane === "t3" ? "t2" : step === "h" ? "t3" : "t1");
       expect({ step, focus: run.loop.model().focus.panes["t"], zoomed, covered: run.loop.panes.view(pane)?.covered, mode: run.loop.model().mode.name })
         .toEqual({ step, focus: pane, zoomed: pane, covered: false, mode: "navigate" });
@@ -354,12 +354,12 @@ describe("navigate mode on screen", () => {
 });
 
 function sharedZoom(run: Run): readonly (string | null | undefined)[] {
-  const doc = run.core.docs.get(OVIS_LAYOUT_DOC)?.value as OvisLayout;
+  const doc = run.core.docs.get(PASTIR_LAYOUT_DOC)?.value as PastirLayout;
   return [run.loop.model().focus.panes["t"], doc.workspaces[0]?.tabs[0]?.zoomed];
 }
 
 function zoomWrites(run: Run): (string | null | undefined)[] {
   return run.core.calls().flatMap((call) => call.method === "doc.set"
-    ? [(call.params.value as OvisLayout).workspaces[0]?.tabs[0]?.zoomed]
+    ? [(call.params.value as PastirLayout).workspaces[0]?.tabs[0]?.zoomed]
     : []);
 }

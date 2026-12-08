@@ -232,7 +232,7 @@ export class OtherPcs {
     };
     // a read that failed still shows what the account's rows are now (none of an account signed out since)
     return account.read().then((applied) => show(applied), (error: unknown) => {
-      console.warn("Ovis: the account's PCs could not be read for the sidebar", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the account's PCs could not be read for the sidebar", error instanceof Error ? error.name : error);
       show(false);
     });
   }
@@ -409,7 +409,7 @@ export class OtherPcs {
         return;
       }
       this.retries.delete(machineId);
-      console.warn("Ovis: another PC could not be opened in the sidebar", error instanceof Error ? error.name : error);
+      console.warn("Pastir: another PC could not be opened in the sidebar", error instanceof Error ? error.name : error);
       // its link row comes back with the reason, which opens its own page; a check newer than the one current now offers the tree again
       this.failed.set(serverId, this.candidates.find((candidate) => candidate.server_id === serverId)?.check);
       this.failedAtRead.set(serverId, this.readsStarted);
@@ -733,7 +733,7 @@ export function routedTransport(base: Transport, pcs: Pick<OtherPcs, "transportO
   const down = new UnreachablePc();
   const pick = (machineId: string): Transport => pcs.transportOf(machineId) ?? down;
   const resolve = (input: string): { transport: Transport; target: string } => {
-    const url = new URL(input, "https://ovis.invalid");
+    const url = new URL(input, "https://pastir.invalid");
     const byPath = routedPath(url.pathname + url.search + url.hash);
     if (byPath !== null) return { transport: pick(byPath.machineId), target: byPath.path };
     const queried = new URL(url);
@@ -742,7 +742,7 @@ export function routedTransport(base: Transport, pcs: Pick<OtherPcs, "transportO
     return { transport: base, target: input };
   };
   const socketTarget = (input: string): { transport: Transport; target: string } => {
-    const url = new URL(input, "https://ovis.invalid");
+    const url = new URL(input, "https://pastir.invalid");
     // a socket that names its PC in the path (the agent browser's live view), as a request does
     const byPath = routedPath(url.pathname + url.search);
     if (byPath !== null) return { transport: pick(byPath.machineId), target: `${url.protocol}//${url.host}${byPath.path}` };

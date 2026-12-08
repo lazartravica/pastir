@@ -104,8 +104,8 @@ await withDemoBrowser({ tempPrefix: "herdr-quote-end-demo-", afterTransport: `\n
     const context = await newContext({ viewport: { width: shape.width, height: shape.height }, hasTouch: shape.mobile, isMobile: shape.mobile });
     try {
       await context.addInitScript((id) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex" }));
-        localStorage.setItem(`ovis:view:${id}`, "chat");
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex" }));
+        localStorage.setItem(`pastir:view:${id}`, "chat");
       }, pane);
       const page = await context.newPage();
       const errors: string[] = [];

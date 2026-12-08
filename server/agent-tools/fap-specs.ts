@@ -47,8 +47,8 @@ function parseAcp(raw: unknown): AcpSpecOptions | string {
     if (mode !== undefined && (!word(mode) || !mode.trim())) return `${field}.mode: expected a mode id`;
     if (config !== undefined && !isRecord(config)) return `${field}.config: expected a config map`;
     if (args !== undefined && (!Array.isArray(args) || !args.every(word))) return `${field}.args: expected string arguments`;
-    // Ovis sets the read-only preset at the start by its session mode alone, never by config or arguments
-    if (preset === "read-only" && mode === undefined && (config !== undefined || args !== undefined)) return `${field}.mode: Ovis sets the read-only preset by its mode`;
+    // Pastir sets the read-only preset at the start by its session mode alone, never by config or arguments
+    if (preset === "read-only" && mode === undefined && (config !== undefined || args !== undefined)) return `${field}.mode: Pastir sets the read-only preset by its mode`;
     entries[preset] = { ...(mode !== undefined && { mode }), ...(config !== undefined && { config }), ...(args !== undefined && { args }) };
   }
   if (reasoning !== undefined && (!Array.isArray(reasoning) || !reasoning.every(word))) return "acp.reasoning: expected reasoning levels";
@@ -59,11 +59,11 @@ function parseAcp(raw: unknown): AcpSpecOptions | string {
 function parse(raw: unknown): DriverSpec | string {
   if (!isRecord(raw)) return "JSON: expected an object";
   const { fap, id, label, wire, command, env, steer, resume, usage, default_model } = raw;
-  if (fap !== 1) return "fap: Ovis speaks version 1";
+  if (fap !== 1) return "fap: Pastir speaks version 1";
   if (typeof id !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(id)) return "id: expected a lowercase agent name of 2 to 32 characters";
   if (!word(label) || !label.trim()) return "label: expected a name";
   if (!argv(command)) return "command: expected argv with an executable first";
-  if (wire === "terminal") return "wire: a terminal attachment needs an Ovis description with a verified permission mode";
+  if (wire === "terminal") return "wire: a terminal attachment needs an Pastir description with a verified permission mode";
   if (wire !== "fap" && wire !== "acp") return "wire: unknown agent transport";
   if (env !== undefined && !variables(env)) return "env: expected named string variables";
   if (steer !== undefined && typeof steer !== "boolean") return "steer: expected a boolean";
@@ -95,7 +95,7 @@ function anchor(spec: DriverSpec, dir: string): DriverSpec | string {
   }
   return { ...spec, command: [program, ...args] };
 }
-export function loadFapSpecs(dir = join(homedir(), ".config", "ovis", "drivers")) {
+export function loadFapSpecs(dir = join(homedir(), ".config", "pastir", "drivers")) {
   const specs: DriverSpec[] = [], rejected: { file: string; reason: string }[] = [];
   let files;
   try { files = readdirSync(dir, { withFileTypes: true }); }

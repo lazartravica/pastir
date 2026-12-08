@@ -1,6 +1,6 @@
 /**
  * The server's entry points by name. From source each is its own file that Bun runs; in the compiled
- * binary (scripts/build-server.ts) all of them are one file, `ovis-server <name>` (server/main.ts).
+ * binary (scripts/build-server.ts) all of them are one file, `pastir-server <name>` (server/main.ts).
  */
 import { dirname, join } from "node:path";
 
@@ -33,7 +33,7 @@ export function serverRoot(compiled = COMPILED): string {
 export const ROOT = serverRoot();
 
 export function assetsRoot(env: Record<string, string | undefined> = process.env, root = ROOT): string {
-  return env["OVIS_ASSETS"] || root;
+  return env["PASTIR_ASSETS"] || root;
 }
 export const ASSETS = assetsRoot();
 

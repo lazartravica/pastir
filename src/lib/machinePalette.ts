@@ -8,8 +8,8 @@ import type { WorkspaceBranch } from "./worktreeBranches.ts";
 export interface RecentPane { machineId: string; paneId: string }
 export interface MachinePane extends RecentPane { machine: Machine; pane: HerdrPane }
 export type MachineBranches = ReadonlyMap<string, ReadonlyMap<string, WorkspaceBranch>>;
-export const RECENT_KEY = "ovis:recent-targets";
-const LEGACY_RECENT_KEY = "ovis:recent-panes";
+export const RECENT_KEY = "pastir:recent-targets";
+const LEGACY_RECENT_KEY = "pastir:recent-panes";
 export const RECENT_SHOWN = 8;
 const RECENT_LIMIT = RECENT_SHOWN + 1;
 

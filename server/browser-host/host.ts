@@ -29,7 +29,7 @@ export const IDLE_MS = 10 * 60_000;
 /** how long letting go of the person's own browser waits for its agents' windows to close */
 const CLOSE_MS = 5000;
 /**
- * How long Ovis waits for the person's browser to let it in (its Allow prompt, which the person may not see at once).
+ * How long Pastir waits for the person's browser to let it in (its Allow prompt, which the person may not see at once).
  * It goes on across an agent's calls: one call waits for it at most ALLOW_WAIT_MS
  */
 const ATTACH_MS = 120_000;
@@ -47,7 +47,7 @@ const SWEEP_MS = 30_000;
 /**
  * What an agent's tab may not ask of the person's own browser: its cookies, storage, caches and service workers are the
  * whole profile's (every site the person is signed in to), not the tab's; a request loaded past the tab's screening; a
- * certificate error let through for every tab. A browser Ovis started has a profile of its own, where they stay offered.
+ * certificate error let through for every tab. A browser Pastir started has a profile of its own, where they stay offered.
  */
 const PROFILE_WIDE = /^(?:Storage|IndexedDB|CacheStorage|DOMStorage|ServiceWorker|BackgroundService|Security|SystemInfo|Tracing|Memory)\.|^Network\.(?:getAllCookies|setCookies?|deleteCookies|clearBrowserCookies|clearBrowserCache|loadNetworkResource|setCookieControls|setRequestInterception)$/;
 
@@ -107,14 +107,14 @@ export interface ServerBrowserOptions {
   attach?(): OwnAttach | null;
   /** the shared Built-in browser setting */
   enabled(): boolean;
-  /** the policy without the endpoint and the proxy, which are added to its Ovis servers */
+  /** the policy without the endpoint and the proxy, which are added to its Pastir servers */
   rules: ProxyRules;
   /** the summed memory of the browser's processes, null where it cannot be read */
   memory?(pid: number): number | null | Promise<number | null>;
   /** the largest download kept (MAX_DOWNLOAD_BYTES), and how many are (MAX_DOWNLOADS) */
   maxDownloadBytes?: number;
   maxDownloads?: number;
-  /** how long the person's browser may take to let Ovis in (ATTACH_MS), and one agent command waits for that (ALLOW_WAIT_MS) */
+  /** how long the person's browser may take to let Pastir in (ATTACH_MS), and one agent command waits for that (ALLOW_WAIT_MS) */
   attachMs?: number;
   allowWaitMs?: number;
   now?(): number;
@@ -135,22 +135,22 @@ export interface OwnAttach {
   portFile: string;
 }
 
-/** what an agent is told while the person's browser still asks them to let Ovis in: the asking goes on, so a call made once they did is let in */
+/** what an agent is told while the person's browser still asks them to let Pastir in: the asking goes on, so a call made once they did is let in */
 export function ownAsking(name: string): string {
-  return `${name} is asking the person to allow Ovis to connect, and waits for their answer. The person presses Allow in ${name}; then this call works.`;
+  return `${name} is asking the person to allow Pastir to connect, and waits for their answer. The person presses Allow in ${name}; then this call works.`;
 }
 
 /** what an agent is told when another browser was chosen for agents while its command waited for the one before */
 export const SWITCHED = "Another browser was chosen for agents while this call waited. Call again: it goes to the browser chosen now.";
 
-/** what an agent is told while the person's browser let Ovis in but has yet to answer it */
+/** what an agent is told while the person's browser let Pastir in but has yet to answer it */
 export function ownSilent(name: string): string {
-  return `${name} let Ovis in but has not answered yet. Call again in a moment.`;
+  return `${name} let Pastir in but has not answered yet. Call again in a moment.`;
 }
 
 /** what an agent is told when the person's browser cannot be reached, with the step that fixes it */
 export function ownUnreachable(name: string, why: string): string {
-  return `${name} is not open to Ovis (${why}). The person opens ${name}, turns on chrome://inspect/#remote-debugging "Allow remote debugging for this browser instance" in it, and allows Ovis when ${name} asks; or picks another browser for agents in Ovis's Settings, under Browser.`;
+  return `${name} is not open to Pastir (${why}). The person opens ${name}, turns on chrome://inspect/#remote-debugging "Allow remote debugging for this browser instance" in it, and allows Pastir when ${name} asks; or picks another browser for agents in Pastir's Settings, under Browser.`;
 }
 
 /** one process of a table of them: its id, its parent's, and its resident memory in bytes */
@@ -259,11 +259,11 @@ class Running {
   private readonly overruled = new Set<string>();
   idleSince: number;
   /**
-   * The person's own browser, which no proxy of Ovis's stands before: which one, and the rules each request of an agent's
-   * tab is screened by on the tab itself (ServerBrowser.screen); null for a browser Ovis started.
+   * The person's own browser, which no proxy of Pastir's stands before: which one, and the rules each request of an agent's
+   * tab is screened by on the tab itself (ServerBrowser.screen); null for a browser Pastir started.
    */
   external: { browser: OwnAttach; rules: ProxyRules } | null = null;
-  /** set once Ovis lets go of the person's own browser: an agent's popup opened meanwhile is closed, not adopted */
+  /** set once Pastir lets go of the person's own browser: an agent's popup opened meanwhile is closed, not adopted */
   stopping = false;
   /** told of each page the person's browser attached this connection to, paused until it is let go on (ServerBrowser.newPage) */
   onPage: (params: Record<string, unknown>) => void = () => {};
@@ -408,10 +408,10 @@ class Running {
   onAdopt: (targetId: string) => void = () => {};
 
   async adopt(targetId: string, grant: string): Promise<void> {
-    // a tab made while Ovis lets go of the person's browser is closed, never left there with no owner
+    // a tab made while Pastir lets go of the person's browser is closed, never left there with no owner
     if (this.stopping && this.external !== null) {
       await this.pipe.send("Target.closeTarget", { targetId }).catch(() => {});
-      throw refused("Ovis is letting go of this browser.");
+      throw refused("Pastir is letting go of this browser.");
     }
     this.owners.set(targetId, grant);
     this.onAdopt(targetId);
@@ -487,7 +487,7 @@ class Running {
       }
       case "Browser.downloadWillBegin":
       case "Browser.downloadProgress":
-        // the person's own browser tells of their own downloads too, which are never Ovis's to keep or cancel
+        // the person's own browser tells of their own downloads too, which are never Pastir's to keep or cancel
         if (this.external === null) this.download(message.method, params);
         return;
       case "Target.attachedToTarget":
@@ -649,12 +649,12 @@ class Client implements CdpSession {
 
   /** a command that waited for a person to give the tab back goes on only while its launch's token is still there */
   private mustStill(): void {
-    if (!this.still()) throw refused("This agent's token for the Ovis browser was taken back.");
+    if (!this.still()) throw refused("This agent's token for the Pastir browser was taken back.");
   }
 
   dispose(): void {
     this.disposed = true;
-    // a connection that never sent a command started no browser: none is started (or asked to allow Ovis) for its end
+    // a connection that never sent a command started no browser: none is started (or asked to allow Pastir) for its end
     void this.started()?.then((running) => {
       running.clients.delete(this);
       for (const [sessionId, client] of [...running.sessions]) {
@@ -764,7 +764,7 @@ class Client implements CdpSession {
       }
       case "Target.createTarget": {
         const url = typeof params["url"] === "string" && params["url"] !== "" ? params["url"] : "about:blank";
-        if (params["browserContextId"] !== undefined) throw refused("The Ovis browser has one profile: open the tab without a browser context.");
+        if (params["browserContextId"] !== undefined) throw refused("The Pastir browser has one profile: open the tab without a browser context.");
         if (url !== "about:blank" && !decide(url, running.policy()).allowed) throw refused("That address is blocked or is not a web address.");
         // in the person's own browser each agent tab is a window of its own, never one among their tabs, and it loads
         // only once its requests are screened (ServerBrowser.ownSession)
@@ -783,7 +783,7 @@ class Client implements CdpSession {
         this.mustStill();
         return running.pipe.send("Target.closeTarget", { targetId: params["targetId"] });
       case "Browser.setDownloadBehavior":
-        // the browser's own behaviour stays Ovis's; where this connection wants its downloads is remembered
+        // the browser's own behaviour stays Pastir's; where this connection wants its downloads is remembered
         this.downloadPath = (params["behavior"] === "allow" || params["behavior"] === "allowAndName") && typeof params["downloadPath"] === "string" ? params["downloadPath"] : null;
         return {};
       case "Browser.getWindowForTarget":
@@ -791,7 +791,7 @@ class Client implements CdpSession {
         return running.pipe.send("Browser.getWindowForTarget", { targetId: params["targetId"] });
       default:
         if (CDP_NOOP.has(command.method)) return {};
-        throw refused(`${command.method} is not offered by the Ovis browser.`, -32601);
+        throw refused(`${command.method} is not offered by the Pastir browser.`, -32601);
     }
   }
 
@@ -801,7 +801,7 @@ class Client implements CdpSession {
     const params = command.params ?? {};
     const { method } = command;
     if (method === "Target.setDiscoverTargets" || method === "Page.setDownloadBehavior") return {};
-    if (method.startsWith("Browser.") || (method.startsWith("Target.") && !PAGE_TARGET.has(method))) throw refused(`${method} is not offered on a tab of the Ovis browser.`);
+    if (method.startsWith("Browser.") || (method.startsWith("Target.") && !PAGE_TARGET.has(method))) throw refused(`${method} is not offered on a tab of the Pastir browser.`);
     if ((method === "Target.attachToTarget" || method === "Target.getTargetInfo") && params["targetId"] !== undefined) this.own(running, params["targetId"]);
     if (running.external !== null && (PROFILE_WIDE.test(method) || (method === "Network.getCookies" && params["urls"] !== undefined) || (method === "Fetch.continueRequest" && params["url"] !== undefined))) {
       throw refused(`${method} is not offered on a tab of the person's own browser: it reaches past the tab.`);
@@ -835,12 +835,12 @@ export class ServerBrowser {
   private readonly now: () => number;
   private readonly heldListeners = new Set<(tab: string, holder: object | null) => void>();
   private readonly chooserListeners = new Set<(tab: string, holder: object, chooser: Chooser) => void>();
-  /** agents' windows in the person's browser when it let go of Ovis, to close once it lets Ovis in again */
+  /** agents' windows in the person's browser when it let go of Pastir, to close once it lets Pastir in again */
   private leftOpen: { portFile: string; tabs: string[] } | null = null;
-  /** the person's browser (its DevToolsActivePort file) the running launch is of; null for one Ovis starts */
+  /** the person's browser (its DevToolsActivePort file) the running launch is of; null for one Pastir starts */
   private runningFor: string | null = null;
   /**
-   * The person's browser while Ovis connects to it: whether it still asks them to let Ovis in (its Allow prompt), since
+   * The person's browser while Pastir connects to it: whether it still asks them to let Pastir in (its Allow prompt), since
    * when, and what stops the connecting when it is let go of
    */
   private attaching: { browser: OwnAttach; abort: AbortController; since: number; asking: boolean } | null = null;
@@ -883,7 +883,7 @@ export class ServerBrowser {
   close(): Promise<void> {
     const running = this.running;
     this.running = null;
-    // the person's browser Ovis still connects to (asking them, or not answering yet) is not waited for: the next one chosen starts at once
+    // the person's browser Pastir still connects to (asking them, or not answering yet) is not waited for: the next one chosen starts at once
     this.attaching?.abort.abort();
     this.ended(this.current);
     if (running === null) return this.closing;
@@ -901,7 +901,7 @@ export class ServerBrowser {
     return this.closing;
   }
 
-  /** the person's own browser Ovis holds a connection to now: its id and name; null for none */
+  /** the person's own browser Pastir holds a connection to now: its id and name; null for none */
   get attached(): { id: string; name: string } | null {
     const browser = this.current?.external?.browser;
     return browser === undefined ? null : { id: browser.id, name: browser.name };
@@ -1152,7 +1152,7 @@ export class ServerBrowser {
 
   /**
    * Screening on a session of an agent's tab in the person's own browser, as the proxy screens every request of a
-   * browser Ovis started: each request pauses until it is decided (screen); the page's service worker is passed by, so
+   * browser Pastir started: each request pauses until it is decided (screen); the page's service worker is passed by, so
    * its requests are the page's own; and its frames in other processes and its workers come to this connection paused,
    * to be screened the same way before they run (screenChild).
    */
@@ -1233,7 +1233,7 @@ export class ServerBrowser {
 
   /**
    * A request of an agent's tab in the person's own browser, decided as the proxy decides (proxy.ts reach): the block
-   * list, an Ovis server, this PC's own addresses. Only requests that leave for the network are; the browser connects by
+   * list, an Pastir server, this PC's own addresses. Only requests that leave for the network are; the browser connects by
    * itself afterwards, so a name that resolves anew in between is not caught as the proxy catches it.
    */
   private screen(running: Running, rules: ProxyRules, message: CdpMessage): void {
@@ -1283,13 +1283,13 @@ export class ServerBrowser {
 
   /**
    * The browser running for what never starts one (the right panel's tabs and results, a tab's picture, a hold): null
-   * while none runs, and while the person's browser still asks them to let Ovis in, which can take minutes
+   * while none runs, and while the person's browser still asks them to let Pastir in, which can take minutes
    */
   private runningNow(): Promise<Running | null> {
     return this.attaching !== null || this.running === null ? Promise.resolve(null) : this.running.catch(() => null);
   }
 
-  /** whether `running` is the browser chosen for the agents now: the person's own one chosen, or the one Ovis starts */
+  /** whether `running` is the browser chosen for the agents now: the person's own one chosen, or the one Pastir starts */
   private chosen(running: Running): boolean {
     return (this.options.attach?.()?.portFile ?? null) === (running.external?.browser.portFile ?? null);
   }
@@ -1323,14 +1323,14 @@ export class ServerBrowser {
     if (forWhich !== chosenNow()) throw refused(SWITCHED);
     const asking = asked();
     if (asking !== null) throw refused(ownAsking(asking.browser.name));
-    // the person's browser let Ovis in but has not answered yet: the command is refused, never run after its caller gave up
+    // the person's browser let Pastir in but has not answered yet: the command is refused, never run after its caller gave up
     const attach = this.options.attach?.() ?? null;
     if (attach !== null) throw refused(ownSilent(attach.name));
     return running;
   }
 
   private ensure(): Promise<Running> {
-    // another browser was chosen meanwhile, also while this one still asks the person to let Ovis in: it is let go of,
+    // another browser was chosen meanwhile, also while this one still asks the person to let Pastir in: it is let go of,
     // and the chosen one is the next
     const wanted = this.options.attach?.()?.portFile ?? null;
     if (this.running !== null && this.runningFor !== wanted) void this.close();
@@ -1345,7 +1345,7 @@ export class ServerBrowser {
   }
 
   /**
-   * Starts the browser chosen when it was asked for (`attach`, the person's own; null for one Ovis starts), whatever is
+   * Starts the browser chosen when it was asked for (`attach`, the person's own; null for one Pastir starts), whatever is
    * chosen while the one before still closes. The person's browser counts as connecting from this moment until it is
    * set up: what never starts one does not wait on it, and letting it go (close) stops it before it connects too
    */
@@ -1361,9 +1361,9 @@ export class ServerBrowser {
 
   private async startFor(attach: OwnAttach | null, attaching: { browser: OwnAttach; abort: AbortController; since: number; asking: boolean } | null): Promise<Running> {
     await this.closing;
-    if (attaching?.abort.signal.aborted) throw refused(ownUnreachable(attaching.browser.name, "Ovis stopped waiting for it"));
+    if (attaching?.abort.signal.aborted) throw refused(ownUnreachable(attaching.browser.name, "Pastir stopped waiting for it"));
     const program = attach === null ? this.options.program() : null;
-    if (attach === null && program === null) throw refused("This PC has no Chrome or Edge for the Ovis browser: download Chrome for Testing in Ovis's Settings, under Browser.");
+    if (attach === null && program === null) throw refused("This PC has no Chrome or Edge for the Pastir browser: download Chrome for Testing in Pastir's Settings, under Browser.");
     const profile = join(this.options.dir, "profile");
     if (attach === null) mkdirSync(profile, { recursive: true, mode: 0o700 });
     // before anything starts: a folder that cannot be cleared fails the launch with nothing left running
@@ -1375,7 +1375,7 @@ export class ServerBrowser {
     let ports: number[] = [];
     const policy = (): BrowserPolicy => {
       const base = this.options.rules.policy();
-      return { ...base, ovis: [...base.ovis, ...ports.map((port) => ({ host: "localhost", port }))] };
+      return { ...base, pastir: [...base.pastir, ...ports.map((port) => ({ host: "localhost", port }))] };
     };
     const rules: ProxyRules = { ...this.options.rules, policy };
     let pipe: CdpLink, proxy: PolicyProxy | null = null;
@@ -1392,7 +1392,7 @@ export class ServerBrowser {
         throw refused(ownUnreachable(attach.name, error instanceof Error ? error.message : String(error)));
       }
       // one that stops answering while it is set up below is let go of the same way: every command waiting fails
-      // (also when it was let go of in the moment it let Ovis in), or that is not set up within START_MS
+      // (also when it was let go of in the moment it let Pastir in), or that is not set up within START_MS
       if (connecting.abort.signal.aborted) link.close();
       else connecting.abort.signal.addEventListener("abort", () => link.close(), { once: true });
       setup = setTimeout(() => connecting.abort.abort(), START_MS);
@@ -1427,8 +1427,8 @@ export class ServerBrowser {
     };
     void pipe.exited.then(() => {
       proxy?.stop();
-      // the person's browser let go of Ovis (remote debugging turned off, the connection refused): its agents' windows
-      // stay there unscreened, and are closed as soon as Ovis is let in again
+      // the person's browser let go of Pastir (remote debugging turned off, the connection refused): its agents' windows
+      // stay there unscreened, and are closed as soon as Pastir is let in again
       if (attach !== null && this.current === running) this.leftOpen = { portFile: attach.portFile, tabs: [...running.owners.keys()] };
       this.ended(running);
       if (this.running !== null) void this.running.then((current) => { if (current === running) this.running = null; }, () => {});
@@ -1441,7 +1441,7 @@ export class ServerBrowser {
       else {
         await pipe.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: [{ type: "page" }] });
         running.onPage = (params) => void this.newPage(running, params);
-        // kept until that same browser lets Ovis in again, whichever was chosen in between
+        // kept until that same browser lets Pastir in again, whichever was chosen in between
         const left = this.leftOpen;
         if (left?.portFile === attach.portFile) {
           this.leftOpen = null;
@@ -1474,7 +1474,7 @@ export class ServerBrowser {
   async sweep(): Promise<void> {
     const launch = this.running;
     if (launch === null) return;
-    // the person's browser Ovis still connects to is let go of once it is not the one chosen, with no agent's call
+    // the person's browser Pastir still connects to is let go of once it is not the one chosen, with no agent's call
     const attaching = this.attaching;
     if (attaching !== null && (!this.options.enabled() || attaching.browser.portFile !== (this.options.attach?.()?.portFile ?? null))) return this.close();
     let running: Running;
@@ -1497,7 +1497,7 @@ export class ServerBrowser {
     // a tab closing is not in use
     if (this.running !== launch) return;
     if (running.owners.size > running.closing.size || running.clients.size > 0) running.idleSince = now;
-    // the person's own browser is never left for being idle: connecting again asks them to allow Ovis again
+    // the person's own browser is never left for being idle: connecting again asks them to allow Pastir again
     else if (running.external === null && now - running.idleSince >= IDLE_MS) return this.close();
     const pid = running.pipe.pid;
     const used = pid === undefined ? null : await (this.options.memory ?? processTreeMemory)(pid);

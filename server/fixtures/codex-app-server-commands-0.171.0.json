@@ -142,18 +142,18 @@
     "startedAtMs": 1795474990905,
     "environmentId": "local",
     "reason": "Do you approve running the file’s command to write and display am-quote-cst-quote-70112.txt?",
-    "command": "/bin/bash -c \"echo \\\"안녕하세요, 'Ovis' \\\\\\\"훅\\\\\\\" 시험: \\\\\"'$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt'",
+    "command": "/bin/bash -c \"echo \\\"안녕하세요, 'Pastir' \\\\\\\"훅\\\\\\\" 시험: \\\\\"'$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt'",
     "cwd": "/home/user/work",
     "commandActions": [
      {
       "type": "unknown",
-      "command": "echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt"
+      "command": "echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt"
      }
     ],
     "proposedExecpolicyAmendment": [
      "/bin/bash",
      "-c",
-     "echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt"
+     "echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt"
     ],
     "availableDecisions": [
      "accept",
@@ -162,7 +162,7 @@
        "execpolicy_amendment": [
         "/bin/bash",
         "-c",
-        "echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt"
+        "echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt"
        ]
       }
      },
@@ -170,7 +170,7 @@
     ]
    }
   },
-  "executed": "echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt",
-  "screen": "  Would you like to run the following command?\n\n  Environment: local\n\n  Reason: Do you approve running the file’s command to write and display am-quote-cst-quote-70112.txt?\n\n  $ echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for commands that start with `echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-\n     quote-cst-quote-70112.txt` (p)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n"
+  "executed": "echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt",
+  "screen": "  Would you like to run the following command?\n\n  Environment: local\n\n  Reason: Do you approve running the file’s command to write and display am-quote-cst-quote-70112.txt?\n\n  $ echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-quote-cst-quote-70112.txt\n\n\n› 1. Yes, proceed (y)\n  2. Yes, and don't ask again for commands that start with `echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 cst-quote-70112\" > am-quote-cst-quote-70112.txt && cat am-\n     quote-cst-quote-70112.txt` (p)\n  3. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel\n"
  }
 ]

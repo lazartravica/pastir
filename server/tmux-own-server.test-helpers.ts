@@ -80,7 +80,7 @@ else:
       await tmux("wait-for", `${relation}-ready-tui`);
       const hook = `${relation}-attached`;
       await tmux("set-hook", "-g", "client-attached", `wait-for -S ${hook}`);
-      const view = await workspaceCreate({ cwd: root, label: `ovis-test-tmux-app-server-${relation}` });
+      const view = await workspaceCreate({ cwd: root, label: `pastir-test-tmux-app-server-${relation}` });
       remoteWorkspace = view.workspace.workspace_id;
       const paneId = view.root_pane.pane_id;
       await paneSendText(paneId, `exec env -u TMUX tmux -S ${shellQuote(socket)} attach-session -E -t ${relation}\n`);

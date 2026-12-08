@@ -22,7 +22,7 @@ afterEach(async () => {
 });
 afterAll(async () => { await browser?.close(); });
 
-const SCOPE = "https://app.ovis.sh/s/0123456789abcdef0123456789abcdef/";
+const SCOPE = "https://app.pastir.invalid/s/0123456789abcdef0123456789abcdef/";
 const SSH_PC = { origin: "http://127.0.0.1:47320", label: "me@studio", user: "me", host: "studio.lan", port: 22, auth: "phone-key", keyType: "", hostKeyAlgorithm: "ssh-ed25519", fingerprint: "SHA256:abc" };
 
 interface Options {
@@ -32,11 +32,11 @@ interface Options {
   readonly state?: Record<string, unknown>;
   readonly locale?: string;
   readonly platform?: "ios" | "android";
-  /** the SSH PCs OvisSsh lists; undefined: an app without OvisSsh */
+  /** the SSH PCs PastirSsh lists; undefined: an app without PastirSsh */
   readonly ssh?: readonly Record<string, unknown>[];
   /** what HerdrShell answers to the methods named (takeSshSetup, tailscale, …) */
   readonly answers?: Record<string, unknown>;
-  /** what OvisSsh answers to the methods named (remove, …) */
+  /** what PastirSsh answers to the methods named (remove, …) */
   readonly sshAnswers?: Record<string, unknown>;
 }
 
@@ -49,15 +49,15 @@ async function chooser(saved: string[], options: Options = {}) {
   page = await browser.newPage({ locale });
   page.on("pageerror", (error) => thrown.push(error.message));
   await page.addInitScript(({ saved, state, platform, ssh, answers, sshAnswers }) => {
-    const headers = [{ name: "HerdrShell", methods: [] }, ...(ssh ? [{ name: "OvisSsh", methods: [] }] : [])];
+    const headers = [{ name: "HerdrShell", methods: [] }, ...(ssh ? [{ name: "PastirSsh", methods: [] }] : [])];
     const calls: string[] = [];
     Object.assign(window, { calls, Capacitor: { PluginHeaders: headers, getPlatform: () => platform, nativePromise: async (plugin: string, method: string, args: Record<string, unknown> = {}) => {
       calls.push(`${plugin}.${method} ${JSON.stringify(args)}`);
       if (plugin === "HerdrShell" && method === "getState") return { saved, names: {}, ...state };
       if (plugin === "HerdrShell" && method in answers) return answers[method];
-      if (plugin === "OvisSsh" && method === "list") return { pcs: ssh ?? [] };
-      if (plugin === "OvisSsh" && method in sshAnswers) return sshAnswers[method];
-      if (plugin === "OvisSsh" && method === "known") throw new Error("no answer");
+      if (plugin === "PastirSsh" && method === "list") return { pcs: ssh ?? [] };
+      if (plugin === "PastirSsh" && method in sshAnswers) return sshAnswers[method];
+      if (plugin === "PastirSsh" && method === "known") throw new Error("no answer");
       return {};
     } } });
   }, { saved, state, platform, ssh, answers, sshAnswers });
@@ -102,7 +102,7 @@ describe("standing in for the hosted screen (a hosted-home build)", () => {
     await page.locator("#pcs li").first().waitFor({ timeout: 5_000 });
     expect(await page.locator('[role="tab"]').count()).toBe(0);
     expect(await page.locator("[data-provider]").count()).toBe(0);
-    expect(await page.getByText("Ovis relay").count()).toBe(0);
+    expect(await page.getByText("Pastir relay").count()).toBe(0);
     // in the order of the page: the line, the address field, QR, SSH, the list
     const order = await page.evaluate(() => ["#offline", "#web-address", "[data-scan]", "#ssh-way", "#pcs"].map((selector) => document.querySelector(selector)).map((element, index, all) => index === 0 || (all[index - 1]!.compareDocumentPosition(element!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0));
     expect(order).toEqual([true, true, true, true, true]);
@@ -160,13 +160,13 @@ describe("standing in for the hosted screen (a hosted-home build)", () => {
     expect(await way.getAttribute("aria-expanded")).toBe("false");
     await way.click();
     await page.locator("#address").fill("me@studio.lan:2222");
-    expect(await called("OvisSsh.add", () => page.locator("#address").press("Enter"))).toBe('call:OvisSsh.add {"user":"me","host":"studio.lan","port":2222}');
+    expect(await called("PastirSsh.add", () => page.locator("#address").press("Enter"))).toBe('call:PastirSsh.add {"user":"me","host":"studio.lan","port":2222}');
   });
 
   test.skipIf(noBrowser)("takes no SSH setup over from another page: the app opens that setup over the page that asked", async () => {
     await chooser([], { state: { back: "home" }, ssh: [], answers: { takeSshSetup: { asked: true, target: "me@studio.lan" } } });
     await page.locator("#pcs-section").waitFor({ state: "attached", timeout: 5_000 });
-    expect(await page.evaluate(() => (window as unknown as { calls: string[] }).calls.filter((call) => /takeSshSetup|OvisSsh\.add/.test(call)))).toEqual([]);
+    expect(await page.evaluate(() => (window as unknown as { calls: string[] }).calls.filter((call) => /takeSshSetup|PastirSsh\.add/.test(call)))).toEqual([]);
     expect(await page.locator("#ssh-add").isVisible()).toBe(false);
   });
 
@@ -359,7 +359,7 @@ async function shownText(): Promise<string> {
 }
 
 describe("the error page", () => {
-  const HOSTED = "https://app.ovis.sh";
+  const HOSTED = "https://app.pastir.invalid";
 
   test.skipIf(noBrowser)("says the phone has no internet when its own connection failed, not that the PC is off, and shows no raw error", async () => {
     await errorPage({ last: HOSTED, current: HOSTED, failure: "net::ERR_INTERNET_DISCONNECTED", kind: "", app: HOSTED });
@@ -407,8 +407,8 @@ describe("the error page", () => {
 
   test.skipIf(noBrowser)("does not call the hosted app a PC when it is what did not open", async () => {
     await errorPage({ last: HOSTED, current: HOSTED, failure: "HTTP 502 Bad Gateway", kind: "", app: HOSTED });
-    expect(await page.locator("#title").textContent()).toBe("Can't reach Ovis");
-    expect(await page.locator("#what").textContent()).toBe("The app could not open Ovis (app.ovis.sh).");
+    expect(await page.locator("#title").textContent()).toBe("Can't reach Pastir");
+    expect(await page.locator("#what").textContent()).toBe("The app could not open Pastir (app.pastir.invalid).");
     expect(await shownText()).not.toContain("Check that the PC is on");
   });
 

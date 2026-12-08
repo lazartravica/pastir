@@ -35,7 +35,7 @@ async function listedDispatcher() {
     peer: { kind: "relay", device: { id: device.id, label: "Laptop", role: "drive" }, key: device.publicKey, sessionId: "test", serverId },
     timeout() {}, requestIP: () => null, upgrade: () => false,
   };
-  const request = (method: string, path: string) => handleRequest(new Request(`https://relay.ovis.invalid${path}`, {
+  const request = (method: string, path: string) => handleRequest(new Request(`https://relay.pastir.invalid${path}`, {
     method, headers: { "x-herdr-machine": "1", "x-herdr-update": "1" }, ...(method === "POST" ? { body: "{}" } : {}),
   }), ctx);
   const rows = ctx.services.accountRows?.store();
@@ -110,7 +110,7 @@ test("R5, R6, R8: registered relay controls, introductions, the confirm page and
     const code = path === RELAY_CONTROLS.pairing || path === "/api/account/introduce" ? "account_required" : "local_required";
     expect(await response?.json(), path).toMatchObject({ error: { code } });
   }
-  const peerPush = await handleRequest(new Request("https://relay.ovis.invalid/api/usage/peer", {
+  const peerPush = await handleRequest(new Request("https://relay.pastir.invalid/api/usage/peer", {
     method: "POST",
     headers: { "content-type": "application/json", "x-herdr-machine": "1" },
     body: JSON.stringify({
@@ -166,7 +166,7 @@ test("R7: a local terminal upgrade grants no multi-PC event document", async () 
   expect(rows.access(device.id)).toEqual({ ok: true });
   expect(ctx.services.core.machines).not.toBeNull();
   const grants: boolean[] = [];
-  const response = await handleRequest(new Request("https://relay.ovis.invalid/ws"), {
+  const response = await handleRequest(new Request("https://relay.pastir.invalid/ws"), {
     ...ctx, upgrade: (_request, { data }) => { grants.push(data.machineEvents !== undefined); return false; },
   });
   expect(response?.status).toBe(426);

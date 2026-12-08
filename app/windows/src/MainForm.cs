@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace Ovis
+namespace Pastir
 {
     internal sealed class MainForm : Form
     {
@@ -18,7 +18,7 @@ namespace Ovis
             // made here, not in a field initializer: the Model keeps the window thread's context, which the
             // base Form constructor installs
             model = new Model();
-            Text = "Ovis";
+            Text = "Pastir";
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96F, 96F);
             Font = new Font("Segoe UI", 9.75F);
@@ -77,7 +77,7 @@ namespace Ovis
                 header.Controls.Add(new PictureBox { Image = new Icon(Icon, 64, 64).ToBitmap(), Size = new Size(56, 56), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 0, 14, 0) });
             }
             var titles = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Margin = new Padding(0, 4, 0, 0) };
-            titles.Controls.Add(new Label { Text = "Ovis", Font = new Font("Segoe UI Semibold", 18F), AutoSize = true, Margin = Padding.Empty });
+            titles.Controls.Add(new Label { Text = "Pastir", Font = new Font("Segoe UI Semibold", 18F), AutoSize = true, Margin = Padding.Empty });
             titles.Controls.Add(new Label { Text = Lang.L("Your coding agents, on your phone", "코딩 에이전트를 휴대폰에서"), ForeColor = SystemColors.GrayText, AutoSize = true, Margin = Padding.Empty });
             header.Controls.Add(titles);
             return header;
@@ -131,10 +131,10 @@ namespace Ovis
 
         private void NotInstalled()
         {
-            body.Controls.Add(Heading(Lang.L("Set up this PC for Ovis", "이 PC를 Ovis에 연결할 준비를 합니다")));
+            body.Controls.Add(Heading(Lang.L("Set up this PC for Pastir", "이 PC를 Pastir에 연결할 준비를 합니다")));
             body.Controls.Add(Paragraph(Lang.L(
-                "This installs herdr, Bun and the Ovis server for your user only, with no administrator password, and starts herdr when you sign in to Windows. Then scan the QR code with Ovis on your phone.",
-                "herdr, Bun, Ovis 서버를 내 사용자 계정에만 설치합니다(관리자 권한 필요 없음). Windows에 로그인할 때 herdr가 자동으로 켜집니다. 설치가 끝나면 휴대폰의 Ovis로 QR 코드를 찍으면 됩니다.")));
+                "This installs herdr, Bun and the Pastir server for your user only, with no administrator password, and starts herdr when you sign in to Windows. Then scan the QR code with Pastir on your phone.",
+                "herdr, Bun, Pastir 서버를 내 사용자 계정에만 설치합니다(관리자 권한 필요 없음). Windows에 로그인할 때 herdr가 자동으로 켜집니다. 설치가 끝나면 휴대폰의 Pastir로 QR 코드를 찍으면 됩니다.")));
             if (GitStep()) return;
             var install = Primary(Lang.L("Install", "설치"), () => model.Install());
             body.Controls.Add(Buttons(install));
@@ -148,10 +148,10 @@ namespace Ovis
             git.Margin = new Padding(0, 6, 0, 4);
             body.Controls.Add(git);
             body.Controls.Add(Paragraph(model.CanUseWinget
-                ? Lang.L("The installer needs Git. Install it with winget (Windows asks for permission), or download it yourself and open Ovis again.",
-                         "설치 프로그램에 Git이 필요합니다. winget으로 설치하거나(Windows가 허락을 물어봅니다) 직접 받아 설치한 뒤 Ovis를 다시 열어 주세요.")
-                : Lang.L("The installer needs Git. Download and install it, then open Ovis again.",
-                         "설치 프로그램에 Git이 필요합니다. 받아서 설치한 뒤 Ovis를 다시 열어 주세요.")));
+                ? Lang.L("The installer needs Git. Install it with winget (Windows asks for permission), or download it yourself and open Pastir again.",
+                         "설치 프로그램에 Git이 필요합니다. winget으로 설치하거나(Windows가 허락을 물어봅니다) 직접 받아 설치한 뒤 Pastir를 다시 열어 주세요.")
+                : Lang.L("The installer needs Git. Download and install it, then open Pastir again.",
+                         "설치 프로그램에 Git이 필요합니다. 받아서 설치한 뒤 Pastir를 다시 열어 주세요.")));
             body.Controls.Add(model.CanUseWinget
                 ? Buttons(
                     Primary(Lang.L("Install Git", "Git 설치"), () => model.InstallGit()),
@@ -165,7 +165,7 @@ namespace Ovis
 
         private void Outdated()
         {
-            body.Controls.Add(Heading(Lang.L("Update the Ovis server", "Ovis 서버를 업데이트해야 합니다")));
+            body.Controls.Add(Heading(Lang.L("Update the Pastir server", "Pastir 서버를 업데이트해야 합니다")));
             body.Controls.Add(Paragraph(Setup.UpdateMessage(model.UpdateReason, model.Plugin, model.Status != null && model.Status.Running, model.Status == null ? null : model.Status.RunningVersion, model.Status == null ? null : model.Status.Version, Model.AppVersion)));
             if (GitStep()) return;
             var update = Primary(Lang.L("Update", "업데이트"), () => model.Update());
@@ -220,8 +220,8 @@ namespace Ovis
                 var words = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Margin = Padding.Empty };
                 words.Controls.Add(Heading(Lang.L("Connect your phone", "휴대폰 연결")));
                 words.Controls.Add(Paragraph(Lang.L(
-                    "Open Ovis on your phone, tap Scan QR code, and point it here. Your phone needs Tailscale, signed in to the same account.",
-                    "휴대폰에서 Ovis를 열고 Scan QR code를 눌러 이 화면을 찍으세요. 휴대폰에도 같은 계정으로 로그인한 Tailscale이 있어야 합니다."), 300));
+                    "Open Pastir on your phone, tap Scan QR code, and point it here. Your phone needs Tailscale, signed in to the same account.",
+                    "휴대폰에서 Pastir를 열고 Scan QR code를 눌러 이 화면을 찍으세요. 휴대폰에도 같은 계정으로 로그인한 Tailscale이 있어야 합니다."), 300));
                 var url = new TextBox { Text = status.PhoneUrl, ReadOnly = true, BorderStyle = BorderStyle.None, Width = 300, BackColor = SystemColors.Window, ForeColor = SystemColors.GrayText, Font = MonoFont, AccessibleName = "Phone address" };
                 words.Controls.Add(url);
                 row.Controls.Add(words);
@@ -230,10 +230,10 @@ namespace Ovis
             else if (step == PhoneStep.TokenNeeded)
             {
                 // what the server told without its token is not that Tailscale is missing: say what stood in the way
-                body.Controls.Add(Heading(Lang.L("Ovis cannot read this PC's phone address", "이 PC의 휴대폰 주소를 읽지 못했습니다")));
+                body.Controls.Add(Heading(Lang.L("Pastir cannot read this PC's phone address", "이 PC의 휴대폰 주소를 읽지 못했습니다")));
                 body.Controls.Add(Paragraph(Lang.L(
-                    "The Ovis server asks for its token, and Ovis did not find it, or it did not work, in the server's settings (env or .env in herdr's config folder for the plugin). Open Ovis in the browser to connect your phone, or put the server's token there and check again.",
-                    "Ovis 서버가 토큰을 요구하는데, 서버 설정(herdr의 플러그인 설정 폴더에 있는 env 또는 .env)에서 그 토큰을 찾지 못했거나 그 토큰이 맞지 않습니다. 브라우저에서 Ovis를 열어 휴대폰을 연결하거나, 서버의 토큰을 그곳에 넣은 뒤 다시 확인해 주세요.")));
+                    "The Pastir server asks for its token, and Pastir did not find it, or it did not work, in the server's settings (env or .env in herdr's config folder for the plugin). Open Pastir in the browser to connect your phone, or put the server's token there and check again.",
+                    "Pastir 서버가 토큰을 요구하는데, 서버 설정(herdr의 플러그인 설정 폴더에 있는 env 또는 .env)에서 그 토큰을 찾지 못했거나 그 토큰이 맞지 않습니다. 브라우저에서 Pastir를 열어 휴대폰을 연결하거나, 서버의 토큰을 그곳에 넣은 뒤 다시 확인해 주세요.")));
             }
             else if (step == PhoneStep.MakeAddress)
             {
@@ -270,7 +270,7 @@ namespace Ovis
         {
             var answer = MessageBox.Show(this,
                 Lang.L("herdr and Bun stay, and herdr keeps running with your agents.", "herdr와 Bun은 남고, herdr와 에이전트는 계속 실행됩니다."),
-                Lang.L("Remove the Ovis server from this PC?", "이 PC에서 Ovis 서버를 제거할까요?"),
+                Lang.L("Remove the Pastir server from this PC?", "이 PC에서 Pastir 서버를 제거할까요?"),
                 MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             return answer == DialogResult.OK ? model.Remove() : Task.CompletedTask;
         }
@@ -329,7 +329,7 @@ namespace Ovis
                 }
                 catch (Exception exception)
                 {
-                    MessageBox.Show(this, exception.Message, "Ovis", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(this, exception.Message, "Pastir", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 finally
                 {

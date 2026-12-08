@@ -92,7 +92,7 @@ describe("header palette button visibility (#3447 item 5a)", () => {
     }, { preconnect: globalThis.fetch.preconnect }));
 
     try {
-      window.localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", sidebarRows }));
+      window.localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", sidebarRows }));
       storeSelection("local", "p1");
       await page.render(createElement(SettingsProvider, null, createElement(App)));
       await check();

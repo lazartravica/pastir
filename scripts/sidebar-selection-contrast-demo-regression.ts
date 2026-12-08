@@ -185,7 +185,7 @@ async function open(browser: Browser, url: string, mode: Mode, phone: boolean): 
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: mode }
     : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme: mode });
   await context.addInitScript((mode) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: mode, palette: "codex", defaultView: "chat" }));
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: mode, palette: "codex", defaultView: "chat" }));
   }, mode);
   const page = await context.newPage();
   const errors: string[] = [];

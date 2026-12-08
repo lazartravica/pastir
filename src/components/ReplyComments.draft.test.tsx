@@ -9,7 +9,7 @@ const QUOTE = "the quoted words";
 const OTHER_QUOTE = "another sentence";
 // a pane of its own for each test: words typed into a form outlive the form, and the page with it
 let KEY = "";
-const draftKey = (quote = QUOTE): string => `ovis:reply-comment-draft:${KEY}\n${quote}`;
+const draftKey = (quote = QUOTE): string => `pastir:reply-comment-draft:${KEY}\n${quote}`;
 
 /** One split slot showing the pane's chat: its own scroller and its own comment layer. */
 function Slot({ name }: { name: string }) {
@@ -26,9 +26,9 @@ describe("reply comment drafts in two split slots of one pane", () => {
   // the comments another window saved on the pane
   const elsewhere: { id: string; quote: string; comment: string }[] = [];
   beforeEach(() => {
-    KEY = `ovis:reply-comments:${crypto.randomUUID()}`;
+    KEY = `pastir:reply-comments:${crypto.randomUUID()}`;
     elsewhere.length = 0;
-    page = openPage("http://ovis.test/");
+    page = openPage("http://pastir.test/");
     for (const key of ["localStorage", "sessionStorage", "HTMLElement", "Element", "Node", "Text", "NodeFilter", "getSelection", "matchMedia", "requestAnimationFrame"] as const) {
       saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
       Object.defineProperty(globalThis, key, { configurable: true, value: (page.window as unknown as Record<string, unknown>)[key] });
@@ -245,7 +245,7 @@ describe("reply comment drafts in two split slots of one pane", () => {
     await page.type(await openForm("a"), "cross-window draft ");
     expect(sessionStorage.getItem(draftKey())).toBe("cross-window draft ");
     // the same words saved on another pane are not this pane's comment
-    await hears("ovis:reply-comments:another-pane", null, JSON.stringify([{ id: "there", quote: QUOTE, comment: "cross-window draft" }]));
+    await hears("pastir:reply-comments:another-pane", null, JSON.stringify([{ id: "there", quote: QUOTE, comment: "cross-window draft" }]));
     expect(field("a")?.value).toBe("cross-window draft ");
     await savedElsewhere("cross-window draft");
     expect(field("a")).toBeNull();

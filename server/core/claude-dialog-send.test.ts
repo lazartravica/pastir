@@ -64,7 +64,7 @@ async function running(options: { cwd?: string; env: Record<string, string | und
 }
 
 beforeEach(async () => {
-  root = mkdtempSync(join(tmpdir(), "ovis-claude-dialog-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-claude-dialog-"));
   store = join(root, "claude-config");
   mkdirSync(join(store, "sessions"), { recursive: true });
   // a background session's own Claude: its argv can name `attach` behind options, and it is no attach client

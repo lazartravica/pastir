@@ -47,7 +47,7 @@ const repo = join(import.meta.dir, "..");
 const css = readFileSync(join(repo, "src/styles.css"), "utf8") + "\n" + readFileSync(join(repo, "src/components/Composer.css"), "utf8");
 
 await withBunFixtureBrowser({
-  tempPrefix: "ovis-keyboard-viewport-",
+  tempPrefix: "pastir-keyboard-viewport-",
   entry: join(repo, "src/lib/viewport.ts"),
   fetch(_request, url) {
     if (url.pathname === "/styles.css") {

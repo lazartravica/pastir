@@ -186,7 +186,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
       send(link.pathname + link.hash);
     } catch (error) {
       if (wanted()) { left = false; show({ kind: "failed", failure: "pair-unavailable", name: offer.name ?? null, detail: null }); }
-      console.warn("Ovis: the pairing handoff could not be saved", error);
+      console.warn("Pastir: the pairing handoff could not be saved", error);
     }
   };
   const scoped = entry.serverId !== null;
@@ -262,7 +262,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
   const pendingPush = mount.pendingPush ?? indexedPendingPush;
   const registerPending = (serverId: string): void => {
     registerPendingPush(serverId, pendingPush, withAlertFilters(alertPrefs(loadSettings()), readAlertFilters())).catch((error: unknown) => {
-      console.warn("Ovis: the PC did not take this device's new push subscription", error);
+      console.warn("Pastir: the PC did not take this device's new push subscription", error);
     });
   };
   if ("serviceWorker" in navigator) {
@@ -365,7 +365,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
       if (savedHere || !kept.before()) return;
       wiped = true;
       if (shell !== null && app === null && shown !== null) show(shown);
-    }, (error: unknown) => { console.warn("Ovis: this browser's saved pairings could not be read", error); });
+    }, (error: unknown) => { console.warn("Pastir: this browser's saved pairings could not be read", error); });
   }
   accountRead = !account.enabled;
   // the PC page this shell opens acts on the account through these: Settings → Devices and PCs → Manage account
@@ -420,7 +420,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
     pressed = asked === undefined || asked.account === "checking" ? undefined : asked.account ?? "own";
     show(confirmOf(offer));
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = account.reread().then(() => true, (error: unknown) => { console.warn("Ovis: the sign-in could not be read again", error instanceof Error ? error.name : error); return true; });
+    const read = account.reread().then(() => true, (error: unknown) => { console.warn("Pastir: the sign-in could not be read again", error instanceof Error ? error.name : error); return true; });
     // fixed wait: see ACCOUNT_READ_WAIT_MS
     const waited = new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), ACCOUNT_READ_WAIT_MS); });
     void Promise.race([read, waited]).then((answered) => {
@@ -452,7 +452,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
       if (current.device_id !== device.device_id || current.public_spki !== device.public_spki || current.relay !== device.relay) return current;
       const { relay_hint: _old, ...row } = current;
       return hint === undefined ? row : { ...row, relay_hint: hint };
-    }).catch((error: unknown) => { if (!(error instanceof PcForgotten)) console.warn("Ovis: the pairing's route hint was not saved", error); });
+    }).catch((error: unknown) => { if (!(error instanceof PcForgotten)) console.warn("Pastir: the pairing's route hint was not saved", error); });
   };
   const clearRelayHints = (): void => { void store.list().then((devices) => { for (const device of devices) keepRelayHint(device); }).catch(() => undefined); };
   const syncRelayHints = (devices: readonly RelayDevice[]): void => {
@@ -890,7 +890,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
       await decisions.update("admitted_pcs", (all) => ({ ...all, [signedIn]: [...(all?.[signedIn] ?? []).filter((key) => key !== endpoint), endpoint].slice(-SEEN_PCS_MAX) }));
       await noteSession(signedIn, endpoint, !made ? "none" : scanned ? "added" : "paired");
     } catch (error) {
-      console.warn("Ovis: this session was not written to the device's record of its PCs", error instanceof Error ? error.name : error);
+      console.warn("Pastir: this session was not written to the device's record of its PCs", error instanceof Error ? error.name : error);
     }
   };
   // The observation and the eventual open error may arrive while the same directory read is still running.
@@ -1078,7 +1078,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
     refusedLinks.delete(attempt.offer.server_id);
     const mismatch = error instanceof ServerIdentityChangedError && error.saved !== undefined && error.offered !== undefined
       ? keyMismatch(attempt.offer.server_id, [{ key: error.saved, from: "saved" }, { key: error.offered, from: "link" }]) : null;
-    // A saved Ovis-relay pairing without an authenticated relay list yet may have moved to another Ovis relay listed in
+    // A saved Pastir-relay pairing without an authenticated relay list yet may have moved to another Pastir relay listed in
     // the account directory; consult the directory once under a strict deadline covering both storage and HTTP reads,
     // with an attempt-owned AbortSignal passed straight to listPcs so timeout/Cancel aborts it and Retry starts fresh.
     const hintRead = refused === undefined && (error instanceof RelayPcOfflineError || error instanceof RelayUnreachableError) ? findDirectoryHint(attempt) : undefined;
@@ -1337,7 +1337,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
         const { introduced_at: _chosen, ...chosen } = current;
         return chosen;
       }))
-      .catch((error: unknown) => { if (!(error instanceof PcForgotten)) console.warn("Ovis: this PC could not be marked as opened here", error instanceof Error ? error.name : error); });
+      .catch((error: unknown) => { if (!(error instanceof PcForgotten)) console.warn("Pastir: this PC could not be marked as opened here", error instanceof Error ? error.name : error); });
     // the pairing's own page opened the PC: a later load of it acts as whoever is signed in then
     endPairingSubject(decisions, attempt.offer.server_id);
     if (attempt.consent) void store.update(attempt.offer.server_id, (row: SavedDevice | undefined) => {
@@ -1345,7 +1345,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
       if (row.pending_consent?.id !== attempt.consent?.id) return row;
       const { pending_consent: _consumed, ...rest } = row;
       return rest;
-    }).catch((error: unknown) => { if (!(error instanceof PcForgotten)) console.warn("Ovis: pairing consent was not consumed", error); });
+    }).catch((error: unknown) => { if (!(error instanceof PcForgotten)) console.warn("Pastir: pairing consent was not consumed", error); });
 
     // the sidebar's other PCs, each on a session of its own (otherPcs.ts): their requests leave this PC's carrier
     const others = shellOtherPcs({ label, directSocket, directTailnet, account, open, countOpen });
@@ -1416,7 +1416,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
       if (app === null && last === attempt && shown?.kind === "ready") show({ ...shown, enrollment });
     }, (error: unknown) => {
       if (linkRefused(opened, attempt, error)) return;
-      console.warn("Ovis: this PC did not join the account yet", error instanceof Error ? error.name : error);
+      console.warn("Pastir: this PC did not join the account yet", error instanceof Error ? error.name : error);
       if (app === null && last === attempt && shown?.kind === "ready") show({ ...shown, enrollment: "failed" });
     }).finally(() => { enrolling.delete(opened); if (transport !== opened) opened.close(); });
     if (attempt.fresh === true && markedPairings.has(attempt.offer.server_id)) {
@@ -1487,7 +1487,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
           if (open === null) pair(); else void connect(open);
         };
         void store.get(offer.server_id).then(finish, (error: unknown) => {
-          console.warn("Ovis: the PC's saved pairing could not be read", error instanceof Error ? error.name : error);
+          console.warn("Pastir: the PC's saved pairing could not be read", error instanceof Error ? error.name : error);
           if (mine === press && entry.offer === offer && shown?.kind === "confirm") pair();
         });
       };
@@ -1597,7 +1597,7 @@ export async function mountRelayShell(mount: RelayShellMount): Promise<void> {
     try { if (shellRoute().handoff) next = await takeHandoff(decisions, entry.offer); }
     catch (error) {
       if (loaded === entries) show({ kind: "failed", failure: "pair-unavailable", name: null, detail: null });
-      console.warn("Ovis: the pairing handoff could not be read", error);
+      console.warn("Pastir: the pairing handoff could not be read", error);
       return true;
     }
     if (loaded !== entries) return true;

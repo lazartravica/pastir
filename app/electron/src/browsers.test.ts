@@ -13,7 +13,7 @@ const desktop = (lines: string[]) => ["[Desktop Entry]", "Type=Application", ...
 describe("webAddress", () => {
   it("takes http(s) alone, written so a quote or a space in it cannot end the argument", () => {
     expect(ADDRESS).toBe("https://example.com/a%20b?q=%22x%22&y=%41%20%27z%27%20$(id)");
-    for (const url of ["mailto:team@ovis.sh", "file:///etc/passwd", "javascript:alert(1)", "ovis://open", "not an address"]) expect(webAddress(url)).toBeNull();
+    for (const url of ["mailto:team@pastir.invalid", "file:///etc/passwd", "javascript:alert(1)", "pastir://open", "not an address"]) expect(webAddress(url)).toBeNull();
   });
 });
 
@@ -22,7 +22,7 @@ describe("parseDesktopEntry", () => {
     expect(parseDesktopEntry(desktop(["Name=Brave Web Browser", "Exec=/usr/bin/brave %U", "MimeType=text/html;x-scheme-handler/https;"]))).toEqual({ name: "Brave Web Browser", exec: "/usr/bin/brave %U", icon: null, location: null, web: true, shown: true });
     expect(parseDesktopEntry(desktop(["Name=Chrome", "Exec=chrome %U", "MimeType=x-scheme-handler/http;", "NoDisplay=true"]))).toMatchObject({ web: true, shown: false });
     expect(parseDesktopEntry(desktop(["Name=Editor", "Exec=edit %F", "MimeType=text/plain;"]))).toMatchObject({ web: false });
-    expect(parseDesktopEntry(["[Desktop Entry]", "Type=Link", "Name=Site", "URL=https://ovis.sh"].join("\n"))).toBeNull();
+    expect(parseDesktopEntry(["[Desktop Entry]", "Type=Link", "Name=Site", "URL=https://pastir.invalid"].join("\n"))).toBeNull();
   });
 });
 
@@ -196,7 +196,7 @@ describe("agent-browser", () => {
   });
 
   it("opens the address headed in a session of its own, never an agent's", () => {
-    expect(agentBrowser("/bin/agent-browser").command(ADDRESS)).toEqual(["/bin/agent-browser", "--session", "ovis-links", "--headed", "open", ADDRESS]);
+    expect(agentBrowser("/bin/agent-browser").command(ADDRESS)).toEqual(["/bin/agent-browser", "--session", "pastir-links", "--headed", "open", ADDRESS]);
   });
 });
 
@@ -204,7 +204,7 @@ describe("the built-in browser as the browser for links", () => {
   const found = [agentBrowser("/bin/agent-browser")];
 
   it("is listed after the found browsers only while its setting is on", () => {
-    expect(linkBrowserChoices(found, true)).toEqual([{ id: "agent-browser", name: "agent-browser" }, { id: BUILT_IN_LINK_BROWSER, name: "Ovis" }]);
+    expect(linkBrowserChoices(found, true)).toEqual([{ id: "agent-browser", name: "agent-browser" }, { id: BUILT_IN_LINK_BROWSER, name: "Pastir" }]);
     expect(linkBrowserChoices(found, false)).toEqual([{ id: "agent-browser", name: "agent-browser" }]);
   });
 

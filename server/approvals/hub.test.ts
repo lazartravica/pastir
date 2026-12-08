@@ -164,7 +164,7 @@ describe("where the hub listens", () => {
   it("is a socket in its own folder, and on Windows a named pipe whose name no other hub has", () => {
     expect(hubAddress("/state/h", "linux")).toBe(join("/state/h", "hub.sock"));
     const pipe = hubAddress("C:\\state\\h", "win32");
-    expect(pipe).toMatch(/^\\\\\.\\pipe\\ovis-approvals-[0-9a-f]{32}$/);
+    expect(pipe).toMatch(/^\\\\\.\\pipe\\pastir-approvals-[0-9a-f]{32}$/);
     expect(hubAddress("C:\\state\\h", "win32")).not.toBe(pipe);
   });
 });

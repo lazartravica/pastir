@@ -14,7 +14,7 @@ import { closeOpenCodeNative, openCodeNativeState } from "./opencode-native.ts";
 import { forgetOpenCodeService, openCodeServiceOptions, OPENCODE_HTTP_TIMEOUT_MS } from "./opencode-service.ts";
 import { skillRowSelected } from "./opencode-skill-attach.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-opencode-contract-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-opencode-contract-"));
 const database = join(root, "opencode.db");
 const fakeOpencode = join(root, "bin", "opencode");
 const SESSION = "ses_contractTest01";
@@ -49,7 +49,7 @@ const reportSession = (session: string, targetPaneId = paneId) =>
   herdrRpc("pane.report_agent_session", { pane_id: targetPaneId, source: "herdr:opencode", agent: "opencode", agent_session_id: session, session_start_source: "select" });
 
 const startOpencode = async (session: string | null, program = fakeOpencode): Promise<string> => {
-  const created = await workspaceCreate({ cwd: root, label: `ovis-test-opencode-${session ?? "home"}` });
+  const created = await workspaceCreate({ cwd: root, label: `pastir-test-opencode-${session ?? "home"}` });
   workspaces.push(created.workspace.workspace_id);
   const targetPaneId = created.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: targetPaneId, text: `${program}\n` });
@@ -418,7 +418,7 @@ process.stdin.on("data", (chunk) => {
     writeFileSync(join(nativeRoot, "fake.url"), fake.url.origin);
     writeFileSync(join(nativeRoot, "service.json"), JSON.stringify({ url: fake.url.origin, pid: process.pid, password: "native-secret", version: "2.0.32" }));
     openCodeServiceOptions.stateDir = nativeRoot;
-    const created = await workspaceCreate({ cwd: nativeRoot, label: "ovis-test-opencode-native" });
+    const created = await workspaceCreate({ cwd: nativeRoot, label: "pastir-test-opencode-native" });
     workspaces.push(created.workspace.workspace_id);
     nativePane = created.root_pane.pane_id;
     await herdrRpc("pane.send_text", { pane_id: nativePane, text: `exec ${standIn}\n` });
@@ -832,7 +832,7 @@ process.stdin.on("data", (chunk) => {
   });
 
   it("attaches @effect and records the send on a fresh server that never served a catalog", async () => {
-    const created = await workspaceCreate({ cwd: nativeRoot, label: "ovis-test-opencode-native-fresh" });
+    const created = await workspaceCreate({ cwd: nativeRoot, label: "pastir-test-opencode-native-fresh" });
     workspaces.push(created.workspace.workspace_id);
     const freshPane = created.root_pane.pane_id;
     await herdrRpc("pane.send_text", { pane_id: freshPane, text: `exec ${standIn}\n` });
@@ -926,7 +926,7 @@ process.stdin.on("data", (chunk) => {
   it("reads only its own server's OpenCode state, never the default one, for the list, a cold send and its watch", async () => {
     let defaultAsked = 0;
     const decoy = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => { defaultAsked++; return Response.json({ version: "2.0.32", pid: process.pid }); } });
-    const xdg = mkdtempSync(join(tmpdir(), "ovis-opencode-default-state-"));
+    const xdg = mkdtempSync(join(tmpdir(), "pastir-opencode-default-state-"));
     mkdirSync(join(xdg, "opencode"));
     writeFileSync(join(xdg, "opencode", "service.json"), JSON.stringify({ url: decoy.url.origin, pid: process.pid, password: "decoy", version: "2.0.32" }));
     const previousXdg = process.env["XDG_STATE_HOME"];
@@ -1134,7 +1134,7 @@ process.stdin.on("data", (chunk) => {
       return Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} did not happen (native ${JSON.stringify(openCodeNativeState())})`)), 15_000); })]).finally(() => clearTimeout(timer));
     };
     const startPane = async (session: string, program = sleeper): Promise<{ paneId: string; workspaceId: string }> => {
-      const created = await workspaceCreate({ cwd: lifecycleRoot, label: `ovis-test-opencode-${session}` });
+      const created = await workspaceCreate({ cwd: lifecycleRoot, label: `pastir-test-opencode-${session}` });
       // closed at the end even when its start fails: a stand-in waiting on the FIFO never ends by itself
       started.push(created.workspace.workspace_id);
       const paneId = created.root_pane.pane_id;

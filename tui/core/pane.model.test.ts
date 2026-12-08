@@ -65,17 +65,17 @@ import type { PaneInput } from "./pane.ts";
  * takes it for a choice. That viewer was taken out of the generator then, which this header did not
  * say at first; the third screen stands for that family now, under the weaker oracle above.
  *
- * OVIS_TUI_MODEL_SEQUENCES sets how many sequences of each part run (default 200 one-screen and 150
- * two-screen sequences, which is what the unit lane runs; OVIS_TUI_MODEL_PAIRS sets the second count
- * alone; the evidence runs use thousands and several seeds), OVIS_TUI_MODEL_SEED picks the run
- * (default 23), and OVIS_TUI_MODEL_ONLY or OVIS_TUI_MODEL_PAIR replays one sequence of the first or
+ * PASTIR_TUI_MODEL_SEQUENCES sets how many sequences of each part run (default 200 one-screen and 150
+ * two-screen sequences, which is what the unit lane runs; PASTIR_TUI_MODEL_PAIRS sets the second count
+ * alone; the evidence runs use thousands and several seeds), PASTIR_TUI_MODEL_SEED picks the run
+ * (default 23), and PASTIR_TUI_MODEL_ONLY or PASTIR_TUI_MODEL_PAIR replays one sequence of the first or
  * the second part by the seed a failure printed.
  */
-const SEED = Number(process.env["OVIS_TUI_MODEL_SEED"] ?? 23);
-const SEQUENCES = Number(process.env["OVIS_TUI_MODEL_SEQUENCES"] ?? 200);
-const PAIRS = Number(process.env["OVIS_TUI_MODEL_PAIRS"] ?? process.env["OVIS_TUI_MODEL_SEQUENCES"] ?? 150);
-const ONLY = process.env["OVIS_TUI_MODEL_ONLY"];
-const PAIR = process.env["OVIS_TUI_MODEL_PAIR"];
+const SEED = Number(process.env["PASTIR_TUI_MODEL_SEED"] ?? 23);
+const SEQUENCES = Number(process.env["PASTIR_TUI_MODEL_SEQUENCES"] ?? 200);
+const PAIRS = Number(process.env["PASTIR_TUI_MODEL_PAIRS"] ?? process.env["PASTIR_TUI_MODEL_SEQUENCES"] ?? 150);
+const ONLY = process.env["PASTIR_TUI_MODEL_ONLY"];
+const PAIR = process.env["PASTIR_TUI_MODEL_PAIR"];
 const STEPS = 28;
 const RECTANGLES = [[20, 6], [30, 8], [40, 10], [24, 7]] as const;
 const OUTPUTS = [
@@ -805,7 +805,7 @@ async function sequence(seed: number, totals: Totals, deep: boolean): Promise<vo
     check("the end");
   } catch (error) {
     // I12 too: nothing the machine does may throw
-    throw new Error(`sequence seed ${seed} failed (replay: OVIS_TUI_MODEL_ONLY=${seed}) ${error instanceof Error ? error.message : String(error)}\nsteps: ${trace.join(" > ")}`);
+    throw new Error(`sequence seed ${seed} failed (replay: PASTIR_TUI_MODEL_ONLY=${seed}) ${error instanceof Error ? error.message : String(error)}\nsteps: ${trace.join(" > ")}`);
   } finally {
     await stage.close();
   }
@@ -1127,7 +1127,7 @@ async function pair(seed: number, totals: PairTotals): Promise<void> {
     }
     if (weak) await restores();
   } catch (error) {
-    throw new Error(`two-screen sequence seed ${seed} failed (replay: OVIS_TUI_MODEL_PAIR=${seed}) ${error instanceof Error ? error.message : String(error)}\nsteps: ${trace.join(" > ")}`);
+    throw new Error(`two-screen sequence seed ${seed} failed (replay: PASTIR_TUI_MODEL_PAIR=${seed}) ${error instanceof Error ? error.message : String(error)}\nsteps: ${trace.join(" > ")}`);
   } finally {
     await stage.close();
   }

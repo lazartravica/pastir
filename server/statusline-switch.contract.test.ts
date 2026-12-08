@@ -22,7 +22,7 @@ it("turns Claude's status-line reading on and off from a boolean only, and a wat
   const server = createServer({ port: 0, stateDir: join(root, "state"), token: "test-statusline", tailscaleOwner: null, machines: false, usage });
   const base = `http://127.0.0.1:${server.port}`;
   const owner = { ...guard, authorization: "Bearer test-statusline" };
-  const watching = { ...guard, cookie: `ovis_device=${watch.token}` };
+  const watching = { ...guard, cookie: `pastir_device=${watch.token}` };
   const post = (headers: Record<string, string>, body: unknown, path = "usage/statusline") =>
     fetch(`${base}/api/${path}`, { method: "POST", headers, body: JSON.stringify(body) });
   try {

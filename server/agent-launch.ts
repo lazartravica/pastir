@@ -117,7 +117,7 @@ export function readAgentAliases(read: (kind: string) => Promise<string | null>)
 interface BuiltInBrowserHost {
   /**
    * the file the endpoint agents' browsers are driven through writes its port in while it is open: the desktop app's
-   * built-in browser's (OVIS_BROWSER_CDP, app/electron/src/browserCdp.ts), or the server's own (server/browser-host/host.ts),
+   * built-in browser's (PASTIR_BROWSER_CDP, app/electron/src/browserCdp.ts), or the server's own (server/browser-host/host.ts),
    * which drives the person's own browser when they chose it; null where there is none
    */
   door: () => string | null;
@@ -423,7 +423,7 @@ function configureBrowserTool(kind: string, args: string[] | undefined, { platfo
   const tool = browserToolChoices(browserTools.read())[kind];
   if (tool === undefined || tool === "none") return args;
   let builtIn: BrowserGrant | undefined;
-  // the built-in browser comes as the browser calls of an `ovis-agent` door of its pane (agent-tools/launch.ts); where
+  // the built-in browser comes as the browser calls of an `pastir-agent` door of its pane (agent-tools/launch.ts); where
   // this PC has no agent tool socket (Windows, the herdr runtime) Playwright MCP stays its way in, which needs npx
   const door = tool === BUILT_IN_BROWSER_TOOL ? browserPaneDoor(platform) : null;
   if (door === null && !npxFound()) {
@@ -470,7 +470,7 @@ export async function agentLaunch(paneId: string, agent: AgentPayload, launched?
     const shell = isShellAgentKind(kind);
     const coreCmd = kind === "cmd" && capabilities().launcher;
     // another machine of the core: its path would be this PC's, and its start is never seen there (no pids)
-    if (shell && hcMachine() !== null) return { agent_started: false, error: { code: "other_machine", message: `${kind} starts only on the PC that runs Ovis` } };
+    if (shell && hcMachine() !== null) return { agent_started: false, error: { code: "other_machine", message: `${kind} starts only on the PC that runs Pastir` } };
     const session = storedSessionOfLaunch(kind, plain ?? []);
     const resume = session && !options.resumeLock?.matches(kind, session) ? await beginPersonResume(kind, session, sessionSnapshot) : null;
     if (resume && "error" in resume) return resume;
@@ -506,7 +506,7 @@ export async function agentLaunch(paneId: string, agent: AgentPayload, launched?
       const browserArgs = tool === null && builtIn && browserTools ? browserExtension(kind, join(browserTools.dir, `${kind}-${BUILT_IN_BROWSER_TOOL}-${builtIn.key}.js`), builtIn, platform) : null;
       if (browserArgs !== null) args = [...browserArgs, ...args ?? []];
       const env = {
-        ...(tool ? { OVIS_AGENT_SOCKET: tool.socket, OVIS_AGENT_TOKEN_FILE: tool.tokenFile } : {}),
+        ...(tool ? { PASTIR_AGENT_SOCKET: tool.socket, PASTIR_AGENT_TOKEN_FILE: tool.tokenFile } : {}),
         ...(builtIn ? { [BROWSER_CDP_ENV.url]: builtIn.url, [BROWSER_CDP_ENV.tokenFile]: builtIn.tokenFile } : {}),
       };
       const pid = kind === "dsh-tui" && args !== undefined
@@ -535,7 +535,7 @@ export async function agentLaunch(paneId: string, agent: AgentPayload, launched?
       // expands as an alias; herdr types the name as it is. Without the Codex launcher, which starts `codex` by name.
       const aliased = program === undefined && coreCmdProgram === null && capabilities().launcher && hcMachine() === null ? await aliasOf(kind) : null;
       if (aliased === null) program ??= await codexLauncher(kind, paneId, startArgs, options.platform ?? process.platform);
-      // a Command Code started with the Ovis mod runs through its launcher (cmdLauncher) above
+      // a Command Code started with the Pastir mod runs through its launcher (cmdLauncher) above
       const executable = program ?? coreCmdProgram ?? undefined;
       // herdr refuses a name another agent holds. Two creations at once can pick the same
       // free one: the refused one picks again. It also refuses a pane whose shell is not up
@@ -573,7 +573,7 @@ export async function agentLaunch(paneId: string, agent: AgentPayload, launched?
     return { agent_started: true };
   } catch (error) {
     browserLaunch.grant?.revoke();
-    // a launcher that never ran: its folder goes, and Ovis stops waiting for its server
+    // a launcher that never ran: its folder goes, and Pastir stops waiting for its server
     tool?.cancel();
     if (program !== undefined && agent.kind === "codex") approvals?.codex?.abandon(paneId, program);
     if (program !== undefined && agent.kind === "cmd") approvals?.hub.forget(paneId);

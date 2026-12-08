@@ -1,6 +1,6 @@
 /**
- * Another PC added through the Ovis relay, with no SSH (docs/remote-pcs.md, "Through the relay"). This server pairs
- * with that PC's Ovis the way a phone does (shared/relay-channel.ts: Noise NK, Ovis Mux v1, a device key it signs
+ * Another PC added through the Pastir relay, with no SSH (docs/remote-pcs.md, "Through the relay"). This server pairs
+ * with that PC's Pastir the way a phone does (shared/relay-channel.ts: Noise NK, Pastir Mux v1, a device key it signs
  * in with), and that PC sees it as one more paired device it can revoke. A loopback forward then gives the PC the
  * same `{ url, token }` endpoint an SSH local forward gives (machines.ts), so everything that reads a remote PC
  * through its endpoint (its roster, status socket, API routes and terminals) runs unchanged over the relay.
@@ -36,10 +36,10 @@ export class RelayPcRefused extends Error {
   }
 }
 
-/** The other PC answered, and its Ovis cannot pair with another PC of the account (PAIR_INTENT_VOUCHED): nothing was sent to pair. */
+/** The other PC answered, and its Pastir cannot pair with another PC of the account (PAIR_INTENT_VOUCHED): nothing was sent to pair. */
 export class RelayPcOutdated extends Error {
   constructor() {
-    super("Update Ovis on that PC first.");
+    super("Update Pastir on that PC first.");
     this.name = "RelayPcOutdated";
   }
 }
@@ -70,7 +70,7 @@ function sleptSince(probes: RouteProbes): boolean {
   return probes.wallAt !== undefined && (Date.now() - probes.wallAt) - (performance.now() - probes.at) > 60_000;
 }
 
-export function relayPcLabel(): string { return `Ovis on ${hostname()}`.slice(0, 64); }
+export function relayPcLabel(): string { return `Pastir on ${hostname()}`.slice(0, 64); }
 
 interface SavedKey {
   v: 1;
@@ -81,7 +81,7 @@ interface SavedKey {
   /** P-256 private key, PKCS#8, base64url: this server's only secret for that PC */
   private_pkcs8: string;
   direct?: string[];
-  /** Ovis's relays the PC named in its last AUTH_OK (RelayDevice `relays`) */
+  /** Pastir's relays the PC named in its last AUTH_OK (RelayDevice `relays`) */
   relays?: string[];
 }
 
@@ -112,7 +112,7 @@ export class RelayPcKey implements RelayDeviceStore {
     const offer = validateOffer(saved.offer);
     // only carriers this server dials (serverDialable): anything else in the file is not an address to dial
     const direct = Array.isArray(saved.direct) ? saved.direct.filter((carrier) => typeof carrier === "string" && serverDialable(carrier)).slice(0, MAX_DIRECT_CARRIERS) : [];
-    // only Ovis's own relays, as a sign-in keeps them
+    // only Pastir's own relays, as a sign-in keeps them
     const relays = Array.isArray(saved.relays) ? hintedRelays(offer.relay, saved.relays.filter((relay) => typeof relay === "string")) : undefined;
     return new RelayPcKey(path, {
       server_id: offer.server_id, server_public_key: offer.server_public_key, relay: offer.relay,
@@ -261,7 +261,7 @@ export async function openRelayPcTunnel(offer: RelayOffer, key: RelayPcKey | Win
   network?: () => string;
   networkCheckMs?: number;
   probes?: RouteProbes;
-  /** LAN mDNS discovery hook; queries `_ovis._tcp.local.` on real networks when no custom sockets are injected. */
+  /** LAN mDNS discovery hook; queries `_pastir._tcp.local.` on real networks when no custom sockets are injected. */
   discoverLan?: (serverId: string, signal: AbortSignal) => Promise<readonly string[]>;
   windowAuth?: {
     readonly signal: AbortSignal;
@@ -857,6 +857,6 @@ function refusal(error: Error, pairing: boolean): string {
   if (code === "auth_revoked" || code === "auth_failed" && !pairing) return "That PC removed this PC's access. Add it again with a new pairing link.";
   if (code === "auth_failed") return "That PC did not accept this PC. The pairing link may be used or expired; copy a new one.";
   if (code === "server_identity_changed") return "That PC has a new relay identity. Add it again with a new pairing link.";
-  if (code === "unsupported_version" || code === "unsupported_extension" || code === "unsupported_transport") return "That PC runs a version of Ovis this app cannot talk to. Update both PCs.";
+  if (code === "unsupported_version" || code === "unsupported_extension" || code === "unsupported_transport") return "That PC runs a version of Pastir this app cannot talk to. Update both PCs.";
   return error.message;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { Cells, PaletteName } from "../testing/herdr-grid.ts";
-import { compare, comparedScene, copyToastShape, decisionsFor, herdrPicture, ovisPicture, report } from "../testing/parity.ts";
+import { compare, comparedScene, copyToastShape, decisionsFor, herdrPicture, pastirPicture, report } from "../testing/parity.ts";
 import { SCENES, sizesOf, type WorldName } from "../testing/parity-scenes.ts";
 
 /**
@@ -19,7 +19,7 @@ function basePicture(world: WorldName, cols: number, rows: number, palette: Pale
   const key = `${world} ${cols}x${rows} ${palette}`;
   let picture = bases.get(key);
   if (!picture) {
-    picture = ovisPicture(world, SCENES[world][0]!, cols, rows, palette);
+    picture = pastirPicture(world, SCENES[world][0]!, cols, rows, palette);
     bases.set(key, picture);
   }
   return picture;
@@ -35,15 +35,15 @@ for (const world of Object.keys(SCENES) as WorldName[]) {
             const herdr = herdrPicture(scene.id, cols, rows, palette);
             if (!herdr) throw new Error(`no stored capture of ${scene.id} at ${cols}x${rows}: run tui/testing/herdr-capture.ts`);
             const first = SCENES[world][0]!;
-            const ovis = scene === first ? await basePicture(world, cols, rows, palette) : await ovisPicture(world, scene, cols, rows, palette);
-            const base = scene === first ? null : { herdr: herdrPicture(first.id, cols, rows, palette)!, ovis: await basePicture(world, cols, rows, palette) };
-            const { differences, compared } = compare(herdr, ovis, palette, decisionsFor(world, scene.id, cols, rows, herdr, ovis, base));
+            const pastir = scene === first ? await basePicture(world, cols, rows, palette) : await pastirPicture(world, scene, cols, rows, palette);
+            const base = scene === first ? null : { herdr: herdrPicture(first.id, cols, rows, palette)!, pastir: await basePicture(world, cols, rows, palette) };
+            const { differences, compared } = compare(herdr, pastir, palette, decisionsFor(world, scene.id, cols, rows, herdr, pastir, base));
             expect(compared).toBeGreaterThan(0);
-            if (differences.length > 0) throw new Error(report(herdr, ovis, differences));
+            if (differences.length > 0) throw new Error(report(herdr, pastir, differences));
             if (scene.id === "toast") {
               // the toast's cells are left out of the comparison (C2 makes its text shorter): its place, shape and colours here
               const panes = cols <= 64 ? { x: 0, width: cols } : { x: 26, width: cols - 26 };
-              expect(copyToastShape(ovis, palette, panes)).toBeNull();
+              expect(copyToastShape(pastir, palette, panes)).toBeNull();
             }
           }, 30_000);
         }

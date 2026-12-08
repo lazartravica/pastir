@@ -32,11 +32,11 @@ const start = () => { setting = { level: "start", depth: 1, harnesses: ["gjc"] }
 it("fap/1 offers the five calls and /0 its own verbs, each in its own envelope", async () => {
   start();
   expect(await fap("scope")).toEqual({ contract: "fap/1", kind: "scope", verbs: ["machines", "harnesses", "ls", "open", "send", "read", "interrupt", "close", "model", "events"] });
-  expect(await call("scope")).toEqual({ contract: "ovis-harness/0", kind: "scope", verbs: ["machines", "harnesses", "ls", "read", "start", "send", "wait", "answer", "result", "ask", "stop"] });
-  expect(await lineCall(hub.address, { id: 1, contract: "ovis-harness/9", token, verb: "scope", args: {} }, 2000)).toMatchObject({ contract: "fap/1", error: { code: "unknown_contract" } });
+  expect(await call("scope")).toEqual({ contract: "pastir-harness/0", kind: "scope", verbs: ["machines", "harnesses", "ls", "read", "start", "send", "wait", "answer", "result", "ask", "stop"] });
+  expect(await lineCall(hub.address, { id: 1, contract: "pastir-harness/9", token, verb: "scope", args: {} }, 2000)).toMatchObject({ contract: "fap/1", error: { code: "unknown_contract" } });
   // each contract knows only its own verbs
   expect(await fap("start", { harness: "gjc" })).toMatchObject({ contract: "fap/1", error: { code: "bad_request" } });
-  expect(await call("open", { harness: "gjc" })).toMatchObject({ contract: "ovis-harness/0", error: { code: "bad_request" } });
+  expect(await call("open", { harness: "gjc" })).toMatchObject({ contract: "pastir-harness/0", error: { code: "bad_request" } });
 });
 it("fap/1 send takes a task or an answer, never both, and a key only with a task", async () => {
   start();
@@ -78,7 +78,7 @@ it("every agent caller where a person ticked Antigravity reaches its launch: its
   const path = process.env.PATH;
   process.env.PATH = bin;
   const listed = await lineCall(hub.address, { id: 1, contract: FAP_FACE, token, verb: "harnesses", args: {} }, 2000).finally(() => { process.env.PATH = path; }) as Record<string, any>;
-  expect(listed.harnesses.find((h: Record<string, any>) => h.id === "agy")).toMatchObject({ available: true, ovis: { tier: "A" } });
+  expect(listed.harnesses.find((h: Record<string, any>) => h.id === "agy")).toMatchObject({ available: true, pastir: { tier: "A" } });
   const reached = async (reply: Promise<unknown>) => {
     const before = launched.length;
     expect(await reply).toMatchObject({ error: { code: "start_failed" } });
@@ -88,7 +88,7 @@ it("every agent caller where a person ticked Antigravity reaches its launch: its
   await reached(call("start", { harness: "agy", cwd: dir }));
   const before = launched.length;
   expect(await lineCall(hub.address, { id: 1, contract: FAP_FACE, token, verb: "thread_create", args: { harness: "agy", prompt: "x", cwd: dir } }, 2000))
-    .toMatchObject({ kind: "error", error: { details: { ovis_code: "start_failed" } } });
+    .toMatchObject({ kind: "error", error: { details: { pastir_code: "start_failed" } } });
   expect(launched.slice(before)).toContain("agy");
   const peer = { contract: FAP_CONTRACT, caller: { run: "r1" }, verb: "open", args: { harness: "agy", task: "x", cwd: dir } };
   await reached(hub.device(peer, { id: "a1b2c3d4e5f60718", role: "drive" }, new AbortController().signal));
@@ -101,7 +101,7 @@ it("a view policy refuses open and owner reads, and interrupt and close still ne
   expect(await fap("close", { session: "t9" })).toMatchObject({ error: { code: "unknown_session" } });
   expect(await fap("scope")).toMatchObject({ verbs: ["machines", "harnesses", "ls", "read"] });
 });
-it("the MCP relay lists the FAP calls and still answers Ovis's fap/1 and ovis-harness/0 tool names", async () => {
+it("the MCP relay lists the FAP calls and still answers Pastir's fap/1 and pastir-harness/0 tool names", async () => {
   start();
   const relay = Bun.spawn([process.execPath, join(import.meta.dir, "mcp.ts"), "--socket", hub.address, "--token-file", join(dir, "agent-tools-token")], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
   const key = hub.runs.verify(token);
@@ -114,9 +114,9 @@ it("the MCP relay lists the FAP calls and still answers Ovis's fap/1 and ovis-ha
   expect(await relay.exited).toBe(0);
   expect(replies[0].result.tools.map((tool: { name: string }) => tool.name)).toEqual(["harnesses", "devices", "thread_list", "thread_read", "sessions", "thread_create", "thread_send", "thread_rename", "request_answer",
     "thread_interrupt", "thread_close", "models", "thread_set_model", "thread_set_reasoning"]);
-  expect(replies[1].result.structuredContent).toMatchObject({ contract: "ovis-harness/0", error: { code: "unknown_session" } });
+  expect(replies[1].result.structuredContent).toMatchObject({ contract: "pastir-harness/0", error: { code: "unknown_session" } });
   expect(replies[2].result.structuredContent).toMatchObject({ contract: "fap/1", error: { code: "unknown_session" } });
-  expect(replies[3].result).toMatchObject({ isError: true, structuredContent: { kind: "error", error: { code: "not_found", details: { ovis_code: "unknown_session" } } } });
+  expect(replies[3].result).toMatchObject({ isError: true, structuredContent: { kind: "error", error: { code: "not_found", details: { pastir_code: "unknown_session" } } } });
   expect(replies[4].result).toMatchObject({ isError: true, structuredContent: { kind: "error", error: { code: "unsupported", details: { op: "thread_retract" } } } });
 });
 
@@ -246,7 +246,7 @@ it("a child of a harness given the built-in browser starts with its endpoint and
     browser: {
       issue: (kind) => {
         issued.push(kind);
-        return { command: ["/opt/ovis/ovis-server", "browser-cdp"], url: "http://127.0.0.1:4321", tokenFile: "/state/browser-tokens/codex-k.token", key: "codex-k", bind: (pane) => bound.push(pane) };
+        return { command: ["/opt/pastir/pastir-server", "browser-cdp"], url: "http://127.0.0.1:4321", tokenFile: "/state/browser-tokens/codex-k.token", key: "codex-k", bind: (pane) => bound.push(pane) };
       },
       drop: (key) => dropped.push(key),
     } });
@@ -257,7 +257,7 @@ it("a child of a harness given the built-in browser starts with its endpoint and
     expect(await call("start", { harness: "codex", cwd: dir })).toMatchObject({ error: { code: "start_failed" } });
   } finally { started.mockRestore(); }
   expect(issued).toEqual(["codex"]);
-  expect(given?.env).toMatchObject({ OVIS_BROWSER_CDP_URL: "http://127.0.0.1:4321", OVIS_BROWSER_TOKEN_FILE: "/state/browser-tokens/codex-k.token" });
-  expect(given?.mcpServers?.map((server) => server.name)).toEqual(["ovis-agent"]);
+  expect(given?.env).toMatchObject({ PASTIR_BROWSER_CDP_URL: "http://127.0.0.1:4321", PASTIR_BROWSER_TOKEN_FILE: "/state/browser-tokens/codex-k.token" });
+  expect(given?.mcpServers?.map((server) => server.name)).toEqual(["pastir-agent"]);
   expect([dropped, bound]).toEqual([["codex-k"], []]);
 });

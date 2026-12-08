@@ -93,9 +93,9 @@ async function settledRedraw(page: Page, rows: string): Promise<number> {
   return label === "start" ? 0 : Number(label.slice("redraw-".length));
 }
 
-await withLiveBrowser({ tempPrefix: "ovis-resize-redraw-" }, async ({ root, origin, createWorkspace, openPage, evidence }) => {
+await withLiveBrowser({ tempPrefix: "pastir-resize-redraw-" }, async ({ root, origin, createWorkspace, openPage, evidence }) => {
   writeFileSync(join(root, "agy-like.py"), PROGRAM);
-  const ws = await createWorkspace({ cwd: root, label: "ovis-test-resize-redraw" });
+  const ws = await createWorkspace({ cwd: root, label: "pastir-test-resize-redraw" });
   const pane = ws.root_pane.pane_id;
   const url = `${origin}/?pane=${encodeURIComponent(pane)}`;
   const rows = shownRows();

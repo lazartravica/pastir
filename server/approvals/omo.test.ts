@@ -144,7 +144,7 @@ describe.skipIf(!posix)("OmO's approval hook", () => {
     for (const version of ["5.1.80", "6.0.0", null]) expect(hub.launchArgs("omo", "p1", ["--x"], version), String(version)).toEqual(["--x"]);
   });
 
-  it("answers OmO's own dialog for a shell command from Ovis's card, the dialog closed", async () => {
+  it("answers OmO's own dialog for a shell command from Pastir's card, the dialog closed", async () => {
     const { hub, held } = hubIn();
     const omo = await loaded(hub.launchArgs("omo", "p1", undefined, "5.1.81")!);
     for (const [decision, label] of [["allow", "Allow once"], ["deny", "Deny"]] as const) {

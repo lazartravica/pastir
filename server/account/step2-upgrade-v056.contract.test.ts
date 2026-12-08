@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createServer } from "../index.ts";
 import { credentialStatus, hasReleaseFixtures, v057Fixture } from "./step2-upgrade-v057.test-helpers.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-upgrade-v056-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-upgrade-v056-"));
 let from056: Awaited<ReturnType<typeof v057Fixture>>;
 let through057: typeof from056;
 const available = hasReleaseFixtures("v0.5.6", "v0.5.7");

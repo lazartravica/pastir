@@ -7,7 +7,7 @@ import { fc } from "../shared/property.test-helpers.ts";
 import { AgentDetector } from "./agent-catalog-detect.ts";
 
 test("version-like output is not an installed CLI version when the probe exits unsuccessfully (#2375)", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-version-parser-property-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-version-parser-property-"));
   try {
     const binary = join(root, "claude");
     writeFileSync(binary, "");

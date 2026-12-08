@@ -28,7 +28,7 @@ const OWN_GET: Partial<Record<(typeof JSON_ROUTES)[number], [number, string | nu
   "/api/pane/scroll": [400, "missing_pane_id"],
 };
 
-const root = mkdtempSync(join(tmpdir(), "ovis-route-envelope-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-route-envelope-"));
 let owner: ReturnType<typeof createServer>;
 let watched: ReturnType<typeof createServer>;
 let ownBase = "";
@@ -43,7 +43,7 @@ beforeAll(() => {
   const paired = devices.pair(devices.startPairing().code, "Watch", "watch")!;
   // a first pairing is dropped unless the device is seen once
   expect(devices.match(paired.token)).not.toBeNull();
-  watchCookie = `ovis_device=${encodeURIComponent(paired.token)}`;
+  watchCookie = `pastir_device=${encodeURIComponent(paired.token)}`;
   watched = createServer({ port: 0, stateDir: watchState });
   watchBase = `http://127.0.0.1:${watched.port}`;
 });

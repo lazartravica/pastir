@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs as `fixture`: herdr's default session, a workspace whose pane runs the stand-in `claude`,
-# and the Ovis server on the container's loopback (no OVIS_TOKEN: it registers a bridge descriptor).
+# and the Pastir server on the container's loopback (no PASTIR_TOKEN: it registers a bridge descriptor).
 set -euo pipefail
 export HOME=/home/fixture USER=fixture SHELL=/bin/bash PATH=/usr/local/bin:/usr/bin:/bin
 cd "$HOME"
@@ -37,7 +37,7 @@ print(find(d) or "")' <<<"$created")
 echo "$pane" > logs/agent-pane-id
 herdr pane run "$pane" claude >/dev/null
 
-cd /opt/ovis
-HOST=127.0.0.1 PORT=7317 setsid bun server/index.ts >"$HOME/logs/ovis.log" 2>&1 < /dev/null &
-wait_for "ovis server" curl -fsS -o /dev/null http://127.0.0.1:7317/api/health
-echo "start-fixture: herdr, stand-in claude (pane $pane) and Ovis on 127.0.0.1:7317 are up"
+cd /opt/pastir
+HOST=127.0.0.1 PORT=7317 setsid bun server/index.ts >"$HOME/logs/pastir.log" 2>&1 < /dev/null &
+wait_for "pastir server" curl -fsS -o /dev/null http://127.0.0.1:7317/api/health
+echo "start-fixture: herdr, stand-in claude (pane $pane) and Pastir on 127.0.0.1:7317 are up"

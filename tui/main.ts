@@ -1,5 +1,5 @@
 /**
- * The terminal screen's entry: `ovis tui [--session NAME] | -h | -V`. It answers its arguments before it loads anything
+ * The terminal screen's entry: `pastir tui [--session NAME] | -h | -V`. It answers its arguments before it loads anything
  * heavy, works out the core to join and refuses to run inside a pane of that same core, then wires the real host
  * terminal, the clock and the loop together and turns how the loop ended into its lines and an exit code. Every error it
  * prints carries a stable code. It starts no process: with no core listening it says so and ends.
@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { version } from "../package.json";
 import { ending, EXIT_CRASH, EXIT_FAILED, EXIT_OK, EXIT_USAGE, insideOwnCore, parseArgs, SCREEN_SERVER, screenFolder, stateFolder, targetEnv, USAGE } from "./start.ts";
 
-const say = (code: string, text: string) => process.stderr.write(`ovis tui: ${code}: ${text}\n`);
+const say = (code: string, text: string) => process.stderr.write(`pastir tui: ${code}: ${text}\n`);
 
 const args = parseArgs(process.argv.slice(2));
 if (args.kind === "help") {
@@ -39,7 +39,7 @@ const { herdrConfigPath, readHerdrConfig } = await import("../server/herdr-sideb
 const { userHome } = await import("../server/user-home.ts");
 const { createUnixHost } = await import("./host/unix.ts");
 const { startLoop } = await import("./loop.ts");
-const { ovisServer } = await import("./core/ovis-server.ts");
+const { pastirServer } = await import("./core/pastir-server.ts");
 const { crashRecord, recordCrash } = await import("./crash.ts");
 const { ViewStore } = await import("./view-store.ts");
 
@@ -66,7 +66,7 @@ const loop = startLoop({
   socket: target.path,
   session: target.session,
   cwd: screenFolder(env, process.cwd()),
-  server: ovisServer(env[SCREEN_SERVER] ?? null, undefined, env),
+  server: pastirServer(env[SCREEN_SERVER] ?? null, undefined, env),
   home: realHome,
   keys: readKeys(),
   readKeys,

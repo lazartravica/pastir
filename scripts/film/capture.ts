@@ -275,7 +275,7 @@ async function open(options: Open): Promise<{ context: BrowserContext; page: Pag
   const page = await context.newPage();
   page.on("pageerror", (error) => console.warn(`  page error: ${error.message}`));
   const settings = { theme: options.theme ?? "dark", language: options.language ?? "en", ...(options.terminalFont ? { terminalFontSize: options.terminalFont } : {}) };
-  await page.addInitScript((value) => { try { localStorage.setItem("ovis:settings", value); } catch { /* no storage */ } }, JSON.stringify(settings));
+  await page.addInitScript((value) => { try { localStorage.setItem("pastir:settings", value); } catch { /* no storage */ } }, JSON.stringify(settings));
   await page.addInitScript(filmHold, options.hold ?? []);
   if (options.mods?.todo || options.mods?.real || options.mods?.worked || options.mods?.stream || options.mods?.story) {
     await page.addInitScript(fetchMods, { api: PANE.api, message: MESSAGE, todo: options.mods.todo ?? false, real: options.mods.real ?? false, worked: options.mods.worked ?? false, stream: options.mods.stream ?? false, story: options.mods.story ?? "" });

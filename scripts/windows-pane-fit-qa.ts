@@ -1,14 +1,14 @@
 /**
  * Native Windows pane-fit QA, on the Windows QA VM: checks the native control transport apart from the fixed-mirror
- * fixture. Use a disposable named daemon (`HERDR_TEST_SESSION=ovis-fit-<unique name>`) in a fresh `XDG_CONFIG_HOME`,
- * with new panes opening PowerShell and `OVIS_HERDR_BIN` set to the matching CLI. Start it from a separate PowerShell
+ * fixture. Use a disposable named daemon (`HERDR_TEST_SESSION=pastir-fit-<unique name>`) in a fresh `XDG_CONFIG_HOME`,
+ * with new panes opening PowerShell and `PASTIR_HERDR_BIN` set to the matching CLI. Start it from a separate PowerShell
  * with the same private environment and no inherited socket overrides:
- * `& $env:OVIS_HERDR_BIN --session $env:HERDR_TEST_SESSION server`. In the QA shell set `HERDR_SOCKET` to
+ * `& $env:PASTIR_HERDR_BIN --session $env:HERDR_TEST_SESSION server`. In the QA shell set `HERDR_SOCKET` to
  * `herdr/sessions/<name>/herdr.sock` under that config home and `CHROME_PATH` to installed Chromium, build the client,
  * then run `bun scripts/windows-pane-fit-qa.ts`. It creates and closes its own workspace, checks PowerShell's console
  * size after claims and browser resizes, and checks that Open here fits Ghostty before its first owned frame and
  * delivers typed input. `UI_EVIDENCE_DIR` keeps before/after screenshots. Afterwards stop only that daemon
- * (`& $env:OVIS_HERDR_BIN session stop $env:HERDR_TEST_SESSION`) and remove its private state.
+ * (`& $env:PASTIR_HERDR_BIN session stop $env:HERDR_TEST_SESSION`) and remove its private state.
  */
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -22,7 +22,7 @@ import type { ClientMessage, ServerMessage } from "../shared/protocol.ts";
 /** Run only with a disposable named daemon and private state; never discover a user's default socket. */
 const name = process.env["HERDR_TEST_SESSION"], root = process.env["XDG_CONFIG_HOME"];
 assert.equal(process.platform, "win32");
-assert(root && name && name.startsWith("ovis-fit-") && process.env["HERDR_TEST_LIVE"] !== "1");
+assert(root && name && name.startsWith("pastir-fit-") && process.env["HERDR_TEST_LIVE"] !== "1");
 assert.equal(process.env["HERDR_SOCKET"], join(root, "herdr", "sessions", name, "herdr.sock"));
 const { createServer } = await import("../server/index.ts");
 const { ping, workspaceCreate, workspaceClose, paneSendText, paneSendKeys, paneScrollInfo } = await import("../server/herdr/client.ts");
@@ -140,7 +140,7 @@ async function connect(mode: "observe" | "interact") {
   return { send, wait, close: () => ws.close(), attach: (cols: number, rows: number, keep_size = false) => send({ type: "attach", pane_id: pane, cols, rows, keep_size, windows_fit: true }),
     grid: (cols: number, rows: number) => wait(f => f.type === "pane-geometry" && f.fixed === false && f.windows_fit === true && f.cols === cols && f.rows === rows, "confirmed owner geometry") };
 }
-const created = await workspaceCreate({ cwd: state, label: "ovis-fit-disposable" });
+const created = await workspaceCreate({ cwd: state, label: "pastir-fit-disposable" });
 try {
   pane = created.root_pane.pane_id;
   server = createServer({ hostname: "127.0.0.1", port: 0, token: "", stateDir: state });
@@ -157,7 +157,7 @@ try {
   await owner.wait(f => f.type === "pane-geometry", "kept grid");
   assert.equal(await consoleSize(), original);
   let externalReady = false;
-  external = new WindowsControl({ command: process.env["OVIS_HERDR_BIN"] || "herdr", target: pane, socket: process.env["HERDR_SOCKET"]!,
+  external = new WindowsControl({ command: process.env["PASTIR_HERDR_BIN"] || "herdr", target: pane, socket: process.env["HERDR_SOCKET"]!,
     cols: 51, rows: 18, takeover: false, onFrame: () => { externalReady = true; }, onEnd() {} });
   await until(() => externalReady || undefined, "independent controller");
   owner.attach(120, 40);

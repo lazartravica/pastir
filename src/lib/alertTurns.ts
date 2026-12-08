@@ -5,7 +5,7 @@ const LOOKBACK_MS = 1_500;
 const RESCUE_MS = 600;
 const PLAYING_HOLD_MS = 5_000;
 const CHIMED_BEFORE_MS = 400;
-const CHANNEL = "ovis:alert-turns";
+const CHANNEL = "pastir:alert-turns";
 
 export interface AlertTurnMessage {
   type: "claim" | "playing" | "chimed" | "withdraw";

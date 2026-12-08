@@ -218,7 +218,7 @@ export function useDesktopKeyPcs(on: boolean | "links", shown: boolean, load: ()
       setDirectory({ targets: nextTargets, readFor: next, account: read.kind === "listed" ? read.account : undefined });
     }).catch((error: unknown) => {
       // a read that failed says nothing new: the rows it would have changed stay as they were
-      console.warn("Ovis: the account's PCs for this app could not be read", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the account's PCs for this app could not be read", error instanceof Error ? error.name : error);
     });
     return () => { live = false; };
   }, [on, reads, load]);

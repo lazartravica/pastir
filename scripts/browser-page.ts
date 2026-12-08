@@ -115,8 +115,8 @@ export async function withBrowserPage<T>(
         : null;
     if (mergedSettings !== null || options.storage) {
       await context.addInitScript(({ settings, preserve, storage }) => {
-        if (settings !== null && (!preserve || localStorage.getItem("ovis:settings") === null)) {
-          localStorage.setItem("ovis:settings", JSON.stringify(settings));
+        if (settings !== null && (!preserve || localStorage.getItem("pastir:settings") === null)) {
+          localStorage.setItem("pastir:settings", JSON.stringify(settings));
         }
         if (storage) {
           for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);

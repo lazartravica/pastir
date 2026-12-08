@@ -41,7 +41,7 @@ export interface ToolChild {
   readonly resumedSession?: string;
   /** the PC the child runs on (shared/machines.ts id), absent for this one; its address names that PC (`<id>/t3`, or hc's `<name>/t3`) */
   readonly machine?: string;
-  /** a child another PC's own Ovis runs (drivers/remote.ts): its session as that Ovis described it, by its own address */
+  /** a child another PC's own Pastir runs (drivers/remote.ts): its session as that Pastir described it, by its own address */
   readonly remote?: SessionRef;
   /** the "Always allow" it was opened under (cards.ts): once the owner takes that back, it takes no more tasks */
   grant?: string;
@@ -198,11 +198,11 @@ export class Ledger {
     const terminals = await acp.terminals();
     const found = new Set<string>();
     for (const terminal of terminals) {
-      const run = terminal.labels["ovis.run"];
+      const run = terminal.labels["pastir.run"];
       // a kept terminal a lost holder brought back as a shell keeps the keeper's labels, but no keeper runs there
       if (!run || terminal.state !== "live" || terminal.address.includes("/") || !acp.runsKeeper(terminal)) continue;
       const child = acp.forPane(terminal.address);
-      if (found.has(run) || !child || child.id !== terminal.labels["ovis.acp"]) throw new Error("Unreconciled agent keeper.");
+      if (found.has(run) || !child || child.id !== terminal.labels["pastir.acp"]) throw new Error("Unreconciled agent keeper.");
       found.add(run);
       const saved = this.children.get(terminal.address);
       if (saved?.id === child.id && saved.run === run) continue;
@@ -218,7 +218,7 @@ export class Ledger {
   begin(intent: Launch): void { this.launches.set(intent.run, intent); this.saveLaunches(); }
   finish(run: string): void { if (this.launches.delete(run)) this.saveLaunches(); }
   private saveLaunches(): void { writePrivate(join(this.dir, "launches.json"), JSON.stringify([...this.launches.values()])); }
-  /** `start` and `stop` are an ovis-harness/0 caller's own names for open and close, kept in its rows as before */
+  /** `start` and `stop` are an pastir-harness/0 caller's own names for open and close, kept in its rows as before */
   audit(row: ToolChild, verb: "open" | "close" | "start" | "stop" | "send" | "answer" | "interrupt" | "turn" | "model" | "report" | "claim", turn: number | null, end: string | null = null, extra: Pick<AuditRecord, "asked_by"> = {}): AuditRecord {
     return this.write({ ...extra, id: randomBytes(8).toString("hex"), at: new Date().toISOString(), principal: row.principal ?? "agent", via: row.drive ?? "acp",
       run: row.starter, parent: row.parent, child: row.terminal, machine: row.machine ?? "local", harness: row.harness, verb, turn_id: turn === null ? null : `${row.id}.${turn}`, stop_reason: end });

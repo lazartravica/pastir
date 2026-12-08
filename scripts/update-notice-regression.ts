@@ -12,7 +12,7 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-US" });
   try {
     await context.addInitScript(() => {
-      if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
+      if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
     });
     const page = await context.newPage();
     const errors: string[] = [];
@@ -47,7 +47,7 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
     });
 
     await page.goto(origin);
-    const notice = page.locator(".update-notice").filter({ hasText: /Ovis|update|Step|Starting/i }).first();
+    const notice = page.locator(".update-notice").filter({ hasText: /Pastir|update|Step|Starting/i }).first();
     const fits = async (label: string) => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `${label}: nothing overflows sideways`);
     const oneLine = async (label: string) => assert.equal(await page.evaluate(() => {
       const line = document.querySelector(".update-notice.is-line");
@@ -58,7 +58,7 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
       return rows.size === 1 && !wrapped ? "one" : `rows ${[...rows].join(",")}${wrapped ? ", wrapped" : ""}`;
     }), "one", `${label}: the line is one row`);
 
-    await page.getByText("Ovis v9.9.9 is available.", { exact: true }).waitFor();
+    await page.getByText("Pastir v9.9.9 is available.", { exact: true }).waitFor();
     assert.equal(await page.getByRole("button", { name: "View update", exact: true }).count(), 0, "the line has no View update button");
     assert.ok(await page.locator(".pane-column > .update-notice").count() > 0, "the notice is drawn in the pane column");
     assert.equal(await page.locator(":not(.pane-column) > .update-notice").count(), 0, "and nowhere else");
@@ -100,10 +100,10 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
     await page.getByText("The update could not be installed.", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Details", exact: true }).waitFor();
     await page.getByRole("button", { name: "Try again", exact: true }).click();
-    await page.getByText("Ovis v9.9.9 is available.", { exact: true }).waitFor();
+    await page.getByText("Pastir v9.9.9 is available.", { exact: true }).waitFor();
     assert.deepEqual([checks, installs], [1, 2], "Try again after a failed check asks for a check, not an install");
     status = { ...status, phase: "idle", available: false, error: null };
-    await page.getByText("Ovis v9.9.9 is available.", { exact: true }).waitFor({ state: "hidden" });
+    await page.getByText("Pastir v9.9.9 is available.", { exact: true }).waitFor({ state: "hidden" });
     assert.equal(await page.locator(".update-notice").count(), 0, "an installed update leaves no line");
     console.log("PASS a release installs from its line with one button and shows its steps");
 
@@ -116,7 +116,7 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
         let update = { version: "9.9.10", closed: false };
         Object.assign(window, {
           __desktopUpdateAsked: asked,
-          ovisUpdate: {
+          pastirUpdate: {
             current: async () => update,
             onChange: (listener: (update: unknown) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
             install: () => { asked.install += 1; return new Promise<void>(() => undefined); },
@@ -126,7 +126,7 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
       });
       const asked = () => desktop.evaluate(() => (window as unknown as { __desktopUpdateAsked: { install: number; closed: string[] } }).__desktopUpdateAsked);
       await desktop.goto(origin);
-      const ready = desktop.locator(".pane-column > .update-notice.is-line").filter({ hasText: "Ovis 9.9.10 is ready." });
+      const ready = desktop.locator(".pane-column > .update-notice.is-line").filter({ hasText: "Pastir 9.9.10 is ready." });
       await ready.waitFor();
       assert.equal(await desktop.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "the desktop app's line overflows nothing sideways");
       assert.equal(await ready.evaluate((line) => new Set([...line.children].map((item) => Math.round(item.getBoundingClientRect().top + item.getBoundingClientRect().height / 2))).size), 1, "the desktop app's line is one row");
@@ -140,18 +140,18 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
       await ready.waitFor({ state: "hidden" });
       assert.deepEqual(await asked(), { install: 1, closed: ["9.9.10"] }, "Dismiss closes that version's line in the app");
       await desktop.addInitScript(() => {
-        (window as unknown as { ovisUpdate: { current: () => Promise<unknown> } }).ovisUpdate.current = async () => ({ version: "9.9.10", closed: true });
+        (window as unknown as { pastirUpdate: { current: () => Promise<unknown> } }).pastirUpdate.current = async () => ({ version: "9.9.10", closed: true });
       });
       await desktop.reload();
       await desktop.locator(".conn-live").waitFor();
-      assert.equal(await desktop.getByText("Ovis 9.9.10 is ready.", { exact: true }).count(), 0, "a closed line stays closed after a reload");
+      assert.equal(await desktop.getByText("Pastir 9.9.10 is ready.", { exact: true }).count(), 0, "a closed line stays closed after a reload");
       console.log("PASS the desktop app's downloaded update is one line with Restart to Update, and closes in the app");
     } finally {
       await desktop.close();
     }
 
     const line = page.getByText("QA PC needs a bridge update to reconnect.", { exact: true });
-    const dismissed = () => page.evaluate(() => localStorage.getItem("ovis:pc-notice-dismissed"));
+    const dismissed = () => page.evaluate(() => localStorage.getItem("pastir:pc-notice-dismissed"));
     remote = pc;
     await line.waitFor();
     await fits("bridge update needed");
@@ -169,7 +169,7 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
     assert.equal(await dismissed(), JSON.stringify(["qa-pc:update_bridge"]));
     await shot("5-bridge-line-closed");
     remote = { ...pc, state: "connected", action_required: null };
-    await page.waitForFunction(() => localStorage.getItem("ovis:pc-notice-dismissed") === null);
+    await page.waitForFunction(() => localStorage.getItem("pastir:pc-notice-dismissed") === null);
     remote = pc;
     await line.waitFor();
     console.log("PASS the line for a PC that needs a bridge update closes and stays closed until the PC connects");
@@ -178,7 +178,7 @@ export async function checkUpdateNotice(browser: Browser, origin: string, shots?
     await page.reload();
     await page.locator(".conn-live").waitFor();
     const tabRevision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: join(import.meta.dir, ".."), encoding: "utf8" }).trim();
-    const restart = "Ovis was updated on this PC. Restart it there to load the update.";
+    const restart = "Pastir was updated on this PC. Restart it there to load the update.";
     const howTo = (scope: typeof page | ReturnType<typeof page.locator>) => scope.getByRole("link", { name: "How to restart", exact: true });
     const updated = "App updated. Save unsent drafts before reloading.";
     const reloadButton = page.getByRole("button", { name: "Reload app", exact: true });

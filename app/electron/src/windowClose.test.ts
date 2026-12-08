@@ -6,7 +6,7 @@ describe("window close policy", () => {
     expect(windowClosePolicy("linux")).toBe("quit-on-last-close");
   });
 
-  it.each(["darwin", "win32"] as const)("keeps Ovis running by hiding the main window on %s", (platform) => {
+  it.each(["darwin", "win32"] as const)("keeps Pastir running by hiding the main window on %s", (platform) => {
     expect(windowClosePolicy(platform)).toBe("hide-main-window");
   });
 });

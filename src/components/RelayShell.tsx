@@ -83,7 +83,7 @@ export function CodeEntry({ failure, looking = false, onSubmit, back, titleTag: 
   return (
     <>
       {!omitHeading && <Title className="relay-shell-title" id={titleId}>{t("Pair with a code")}</Title>}
-      <p className="relay-shell-copy">{t("On the PC, open Settings → PCs & devices → Add a connection → Ovis relay and type the code it shows.")}</p>
+      <p className="relay-shell-copy">{t("On the PC, open Settings → PCs & devices → Add a connection → Pastir relay and type the code it shows.")}</p>
       <form id={formId} className="relay-shell-code-form" onSubmit={submit}>
         <label className="relay-shell-field-label" htmlFor={`${id}-code`}>{label}</label>
         <input id={`${id}-code`} name="code" className="input relay-shell-code-input" aria-label={label} placeholder="XXXXX-XXXXX" disabled={looking} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={32} required autoFocus onInput={typePairCode} onCompositionEnd={endPairCodeComposition} />
@@ -135,7 +135,7 @@ function PairQrDialog({ state, onCodeStart, onCodeSubmit, onCodeMatch, onCancel,
               <p className="relay-shell-code-id"><KeyId id={state.offer.server_id} label={t("ID of the PC this code found")} /></p>
             </>
           ) : (
-            <p className="relay-shell-copy">{t("On the PC, open Settings → PCs & devices → Add a connection → Ovis relay and scan the QR code.")}</p>
+            <p className="relay-shell-copy">{t("On the PC, open Settings → PCs & devices → Add a connection → Pastir relay and scan the QR code.")}</p>
           )}
         </div>
         <footer className="modal-footer add-pc-footer">{phone ? <>{primary}{secondary}</> : <>{secondary}{primary}</>}</footer>
@@ -318,10 +318,10 @@ export function RelayShell(props: RelayShellProps) {
         <MyPcs key="list" hidden={addOver} devices={savedPcs} accountPcs={account?.kind === "signed-in" ? account.pcs : null} knownPcs={account?.kind === "signed-in" ? account.known : undefined} accountUnread={account?.kind === "signed-in" && account.error !== null} checked={pcStatus} phone={phone} onForget={props.onForgetSaved} wide={desk} focusAdd={listFocus}
           onCheckPc={props.onCheckPc} inUse={addOpen && addFrom !== null ? serverIdOfPath(addFrom) : null} onBack={addOpen ? () => { setAddOpen(false); leaveAddEntry(addFrom); } : undefined}
           onAdd={desk ? undefined : () => { setAddView(true); setAddFocus((count) => count + 1); }} accountMenu={accountMenu} top={top}
-          empty={account?.kind === "signed-in" && account.pcs !== null ? <p className="relay-shell-copy">{t("Sign in with the same account on the PC where Ovis runs")}</p> : undefined} />
+          empty={account?.kind === "signed-in" && account.pcs !== null ? <p className="relay-shell-copy">{t("Sign in with the same account on the PC where Pastir runs")}</p> : undefined} />
       )}
       <AddPcTabs key="add" title={listed ? t("Add PC") : t("Connect a PC")} relay={relayPanel} way={addTab} onWay={chooseTab} away={endedLine}
-        notice={props.wiped === true && !listed ? <p className="relay-shell-wiped" role="status">{t("This browser no longer has your Ovis sign-in or pairings: browsers sometimes clear a site's data. Your PCs and their sessions are untouched, so sign in or pair again.")}</p> : undefined}
+        notice={props.wiped === true && !listed ? <p className="relay-shell-wiped" role="status">{t("This browser no longer has your Pastir sign-in or pairings: browsers sometimes clear a site's data. Your PCs and their sessions are untouched, so sign in or pair again.")}</p> : undefined}
         layout={!listed ? "front" : desk ? "side" : "page"} hidden={listed && !desk && !addView}
         focus={addFocus} onBack={addOver ? closeAdd : !listed && account === null && scoped ? onBack : undefined} />
     </div>
@@ -473,7 +473,7 @@ function takeAddFrom(): string | null {
  */
 export function leaveAddEntry(from: string | null, history: Pick<History, "back" | "replaceState"> & Partial<Pick<History, "state">> = window.history): void {
   if (from !== null) history.back();
-  else history.replaceState({ ...history.state, ovisRoute: { ...history.state?.ovisRoute, visited: true } }, "", "/");
+  else history.replaceState({ ...history.state, pastirRoute: { ...history.state?.pastirRoute, visited: true } }, "", "/");
 }
 
 /** a code's own screens: typed, looked up, its PC compared */

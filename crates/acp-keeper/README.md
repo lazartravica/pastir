@@ -1,16 +1,16 @@
-# ovis-acp-keeper
+# pastir-acp-keeper
 
-Holds one ACP agent for any number of clients: Ovis, when an agent calls another agent through
-an Ovis tool, and runs nobody watches in a terminal. People see such a session in Ovis (chat and
+Holds one ACP agent for any number of clients: Pastir, when an agent calls another agent through
+an Pastir tool, and runs nobody watches in a terminal. People see such a session in Pastir (chat and
 cards); an agent a person opens runs as its real TUI instead. The keeper starts the agent on pipes
 and is its only ACP client: it sends `initialize` and `session/new` (or `session/load`) itself,
-so the session is open before any client attaches. The Ovis server starts one for each agent it drives over ACP
+so the session is open before any client attaches. The Pastir server starts one for each agent it drives over ACP
 (`server/acp/children.ts`): in a herdr-core terminal of the PC, under the terminal of the pane that started it when
-there is one, with ROOT at `<state>/acp/<id>`, and it is that keeper's ACP client. A keeper outlives an Ovis restart,
+there is one, with ROOT at `<state>/acp/<id>`, and it is that keeper's ACP client. A keeper outlives an Pastir restart,
 and the next start attaches to it again.
 
 ```
-ovis-acp-keeper ROOT [--cwd DIR] [--name NAME] [--resume 'CMD {session}' | '["CMD","{session}"]']
+pastir-acp-keeper ROOT [--cwd DIR] [--name NAME] [--resume 'CMD {session}' | '["CMD","{session}"]']
                 [--session-meta JSON] [--mcp-servers ARRAY] [--config-options ARRAY] [--announce-subagents]
                 [--ask-every-time] [--question-forms] [--load SESSION] [--headless] -- AGENT [ARGS...]
 ```
@@ -52,7 +52,7 @@ agent did not offer, is dropped with a note, and the request stays pending.
 
 Without `--headless` and on a terminal (a herdr-core pane), the keeper shows one status line:
 `ACP로 실행 중 · <agent> · 모델 … · 모드 …`, a running turn, how many approvals wait (answered in
-Ovis), how many clients are attached, `F4: 진짜 TUI로 열기 · Ctrl+Q: 닫기`, and the last notice.
+Pastir), how many clients are attached, `F4: 진짜 TUI로 열기 · Ctrl+Q: 닫기`, and the last notice.
 F4 and Ctrl+Q, without other modifiers, are the only keys it acts on; every other key is dropped.
 
 F4, or a client's `_keeper/open_terminal` request, hands the pane to the agent's real TUI on the

@@ -16,7 +16,7 @@ afterEach(() => {
 function scratch(): { root: string; log: string } {
   // under root's sticky /tmp: a candidate is run only when every folder above it is safe, which a
   // shared, group-writable TMPDIR need not be
-  const root = mkdtempSync(join(unix ? "/tmp" : tmpdir(), "ovis-hc-discovery-"));
+  const root = mkdtempSync(join(unix ? "/tmp" : tmpdir(), "pastir-hc-discovery-"));
   cleanup = () => rmSync(root, { recursive: true, force: true });
   return { root, log: join(root, "argv.log") };
 }
@@ -39,7 +39,7 @@ function runs(log: string): string[] {
   try { return readFileSync(log, "utf8").split("\n").filter((line) => line !== ""); } catch { return []; }
 }
 
-it.skipIf(!unix)("looks in OVIS_HC_BIN, the usual places, the PATH, then the login shell's PATH", async () => {
+it.skipIf(!unix)("looks in PASTIR_HC_BIN, the usual places, the PATH, then the login shell's PATH", async () => {
   const { root, log } = scratch();
   const named = fake(join(root, "named"), "my-hc", "hc 0.1.20", log);
   const onPath = fake(join(root, "path"), "hc", "hc 0.1.19", log);
@@ -48,7 +48,7 @@ it.skipIf(!unix)("looks in OVIS_HC_BIN, the usual places, the PATH, then the log
   const options = (env: Record<string, string>, login: string | null) => ({
     env, home: root, loginShellPath: async () => login, usualDirs: [join(root, "usual")],
   });
-  expect(await findHc(options({ OVIS_HC_BIN: named, PATH: join(root, "path") }, join(root, "login")))).toEqual({ bin: named, version: "0.1.20" });
+  expect(await findHc(options({ PASTIR_HC_BIN: named, PATH: join(root, "path") }, join(root, "login")))).toEqual({ bin: named, version: "0.1.20" });
   expect(await findHc(options({ PATH: join(root, "path") }, join(root, "login")))).toEqual({ bin: usual, version: "0.1.17" });
   rmSync(usual);
   expect(await findHc(options({ PATH: join(root, "path") }, join(root, "login")))).toEqual({ bin: onPath, version: "0.1.19" });
@@ -90,22 +90,22 @@ it.skipIf(!unix)("never runs an hc from a folder another account can write, earl
   }
 });
 
-it.skipIf(!unix)("regression: a set OVIS_HC_BIN that fails is not swapped for another hc", async () => {
+it.skipIf(!unix)("regression: a set PASTIR_HC_BIN that fails is not swapped for another hc", async () => {
   const { root, log } = scratch();
   const broken = fake(join(root, "named"), "my-hc", "not hc", log);
   fake(join(root, "path"), "hc", "hc 0.1.19", log);
   fake(join(root, "usual"), "hc", "hc 0.1.17", log);
-  const look = (named: string) => findHc({ env: { OVIS_HC_BIN: named, PATH: join(root, "path") }, home: root, loginShellPath: async () => join(root, "path"), usualDirs: [join(root, "usual")] });
+  const look = (named: string) => findHc({ env: { PASTIR_HC_BIN: named, PATH: join(root, "path") }, home: root, loginShellPath: async () => join(root, "path"), usualDirs: [join(root, "usual")] });
   expect(await look(broken)).toBeNull();
   expect(await look(join(root, "missing", "hc"))).toBeNull();
   expect(await look("no-such-hc")).toBeNull();
 });
 
-it.skipIf(!unix)("looks in the usual places when the app's own hc (OVIS_HC_BIN_BUNDLED) fails, and says which it used instead", async () => {
+it.skipIf(!unix)("looks in the usual places when the app's own hc (PASTIR_HC_BIN_BUNDLED) fails, and says which it used instead", async () => {
   const { root, log } = scratch();
   const broken = fake(join(root, "app"), "herdr-core", "not hc", log);
   const usual = fake(join(root, "usual"), "hc", "hc 0.1.17", log);
-  const options = { env: { OVIS_HC_BIN: broken, OVIS_HC_BIN_BUNDLED: "1", PATH: join(root, "empty") }, home: root, usualDirs: [join(root, "usual")] };
+  const options = { env: { PASTIR_HC_BIN: broken, PASTIR_HC_BIN_BUNDLED: "1", PATH: join(root, "empty") }, home: root, usualDirs: [join(root, "usual")] };
   expect(await findHc({ ...options, loginShellPath: async () => null })).toEqual({ bin: usual, version: "0.1.17", insteadOf: broken });
   expect(runs(log)).toEqual(["--version", "--version"]);
   // Settings is told the app's own hc was not used
@@ -119,15 +119,15 @@ it.skipIf(!unix)("gives the app's own hc longer to answer --version than any oth
   const usual = fake(join(root, "usual"), "hc", "hc 0.1.17", log);
   const asked: [string, number][] = [];
   const version = async (bin: string, _env: unknown, timeoutMs: number) => { asked.push([bin, timeoutMs]); return bin === usual ? "0.1.17" : null; };
-  const look = (env: Record<string, string>) => findHc({ env: { ...env, OVIS_HC_BIN: own, PATH: join(root, "empty") }, home: root, loginShellPath: async () => null, usualDirs: [join(root, "usual")], version });
-  expect(await look({ OVIS_HC_BIN_BUNDLED: "1" })).toEqual({ bin: usual, version: "0.1.17", insteadOf: own });
+  const look = (env: Record<string, string>) => findHc({ env: { ...env, PASTIR_HC_BIN: own, PATH: join(root, "empty") }, home: root, loginShellPath: async () => null, usualDirs: [join(root, "usual")], version });
+  expect(await look({ PASTIR_HC_BIN_BUNDLED: "1" })).toEqual({ bin: usual, version: "0.1.17", insteadOf: own });
   expect(asked.splice(0)).toEqual([[own, 10_000], [usual, 3_000]]);
   // one the user named keeps the usual wait, and nothing else is asked
   expect(await look({})).toBeNull();
   expect(asked).toEqual([[own, 3_000]]);
 });
 
-it.skipIf(!unix)("runs one in the user's own folder, through a sticky shared one and a link, and an explicit OVIS_HC_BIN anywhere", async () => {
+it.skipIf(!unix)("runs one in the user's own folder, through a sticky shared one and a link, and an explicit PASTIR_HC_BIN anywhere", async () => {
   const { root, log } = scratch();
   // like /tmp: anybody may add to it, nobody may replace what is the user's
   mkdirSync(join(root, "sticky"), { mode: 0o755 });
@@ -143,11 +143,11 @@ it.skipIf(!unix)("runs one in the user's own folder, through a sticky shared one
   const named = fake(join(root, "open"), "my-hc", "hc 0.1.20", log);
   chmodSync(join(root, "open"), 0o777);
   try {
-    expect(await look({ OVIS_HC_BIN: named, PATH: join(root, "links") })).toEqual({ bin: named, version: "0.1.20" });
+    expect(await look({ PASTIR_HC_BIN: named, PATH: join(root, "links") })).toEqual({ bin: named, version: "0.1.20" });
     // a bare name is looked up on the PATH, where the same rule holds, and one refused leaves the next folder
-    expect(await look({ OVIS_HC_BIN: "my-hc", PATH: join(root, "open") })).toBeNull();
+    expect(await look({ PASTIR_HC_BIN: "my-hc", PATH: join(root, "open") })).toBeNull();
     const later = fake(join(root, "later"), "my-hc", "hc 0.1.21", log);
-    expect(await look({ OVIS_HC_BIN: "my-hc", PATH: [join(root, "open"), join(root, "later")].join(":") })).toEqual({ bin: later, version: "0.1.21" });
+    expect(await look({ PASTIR_HC_BIN: "my-hc", PATH: [join(root, "open"), join(root, "later")].join(":") })).toEqual({ bin: later, version: "0.1.21" });
   } finally { chmodSync(join(root, "open"), 0o755); }
 });
 
@@ -287,7 +287,7 @@ it.skipIf(!unix)("gives the probe a PATH nothing can be found in when no folder 
   // no user id: every folder fails the check, /usr/bin and /bin too, as in a sandbox that shows / as another account's
   const uid = spyOn(process, "getuid").mockReturnValue(undefined as unknown as number);
   try {
-    expect((await findHc({ env: { OVIS_HC_BIN: join(root, "named", "hc"), PATH: "/usr/bin:/bin" }, home: root, loginShellPath: async () => null, usualDirs: [] }))?.version).toBe("0.1.17");
+    expect((await findHc({ env: { PASTIR_HC_BIN: join(root, "named", "hc"), PATH: "/usr/bin:/bin" }, home: root, loginShellPath: async () => null, usualDirs: [] }))?.version).toBe("0.1.17");
   } finally { uid.mockRestore(); }
   for (const dir of readFileSync(seenPath, "utf8").split(":")) expect(statSync(dir).isDirectory()).toBe(false);
 });
@@ -329,8 +329,8 @@ it.skipIf(process.platform !== "linux")("on Windows runs only an hc inside the u
   // a link outside the profile into it is refused too: whoever may write there could repoint it after the check
   symlinkSync(join(home, "scoop"), join(root, "tools-link"));
   expect(await win(join(root, "tools-link"))).toBeNull();
-  // a bare OVIS_HC_BIN is looked for in every PATH folder: one refused outside leaves the next
-  const bare = await findHc({ env: { PATH: [outside, join(home, "scoop")].join(";"), OVIS_HC_BIN: "hc" }, home, platform: "win32", loginShellPath: async () => null, usualDirs: [] });
+  // a bare PASTIR_HC_BIN is looked for in every PATH folder: one refused outside leaves the next
+  const bare = await findHc({ env: { PATH: [outside, join(home, "scoop")].join(";"), PASTIR_HC_BIN: "hc" }, home, platform: "win32", loginShellPath: async () => null, usualDirs: [] });
   expect(bare?.bin).toBe(join(home, "scoop", "hc.exe"));
   expect(existsSync(marker)).toBe(false);
   // a HOME the environment sets is not the profile: with no USERPROFILE the OS's answer is
@@ -419,11 +419,11 @@ it.skipIf(!unix)("asks --version in the environment given for it, and takes only
   const seen = join(root, "version-env");
   const named = script(join(root, "named"), "my-hc", `env > '${seen}'\necho 'hc 0.1.20'`, log);
   expect(await findHc({
-    env: { OVIS_HC_BIN: named, PATH: "/usr/bin:/bin", OVIS_TOKEN: "secret" }, versionEnv: { PATH: "/usr/bin:/bin", KEPT: "yes" },
+    env: { PASTIR_HC_BIN: named, PATH: "/usr/bin:/bin", PASTIR_TOKEN: "secret" }, versionEnv: { PATH: "/usr/bin:/bin", KEPT: "yes" },
     home: root, loginShellPath: async () => null, usualDirs: [],
   })).toEqual({ bin: named, version: "0.1.20" });
   const names = readFileSync(seen, "utf8").split("\n").map((line) => line.split("=")[0]);
-  expect(["OVIS_TOKEN", "OVIS_HC_BIN", "KEPT"].filter((name) => names.includes(name))).toEqual(["KEPT"]);
+  expect(["PASTIR_TOKEN", "PASTIR_HC_BIN", "KEPT"].filter((name) => names.includes(name))).toEqual(["KEPT"]);
 });
 
 it.skipIf(!unix)("takes herdr-core before hc in the same folder, as the app does", async () => {
@@ -489,11 +489,11 @@ it.skipIf(!unix)("takes only output that starts with hc and a version, never a p
   expect((await look("real"))?.version).toBe("0.1.17-rc.1");
 });
 
-it.skipIf(!unix)("looks a bare OVIS_HC_BIN up on the PATH, before anything else there", async () => {
+it.skipIf(!unix)("looks a bare PASTIR_HC_BIN up on the PATH, before anything else there", async () => {
   const { root, log } = scratch();
   fake(join(root, "bin"), "herdr-core", "hc 0.1.16", log);
   const named = fake(join(root, "bin"), "my-hc", "hc 0.1.17", log);
-  expect(await findHc({ env: { OVIS_HC_BIN: "my-hc", PATH: join(root, "bin") }, home: root, loginShellPath: async () => null, usualDirs: [] })).toEqual({ bin: named, version: "0.1.17" });
+  expect(await findHc({ env: { PASTIR_HC_BIN: "my-hc", PATH: join(root, "bin") }, home: root, loginShellPath: async () => null, usualDirs: [] })).toEqual({ bin: named, version: "0.1.17" });
 });
 
 it.skipIf(!unix)("does not wait on what a candidate left holding its output, and kills it", async () => {

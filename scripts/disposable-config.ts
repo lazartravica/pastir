@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
 export const DISPOSABLE_CONFIG_ENV = "HERDR_TEST_DISPOSABLE_CONFIG";
-export const DISPOSABLE_CONFIG_FILE = ".ovis-check-run";
+export const DISPOSABLE_CONFIG_FILE = ".pastir-check-run";
 
 /**
  * The check run's own config directory when herdr's plugin registry and the socket under test

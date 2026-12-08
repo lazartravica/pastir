@@ -71,7 +71,7 @@ import { sanitizeGroupNames, sanitizeGroupOf } from "./namedAgentGroups.ts";
 import { WEB_LINK_TARGETS, type WebLinkTarget } from "./webPanel.ts";
 import { FILE_OPEN_TARGETS, type FilePresentation } from "./filePresentation.ts";
 import { browserToolChoices, type BrowserToolChoices } from "../../shared/browser-tools.ts";
-import { agentBrowserChoice, OVIS_AGENT_BROWSER, type AgentBrowserChoice } from "../../shared/browser-own.ts";
+import { agentBrowserChoice, PASTIR_AGENT_BROWSER, type AgentBrowserChoice } from "../../shared/browser-own.ts";
 import { CLAUDE_EFFORTS, CLAUDE_LAUNCH_MODES, CODEX_EFFORTS, CODEX_LAUNCH_MODES, launchChoiceFault, sanitizeAgentModels, sanitizeAgentPermissions, type AgentModels, type AgentPermissions, type ClaudeLaunchMode, type CodexLaunchMode } from "./agentLaunchMode.ts";
 
 /** Settings → the switch atop the sidebar: the PCs and workspaces list and the Agents list, or one of them alone */
@@ -181,14 +181,14 @@ export interface Settings {
   /** a pane whose grid this device does not size and is wider than this screen (a mirrored pane: a Windows
    *  PC, no terminal attach; an attached pane it only watches, or holds under the keyboard, at the grid
    *  another device gave the pty) is drawn folded to the screen's width (lib/terminalFold.ts); false draws
-   *  the grid at its original width, panned sideways. The name and its `ovis:mirror-wrap` key are kept from
+   *  the grid at its original width, panned sideways. The name and its `pastir:mirror-wrap` key are kept from
    *  when only mirrors folded, so a choice made then still holds. */
   terminalMirrorWrap: boolean | null;
   /** a desktop tab out of use for a moment detaches its pane (PaneTerminal's release) and only watches it, so herdr's own
    *  window keeps the pane at its size; paused where the server cannot watch. */
   releasePaneAway: boolean;
   /** a plain drag in a Codex pane is Codex's, which selects and scrolls its own history (lib/useTerminalMount.ts);
-   *  off: Ovis's selection, which stops at the screen's edge but copies on every device */
+   *  off: Pastir's selection, which stops at the screen's edge but copies on every device */
   codexDrag: boolean;
   /** Settings lists the Memory page, whose notes agents do not get yet (an Experimental switch until they do) */
   memoryNotes: boolean;
@@ -272,12 +272,12 @@ export interface Settings {
   codexLaunchEffort: (typeof CODEX_EFFORTS)[number] | "";
   /** the browser tool each agent this PC's server starts is given (shared/browser-tools.ts); an agent absent gets none */
   agentBrowserTools: BrowserToolChoices;
-  /** the browser agents' browser calls drive on the PC: the Ovis one, or the person's own (shared/browser-own.ts) */
+  /** the browser agents' browser calls drive on the PC: the Pastir one, or the person's own (shared/browser-own.ts) */
   agentBrowser: AgentBrowserChoice;
   agentHarnessTool: HarnessToolSetting;
   /** Settings -> Agents -> pi: a pi this PC's server starts asks before each shell command (server/approvals/pi.ts); off, it gets no approval extension */
   piApprovals: boolean;
-  /** Settings -> Permissions: the permission flag each other agent starts with from Ovis (lib/agentLaunchMode.ts AGENT_PERMISSIONS); an agent absent adds none */
+  /** Settings -> Permissions: the permission flag each other agent starts with from Pastir (lib/agentLaunchMode.ts AGENT_PERMISSIONS); an agent absent adds none */
   agentPermissions: AgentPermissions;
   /** Settings -> Models: the model and effort each agent other than Claude Code and Codex starts with (lib/agentLaunchMode.ts) */
   agentModels: AgentModels;
@@ -536,7 +536,7 @@ export const DEFAULT_SETTINGS: Settings = {
   codexLaunchModel: "",
   codexLaunchEffort: "",
   agentBrowserTools: {},
-  agentBrowser: OVIS_AGENT_BROWSER,
+  agentBrowser: PASTIR_AGENT_BROWSER,
   agentHarnessTool: HARNESS_TOOL_DEFAULT,
   piApprovals: true,
   agentPermissions: {},
@@ -789,74 +789,74 @@ export function sanitizeSettings(raw: unknown): Settings {
 }
 
 /**
- * Settings → Appearance → Interface font is kept in a key of its own, not in ovis:settings: a tab
+ * Settings → Appearance → Interface font is kept in a key of its own, not in pastir:settings: a tab
  * still on an older version rewrites that record whole on its next save and would erase a field it
  * does not know (docs/development.md, Stored-format changes).
  */
-export const UI_FONT_STORAGE_KEY = "ovis:ui-font";
-export const MIRROR_WRAP_STORAGE_KEY = "ovis:mirror-wrap";
+export const UI_FONT_STORAGE_KEY = "pastir:ui-font";
+export const MIRROR_WRAP_STORAGE_KEY = "pastir:mirror-wrap";
 /** A new key:
- *  the earlier `ovis:sidebar-filter` held the old default (on) on every device that saved any setting, which no
+ *  the earlier `pastir:sidebar-filter` held the old default (on) on every device that saved any setting, which no
  *  choice can be told from, so it is not read. */
-export const SIDEBAR_FILTER_STORAGE_KEY = "ovis:sidebar-filter-shown";
-export const PC_LOAD_STORAGE_KEY = "ovis:pc-load";
+export const SIDEBAR_FILTER_STORAGE_KEY = "pastir:sidebar-filter-shown";
+export const PC_LOAD_STORAGE_KEY = "pastir:pc-load";
 /** Settings → Appearance → Group agents by state and Within a state, kept in keys of their own for the same reason: an old tab's save drops a field it does not know. */
-export const AGENT_GROUPS_STORAGE_KEY = "ovis:agent-groups";
-export const AGENT_GROUP_SORT_STORAGE_KEY = "ovis:agent-group-sort";
+export const AGENT_GROUPS_STORAGE_KEY = "pastir:agent-groups";
+export const AGENT_GROUP_SORT_STORAGE_KEY = "pastir:agent-group-sort";
 /** the Agents list header's sort (AgentSort), in a key of its own for the same reason */
-export const AGENT_SORT_STORAGE_KEY = "ovis:agent-sort";
-export const PHONE_TABS_STORAGE_KEY = "ovis:phone-tabs";
-export const WORKING_STYLE_STORAGE_KEY = "ovis:working-style";
+export const AGENT_SORT_STORAGE_KEY = "pastir:agent-sort";
+export const PHONE_TABS_STORAGE_KEY = "pastir:phone-tabs";
+export const WORKING_STYLE_STORAGE_KEY = "pastir:working-style";
 /** Settings → Voice input → Speech recognition, in a key of its own: an older tab's whole-record save would put it back on Auto. */
-export const VOICE_ENGINE_STORAGE_KEY = "ovis:voice-engine";
+export const VOICE_ENGINE_STORAGE_KEY = "pastir:voice-engine";
 /** An old tab can mirror a supported choice, but cannot erase the locale this version picked. */
-export const VOICE_LANGUAGE_STORAGE_KEY = "ovis:voice-language";
-export const FILE_FONT_SIZE_STORAGE_KEY = "ovis:file-font-size";
-export const FILE_FONT_BASE_STORAGE_KEY = "ovis:file-font-base";
-export const COMPOSER_ARTIFACTS_STORAGE_KEY = "ovis:composer-artifacts";
-export const EXPAND_THINKING_STORAGE_KEY = "ovis:expand-thinking";
-export const FOLD_WORK_STORAGE_KEY = "ovis:fold-work";
-/** Its own key: up to 0.5.0 every save wrote "ovis:terminal-images",
+export const VOICE_LANGUAGE_STORAGE_KEY = "pastir:voice-language";
+export const FILE_FONT_SIZE_STORAGE_KEY = "pastir:file-font-size";
+export const FILE_FONT_BASE_STORAGE_KEY = "pastir:file-font-base";
+export const COMPOSER_ARTIFACTS_STORAGE_KEY = "pastir:composer-artifacts";
+export const EXPAND_THINKING_STORAGE_KEY = "pastir:expand-thinking";
+export const FOLD_WORK_STORAGE_KEY = "pastir:fold-work";
+/** Its own key: up to 0.5.0 every save wrote "pastir:terminal-images",
  *  false included, so a false there was not a choice; a true there was, and is still read. */
-export const TERMINAL_IMAGES_STORAGE_KEY = "ovis:terminal-pictures";
-const LEGACY_TERMINAL_IMAGES_STORAGE_KEY = "ovis:terminal-images";
-export const TERMINAL_ATTACH_BUTTON_STORAGE_KEY = "ovis:terminal-attach-button";
-export const TERMINAL_KEYBOARD_ON_REQUEST_STORAGE_KEY = "ovis:terminal-keyboard-on-request";
-export const TERMINAL_FOLD_KEY_BAR_STORAGE_KEY = "ovis:terminal-fold-key-bar";
+export const TERMINAL_IMAGES_STORAGE_KEY = "pastir:terminal-pictures";
+const LEGACY_TERMINAL_IMAGES_STORAGE_KEY = "pastir:terminal-images";
+export const TERMINAL_ATTACH_BUTTON_STORAGE_KEY = "pastir:terminal-attach-button";
+export const TERMINAL_KEYBOARD_ON_REQUEST_STORAGE_KEY = "pastir:terminal-keyboard-on-request";
+export const TERMINAL_FOLD_KEY_BAR_STORAGE_KEY = "pastir:terminal-fold-key-bar";
 /**
  * The key bar with its panel keys and key sequences, and the custom bar kept aside, in a key of its
  * own: an older tab's sanitizer would drop those entries from the main record and save it back
  * without them. The main record keeps the plain keys and modifiers as that older code's mirror.
  */
-export const KEY_BAR_STORAGE_KEY = "ovis:key-bar";
+export const KEY_BAR_STORAGE_KEY = "pastir:key-bar";
 /** the person's own keys, under a key a build from before them never writes: its save of the key bar record cannot drop them */
-export const KEY_BAR_OWN_STORAGE_KEY = "ovis:key-bar-own";
+export const KEY_BAR_OWN_STORAGE_KEY = "pastir:key-bar-own";
 /** monotonic revision bumped on each save that changes the key bar or My keys, under its own key so an older tab cannot drop it */
-export const KEY_BAR_REVISION_STORAGE_KEY = "ovis:key-bar-revision";
-export const CHAT_KEY_ROW_STORAGE_KEY = "ovis:chat-key-row";
-export const TERMINAL_DOUBLE_TAP_PASTE_STORAGE_KEY = "ovis:terminal-double-tap-paste";
-export const KEY_BAR_HAPTICS_STORAGE_KEY = "ovis:key-bar-haptics";
-export const KEY_BAR_CUSTOM_STYLE_STORAGE_KEY = "ovis:key-bar-custom-style";
-export const TERMINAL_SECRET_FIELD_STORAGE_KEY = "ovis:terminal-password-field";
-export const REUSE_EXTERNAL_LINK_TAB_STORAGE_KEY = "ovis:reuse-external-link-tab";
-export const FILES_PANEL_STORAGE_KEY = "ovis:files-panel";
-export const COMPOSER_PASTE_SEND_STORAGE_KEY = "ovis:composer-paste-send";
-const COMPOSER_ATTACH_LONG_PASTE_STORAGE_KEY = "ovis:composer-attach-long-paste";
-export const COMPOSER_BTW_STORAGE_KEY = "ovis:composer-btw";
-export const SIDEBAR_CONTEXT_STORAGE_KEY = "ovis:sidebar-context";
-export const FOLD_HELPERS_STORAGE_KEY = "ovis:fold-helpers";
-export const SIDEBAR_AGENT_TREE_STORAGE_KEY = "ovis:sidebar-agent-tree";
-export const SIDEBAR_HIDE_AGENTS_LIST_STORAGE_KEY = "ovis:sidebar-hide-agents-list";
-export const SIDEBAR_LIST_SWITCH_STORAGE_KEY = "ovis:sidebar-list-switch";
-export const SIDEBAR_LISTS_STORAGE_KEY = "ovis:sidebar-lists";
+export const KEY_BAR_REVISION_STORAGE_KEY = "pastir:key-bar-revision";
+export const CHAT_KEY_ROW_STORAGE_KEY = "pastir:chat-key-row";
+export const TERMINAL_DOUBLE_TAP_PASTE_STORAGE_KEY = "pastir:terminal-double-tap-paste";
+export const KEY_BAR_HAPTICS_STORAGE_KEY = "pastir:key-bar-haptics";
+export const KEY_BAR_CUSTOM_STYLE_STORAGE_KEY = "pastir:key-bar-custom-style";
+export const TERMINAL_SECRET_FIELD_STORAGE_KEY = "pastir:terminal-password-field";
+export const REUSE_EXTERNAL_LINK_TAB_STORAGE_KEY = "pastir:reuse-external-link-tab";
+export const FILES_PANEL_STORAGE_KEY = "pastir:files-panel";
+export const COMPOSER_PASTE_SEND_STORAGE_KEY = "pastir:composer-paste-send";
+const COMPOSER_ATTACH_LONG_PASTE_STORAGE_KEY = "pastir:composer-attach-long-paste";
+export const COMPOSER_BTW_STORAGE_KEY = "pastir:composer-btw";
+export const SIDEBAR_CONTEXT_STORAGE_KEY = "pastir:sidebar-context";
+export const FOLD_HELPERS_STORAGE_KEY = "pastir:fold-helpers";
+export const SIDEBAR_AGENT_TREE_STORAGE_KEY = "pastir:sidebar-agent-tree";
+export const SIDEBAR_HIDE_AGENTS_LIST_STORAGE_KEY = "pastir:sidebar-hide-agents-list";
+export const SIDEBAR_LIST_SWITCH_STORAGE_KEY = "pastir:sidebar-list-switch";
+export const SIDEBAR_LISTS_STORAGE_KEY = "pastir:sidebar-lists";
 /**
- * Settings are saved whole, so `enterSends: true` in ovis:settings was written by any change at all,
+ * Settings are saved whole, so `enterSends: true` in pastir:settings was written by any change at all,
  * not chosen; only its `false` was a choice (the old default was true), and it counts while this key holds none.
  * The record keeps the boolean an older tab reads and writes (true until chosen), but once this key holds a choice
  * the record never overrides it: a tab still on an older version rewrites the record whole with whatever it loaded,
  * so a value there may be stale, and a choice must not flip back after an unrelated save.
  */
-export const ENTER_SENDS_STORAGE_KEY = "ovis:enter-sends";
+export const ENTER_SENDS_STORAGE_KEY = "pastir:enter-sends";
 
 /** what a tab older than the panel keys, sequences, text keys and key names reads back as it wrote it */
 function plainKeyBarItems(items: readonly KeyBarItem[]): KeyBarItem[] {
@@ -1308,7 +1308,7 @@ export function useSettingsRef(): Readonly<{ current: Settings }> {
   return useContext(SettingsRefContext) ?? DEFAULT_SETTINGS_REF;
 }
 
-export const PANE_VIEW_KEY_PREFIX = "ovis:view:";
+export const PANE_VIEW_KEY_PREFIX = "pastir:view:";
 
 export function forgetPaneViews(given?: Pick<Storage, "length" | "key" | "removeItem">): number {
   const keys: string[] = [];

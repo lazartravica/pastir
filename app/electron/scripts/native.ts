@@ -8,7 +8,7 @@ import { installedBinaryDigest } from "../../../server/native-binary.ts";
 
 export function installedHelpers(bin: string): Pick<ArtifactOptions, "ptySidecar" | "acpKeeper"> {
   const helpers: Pick<ArtifactOptions, "ptySidecar" | "acpKeeper"> = {};
-  for (const [option, name] of [["ptySidecar", "ovis-pty-sidecar"], ["acpKeeper", "ovis-acp-keeper"]] as const) {
+  for (const [option, name] of [["ptySidecar", "pastir-pty-sidecar"], ["acpKeeper", "pastir-acp-keeper"]] as const) {
     const binary = join(bin, name);
     const sha256 = installedBinaryDigest(binary);
     if (sha256) helpers[option] = { binary, sha256, record: `${binary}.json` };

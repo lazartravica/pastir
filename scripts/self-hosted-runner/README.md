@@ -12,7 +12,7 @@ An ephemeral Docker GitHub Actions runner for this repository's Linux CI/CD jobs
 ```sh
 scripts/self-hosted-runner/run.sh                         # 1 slot, repo from the current checkout
 scripts/self-hosted-runner/run.sh --count 3
-scripts/self-hosted-runner/run.sh --repo OWNER/NAME --labels self-hosted-ovis --build
+scripts/self-hosted-runner/run.sh --repo OWNER/NAME --labels self-hosted-pastir --build
 scripts/self-hosted-runner/run.sh --count 8 --reserved 2  # slots 1-2 take only main's pushes
 scripts/self-hosted-runner/run.sh --once                  # one container per slot, then exit
 ```
@@ -72,7 +72,7 @@ network that is there already is kept when its only IPv4 range is a /28 of the b
 (one from a launcher before the block, say) is removed and made again before the slot's next
 container, unless a container is on it: then the slot leaves it, says so in the journal and tries
 again. Limits: a network that is kept is not checked against the host's routes again, so if the
-host later joins a network inside the block, set `OVIS_CI_NETWORK_BLOCK` to another block. A host
+host later joins a network inside the block, set `PASTIR_CI_NETWORK_BLOCK` to another block. A host
 that routes all of both 10.0.0.0/8 and 172.16.0.0/16 has no block it may use: its slots say so and
 start no runner (192.168.0.0/16 stays refused, as home networks are there). A host with no IPv4
 route to the internet at all (IPv6 only, or a proxy only), or without `ip`, starts no runner
@@ -80,7 +80,7 @@ either: its slots report "no default route yet". Every launcher on a host must r
 a host may run several, and a copy installed under another name keeps letting docker pick its
 ranges until it is replaced too, by this `run.sh` with that copy's own `PREFIX` line. The block
 is private, outside docker's own pools, and rarely a home or office network. On a host where it is
-one, set `OVIS_CI_NETWORK_BLOCK` in the launcher's environment (the unit's `Environment=`) to
+one, set `PASTIR_CI_NETWORK_BLOCK` in the launcher's environment (the unit's `Environment=`) to
 another network address from /8 to /24 inside `10.0.0.0/8`, or inside `172.16.0.0/16` on a host
 that routes all of 10.0.0.0/8 (a VPN); the launcher refuses anything else.
 
@@ -98,7 +98,7 @@ downloading every package.
 `scripts/check.ts` lets a few herdr-backed runs share a PC, each in a slot: a loopback port the run
 listens on, with more ports for admission and for the queue of waiting runs. The runner containers of a PC used to share one
 network namespace so that those ports bounded the lanes of all of them. They shared every other
-loopback port with it. A job's tests keep Ovis servers on `127.0.0.1` with no token, and a request
+loopback port with it. A job's tests keep Pastir servers on `127.0.0.1` with no token, and a request
 from the loopback drives such a server: a job on one slot could find the server of a job on
 another (the port is in the system's range), type into a pane of that job's test herdr session,
 and so run commands in that job's container. From there it could read what that job reads, and
@@ -184,7 +184,7 @@ Every job used to fetch the same bytes: about 45 MB of git objects for its shall
 105 MB of packages for `bun install`, and another 45 MB for Fast checks' tag fetch. Twenty runners
 on one ~100 Mbit/s line saturated it, and a Fast checks job ran out of its 10 minutes in checkout
 and that fetch. So the launcher keeps two caches on the host, per repository in
-`<--cache-dir>/OWNER/NAME` (default `~/.cache/ovis-ci-runner/OWNER/NAME`), and mounts that
+`<--cache-dir>/OWNER/NAME` (default `~/.cache/pastir-ci-runner/OWNER/NAME`), and mounts that
 directory read-only at `/cache` in every runner container:
 
 - `git/repo.git`, a bare mirror of the repository's branches and tags (no pull request refs),
@@ -225,19 +225,19 @@ still use the network.
 Fast checks, Integration tests and both Browser regression jobs each run `bun run build` on the same
 commit: about 60 CPU seconds apiece on the P620. `run.sh --build-cache DIR --build-cache-writer LOGIN`
 lets the first of them build it and the others restore its `dist/` in a fraction of a second
-(`scripts/build-cache.ts`). Point it at RAM (`/dev/shm/ovis-build-cache`); `--build-cache-mb`
+(`scripts/build-cache.ts`). Point it at RAM (`/dev/shm/pastir-build-cache`); `--build-cache-mb`
 (default 2048, about 50 builds) bounds it, least recently used first. Under SELinux the launcher labels
 the cache and each slot's outbox `container_file_t` as it starts (new files keep their directory's
 label), or runs without the cache when it cannot. A label set this way lasts until the next
 `restorecon` or full relabel, so on such a host put the cache in a directory a `semanage fcontext`
 rule labels `container_file_t` (on disk it is read through the page cache, as fast as `/dev/shm`),
-and give the outboxes (`~/.local/state/ovis-ci-runner/build-outbox`) such a rule too. Measured (four builds of one
+and give the outboxes (`~/.local/state/pastir-ci-runner/build-outbox`) such a rule too. Measured (four builds of one
 commit, as one run's jobs do): 246-266 CPU s without it, 53-70 CPU s with it; four started at once
 build once.
 
 Every runner container gets `DIR/OWNER/NAME/entries` (the cache) **read-only** at `/build-cache`, the
 Docker volume `herdr-ci-<host>-build-cache-locks` (a 16 MiB tmpfs: which job builds a key, the others
-wait for it) and its slot's own outbox, on disk under `~/.local/state/ovis-ci-runner/build-outbox/`. A
+wait for it) and its slot's own outbox, on disk under `~/.local/state/pastir-ci-runner/build-outbox/`. A
 job that built a commit leaves `<key>.tar` and `<key>.claim` (its run) in that outbox, and the launcher
 (`build-cache-promote.sh`, every second) takes it in only when GitHub says that runner is running a
 job of that run and the run is trusted: a push to the default branch, or a pull request from this
@@ -310,7 +310,7 @@ old; one it cannot even move is emptied where it is, and logged once a day while
 
 ## Routing jobs to it
 
-`ci.yml`'s Linux jobs of a push go to `["self-hosted","self-hosted-ovis"]` by default, the launcher's
+`ci.yml`'s Linux jobs of a push go to `["self-hosted","self-hosted-pastir"]` by default, the launcher's
 default label. A same-repository pull request goes there too, and GitHub-hosted only when a job has
 waited more than four minutes for that label, or more than a minute while none of its jobs runs (no
 runner looks online). There is no runner count to keep up to date: a host that takes no more work
@@ -320,23 +320,23 @@ then set `CI_SELF_HOSTED_LABELS` to `"ubuntu-24.04"`, and `CI_LIGHT_LABELS` too 
 
 ```sh
 gh variable set CI_SELF_HOSTED_LABELS --body '"ubuntu-24.04"'   # PC offline: everything GitHub-hosted
-gh variable set CI_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-ovis"]'   # every pull request and release.yml too
+gh variable set CI_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-pastir"]'   # every pull request and release.yml too
 gh variable delete CI_SELF_HOSTED_LABELS   # back to the default
 ```
 
 Pushes to main can have runners of their own, so a merge's CI never queues behind pull request runs.
 `run.sh --reserved N` registers the first N of its `--count` slots with `--reserved-labels` (default
-`self-hosted-ovis-main`) instead of `--labels`, and the repository variable
+`self-hosted-pastir-main`) instead of `--labels`, and the repository variable
 `CI_MAIN_SELF_HOSTED_LABELS`, when set, routes a push to main over `CI_SELF_HOSTED_LABELS`:
 
 ```sh
-gh variable set CI_MAIN_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-ovis-main"]'   # main on the reserved slots
+gh variable set CI_MAIN_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-pastir-main"]'   # main on the reserved slots
 gh variable set CI_MAIN_SELF_HOSTED_LABELS --body '"ubuntu-24.04"'   # main alone GitHub-hosted
 gh variable delete CI_MAIN_SELF_HOSTED_LABELS   # main back on the pull requests' runners
 ```
 
-Only a push to main asks for `self-hosted-ovis-main` (or a manual run whose `self_hosted_labels` names
-it). Pull requests ask for `self-hosted-ovis`, which the reserved slots lack, so they never take one:
+Only a push to main asks for `self-hosted-pastir-main` (or a manual run whose `self_hosted_labels` names
+it). Pull requests ask for `self-hosted-pastir`, which the reserved slots lack, so they never take one:
 keep such a label in any `CI_SELF_HOSTED_LABELS` you set, since `["self-hosted"]` alone would let them.
 A job waits for a runner that has every label it asks for, and only the P620 runs reserved slots (the
 maintainer PC's unit below has none): while the variable names the reserved labels and none of those
@@ -361,9 +361,9 @@ gh variable set CI_QUEUE_SELF_HOSTED --body true   # merge queue runs take the p
 gh variable delete CI_QUEUE_SELF_HOSTED   # merge queue runs GitHub-hosted again
 ```
 
-On the maintainer PC the launcher runs as the systemd user unit `ovis-ci-runner.service`
-(`run.sh --repo ovis-sh/ovis --count 4 --labels self-hosted-ovis` from a copy of this directory in
-`~/.local/share/ovis-ci-runner`): four slots start four of one CI run's six Linux jobs together, and
+On the maintainer PC the launcher runs as the systemd user unit `pastir-ci-runner.service`
+(`run.sh --repo lazartravica/pastir --count 4 --labels self-hosted-pastir` from a copy of this directory in
+`~/.local/share/pastir-ci-runner`): four slots start four of one CI run's six Linux jobs together, and
 `check.ts`'s shared slots cap its herdr-backed lanes at `ci.yml`'s `CHECK_MAX_RUNS`. Copy the directory again
 after changing these files, on every host whose launcher runs with `--build-cache`. For a change to
 `build-cache-promote.sh` the copy is all it takes: the launcher starts the promoter from that
@@ -383,14 +383,14 @@ then name it in the job's repository variable:
 
 ```sh
 # on the P620: its launcher's --labels gets a second label (a comma, no space), then restart the unit when it is idle
-run.sh --repo ovis-sh/ovis --count 6 --reserved 2 --labels self-hosted-ovis,self-hosted-ovis-p620 ...
-gh variable set CI_FAST_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-ovis-p620"]'
-gh variable set CI_INTEGRATION_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-ovis-p620"]'
-gh variable set CI_FAST_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-ovis"]'   # Fast checks back on the pool
+run.sh --repo lazartravica/pastir --count 6 --reserved 2 --labels self-hosted-pastir,self-hosted-pastir-p620 ...
+gh variable set CI_FAST_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-pastir-p620"]'
+gh variable set CI_INTEGRATION_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-pastir-p620"]'
+gh variable set CI_FAST_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-pastir"]'   # Fast checks back on the pool
 gh variable delete CI_INTEGRATION_SELF_HOSTED_LABELS   # Integration tests back on the pool
 ```
 
-`scripts/ci-runner-route.sh` uses them only while the Linux jobs take the shared pool (`["self-hosted","self-hosted-ovis"]`)
+`scripts/ci-runner-route.sh` uses them only while the Linux jobs take the shared pool (`["self-hosted","self-hosted-pastir"]`)
 in a same-repository pull request or a push (a fork, `hosted_only`, every other event, main's reserved runners and the
 VM runners stay where the Linux jobs go), and only while that label's queue is short: once a job asking for it has
 waited more than two minutes, or one has waited a minute while none of its jobs runs (the host looks offline), the job
@@ -398,21 +398,21 @@ goes to the Linux jobs' runners instead. Its counts come from the same Actions r
 runs agent lanes and QA, so a busy P620 lengthens that queue and the jobs move back to the pool by themselves. A job
 already sent to the host waits for it, so when the host goes offline for long, set the variables back to the pool's
 labels (or delete them), as for `CI_MAIN_SELF_HOSTED_LABELS`. A value equal to the pool's labels means no preference.
-On the cloud VM runners (`ovis-vm`) `CI_FAST_SELF_HOSTED_LABELS` keeps its own rule below, without the queue check.
+On the cloud VM runners (`pastir-vm`) `CI_FAST_SELF_HOSTED_LABELS` keeps its own rule below, without the queue check.
 
 herdr-core live contract runs GitHub-hosted by default: it finished there faster (about 310 s) than on the self-hosted
-PCs (about 330 s) and took a pool slot in every run. `gh variable set CI_HC_LIVE_LABELS --body '["self-hosted","self-hosted-ovis"]'`
+PCs (about 330 s) and took a pool slot in every run. `gh variable set CI_HC_LIVE_LABELS --body '["self-hosted","self-hosted-pastir"]'`
 moves it back to the pool (a fork's run stays hosted whatever it says); `gh variable delete CI_HC_LIVE_LABELS` returns it.
 Without that variable, `CI_VM_FIRST` (Cloud VM runners, below) sends it to a free VM instead of GitHub-hosted.
 
 ### The Rust PTY host job
 
-`ci.yml`'s Rust PTY host job asks for `["self-hosted","self-hosted-ovis-rust"]`. Only a slot that a
+`ci.yml`'s Rust PTY host job asks for `["self-hosted","self-hosted-pastir-rust"]`. Only a slot that a
 launcher registers with that label takes it, so a host whose image predates the Rust toolchain never
 does: a host serves it with one slot of its own, the launcher's reserved slot, on top of its others:
 
 ```sh
-run.sh ... --count 3 --reserved 1 --reserved-labels self-hosted-ovis-rust   # was --count 2: slot 1 takes the Rust job alone
+run.sh ... --count 3 --reserved 1 --reserved-labels self-hosted-pastir-rust   # was --count 2: slot 1 takes the Rust job alone
 ```
 
 The job takes about a minute, and in GitHub's hosted queue it waited two seconds in most runs (49 pull
@@ -441,16 +441,16 @@ the epoch seconds at which `rust-heartbeat.sh` last found a runner with the labe
 minute on the maintainer PC with an admin `gh`, beside the Mac's heartbeat, as a systemd user timer:
 
 ```ini
-# ~/.config/systemd/user/ovis-rust-heartbeat.service
+# ~/.config/systemd/user/pastir-rust-heartbeat.service
 [Unit]
-Description=Ovis Rust runners' heartbeat (CI_RUST_RUNNER_SEEN)
+Description=Pastir Rust runners' heartbeat (CI_RUST_RUNNER_SEEN)
 [Service]
 Type=oneshot
-ExecStart=/bin/bash %h/.local/share/ovis-ci-runner/rust-heartbeat.sh
+ExecStart=/bin/bash %h/.local/share/pastir-ci-runner/rust-heartbeat.sh
 
-# ~/.config/systemd/user/ovis-rust-heartbeat.timer
+# ~/.config/systemd/user/pastir-rust-heartbeat.timer
 [Unit]
-Description=Ovis Rust runners' heartbeat every minute
+Description=Pastir Rust runners' heartbeat every minute
 [Timer]
 OnBootSec=1min
 OnUnitActiveSec=1min
@@ -495,8 +495,8 @@ cannot give is refused at start (exit 2), before any slot asks for a registratio
 `run.sh --cgroup-parent SLICE` (docker run's own option) starts every container it starts, and the
 image build's steps, under that cgroup instead of docker's own: with docker's systemd cgroup driver
 on cgroup v2 (`docker info` says `systemd` and `2`), a system slice such as
-`ovis-ci.slice`, which sits under `ovis.slice`. Give that top slice a low CPU weight
-(`/etc/systemd/system/ovis.slice` with `[Slice]` and `CPUWeight=20`, then `systemctl daemon-reload`)
+`pastir-ci.slice`, which sits under `pastir.slice`. Give that top slice a low CPU weight
+(`/etc/systemd/system/pastir.slice` with `[Slice]` and `CPUWeight=20`, then `systemctl daemon-reload`)
 and the jobs run at full speed while the CPU is free, but yield to the PC's own sessions (weight 100)
 when both want it. Weights compare siblings only, so the weight goes on the top-level slice. A parent
 docker cannot use is refused at start, like a CPU list.
@@ -504,14 +504,14 @@ docker cannot use is refused at start, like a CPU list.
 Every runner of a host must read the same file, since they share the slots. The launcher hands
 `CHECK_HOST_MAX_RUNS` on as `CHECK_SLOTS_MAX_RUNS` ([Check slots](#check-slots)); the file keeps the
 name. Keep it outside this
-directory (`~/.config/ovis-ci-runner/host.env`), so copying the directory again leaves it alone.
+directory (`~/.config/pastir-ci-runner/host.env`), so copying the directory again leaves it alone.
 The launcher refuses any line but a comment, a blank or `CHECK_HOST_<name>=<number>`: a bare `NAME`
 line would make Docker copy that variable from the launcher's own environment (`GH_TOKEN`, say)
 into every job. Write the number unquoted. Keep
 `CHECK_HOST_TEST_SHARDS` at 9 or less: check.ts sizes the herdr socket paths for nine shards.
 
 The ThinkStation P620 (64 cores / 128 threads, 30 GiB) ran `--count 12 --env-file
-%h/.config/ovis-ci-runner/host.env` with:
+%h/.config/pastir-ci-runner/host.env` with:
 
 ```sh
 CHECK_HOST_MAX_RUNS=5
@@ -588,8 +588,8 @@ elsewhere:
 
 ```sh
 vm-runner.sh setup                                  # docker.io, dockerd, the image built from main, the firewall
-gh api -X POST repos/ovis-sh/ovis/actions/runners/registration-token --jq .token \
-  | ssh vm 'vm-runner.sh register vm-NAME ovis-vm'  # once; the token goes in on stdin and is used once
+gh api -X POST repos/lazartravica/pastir/actions/runners/registration-token --jq .token \
+  | ssh vm 'vm-runner.sh register vm-NAME pastir-vm'  # once; the token goes in on stdin and is used once
 vm-runner.sh supervise                              # forever: one container per job (run.sh --once)
 vm-runner.sh ensure                                 # starts the supervisor in the background unless it runs
 ```
@@ -599,16 +599,16 @@ second would only make both slower. The VMs have no systemd, so the maintainer P
 heartbeat, as the Rust runners' (`rust-heartbeat.sh` with the VM label and variable), every minute:
 
 ```ini
-# ~/.config/systemd/user/ovis-vm-runners.service (ovis-vm-runners.timer: OnBootSec=1min, OnUnitActiveSec=1min)
+# ~/.config/systemd/user/pastir-vm-runners.service (pastir-vm-runners.timer: OnBootSec=1min, OnUnitActiveSec=1min)
 [Service]
 Type=oneshot
 ExecStart=/bin/bash -c 'for h in pen-cc-01 pen-cc-02 pen-cc-03 pen-cc-04 pen-cc-05 pen-cc-06 pen-cc-07 pen-cc-08 pen-cc-09 pen-cc-10; do timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=15 "$h" "~/vm-runner.sh ensure" >/dev/null 2>&1 & done; wait; true'
-ExecStart=/usr/bin/env RUST_RUNNER_LABEL=ovis-vm HEARTBEAT_VARIABLE=CI_VM_RUNNER_SEEN COUNT_VARIABLE=CI_VM_RUNNERS /bin/bash %h/.local/share/ovis-ci-runner/rust-heartbeat.sh
+ExecStart=/usr/bin/env RUST_RUNNER_LABEL=pastir-vm HEARTBEAT_VARIABLE=CI_VM_RUNNER_SEEN COUNT_VARIABLE=CI_VM_RUNNERS /bin/bash %h/.local/share/pastir-ci-runner/rust-heartbeat.sh
 ```
 
-The same VMs serve `dori heavy` (a run of `ovis-remote-run`, one at a time under the flock `~/ovis-remote/locks/slot.1`).
+The same VMs serve `dori heavy` (a run of `pastir-remote-run`, one at a time under the flock `~/pastir-remote/locks/slot.1`).
 They take turns: while that run holds the slot the supervisor offers no runner, and while a job runs the supervisor
-keeps `~/.ovis-ci/busy`, which makes the heavy pool's probe answer "busy" (it goes to the next host) and a heavy run
+keeps `~/.pastir-ci/busy`, which makes the heavy pool's probe answer "busy" (it goes to the next host) and a heavy run
 already sent there wait. A runner offered before a heavy run started can still take a job during it; the two then
 share the VM, the heavy run under `nice`.
 
@@ -616,7 +616,7 @@ share the VM, the heavy run under `nice`.
   container gets a copy. The runner reads it as the same user the job's steps run as, so **a job can read its runner's
   credential** and could register a look-alike runner that takes later jobs of this repository. Only this repository's
   own branches run here (the guard below), so that takes code already in this repository; this PC's runners differ in
-  holding a fresh registration per job. Remove the runner (`gh api -X DELETE repos/ovis-sh/ovis/actions/runners/ID`)
+  holding a fresh registration per job. Remove the runner (`gh api -X DELETE repos/lazartravica/pastir/actions/runners/ID`)
   when the VM goes, and re-register to rotate the credential.
 - The firewall is not optional: such VMs listen on every address with services of their own (an unauthenticated
   Docker API on 2375 among them). `vm-runner.sh` drops all traffic from the job containers to the VM itself and to
@@ -624,9 +624,9 @@ share the VM, the heavy run under `nice`.
 - Fork PRs never run here, as on every runner of this image (`job-started.sh`).
 - **Fast checks**: on these VMs (Linux 6.12, 4 vCPUs) Fast checks fails until the coarse-file-clock and SIGTERM fixes
   of #3808 are on main. Until then keep it on this PC's runners while the rest moves:
-  `gh variable set CI_FAST_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-ovis"]'`. It applies only while
-  the Linux jobs go to `ovis-vm` (never to a fork's run); delete it once #3808 is in to move Fast checks too.
-- Routing beside the pool: `gh variable set CI_VM_LABELS --body '["self-hosted","ovis-vm"]'` sends a same-repository
+  `gh variable set CI_FAST_SELF_HOSTED_LABELS --body '["self-hosted","self-hosted-pastir"]'`. It applies only while
+  the Linux jobs go to `pastir-vm` (never to a fork's run); delete it once #3808 is in to move Fast checks too.
+- Routing beside the pool: `gh variable set CI_VM_LABELS --body '["self-hosted","pastir-vm"]'` sends a same-repository
   pull request's browser jobs (Browser regression's ui-regression and its five parts) to the VMs while the shared pool
   is busy: one of its jobs has waited a minute, or six of them run (`scripts/ci-runner-route.sh`). Only while
   `CI_VM_RUNNER_SEEN` is under five minutes old and no job of theirs has waited two minutes (all busy) or a minute with
@@ -651,16 +651,16 @@ share the VM, the heavy run under `nice`.
   request when `CI_QUEUE_SELF_HOSTED` is `true`. Fast checks and Integration
   tests stay on the pool (`CONFIG_UNIX_DIAG`, above; Integration tests take about 17 minutes on 4 vCPUs).
   `gh variable delete CI_VM_FIRST` returns to the rule above.
-- Routing everything: `gh variable set CI_LINUX_SELF_HOSTED_LABELS --body '["self-hosted","ovis-vm"]'` moves ci.yml's Linux jobs
+- Routing everything: `gh variable set CI_LINUX_SELF_HOSTED_LABELS --body '["self-hosted","pastir-vm"]'` moves ci.yml's Linux jobs
   of pull requests and branch pushes to them (main keeps `CI_MAIN_SELF_HOSTED_LABELS`; tag pushes, manual runs and
-  relay-deploy's call to ci.yml keep `CI_SELF_HOSTED_LABELS`; pages.yml's and release-validate's calls are always hosted). With `ovis-vm` the browser scripts run as five jobs. A manual run takes
+  relay-deploy's call to ci.yml keep `CI_SELF_HOSTED_LABELS`; pages.yml's and release-validate's calls are always hosted). With `pastir-vm` the browser scripts run as five jobs. A manual run takes
   `self_hosted_labels`. `gh variable delete CI_LINUX_SELF_HOSTED_LABELS` moves them back.
 - The VM's per-host caps (`CHECK_HOST_*`, 3 browser workers, 3 test shards) keep a job inside 4 vCPUs. A VM that
   sleeps or drops mid-job loses that job (GitHub fails it once the runner stops answering); keep the VMs awake.
 
 ## Security model
 
-This is a public repository. A fork PR's run uses the fork's workflow files and `scripts/ci-runner-route.sh`, so it can choose `runs-on` itself. The runner therefore enforces the boundary: `job-started.sh` runs before every job (`ACTIONS_RUNNER_HOOK_JOB_STARTED`, set in the image, outside the workflow's control) and refuses any job whose event names another head repository (a fork pull request, a deleted head repository, a `workflow_run` of a fork), or a `pull_request*` or `workflow_run` event that names none. It fails closed: any exit before it explicitly allows the job, an error of its own included (a missing or unreadable event file, broken JSON, an unset variable), refuses it, with SIGPIPE and termination signals ignored, so a closed output cannot stop the refusal halfway. A failing hook alone is not enough: runner v2.338 marks only its "Set up runner" step failed and still runs the job's `if: always()` and `if: failure()` steps (checked on a live runner: the old exit-only hook ran them). So a refusal SIGKILLs the job's `Runner.Worker`, and nothing else within one limit: the runner starts the hook as the worker's direct child, and the hook kills its own parent only when these checks prove that parent the worker. The limit: after the hook's last read of its parent, the worker could exit, be reaped and have its pid handed to a new process before the kill; a shell cannot close that window, as `kill` takes a number. It is still the hook's parent (an orphaned hook's parent is whatever adopted it, which may be a user's systemd manager), its executable is `Runner.Worker` (on Linux by `/proc/<pid>/exe` and its name; on macOS only by the path `ps -o comm=` prints, which any executable file named `Runner.Worker` satisfies), it runs as the hook's user, and its start time is unchanged (on Linux, no later than the hook's). Right before the kill the hook reads that start time and its own parent again; it does not read the executable, name or user again. The job then ends as failed within seconds with no step run and an empty log (checked on a live runner with the earlier hook, which found the worker by its name); as the job's log goes with the worker, the refusal is written to the container's output too (`journalctl --user -u ovis-ci-runner`). When any check fails, the hook kills nothing: it writes the refusal with its own pid and blocks in its step, so no later step starts, until the parent it started under is gone; then it ends by itself. The runner starts the hook directly from the worker, so that parent is the worker, and once it is gone no step can run. A limit the hook cannot close: were a process ever started between the worker and the hook, and did it exit while the worker lives, the worker would finish the step itself and the job's `always()` and `failure()` steps could run, since the hook's parent is then not the proven worker. A cancel or the job's timeout then ends the job without another step, by runner v2.338.2's source (not yet seen on a live runner): the hook's step runs under `always()`, so a cancel leaves the worker in it, and the runner kills the worker itself once the cancel timeout (at least 45 seconds) has passed. A blocked refusal means the hook could not prove its parent the worker, which on these runners points at the runner itself: look at it before its next job. Do not end a blocked hook yourself: while its worker lives, the hook's end would fail its step and run the job's `always()` and `failure()` steps. Cancel the job; nothing else is needed, as the runner then ends the worker and the hook ends once its worker is gone. The hook's tests reach a refusal only where it cannot kill a process they did not start: in a PID namespace of their own, or in a throwaway container of an image that carries the marker `/opt/runner-hooks/ovis-runner-image` (this image has none, so they never run in a live runner's container); anywhere else they skip, and only the test of a job the hook allows runs. CI runs them, its refusals and its kill alike, on every pull request and every push to main in the check "Hook kill tests (container)" (`.github/workflows/hook-kill-tests.yml`, on GitHub's hosted `ubuntu-24.04`): a container of `hook-test.Dockerfile`'s image, which is not this image, started confined (`--init --network none --cap-drop ALL --security-opt no-new-privileges`, the source read-only), whose isolation is printed and checked before any test starts, and which fails on any skip. In that container a blocked hook and its fake parent are left running when the harness returns; they are the harness's own, in the container's own PID namespace, and they end with the container. A person runs them the same way: `docker build -t <image> -f scripts/self-hosted-runner/hook-test.Dockerfile scripts/self-hosted-runner`, then `bun install --frozen-lockfile --ignore-scripts` in a checkout, then `bash scripts/self-hosted-runner/hook-test-container.sh <image> <checkout> <empty directory>`. Fork PR runs also need maintainer approval (repository setting: all outside collaborators); never approve one that changes `runs-on`. Containers are ephemeral (`--ephemeral`, `--rm`), unprivileged (`--cap-drop ALL`, `no-new-privileges`, no `--privileged`), have no host mounts but the read-only host caches and no Docker socket, and the image has no sudo. The registration token reaches the container on stdin, never through its environment, so a job cannot read it from `/proc/1/environ`.
+This is a public repository. A fork PR's run uses the fork's workflow files and `scripts/ci-runner-route.sh`, so it can choose `runs-on` itself. The runner therefore enforces the boundary: `job-started.sh` runs before every job (`ACTIONS_RUNNER_HOOK_JOB_STARTED`, set in the image, outside the workflow's control) and refuses any job whose event names another head repository (a fork pull request, a deleted head repository, a `workflow_run` of a fork), or a `pull_request*` or `workflow_run` event that names none. It fails closed: any exit before it explicitly allows the job, an error of its own included (a missing or unreadable event file, broken JSON, an unset variable), refuses it, with SIGPIPE and termination signals ignored, so a closed output cannot stop the refusal halfway. A failing hook alone is not enough: runner v2.338 marks only its "Set up runner" step failed and still runs the job's `if: always()` and `if: failure()` steps (checked on a live runner: the old exit-only hook ran them). So a refusal SIGKILLs the job's `Runner.Worker`, and nothing else within one limit: the runner starts the hook as the worker's direct child, and the hook kills its own parent only when these checks prove that parent the worker. The limit: after the hook's last read of its parent, the worker could exit, be reaped and have its pid handed to a new process before the kill; a shell cannot close that window, as `kill` takes a number. It is still the hook's parent (an orphaned hook's parent is whatever adopted it, which may be a user's systemd manager), its executable is `Runner.Worker` (on Linux by `/proc/<pid>/exe` and its name; on macOS only by the path `ps -o comm=` prints, which any executable file named `Runner.Worker` satisfies), it runs as the hook's user, and its start time is unchanged (on Linux, no later than the hook's). Right before the kill the hook reads that start time and its own parent again; it does not read the executable, name or user again. The job then ends as failed within seconds with no step run and an empty log (checked on a live runner with the earlier hook, which found the worker by its name); as the job's log goes with the worker, the refusal is written to the container's output too (`journalctl --user -u pastir-ci-runner`). When any check fails, the hook kills nothing: it writes the refusal with its own pid and blocks in its step, so no later step starts, until the parent it started under is gone; then it ends by itself. The runner starts the hook directly from the worker, so that parent is the worker, and once it is gone no step can run. A limit the hook cannot close: were a process ever started between the worker and the hook, and did it exit while the worker lives, the worker would finish the step itself and the job's `always()` and `failure()` steps could run, since the hook's parent is then not the proven worker. A cancel or the job's timeout then ends the job without another step, by runner v2.338.2's source (not yet seen on a live runner): the hook's step runs under `always()`, so a cancel leaves the worker in it, and the runner kills the worker itself once the cancel timeout (at least 45 seconds) has passed. A blocked refusal means the hook could not prove its parent the worker, which on these runners points at the runner itself: look at it before its next job. Do not end a blocked hook yourself: while its worker lives, the hook's end would fail its step and run the job's `always()` and `failure()` steps. Cancel the job; nothing else is needed, as the runner then ends the worker and the hook ends once its worker is gone. The hook's tests reach a refusal only where it cannot kill a process they did not start: in a PID namespace of their own, or in a throwaway container of an image that carries the marker `/opt/runner-hooks/pastir-runner-image` (this image has none, so they never run in a live runner's container); anywhere else they skip, and only the test of a job the hook allows runs. CI runs them, its refusals and its kill alike, on every pull request and every push to main in the check "Hook kill tests (container)" (`.github/workflows/hook-kill-tests.yml`, on GitHub's hosted `ubuntu-24.04`): a container of `hook-test.Dockerfile`'s image, which is not this image, started confined (`--init --network none --cap-drop ALL --security-opt no-new-privileges`, the source read-only), whose isolation is printed and checked before any test starts, and which fails on any skip. In that container a blocked hook and its fake parent are left running when the harness returns; they are the harness's own, in the container's own PID namespace, and they end with the container. A person runs them the same way: `docker build -t <image> -f scripts/self-hosted-runner/hook-test.Dockerfile scripts/self-hosted-runner`, then `bun install --frozen-lockfile --ignore-scripts` in a checkout, then `bash scripts/self-hosted-runner/hook-test-container.sh <image> <checkout> <empty directory>`. Fork PR runs also need maintainer approval (repository setting: all outside collaborators); never approve one that changes `runs-on`. Containers are ephemeral (`--ephemeral`, `--rm`), unprivileged (`--cap-drop ALL`, `no-new-privileges`, no `--privileged`), have no host mounts but the read-only host caches and no Docker socket, and the image has no sudo. The registration token reaches the container on stdin, never through its environment, so a job cannot read it from `/proc/1/environ`.
 
 No job reaches another over the network: each slot's container is alone on its docker network, so
 the servers a job's tests keep on its loopback, and the two they bind to every address, answer
@@ -747,7 +747,7 @@ the same.
 
 Every job of `.github/workflows` as of this change (2026-11-17). LIGHT is the light runner expression (a
 fork's pull request gets `ubuntu-24.04`; otherwise main takes `CI_MAIN_SELF_HOSTED_LABELS`, then
-`CI_LIGHT_LABELS`, `CI_SELF_HOSTED_LABELS`, `["self-hosted","self-hosted-ovis"]`); ROUTE is
+`CI_LIGHT_LABELS`, `CI_SELF_HOSTED_LABELS`, `["self-hosted","self-hosted-pastir"]`); ROUTE is
 `scripts/ci-runner-route.sh`'s output; MAC is the macOS job's expression (`CI_MAC_LABELS` in ci.yml's own
 runs, else `macos-15`); MACPR is the matrix form (`CI_MAC_LABELS` for the `macos-15` entry of a pull request
 from this repository, else the entry's own label); HO is the `hosted_only` prefix, taken in `pages.yml`'s and
@@ -805,7 +805,7 @@ the rules.
 | release.yml | validate | calls `release-validate.yml` | (its jobs) | - | (its jobs) |
 | release.yml | pty-sidecar | calls `pty-sidecar.yml` | (its jobs) | id-token, attestations write | (its jobs) |
 | release.yml | server-binary | `ubuntu-24.04` | yes | - | none |
-| release.yml | server-binary-sign | `ubuntu-24.04` | yes | environment release-signing; secrets OVIS_SERVER_SIGNING_KEY | none |
+| release.yml | server-binary-sign | `ubuntu-24.04` | yes | environment release-signing; secrets PASTIR_SERVER_SIGNING_KEY | none |
 | release.yml | server-binary-attest | `ubuntu-24.04` | yes | id-token, attestations write | none |
 | release.yml | publish | `ubuntu-24.04` | yes | contents write | none |
 | release.yml | shell-build | `ubuntu-24.04` | yes | - | none |
@@ -831,7 +831,7 @@ the rules.
 
 ### Mac runner
 
-`<runner-name>` (labels `self-hosted, macOS, ARM64, self-hosted-ovis-mac`) is a plain GitHub
+`<runner-name>` (labels `self-hosted, macOS, ARM64, self-hosted-pastir-mac`) is a plain GitHub
 Actions runner on the maintainer's test MacBook Air (`ssh eamac`), not this directory's Docker
 launcher: a runner directory (`<runner>` below) run by a LaunchAgent of that Mac's user (`<label>`,
 from the runner's `./svc.sh install`). A fork can name it in `runs-on` as it can name the Linux
@@ -839,7 +839,7 @@ runners, so it runs the same `job-started.sh`, with the same refusals: macOS has
 there the hook proves its parent the job's `Runner.Worker` with `/bin/ps` (its parent now, the path
 it was started from, its user and its start time; right before the kill, the start time and its
 parent again, not the path or the user) and writes the
-refusal to the system log (`logger -t ovis-runner-guard`) instead of a container's output. The
+refusal to the system log (`logger -t pastir-runner-guard`) instead of a container's output. The
 runner starts it with the macOS `/bin/bash` 3.2 and its `jq` (`/usr/bin/jq`); CI's Native macOS
 session identity job runs the test of a job it allows there: on macOS's own bash and jq, only the
 allow path runs in CI. The `ps` path's refusal and kill run in the Linux container of the check
@@ -862,7 +862,7 @@ these is refused when its payload names no head repository, and a job with no ev
   it: `launchctl kickstart -k gui/$(id -u)/<label>`, while no job runs) and the hook file at
   every job.
 - Check: the `.env` line, the file's `shasum -a 256` against this one, and a same-repository
-  job's "Set up runner" step, which shows `Runner guard: <event> from ovis-sh/ovis`. Do not run
+  job's "Set up runner" step, which shows `Runner guard: <event> from lazartravica/pastir`. Do not run
   the hook by hand to see a refusal: refusals are tested in isolation (Security model).
 - A blocked refusal on the Mac (its system log says the parent was not proven) holds its job in
   that step. Cancel the job and do nothing else: the runner ends the worker at least 45 seconds
@@ -875,10 +875,10 @@ fork's own workflow cannot change.
 
 ### Windows runner (winvm)
 
-`ovis-winvm` (labels `self-hosted, self-hosted-ovis-win` only: `--no-default-labels`, so no job
+`pastir-winvm` (labels `self-hosted, self-hosted-pastir-win` only: `--no-default-labels`, so no job
 that asks for any Windows runner lands there) runs CI's Native Windows install in winvm, the
 Windows 11 VM on the maintainer's PC (`ssh winvm`, the `winvm` command and its lease: the repo's
-AGENTS.md). `winvm-runner.sh` runs on the PC as the user unit `ovis-winvm-runner` and runs one job
+AGENTS.md). `winvm-runner.sh` runs on the PC as the user unit `pastir-winvm-runner` and runs one job
 per round, one copy at a time (a lock file beside its cache; `--once` refuses to start while the
 unit runs):
 
@@ -896,7 +896,7 @@ unit runs):
    so those services stay stopped for the whole round: none takes a job between an offer and this
    runner's job, which the hook would then wait for (the lease already keeps the VM this round's).
 3. It copies the newest `actions/runner` package (cached on the PC), `winvm-runner.ps1`,
-   `winvm-job-started.ps1` and `winvm-fence.ps1` into `C:\ProgramData\winvm\ovis-runner`, hands a registration token
+   `winvm-job-started.ps1` and `winvm-fence.ps1` into `C:\ProgramData\winvm\pastir-runner`, hands a registration token
    over ssh's stdin to a file the VM script reads and deletes (it reaches `config.cmd` in
    `ACTIONS_RUNNER_INPUT_TOKEN`, which the runner reads and clears, never in a command line), and
    starts `winvm-runner.ps1` in
@@ -944,11 +944,11 @@ stopped with that job.
 Install on the PC (`winvm` on PATH, `gh` logged in as a repository admin):
 
 ```ini
-# ~/.config/systemd/user/ovis-winvm-runner.service
+# ~/.config/systemd/user/pastir-winvm-runner.service
 [Unit]
-Description=winvm's ephemeral runner for Native Windows install (ovis-sh/ovis)
+Description=winvm's ephemeral runner for Native Windows install (lazartravica/pastir)
 [Service]
-ExecStart=%h/workspace/ovis/scripts/self-hosted-runner/winvm-runner.sh
+ExecStart=%h/workspace/pastir/scripts/self-hosted-runner/winvm-runner.sh
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 # the launcher alone gets the stop: it drains the runner, then resets and releases the VM
 KillMode=mixed
@@ -959,7 +959,7 @@ Restart=on-failure
 WantedBy=default.target
 ```
 
-`systemctl --user enable --now ovis-winvm-runner`; `journalctl --user -u ovis-winvm-runner`
+`systemctl --user enable --now pastir-winvm-runner`; `journalctl --user -u pastir-winvm-runner`
 shows each round. `winvm-runner.sh --once` runs one round in a terminal. Undo: stop and disable
 the unit and delete `CI_WINVM_READY` (`gh variable delete CI_WINVM_READY`); the job then always
 takes `windows-latest`.

@@ -20,12 +20,12 @@
  Created qa-short-a1.flag.
 
 
- Use the bash tool exactly once to run this command verbatim, byte for byte, as a single bash call, and do nothing else:\n\nprintf '%s\n' "ovis approval card long command check a2" > qa-long-a2.txt
+ Use the bash tool exactly once to run this command verbatim, byte for byte, as a single bash call, and do nothing else:\n\nprintf '%s\n' "pastir approval card long command check a2" > qa-long-a2.txt
  && ls -la /usr /usr/bin /etc /var >> qa-long-a2.txt && wc -l qa-long-a2.txt && echo "finished the long single line command for a2 without wrapping it"
 
 
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ $ printf '%s\n' "ovis approval card long command check a2" > qa-long-a2.txt && ls -la /usr /usr/bin /etc /var >> qa-long-a2.txt && wc -l qa-long-a2.txt && echo "finished the long single line       │
+│ $ printf '%s\n' "pastir approval card long command check a2" > qa-long-a2.txt && ls -la /usr /usr/bin /etc /var >> qa-long-a2.txt && wc -l qa-long-a2.txt && echo "finished the long single line       │
 │ command for a2 without wrapping it"                                                                                                                                                                  │
 ├─── Output ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 1860 qa-long-a2.txt                                                                                                                                                                                  │

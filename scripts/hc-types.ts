@@ -175,7 +175,7 @@ export function generateHcTypes(schema: Json): string {
     "",
   ].join("\n");
   const map = [
-    "/** Every hc method Ovis calls, with its params and its result. */",
+    "/** Every hc method Pastir calls, with its params and its result. */",
     "export interface HcMethods {",
     ...entries,
     "}",

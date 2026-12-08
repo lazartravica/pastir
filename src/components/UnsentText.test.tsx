@@ -11,7 +11,7 @@ describe("UnsentTextDialog", () => {
   let page: Page;
   const descriptors = new Map<string, PropertyDescriptor | undefined>();
   beforeEach(() => {
-    page = openPage("http://ovis.test/");
+    page = openPage("http://pastir.test/");
     for (const key of ["localStorage", "HTMLElement"] as const) {
       descriptors.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
       Object.defineProperty(globalThis, key, { configurable: true, value: page.window[key] });
@@ -34,7 +34,7 @@ describe("UnsentTextDialog", () => {
   it("renders the selected PC, workspace, and pane before recovery", async () => {
     const pane = { pane_id: "w1:p1", workspace_id: "w1", label: "  chat  ", title: "Pi" } as HerdrPane;
     const machine: Machine = { id: "target-pc", name: "Build PC", kind: "local", enabled: true, state: "connected", error: null, snapshot: { protocol: 22, version: "test", workspaces: [{ workspace_id: "w1", label: "release", active_tab_id: "w1:t1", number: 1, pane_count: 1, tab_count: 1, agent_status: "idle", focused: false }], panes: [pane], tabs: [], agents: [], layouts: [] } };
-    localStorage.setItem("ovis:unsent:test", JSON.stringify({ id: "test", machine_id: "old-pc", pane_id: "old:p1", pane_title: "old", kind: "message", text: "draft", at: 1 }));
+    localStorage.setItem("pastir:unsent:test", JSON.stringify({ id: "test", machine_id: "old-pc", pane_id: "old:p1", pane_title: "old", kind: "message", text: "draft", at: 1 }));
     await page.render(<SettingsProvider><UnsentTextDialog machines={[machine]} target={{ machineId: "target-pc", pane }} canRecover onRecover={() => true} onClose={() => undefined} /></SettingsProvider>);
     const output = page.window.document.body.textContent;
     expect(output).toContain("Build PC · release · chat");
@@ -44,7 +44,7 @@ describe("UnsentTextDialog", () => {
   it("does not point to a message box when the pane has none", async () => {
     const pane = { pane_id: "w1:p1", workspace_id: "w1", label: "shell", title: "zsh" } as HerdrPane;
     const machine: Machine = { id: "target-pc", name: "Build PC", kind: "local", enabled: true, state: "connected", error: null, snapshot: { protocol: 22, version: "test", workspaces: [{ workspace_id: "w1", label: "release", active_tab_id: "w1:t1", number: 1, pane_count: 1, tab_count: 1, agent_status: "idle", focused: false }], panes: [pane], tabs: [], agents: [], layouts: [] } };
-    localStorage.setItem("ovis:unsent:test", JSON.stringify({ id: "test", machine_id: "old-pc", pane_id: "old:p1", pane_title: "old", kind: "line", text: "draft", at: 1 }));
+    localStorage.setItem("pastir:unsent:test", JSON.stringify({ id: "test", machine_id: "old-pc", pane_id: "old:p1", pane_title: "old", kind: "line", text: "draft", at: 1 }));
     await page.render(<SettingsProvider><UnsentTextDialog machines={[machine]} target={{ machineId: "target-pc", pane }} canRecover={false} onRecover={() => true} onClose={() => undefined} /></SettingsProvider>);
     const lead = one('[class="unsent-lead"]');
     const item = one('[class="unsent-item"]');
@@ -66,7 +66,7 @@ describe("UnsentTextDialog", () => {
     win.setInterval = ((fn: () => void) => { tick = fn; return 1 as unknown as ReturnType<typeof setInterval>; }) as typeof setInterval;
     win.clearInterval = (() => undefined) as typeof clearInterval;
     try {
-      localStorage.setItem("ovis:unsent:tick", JSON.stringify({ id: "tick", machine_id: "target-pc", pane_id: "w1:p1", pane_title: "old", kind: "message", text: "draft", at: now }));
+      localStorage.setItem("pastir:unsent:tick", JSON.stringify({ id: "tick", machine_id: "target-pc", pane_id: "w1:p1", pane_title: "old", kind: "message", text: "draft", at: now }));
       await page.render(<SettingsProvider><UnsentTextDialog machines={[machine]} target={{ machineId: "target-pc", pane }} canRecover onRecover={() => true} onClose={() => undefined} /></SettingsProvider>);
       const time = () => one("time").textContent;
       expect(time()).toBe("this minute");

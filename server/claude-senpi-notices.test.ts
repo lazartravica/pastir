@@ -149,7 +149,7 @@ describe("senpi's own notices in a Claude Code SDK prompt", () => {
     });
 
     it("reads the same turns as the whole file", () => {
-      const root = mkdtempSync(join(tmpdir(), "ovis-senpi-notices-")); roots.push(root);
+      const root = mkdtempSync(join(tmpdir(), "pastir-senpi-notices-")); roots.push(root);
       const path = join(root, "session.jsonl");
       writeFileSync(path, recorded);
       const { turns } = transcriptPage("claude-transcript", path);

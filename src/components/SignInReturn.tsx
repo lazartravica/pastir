@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-/** How long the callback tab waits for the Ovis tab that started the sign-in before saying it is gone. */
+/** How long the callback tab waits for the Pastir tab that started the sign-in before saying it is gone. */
 const HAND_OVER_MS = 5_000;
 
 import { carriesReturn, handOverReturn } from "../lib/account/ownWindow.ts";
@@ -22,7 +22,7 @@ export function SignInReturn({ params }: { readonly params: string }) {
   return (
     <main className="app-crash">
       <div className="app-crash-card" role="status">
-        <p>{!carriesReturn(params) ? t("Nothing to finish here. Close this tab and go back to Ovis.") : taken ? t("Signed in. Close this tab and go back to Ovis.") : unanswered ? t("The Ovis tab that started this sign-in is gone. Close this tab and sign in again there.") : t("Finishing the sign-in in the Ovis tab that started it…")}</p>
+        <p>{!carriesReturn(params) ? t("Nothing to finish here. Close this tab and go back to Pastir.") : taken ? t("Signed in. Close this tab and go back to Pastir.") : unanswered ? t("The Pastir tab that started this sign-in is gone. Close this tab and sign in again there.") : t("Finishing the sign-in in the Pastir tab that started it…")}</p>
       </div>
     </main>
   );

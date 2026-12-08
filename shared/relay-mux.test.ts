@@ -12,8 +12,8 @@ const spki = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaxfR8uEsQkf4vOblY6RA8ncDfYEt6z
 const session = { flags: 0, stream_id: 0 } as const;
 const stream = { flags: 0, stream_id: 1 } as const;
 const frames: readonly MuxFrame[] = [
-  { ...session, type: FrameType.HELLO, payload: { protocol: "ovis-mux", versions: [1], features: [], required_features: [] } },
-  { ...session, type: FrameType.WELCOME, payload: { protocol: "ovis-mux", version: 1, features: [], limits: LIMITS_V1, nonce: "A".repeat(43), server_version: "0.4.20", relay_protocol: 1, min_supported_client: "0.4.20" } },
+  { ...session, type: FrameType.HELLO, payload: { protocol: "pastir-mux", versions: [1], features: [], required_features: [] } },
+  { ...session, type: FrameType.WELCOME, payload: { protocol: "pastir-mux", version: 1, features: [], limits: LIMITS_V1, nonce: "A".repeat(43), server_version: "0.4.20", relay_protocol: 1, min_supported_client: "0.4.20" } },
   { ...session, type: FrameType.AUTH, payload: { scheme: "device-key", device_id, signature: "A".repeat(86) } },
   { ...session, type: FrameType.AUTH_OK, payload: { session_id: "a".repeat(32), device_id, role: "drive" } },
   { ...session, type: FrameType.SESSION_ERROR, payload: { code: "protocol_error", message: "x".repeat(256) } },
@@ -28,8 +28,8 @@ const frames: readonly MuxFrame[] = [
   { ...stream, type: FrameType.HTTP_DATA, payload: new Uint8Array(16376).fill(0xff) },
   { ...stream, type: FrameType.HTTP_END, payload: { trailers: [["etag", "end"]] } },
   { ...stream, type: FrameType.HTTP_STOP_REQUEST, payload: null },
-  { ...stream, type: FrameType.WS_OPEN, payload: { device_id, target: "/ws?machine=abc", headers: [], protocols: ["ovis"] } },
-  { ...stream, type: FrameType.WS_ACCEPT, payload: { protocol: "ovis", headers: [] } },
+  { ...stream, type: FrameType.WS_OPEN, payload: { device_id, target: "/ws?machine=abc", headers: [], protocols: ["pastir"] } },
+  { ...stream, type: FrameType.WS_ACCEPT, payload: { protocol: "pastir", headers: [] } },
   { ...stream, type: FrameType.WS_DATA, flags: 3, payload: { total_message_bytes: 16372, data: new Uint8Array(16372) } },
   { ...stream, type: FrameType.WS_CLOSE, payload: { code: 4008, reason: "x".repeat(123), abort: true } },
   { ...stream, type: FrameType.CREDIT, payload: 0xffffffffffffffffn },
@@ -167,12 +167,12 @@ describe("envelope boundaries", () => {
     rejects(() => decodeFrame(wire(FrameType.HELLO, new Uint8Array([123, 34, 0xc3, 0x28, 34, 58, 49, 125]))));
   });
   for (const source of [
-    '{"protocol":"ovis-mux","versions":[1],"features":[],"required_features":[],"versions":[1]}',
-    '{"protocol":"ovis-mux","versions":[1],"features":[],"required_features":[],"\\u0076ersions":[1]}',
-    '{"protocol":"ovis-mux","versions":[1],"features":[],"required_features":[],"extra":{"a":1,"a":2}}',
-    '{"protocol":"ovis-mux","versions":[1],"features":[],"required_features":[],"extra":[{"a":1,"a":2}]}',
-    '{"protocol":"ovis-mux","versions":[1],"features":[],"required_features":[],}',
-    '{"protocol":"ovis-mux","versions":[1],"features":[],"required_features":[]/*comment*/}',
+    '{"protocol":"pastir-mux","versions":[1],"features":[],"required_features":[],"versions":[1]}',
+    '{"protocol":"pastir-mux","versions":[1],"features":[],"required_features":[],"\\u0076ersions":[1]}',
+    '{"protocol":"pastir-mux","versions":[1],"features":[],"required_features":[],"extra":{"a":1,"a":2}}',
+    '{"protocol":"pastir-mux","versions":[1],"features":[],"required_features":[],"extra":[{"a":1,"a":2}]}',
+    '{"protocol":"pastir-mux","versions":[1],"features":[],"required_features":[],}',
+    '{"protocol":"pastir-mux","versions":[1],"features":[],"required_features":[]/*comment*/}',
     '[]', 'null', '{}', '{"x":', '\ufeff{}',
   ]) {
     it(`rejects invalid or duplicate metadata ${source.slice(-40)}`, () => rejects(() => decodeFrame(wire(FrameType.HELLO, source))));
@@ -184,7 +184,7 @@ describe("envelope boundaries", () => {
     expect(decodeFrame(wire(FrameType.HELLO, source))).toEqual(frame);
   });
   it("handles deeply nested unknown JSON without recursive scanning", () => {
-    const source = '{"protocol":"ovis-mux","versions":[1],"features":[],"required_features":[],"extra":' + "[".repeat(1500) + "0" + "]".repeat(1500) + "}";
+    const source = '{"protocol":"pastir-mux","versions":[1],"features":[],"required_features":[],"extra":' + "[".repeat(1500) + "0" + "]".repeat(1500) + "}";
     expect(decodeFrame(wire(FrameType.HELLO, source)).type).toBe(FrameType.HELLO);
   });
 });
@@ -243,11 +243,11 @@ describe("header and target validation", () => {
 
 describe("metadata constraints", () => {
   const cases: readonly [number, unknown][] = [
-    [FrameType.HELLO, { protocol: "ovis-mux", versions: [], features: [], required_features: [] }],
-    [FrameType.HELLO, { protocol: "ovis-mux", versions: [1, 1], features: [], required_features: [] }],
-    [FrameType.HELLO, { protocol: "ovis-mux", versions: [65536], features: [], required_features: [] }],
-    [FrameType.HELLO, { protocol: "ovis-mux", versions: [1], features: [], required_features: ["x"] }],
-    [FrameType.HELLO, { protocol: "ovis-mux", versions: [1], features: ["UPPER"], required_features: [] }],
+    [FrameType.HELLO, { protocol: "pastir-mux", versions: [], features: [], required_features: [] }],
+    [FrameType.HELLO, { protocol: "pastir-mux", versions: [1, 1], features: [], required_features: [] }],
+    [FrameType.HELLO, { protocol: "pastir-mux", versions: [65536], features: [], required_features: [] }],
+    [FrameType.HELLO, { protocol: "pastir-mux", versions: [1], features: [], required_features: ["x"] }],
+    [FrameType.HELLO, { protocol: "pastir-mux", versions: [1], features: ["UPPER"], required_features: [] }],
     [FrameType.AUTH, { scheme: "device-token", token: "a".repeat(64) }],
     [FrameType.AUTH, { scheme: "device-key", device_id, signature: "A".repeat(85) + "B" }],
     [FrameType.PAIR, { code: "12345", label: "", public_key: spki }],
@@ -368,7 +368,7 @@ describe("relay hints", () => {
     payload: { session_id: "a".repeat(32), device_id: "b".repeat(16), role: "drive", ...(relays === undefined ? {} : { relays }) } }) as MuxFrame;
 
   it("carries a PC's relays in AUTH_OK, and none when it names none", () => {
-    const relays = ["wss://relay-ap.ovis.sh", "wss://relay.ovis.sh"];
+    const relays = ["wss://relay-ap.pastir.invalid", "wss://relay.pastir.invalid"];
     expect(decodeFrame(encodeFrame(authOk(relays))).payload).toEqual(authOk(relays).payload);
     expect(decodeFrame(encodeFrame(authOk())).payload).not.toHaveProperty("relays");
   });
@@ -380,7 +380,7 @@ describe("relay hints", () => {
   });
 
   it("takes only a few wss origins", () => {
-    for (const relays of [["https://relay.ovis.sh"], ["wss://relay.ovis.sh/path"], ["wss://user@relay.ovis.sh"], "wss://relay.ovis.sh",
+    for (const relays of [["https://relay.pastir.invalid"], ["wss://relay.pastir.invalid/path"], ["wss://user@relay.pastir.invalid"], "wss://relay.pastir.invalid",
       ["wss://a.example", "wss://b.example", "wss://c.example"]]) {
       expect(() => encodeFrame(authOk(relays))).toThrow(MuxProtocolError);
     }
@@ -413,7 +413,7 @@ describe("direct carriers", () => {
 
 describe("key proof (device-row-states T71, T72; S2-13 wire)", () => {
   it("T71: a HELLO that offers key-proof-1 parses", () => {
-    const hello: MuxFrame = { ...session, type: FrameType.HELLO, payload: { protocol: "ovis-mux", versions: [1], features: [KEY_PROOF_FEATURE], required_features: [] } };
+    const hello: MuxFrame = { ...session, type: FrameType.HELLO, payload: { protocol: "pastir-mux", versions: [1], features: [KEY_PROOF_FEATURE], required_features: [] } };
     expect(KEY_PROOF_FEATURE).toBe("key-proof-1");
     expect(decodeFrame(encodeFrame(hello))).toEqual(hello);
   });
@@ -442,7 +442,7 @@ describe("key proof (device-row-states T71, T72; S2-13 wire)", () => {
   });
 });
 
-describe("the members an Ovis from 0.5.10 to 0.5.13 sent for the account's signed list", () => {
+describe("the members an Pastir from 0.5.10 to 0.5.13 sent for the account's signed list", () => {
   it("are read past: a PAIR_REQUEST with a card and an AUTH_OK that names a list decode as the frames without them", () => {
     const pair = { label: "Phone", public_key: spki, commitment: "A".repeat(43) };
     expect(decodeFrame(wire(FrameType.PAIR_REQUEST, JSON.stringify({ ...pair, list_enc: spki, list_card: "A".repeat(86) }), 0, 0)).payload).toEqual(pair);

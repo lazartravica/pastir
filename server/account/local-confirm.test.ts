@@ -17,7 +17,7 @@ const ends: (() => void)[] = [];
 afterEach(() => { for (const end of ends.splice(0)) end(); });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-confirm-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-confirm-"));
   ends.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -305,7 +305,7 @@ test.if(linux)("N6: the desktop-owner descriptor and its argument reach no child
   const report = JSON.parse(await bounded(new Response(run.stdout).text())) as { channel: string; taken: boolean; argv: string[]; inherited: boolean };
   expect(report.channel).toStartWith("socket:");
   expect(report.taken).toBe(true);
-  expect(report.argv).toEqual(["ovis-server"]);
+  expect(report.argv).toEqual(["pastir-server"]);
   expect(report.inherited).toBe(false);
 });
 

@@ -78,7 +78,7 @@ export interface Config {
   /** the agent or herdr may change between an Enter's `committing` and the Enter reaching the agent */
   slowEnter: boolean;
   /**
-   * Codex is on the server Ovis started for it (server/approvals/codex.ts), which a send asks before it types: at rest it
+   * Codex is on the server Pastir started for it (server/approvals/codex.ts), which a send asks before it types: at rest it
    * takes a message as a turn and tells that turn's end, on a turn it takes nothing and tells that turn's end, and it can
    * lose its connection at any time. Where it answers neither, the message is typed as in every other run
    */
@@ -386,7 +386,7 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
   const statusOf = (w: World): St => (w.blocked ? "blocked" : w.turn !== null ? "working" : config.rest);
   const item = (inst: Inst, id: string): Rec => inst.records.get(id) ?? { owner: "", paneId: "", lease: null, identity: IDENTITY, inFlight: false, message: { id, request_id: 0, text: id, state: "gone", created_at: "" } };
   const end = (w: World, task: Task): void => { w.tasks = w.tasks.filter((other) => other !== task); };
-  /** What the agent does with an Enter (the explorer's description, not Ovis code). */
+  /** What the agent does with an Enter (the explorer's description, not Pastir code). */
   const enterLands = (w: World, task: Task | null, inQueue: boolean): void => {
     if (config.free) return;
     if (task?.kind === "auto" && checks("NoAutomaticEnterIntoQueuedTurn") && (w.turn === "queue" || w.aq.length > 0)) {
@@ -437,7 +437,7 @@ export async function explore(config: Config, limit = 60_000_000): Promise<Resul
       for (const task of w.tasks) if (task.lane === pane) { task.fresh = false; if (task.reading && tracked) { task.over = status; task.overAt = at; } }
     };
     if (config.free) for (const status of EVENTS) out.push([`status event applied: ${status}`, (w, inst) => applied(w, inst, status, 0, w.pane)]);
-    // ---- the agent and herdr (described, not Ovis code) ----
+    // ---- the agent and herdr (described, not Pastir code) ----
     else {
       // nothing more is read of a pane that has ended: only the events already sent still arrive
       if (!w0.gone) {

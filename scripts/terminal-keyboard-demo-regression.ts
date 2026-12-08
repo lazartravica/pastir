@@ -19,7 +19,7 @@ import { buildDemoApp } from "./demo-build.ts";
 import { appFaces } from "./app-faces.ts";
 import { shownRow, shownRows } from "./shown-rows.ts";
 import { serveDemo } from "./demo-server.ts";
-const SETTINGS_KEY = "ovis:settings";
+const SETTINGS_KEY = "pastir:settings";
 const PREFIX = "/herdr-web-ui/demo/app/";
 /**
  * Fake time run past the last change: PaneTerminal fits a changed host RESIZE_SETTLE_MS (120 ms) after
@@ -91,8 +91,8 @@ async function phone(browser: Browser, settings: Settings, viewport = PHONE): Pr
   const context = await appContext(browser, { viewport, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   await context.addInitScript(({ key, settings, pane, height, keyBarItems }) => {
     if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ keyBarItems, ...settings }));
-    localStorage.setItem(`ovis:view:${pane}`, "terminal");
-    if (localStorage.getItem("ovis:phone-tabs") === null) localStorage.setItem("ovis:phone-tabs", JSON.stringify("header"));
+    localStorage.setItem(`pastir:view:${pane}`, "terminal");
+    if (localStorage.getItem("pastir:phone-tabs") === null) localStorage.setItem("pastir:phone-tabs", JSON.stringify("header"));
     const visual = window.visualViewport!;
     let current = height;
     Object.defineProperty(visual, "height", { get: () => current });
@@ -178,7 +178,7 @@ const control = (page: Page): Promise<ControlState> => page.evaluate((row) => {
     active: active instanceof HTMLElement && active !== document.body ? active.className : null,
     direct: document.querySelector("[data-direct-typing]") !== null,
     grid: { rows: document.querySelectorAll(row).length, width: Math.round(screen?.width ?? 0), height: Math.round(screen?.height ?? 0) },
-    settings: localStorage.getItem("ovis:settings"),
+    settings: localStorage.getItem("pastir:settings"),
     frames: (window as unknown as QaWindow).sentFrames.map((frame) => frame.type),
   };
 }, shownRow(".pane-frame:not(.is-hidden)"));
@@ -400,7 +400,7 @@ async function keyboardOnRequest(browser: Browser): Promise<Record<string, unkno
   const results: Record<string, unknown>[] = [];
   for (const onRequest of [false, true]) {
     const context = await phone(browser, { language: "en", theme: "dark", terminalInputMode: "line", defaultView: "terminal" });
-    if (onRequest) await context.addInitScript(() => { localStorage.setItem("ovis:terminal-keyboard-on-request", "true"); });
+    if (onRequest) await context.addInitScript(() => { localStorage.setItem("pastir:terminal-keyboard-on-request", "true"); });
     try {
       const { page, errors } = await open(context, true);
       await ready(page);
@@ -488,7 +488,7 @@ async function foldKeyBar(browser: Browser): Promise<Record<string, unknown>> {
   const results: Record<string, unknown> = {};
   for (const fold of [false, true]) {
     const context = await phone(browser, { language: "en", theme: "dark", terminalInputMode: "line", defaultView: "terminal" });
-    if (fold) await context.addInitScript(() => { localStorage.setItem("ovis:terminal-fold-key-bar", "true"); });
+    if (fold) await context.addInitScript(() => { localStorage.setItem("pastir:terminal-fold-key-bar", "true"); });
     try {
       const { page, errors } = await open(context);
       const keys = page.locator(".pane-frame:not(.is-hidden) .terminal-input-keys");
@@ -883,7 +883,7 @@ async function captureSet(browser: Browser, dir: string): Promise<Capture[]> {
       await shot(page, `390-${theme}-disabled-offline`, meta("direct typing, the connection dropped (reconnect held, inside the grace): the bar and the control disabled"), true);
       assert.deepEqual(await offlineNow(), [true, false, true], "still offline after the capture: the screenshot shows the offline state");
       await page.keyboard.press("Shift");
-      await page.getByText("Reconnecting to Ovis…").waitFor();
+      await page.getByText("Reconnecting to Pastir…").waitFor();
       // Keep the socket refused while the header schedules and runs its own grace timer.
       // The paused clock is only needed to capture the state before that timer expires.
       await page.clock.resume();
@@ -928,7 +928,7 @@ async function captureSet(browser: Browser, dir: string): Promise<Capture[]> {
     try {
       await desktop.addInitScript(({ key, settings, pane }) => {
         if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(settings));
-        localStorage.setItem(`ovis:view:${pane}`, "terminal");
+        localStorage.setItem(`pastir:view:${pane}`, "terminal");
       }, { key: SETTINGS_KEY, settings: { language: "en", theme, terminalInputMode: "line", defaultView: "terminal" }, pane: panes.shell });
       const page = await openForCapture(desktop);
       assert.equal(await page.locator(".key-bar").isVisible(), false, "a desktop shows no key bar under the terminal");

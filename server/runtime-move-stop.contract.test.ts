@@ -10,7 +10,7 @@ import { createServer } from "./index.ts";
 
 const SECRET = "test-runtime-move-stop-secret";
 const WAIT_MS = 20_000;
-const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-runtime-move-stop-")));
+const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-runtime-move-stop-")));
 const facts: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: { installed: true, running: true }, app_installed: false, switch_to: "herdr-core", locked: null };
 const runtimeService: RuntimeService = { facts: () => facts, request: () => ({ ok: true }), switching: () => false };
 const workspaces: string[] = [];

@@ -55,7 +55,7 @@ await withDemoBrowser({ tempPrefix: "opencode-prompt-browser-", serve, afterTran
       viewport: { width, height: 900 }, isMobile: width === 390, hasTouch: width === 390, deviceScaleFactor: width === 390 ? 3 : 1,
     });
     try {
-      await context.addInitScript((settings) => localStorage.setItem("ovis:settings", JSON.stringify(settings)), { language, theme });
+      await context.addInitScript((settings) => localStorage.setItem("pastir:settings", JSON.stringify(settings)), { language, theme });
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -102,7 +102,7 @@ await withDemoBrowser({ tempPrefix: "opencode-prompt-browser-", serve, afterTran
     const language = "ko";
     const context = await newContext({ viewport: { width, height: 900 }, isMobile: width === 390, hasTouch: width === 390 });
     try {
-      await context.addInitScript((settings) => localStorage.setItem("ovis:settings", JSON.stringify(settings)), { language, theme });
+      await context.addInitScript((settings) => localStorage.setItem("pastir:settings", JSON.stringify(settings)), { language, theme });
       const page = await context.newPage();
       await page.goto(`${baseUrl}?pane=${encodeURIComponent(panes.web)}`);
       await page.locator(".prompt-card").waitFor();

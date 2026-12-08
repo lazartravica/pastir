@@ -44,7 +44,7 @@ const HOW = /^[a-z][a-z0-9_]{0,31}$/;
 export function howOf(row: SeenPc | undefined): SeenHow {
   return row !== undefined && HOWS.includes(row.how as SeenHow) ? row.how as SeenHow : "none";
 }
-const keyOf = (account: string): string => `ovis:seen-pcs:${account}`;
+const keyOf = (account: string): string => `pastir:seen-pcs:${account}`;
 const isSeconds = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -109,7 +109,7 @@ async function change(account: string, storage: Storage | null, edit: (record: S
     try { storage.setItem(keyOf(account), JSON.stringify(after)); } catch { /* no room, or no storage: the history starts later */ }
   };
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
-  await (locks ? locks.request(`ovis:seen-pcs:${account}`, write) : write());
+  await (locks ? locks.request(`pastir:seen-pcs:${account}`, write) : write());
 }
 
 /** The PC at `endpoint` let this device in, in a session of a device signed in to `account`. */

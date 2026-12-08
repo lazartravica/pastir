@@ -188,14 +188,14 @@ test("checking out the beta tag stamps the beta version cleanly for vite and ser
     mkdirSync(join(byTag, "dist"));
     writeFileSync(join(byTag, "dist", "build.json"), `${JSON.stringify({ revision, dirty, version: stamped })}\n`);
     expect(buildVersion(byTag)).toBe("0.5.16-beta.1");
-    expect(buildRevision(byTag, { OVIS_DESKTOP_APP: "1" })).toBe(sha);
+    expect(buildRevision(byTag, { PASTIR_DESKTOP_APP: "1" })).toBe(sha);
 
     // Editing package.json before staging would mark the tree dirty and drop buildRevision() in the desktop app.
     writeFileSync(join(byTag, "package.json"), `${JSON.stringify({ version: "0.5.16-beta.1" })}\n`);
     const dirtyAfterEdit = git(byTag, "status", "--porcelain", "--untracked-files=normal") !== "";
     expect(dirtyAfterEdit).toBe(true);
     writeFileSync(join(byTag, "dist", "build.json"), `${JSON.stringify({ revision, dirty: dirtyAfterEdit, version: stamped })}\n`);
-    expect(buildRevision(byTag, { OVIS_DESKTOP_APP: "1" })).toBeUndefined();
+    expect(buildRevision(byTag, { PASTIR_DESKTOP_APP: "1" })).toBeUndefined();
   });
 });
 
@@ -221,7 +221,7 @@ async function publishNightly(dir: string, setup: { apk: string; bytes: string; 
     '  "api "*) echo ahead ;;',
     "esac",
   ].join("\n") + "\n");
-  writeFileSync(join(tools, "aapt2"), `#!/bin/bash\necho "package: name='sh.ovis.app.nightly' versionCode='5540' versionName='1.0.12-nightly.5540' platformBuildVersionName='16'"\n`);
+  writeFileSync(join(tools, "aapt2"), `#!/bin/bash\necho "package: name='sh.pastir.app.nightly' versionCode='5540' versionName='1.0.12-nightly.5540' platformBuildVersionName='16'"\n`);
   chmodSync(join(bin, "gh"), 0o755);
   chmodSync(join(tools, "aapt2"), 0o755);
   writeFileSync(join(dir, "android", setup.apk), setup.bytes);
@@ -238,8 +238,8 @@ async function publishNightly(dir: string, setup: { apk: string; bytes: string; 
 }
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
-const NEW_APK = "Ovis-android-nightly-20261207-8a0aa6072.apk";
-const OLD_APK = "Ovis-android-nightly-20261206-1111aaaa2.apk";
+const NEW_APK = "Pastir-android-nightly-20261207-8a0aa6072.apk";
+const OLD_APK = "Pastir-android-nightly-20261206-1111aaaa2.apk";
 
 test("android-publish uploads the APK, then version.json naming it, and removes the older APK and version.json", async () => {
   await withDir(async (dir) => {

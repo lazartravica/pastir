@@ -1,19 +1,19 @@
-export const SHEET_HISTORY_KEY = "ovis:sheet";
-export const SHEET_UNDER_KEY = "ovis:sheet-under";
+export const SHEET_HISTORY_KEY = "pastir:sheet";
+export const SHEET_UNDER_KEY = "pastir:sheet-under";
 /**
  * where an entry lies in the tab's history: a key of its own and its count, written by
  * lib/sheetHistory.ts on every entry where the browser tells neither (no Navigation API)
  */
-export const PLACE_KEY = "ovis:place";
+export const PLACE_KEY = "pastir:place";
 
-export const SEEN_KEY = "ovis:seen";
+export const SEEN_KEY = "pastir:seen";
 
-export const FILE_PREVIEW_KEY = "ovis:file-preview";
-export const REPO_DIFF_KEY = "ovis:repo-diff";
+export const FILE_PREVIEW_KEY = "pastir:file-preview";
+export const REPO_DIFF_KEY = "pastir:repo-diff";
 
-export const WEB_PANEL_KEY = "ovis:web-panel";
-export const WEB_PANEL_DOCKED_KEY = "ovis:web-panel-docked";
-export const WEB_PANEL_BELOW_KEY = "ovis:web-panel-below";
+export const WEB_PANEL_KEY = "pastir:web-panel";
+export const WEB_PANEL_DOCKED_KEY = "pastir:web-panel-docked";
+export const WEB_PANEL_BELOW_KEY = "pastir:web-panel-below";
 
 export function webPagesBelow(state: Record<string, unknown>): number {
   const below = state[WEB_PANEL_BELOW_KEY];

@@ -16,9 +16,9 @@ import { approveJoins, approveWaiting, link, linkSettings, type JoinOutcome, typ
 import { COMMAND_ALIASES } from "./plugin-runtime.ts";
 
 const ORIGIN = "http://127.0.0.1:7317";
-const CLOSING = "The sign-in was only for this and ends with it; nothing of it is kept on this PC.\nCheck: ovis status      Undo: ovis logout\n";
-const FIRST_JOIN_HINT = "If your phone asks for six digits when you open old-desktop, run ovis approve on this PC and type them.\n";
-/** How `ovis add` ends at a terminal once this PC is added, with Enter typed at its first question */
+const CLOSING = "The sign-in was only for this and ends with it; nothing of it is kept on this PC.\nCheck: pastir status      Undo: pastir logout\n";
+const FIRST_JOIN_HINT = "If your phone asks for six digits when you open old-desktop, run pastir approve on this PC and type them.\n";
+/** How `pastir add` ends at a terminal once this PC is added, with Enter typed at its first question */
 const ADDED_HERE = "Added. Open old-desktop from My PCs on your phone. If the phone shows six digits, type them here (Enter to finish without): ";
 const FINISHED = `${ADDED_HERE}Finished without letting a device in. ${FIRST_JOIN_HINT}${CLOSING}`;
 const SERVICE = "https://account.test";
@@ -28,7 +28,7 @@ const scratch: string[] = [];
 afterEach(() => { for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function identity() {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-link-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-link-"));
   scratch.push(dir);
   return loadRelayIdentity(dir);
 }
@@ -118,7 +118,7 @@ function expectQrCode(text: string): void {
   expect(rows.slice(bottom - 3, bottom).map((row) => row.slice(0, 9))).toEqual(finder);
 }
 
-describe("ovis link, on the PC itself", () => {
+describe("pastir link, on the PC itself", () => {
   it("refuses a server that is not on this machine, before asking it anything", async () => {
     const pc = localPc(() => Response.json({}));
     const out: string[] = [];
@@ -150,7 +150,7 @@ describe("ovis link, on the PC itself", () => {
         // the page asks for the offer after the code, never beside it: the code starts a new pairing
         expect(offers).toBe(minted - 1);
         if (++offers === 2) stop.abort();
-        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: String(100000 + offers) }, "https://app.ovis.sh"), expires_at: new Date(time.now() + 600_000).toISOString() });
+        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: String(100000 + offers) }, "https://app.pastir.invalid"), expires_at: new Date(time.now() + 600_000).toISOString() });
       }
       if (path === "/api/devices/pair/cancel") { cancelled++; cancels.push(await request.json()); return Response.json({ ok: true }); }
       return undefined;
@@ -161,7 +161,7 @@ describe("ovis link, on the PC itself", () => {
     const text = out.join("");
     expect(text).toContain("ABCD-EFGH-JK");
     expect(text).toContain("MNPQ-RSTV-WX");
-    expect(text).toContain("On the other device, open app.ovis.sh, choose Pair with a code");
+    expect(text).toContain("On the other device, open app.pastir.invalid, choose Pair with a code");
     expect(text).toContain("On the other device, open app.example.test, choose Pair with a code");
     expect(text).toContain(pc.server_id.match(/.{4}/g)!.join(" "));
     expectQrCode(text);
@@ -182,7 +182,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc(async (request, path) => {
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
       if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", expires_at: new Date(Date.now() + 600_000).toISOString(), server_id: pc.server_id, pairing: { id: "p1" } });
-      if (path === "/api/relay/offer") return Response.json({ url: "https://app.ovis.sh/s/x/#offer=garbage" });
+      if (path === "/api/relay/offer") return Response.json({ url: "https://app.pastir.invalid/s/x/#offer=garbage" });
       if (path === "/api/devices/pair/cancel") { cancelled.push(await request.json()); return Response.json({ ok: true }); }
       return undefined;
     });
@@ -201,7 +201,7 @@ describe("ovis link, on the PC itself", () => {
       if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", expires_at: new Date(time.now() + 600_000).toISOString(), server_id: pc.server_id, pairing: { id: `p${offers + 1}` } });
       if (path === "/api/relay/offer") {
         if (++offers === 2) return Response.json({ error: { code: "internal_error", message: "internal error (x)" } }, { status: 500 });
-        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "111111" }, "https://app.ovis.sh"), expires_at: new Date(time.now() + 600_000).toISOString(), pairing: { id: request.headers.get("x-ovis-pairing") } });
+        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "111111" }, "https://app.pastir.invalid"), expires_at: new Date(time.now() + 600_000).toISOString(), pairing: { id: request.headers.get("x-pastir-pairing") } });
       }
       if (path === "/api/devices/pair/cancel") { cancels.push(await request.json()); return Response.json({ ok: true }); }
       return undefined;
@@ -224,7 +224,7 @@ describe("ovis link, on the PC itself", () => {
       }
       if (path === "/api/relay/start") { phase = "connecting"; return Response.json({ phase, blocked: null }); }
       if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", expires_at: new Date(Date.now() + 600_000).toISOString(), server_id: pc.server_id });
-      if (path === "/api/relay/offer") { stop.abort(); return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString() }); }
+      if (path === "/api/relay/offer") { stop.abort(); return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.pastir.invalid"), expires_at: new Date(Date.now() + 600_000).toISOString() }); }
       if (path === "/api/relay/code/cancel") return Response.json({ ok: true });
       return undefined;
     });
@@ -241,7 +241,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc((request, path) => {
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
       if (path === "/api/relay/code") return Response.json({ error: { code: "internal_error", message: "internal error (x)" } }, { status: 500 });
-      if (path === "/api/relay/offer") { stop.abort(); return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString() }); }
+      if (path === "/api/relay/offer") { stop.abort(); return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.pastir.invalid"), expires_at: new Date(Date.now() + 600_000).toISOString() }); }
       if (path === "/api/devices/pair/cancel") { cancelled++; return Response.json({ ok: true }); }
       return undefined;
     });
@@ -263,13 +263,13 @@ describe("ovis link, on the PC itself", () => {
         if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
         if (path === refusing) return Response.json({ error: { code: "machine_profile", message: "A machine takes devices through its account." } }, { status: 409 });
         if (path === "/api/relay/code") return Response.json({ error: { code: "code_unavailable", message: "no typed code" } }, { status: 409 });
-        if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString() });
+        if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.pastir.invalid"), expires_at: new Date(Date.now() + 600_000).toISOString() });
         if (path === "/api/devices/pair/cancel") return Response.json({ ok: true });
         return undefined;
       });
       const out: string[] = [];
       expect(await link(["--code"], { origin: ORIGIN, headers: {}, fetch: local.fetch, out: (text) => out.push(text), signal: new AbortController().signal, lines: answers(), accountService: SERVICE })).toBe(1);
-      expect([refusing, out.join("")]).toEqual([refusing, "This PC runs the machine profile, which takes devices through its Ovis account, not with a code. Run ovis add to add this machine to your Ovis account; every device of that account can then use it.\n"]);
+      expect([refusing, out.join("")]).toEqual([refusing, "This PC runs the machine profile, which takes devices through its Pastir account, not with a code. Run pastir add to add this machine to your Pastir account; every device of that account can then use it.\n"]);
       const posts = local.calls.filter((call) => call.method === "POST").map((call) => call.path);
       expect(posts).toEqual(refusing === "/api/relay/code" ? ["/api/relay/code"] : ["/api/relay/code", "/api/relay/offer"]);
     }
@@ -305,9 +305,9 @@ describe("ovis link, on the PC itself", () => {
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: options.enforcing && named === null ? "error" : "online", blocked: null });
       if (path === "/api/account/relay-account") { named = (await request.json() as { account: string }).account; return new Response(null, { status: 204 }); }
       if (path === "/api/relay/link") {
-        expect(request.headers.get("x-ovis-local-only")).toBe("1");
+        expect(request.headers.get("x-pastir-local-only")).toBe("1");
         linkAsked++;
-        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       }
       if (path === "/api/relay/pairings") return Response.json({ pairings: linkAsked > 0 && decisions.length === 0 ? [{ id: "p1", label: "Hako's iPhone", digits: "123456", intent: "account", expires_at: new Date(time.now() + 60_000).toISOString() }] : [] });
       if (path === "/api/relay/pairing") {
@@ -364,7 +364,7 @@ describe("ovis link, on the PC itself", () => {
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
       if (path === "/api/account/relay-account") { named.push((await request.json() as { account: string }).account); return new Response(null, { status: 204 }); }
       if (path === "/api/relay/link") { began ??= time.now(); linkAt.push(elapsed()); }
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/pairings") { polls++; time.pass(typeof latency === "number" ? latency : latency(polls, elapsed())); return Response.json({ pairings: [] }); }
       return undefined;
     });
@@ -389,7 +389,7 @@ describe("ovis link, on the PC itself", () => {
     expect(order.join(" ")).toBe(["link", ...Array(16).fill("poll"), "link", ...Array(15).fill("poll"), "link", ...Array(9).fill("poll")].join(" "));
     for (const call of calls.filter((entry) => entry.path === "/api/relay/link")) {
       expect(call.method).toBe("POST");
-      expect(call.headers.get("x-ovis-local-only")).toBe("1");
+      expect(call.headers.get("x-pastir-local-only")).toBe("1");
       expect(call.body).toBe("{}");
     }
     expect(writes).toEqual([`PUT /v1/pcs/${pc.server_id} at poll 0`]);
@@ -414,7 +414,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/pairings") { if (++polls >= joinsAt) account = "acct_1"; return Response.json({ pairings: [] }); }
       return undefined;
     });
@@ -482,15 +482,15 @@ describe("ovis link, on the PC itself", () => {
   it("does not call this PC added when it turns out to be in another account after a late unanswered call", async () => {
     const { code, out, writes, pc } = await waiting((_polls, elapsed) => ({ account: elapsed >= 25 * 60_000 ? "acct_other" : null }), (elapsed) => elapsed >= 25 * 60_000 && elapsed < 25 * 60_000 + 1_000);
     expect(code).toBe(1);
-    expect(out.at(-1)).toContain("This PC joined another Ovis account (acct_other)");
+    expect(out.at(-1)).toContain("This PC joined another Pastir account (acct_other)");
     expect(out.join("")).not.toContain("this PC is in your account");
     expect(writes.at(-1)).toMatch(new RegExp(`^DELETE /v1/pcs/${pc.server_id} `));
   });
 
-  it("waits for an Ovis server that restarts, and asks for its window again with the first call it answers", async () => {
+  it("waits for an Pastir server that restarts, and asks for its window again with the first call it answers", async () => {
     const { code, out, calls, linkAt } = await waiting((_polls, elapsed) => ({ account: elapsed >= 60_000 ? "acct_1" : null }), (elapsed) => elapsed >= 40_000 && elapsed < 50_000);
     expect(code).toBe(0);
-    expect(out.filter((text) => text.includes("not answering"))).toEqual(["The Ovis on this PC is not answering (is it restarting?). Waiting for it…\n"]);
+    expect(out.filter((text) => text.includes("not answering"))).toEqual(["The Pastir on this PC is not answering (is it restarting?). Waiting for it…\n"]);
     expect(out.filter((text) => text.includes("answers again"))).toHaveLength(1);
     // the listing's own, the 30-second one, then at once when the server is back (a restarted server has no window)
     expect(linkAt).toEqual([0, 30_000, 50_000]);
@@ -503,7 +503,7 @@ describe("ovis link, on the PC itself", () => {
   it("stops when the server goes away too late in the run to ask for its window again", async () => {
     const { code, out, linkAt } = await waiting(() => ({ account: null }), (elapsed) => elapsed >= 25 * 60_000);
     expect(code).toBe(1);
-    expect(out.at(-1)).toBe("The Ovis on this PC stopped answering, too close to this run's 30 minutes to open its approval window again. Run this again once it is back.\n");
+    expect(out.at(-1)).toBe("The Pastir on this PC stopped answering, too close to this run's 30 minutes to open its approval window again. Run this again once it is back.\n");
     expect(Math.max(...linkAt)).toBe(20 * 60_000);
   });
 
@@ -534,7 +534,7 @@ describe("ovis link, on the PC itself", () => {
     const { code, text, out } = await waiting((polls) => ({ account: polls >= 1 ? "acct_1" : null, enrolling: true }));
     expect(code).toBe(1);
     expect(text).not.toContain("This PC is in your account (");
-    expect(out.at(-1)).toBe("Stopped waiting after 30 minutes: this PC is in your account, but its other devices are not in yet. Open the Ovis app on the phone that added it, then run this again.\n");
+    expect(out.at(-1)).toBe("Stopped waiting after 30 minutes: this PC is in your account, but its other devices are not in yet. Open the Pastir app on the phone that added it, then run this again.\n");
   });
 
   it("run again while the account's other devices are still coming in, it waits for them without a sign-in", async () => {
@@ -548,18 +548,18 @@ describe("ovis link, on the PC itself", () => {
     expect(await link([], base)).toBe(0);
     expect(looks).toBe(4);
     expect(out[0]).toContain("its account's other devices are not in yet");
-    expect(out.at(-1)).toBe("This PC is in an Ovis account (acct_1): every device of that account can use it.\n");
+    expect(out.at(-1)).toBe("This PC is in an Pastir account (acct_1): every device of that account can use it.\n");
     out.length = 0;
     until = Infinity;
     expect(await link([], base)).toBe(1);
-    expect(out.at(-1)).toBe("Stopped waiting after 30 minutes: this PC is in the account, but its other devices are not in yet. Open the Ovis app on the phone that added it, then run this again.\n");
+    expect(out.at(-1)).toBe("Stopped waiting after 30 minutes: this PC is in the account, but its other devices are not in yet. Open the Pastir app on the phone that added it, then run this again.\n");
     expect(local.calls.every((call) => call.path === "/api/account/status")).toBe(true);
   });
 
   it("fails, naming both accounts and the way out, when this PC ended in another account than the one that signed in", async () => {
     const { code, text, out, writes, pc, named, service } = await waiting((polls) => ({ account: polls >= 2 ? "acct_someone_else_entirely" : null, enrolling: true }));
     expect(code).toBe(1);
-    expect(out.at(-1)).toBe("This PC joined another Ovis account (acct_someone), not the one you signed in to (acct_1). It was taken off the list of the account you signed in to. If that was not you, open Settings → PCs & devices on this PC and choose Revoke all.\n");
+    expect(out.at(-1)).toBe("This PC joined another Pastir account (acct_someone), not the one you signed in to (acct_1). It was taken off the list of the account you signed in to. If that was not you, open Settings → PCs & devices on this PC and choose Revoke all.\n");
     expect(writes).toEqual([`PUT /v1/pcs/${pc.server_id} at poll 0`, `DELETE /v1/pcs/${pc.server_id} at poll 2`]);
     expect(service.pcs("acct_1")).toEqual([]);
     expect(named).toEqual(["acct_1", "acct_someone_else_entirely"]);
@@ -567,14 +567,14 @@ describe("ovis link, on the PC itself", () => {
     expect(text).not.toContain("Bringing in");
   });
 
-  it("links a PC whose Ovis relay asks for a pass: it signs in and names its account before waiting for the relay", async () => {
+  it("links a PC whose Pastir relay asks for a pass: it signs in and names its account before waiting for the relay", async () => {
     const { code, text, named, decisions } = await linkToAccount({ enforcing: true, approve: (service, shown) => service.approveDevice(shown, "acct_1") });
     expect([code, named]).toEqual([0, "acct_1"]);
     expect(decisions).toEqual([{ id: "p1", decision: "approve" }]);
     expect(text).toContain("This PC is in your account");
   });
 
-  it("shows the Ovis link page and its code, with a QR code, when the account service has it", async () => {
+  it("shows the Pastir link page and its code, with a QR code, when the account service has it", async () => {
     const { code, text, service } = await linkToAccount({
       prepare: (service) => service.offerLinkPage(["github", "google"]),
       approve: (service, shown) => service.approveOnLinkPage(shown, "acct_1", "google"),
@@ -633,7 +633,7 @@ describe("ovis link, on the PC itself", () => {
         const answer = service.fetch;
         Object.defineProperty(service, "fetch", { value: async (input: Request | string | URL, init?: RequestInit) => {
           const request = input instanceof Request ? input : new Request(input, init);
-          return new URL(request.url).pathname === "/v1/signin/ovis/device"
+          return new URL(request.url).pathname === "/v1/signin/pastir/device"
             ? Response.json({ error: { code: "rate_limited", message: "" } }, { status: 429 }) : answer(request);
         } });
       },
@@ -673,11 +673,11 @@ describe("ovis link, on the PC itself", () => {
     for (const other of ["acct_2", "acct_0123456789abcdeX", "acct_0123456789ab_"]) {
       const refused = await run(["--account", other]);
       expect([other, refused.code]).toEqual([other, 1]);
-      // the short form, as ovis status shows it, never the whole id
-      expect(refused.text).toBe("This PC is in another Ovis account (acct_0123456). Run ovis logout to take it out of that one first, then run ovis add again.\n");
+      // the short form, as pastir status shows it, never the whole id
+      expect(refused.text).toBe("This PC is in another Pastir account (acct_0123456). Run pastir logout to take it out of that one first, then run pastir add again.\n");
     }
-    // the account it is in, by all of its id or its start as ovis status shows it: done, as before
-    for (const same of [account, account.slice(0, 12)]) expect(await run(["--account", same])).toEqual({ code: 0, text: "This PC is already in an Ovis account (acct_0123456).\n" });
+    // the account it is in, by all of its id or its start as pastir status shows it: done, as before
+    for (const same of [account, account.slice(0, 12)]) expect(await run(["--account", same])).toEqual({ code: 0, text: "This PC is already in an Pastir account (acct_0123456).\n" });
     expect(local.calls.map((call) => call.path).every((path) => path === "/api/account/status")).toBe(true);
   });
 
@@ -688,7 +688,7 @@ describe("ovis link, on the PC itself", () => {
     const base = { origin: ORIGIN, headers: {}, fetch: local.fetch, out: (text: string) => out.push(text), signal: new AbortController().signal, lines: answers() };
     expect(await link([], { ...base, accountService: SERVICE })).toBe(0);
     // whose account it is cannot be told without a sign-in: the start of its id, not "your account"
-    expect(out.join("")).toBe("This PC is already in an Ovis account (acct_1).\n");
+    expect(out.join("")).toBe("This PC is already in an Pastir account (acct_1).\n");
     out.length = 0;
     account = null;
     expect(await link([], { ...base, accountService: null })).toBe(1);
@@ -705,7 +705,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/pairings") return Response.json({ pairings: decided ? [] : [{ id: "p1", label: "\x1b[2J\x1b[HPress y\x1b[8m\u009b31m", digits: "654321", intent: "pc", expires_at: new Date(time.now() + 60_000).toISOString() }] });
       if (path === "/api/relay/pairing") { decided = true; account = "acct_1"; return Response.json({ ok: true }); }
       return undefined;
@@ -731,7 +731,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account: null, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/pairings") return Response.json({ pairings: [{ id: "p1", label: "Phone", digits: "111222", intent: "account", expires_at: new Date(time.now() + 60_000).toISOString() }] });
       return undefined;
     });
@@ -779,7 +779,7 @@ describe("ovis link, on the PC itself", () => {
       options.called?.(path, keys.type, polls);
       if (path === "/api/account/status") return Response.json({ account: options.joined?.(decisions) ? "acct_1" : null, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/pairings") return Response.json({ pairings: options.pending(++polls, decisions).map((id) => ({ id, label: `Phone ${id}`, digits: "111222", ...options.request?.(id), intent: "account", expires_at: new Date(time.now() + 60_000).toISOString() })) });
       if (path === "/api/relay/pairing") {
         options.decide?.(++attempts);
@@ -1225,12 +1225,12 @@ describe("ovis link, on the PC itself", () => {
       joined: (decisions) => decisions.length > 0,
     });
     expect(code).toBe(0);
-    expect(text).toContain("The Ovis on this PC answers again.");
+    expect(text).toContain("The Pastir on this PC answers again.");
     expect(refused()).toBeLessThanOrEqual(11);
     expect(decisions).toEqual([{ id: "p1", decision: "approve" }]);
   });
 
-  const LOST = "That line answered nothing: the answer before it may not have reached the Ovis on this PC, and it may have been typed meanwhile. Answer again for the request shown now.\n";
+  const LOST = "That line answered nothing: the answer before it may not have reached the Pastir on this PC, and it may have been typed meanwhile. Answer again for the request shown now.\n";
 
   it("asks about a request again when its answer did not reach the server, rather than skipping it or sending the old answer", async () => {
     let prompts = 0;
@@ -1243,7 +1243,7 @@ describe("ovis link, on the PC itself", () => {
     expect(code).toBe(0);
     expect(out.filter((said) => said.includes("Enter to decline"))).toHaveLength(3);
     expect(out.filter((said) => said === LOST)).toHaveLength(1);
-    expect(text).toContain("Your answer may not have reached the Ovis on this PC. Phone p1 is asked about again if it is still waiting.");
+    expect(text).toContain("Your answer may not have reached the Pastir on this PC. Phone p1 is asked about again if it is still waiting.");
     expect(calls.filter((call) => call.path === "/api/relay/pairing").map((call) => JSON.parse(call.body))).toEqual([{ id: "p1", decision: "approve" }, { id: "p1", decision: "decline" }]);
     expect(decisions).toEqual([{ id: "p1", decision: "decline" }]);
   });
@@ -1452,7 +1452,7 @@ describe("ovis link, on the PC itself", () => {
   });
 
   it("approves nothing with a line from an input that is not a terminal, also when it comes long after a request's prompt", async () => {
-    // `(sleep 60; echo y) | ovis add`, or `yes | ovis add`: every line comes after a prompt, and nobody compared its digits
+    // `(sleep 60; echo y) | pastir add`, or `yes | pastir add`: every line comes after a prompt, and nobody compared its digits
     const { code, out, text, decisions } = await prompting({
       terminal: false,
       pending: (_polls, decisions) => decisions.length === 0 ? ["p1"] : decisions.length === 1 ? ["p2"] : [],
@@ -1558,7 +1558,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account, enrolling, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/pairings") {
         polls++;
         if (polls === 271) failPuts = true;
@@ -1596,7 +1596,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/pairings") {
         polls++;
         if (polls === 271) failPuts = 1;
@@ -1632,7 +1632,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc(async (request, path) => {
       if (path === "/api/account/status") return Response.json({ account, unlinked: [], removals: [], adds: [], blocked: [] });
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/pairings") {
         if (++polls === 271) loseDelete = true;
         if (polls === 273) { listedAfter = service.pcs("acct_1").length === 1; account = "acct_1"; }
@@ -1657,7 +1657,7 @@ describe("ovis link, on the PC itself", () => {
   });
 
   /**
-   * `ovis add` at a PC that takes the account's one-press admission (POST /api/account/one-press). It binds as
+   * `pastir add` at a PC that takes the account's one-press admission (POST /api/account/one-press). It binds as
    * server/account/one-press.ts does once the account service holds an admission of its listing by the account named.
    * A device of the account presses Add on this PC's card (`pressAfter`: right after that ask was answered), which is its
    * own fresh sign-in admitting the PC (src/components/UnconfirmedPcNotices.tsx). `stopAt`: Ctrl+C as that ask comes.
@@ -1721,7 +1721,7 @@ describe("ovis link, on the PC itself", () => {
         if (options.stopWhenNamed === true) stop.abort();
         return new Response(null, { status: 204 });
       }
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/link/close") return Response.json({ ok: true });
       if (path === "/api/relay/joins") {
         const listed = options.joins?.(++joinReads) ?? [];
@@ -1792,14 +1792,14 @@ describe("ovis link, on the PC itself", () => {
 
   // the id first, with where to compare it; the PCs as what that account lists, which a decoy account can copy
   const ASKED = [
-    "     Ovis account acct_1 (signed in with GitHub).",
+    "     Pastir account acct_1 (signed in with GitHub).",
     "     Compare this ID with Settings → Manage account → Account ID in your",
-    "     Ovis app, or with ovis status on a PC you already use.",
+    "     Pastir app, or with pastir status on a PC you already use.",
     "     That account lists no PCs yet.",
     "     Is this your account? Type yes to add this PC to it: ",
   ].join("\n");
-  const LISTED_AND_NAMED = "     This PC is listed in your account as old-desktop.\n\n2/2  Press Add on a device of your account\n     Open Ovis on your phone or another PC and press Add for old-desktop.\n";
-  const NO_TERMINAL = "Not run in a terminal, so nobody here can confirm the account that signs in. Run ovis add --account <your account id> (ovis status on a PC already in your account shows the id, and so does Manage account in Settings), or run ovis add in a terminal.\n";
+  const LISTED_AND_NAMED = "     This PC is listed in your account as old-desktop.\n\n2/2  Press Add on a device of your account\n     Open Pastir on your phone or another PC and press Add for old-desktop.\n";
+  const NO_TERMINAL = "Not run in a terminal, so nobody here can confirm the account that signs in. Run pastir add --account <your account id> (pastir status on a PC already in your account shows the id, and so does Manage account in Settings), or run pastir add in a terminal.\n";
 
   it("without --qr, asks whether the account is yours, waits for Add on a device of that account, takes its admission here, and comes online", async () => {
     const run = await pressing({ pressAfter: 2 });
@@ -1838,7 +1838,7 @@ describe("ovis link, on the PC itself", () => {
     for (const answer of ["y", "", "no", "yes please"]) {
       const run = await pressing({ confirm: answer });
       expect([answer, run.code]).toEqual([answer, 1]);
-      expect(run.text.endsWith("This PC was not listed in that account. Run ovis add again and sign in with your own account.\n")).toBe(true);
+      expect(run.text.endsWith("This PC was not listed in that account. Run pastir add again and sign in with your own account.\n")).toBe(true);
       expect(run.listed()).toEqual([]);
       expect(run.pressed).toEqual([]);
       expect(run.paths).not.toContain("POST /api/account/relay-account");
@@ -1852,9 +1852,9 @@ describe("ovis link, on the PC itself", () => {
       expect(put.ok).toBe(true);
     } });
     expect(named.code).toBe(0);
-    expect(named.text).toContain(`     Ovis app, or with ovis status on a PC you already use.\n     That account lists:\n       - Desk (added ${new Date(Date.parse("2026-11-06T12:00:00Z")).toISOString().slice(0, 10)})\n     Is this your account?`);
+    expect(named.text).toContain(`     Pastir app, or with pastir status on a PC you already use.\n     That account lists:\n       - Desk (added ${new Date(Date.parse("2026-11-06T12:00:00Z")).toISOString().slice(0, 10)})\n     Is this your account?`);
     // every line of the question fits 80 columns
-    const question = named.text.slice(named.text.indexOf("     Ovis account acct_1"), named.text.indexOf("Type yes to add this PC to it: ") + 31);
+    const question = named.text.slice(named.text.indexOf("     Pastir account acct_1"), named.text.indexOf("Type yes to add this PC to it: ") + 31);
     expect(question.split("\n").every((line) => line.length <= 80)).toBe(true);
   });
 
@@ -1873,7 +1873,7 @@ describe("ovis link, on the PC itself", () => {
       const run = await pressing({ args, terminal: false, isTty: false, pressAfter: 1 });
       expect([args, run.code]).toEqual([args, 0]);
       expect(run.text).not.toContain("Is this your account?");
-      expect(run.text).toContain("     Ovis account acct_1 (signed in with GitHub) is the one --account names.\n");
+      expect(run.text).toContain("     Pastir account acct_1 (signed in with GitHub) is the one --account names.\n");
       expect(run.text.endsWith(`Added. Open old-desktop from My PCs.\n${FIRST_JOIN_HINT}${CLOSING}`)).toBe(true);
       expect(run.text).not.toContain("\x1b");
       // nothing can be typed here, so no join is watched for
@@ -1884,25 +1884,25 @@ describe("ovis link, on the PC itself", () => {
   it("with --account naming another account than the one that signed in, lists nothing and says so", async () => {
     const run = await pressing({ args: ["--account", "acct_someone_else"], terminal: false, isTty: false, pressAfter: 1 });
     expect(run.code).toBe(1);
-    expect(run.text.endsWith("Signed in to Ovis account acct_1, not the one --account names (acct_someone), so this PC was not listed in it. Run ovis add again and sign in with that account.\n")).toBe(true);
+    expect(run.text.endsWith("Signed in to Pastir account acct_1, not the one --account names (acct_someone), so this PC was not listed in it. Run pastir add again and sign in with that account.\n")).toBe(true);
     expect(run.listed()).toEqual([]);
     expect(run.pressed).toEqual([]);
     expect(run.signedOut).toBe(true);
-    // a start shorter than ovis status shows names no account
+    // a start shorter than pastir status shows names no account
     const short = await pressing({ args: ["--account", "acct"], terminal: false, isTty: false });
     expect(short.code).toBe(1);
     expect(short.listed()).toEqual([]);
   });
 
   it("under the fleet preview, takes the press only at a terminal, and asks there even with --account", async () => {
-    const refused = await pressing({ settings: { OVIS_PREVIEW: "fleet" }, args: ["--account", "acct_1"], terminal: false, isTty: false });
+    const refused = await pressing({ settings: { PASTIR_PREVIEW: "fleet" }, args: ["--account", "acct_1"], terminal: false, isTty: false });
     expect(refused.code).toBe(1);
-    expect(refused.text).toBe("Adding this PC needs a terminal: there it asks whether the account that signed in is yours. Run ovis add in a terminal (over ssh, run ssh -t).\n");
+    expect(refused.text).toBe("Adding this PC needs a terminal: there it asks whether the account that signed in is yours. Run pastir add in a terminal (over ssh, run ssh -t).\n");
     expect(refused.paths).toEqual(["GET /api/account/status", "POST /api/account/one-press"]);
-    const asked = await pressing({ settings: { OVIS_PREVIEW: "fleet" }, args: ["--account", "acct_1"], pressAfter: 1 });
+    const asked = await pressing({ settings: { PASTIR_PREVIEW: "fleet" }, args: ["--account", "acct_1"], pressAfter: 1 });
     expect(asked.code).toBe(0);
     expect(asked.text).toContain(ASKED);
-    const declined = await pressing({ settings: { OVIS_PREVIEW: "fleet" }, args: ["--account", "acct_1"], confirm: "" });
+    const declined = await pressing({ settings: { PASTIR_PREVIEW: "fleet" }, args: ["--account", "acct_1"], confirm: "" });
     expect(declined.code).toBe(1);
     expect(declined.listed()).toEqual([]);
   });
@@ -1911,7 +1911,7 @@ describe("ovis link, on the PC itself", () => {
     for (const when of ["take", "relay"] as const) {
       const run = await pressing({ pressAfter: 1, stopWhenBound: when, relay: () => "connecting" });
       expect([when, run.code]).toEqual([when, 0]);
-      expect(run.text.endsWith("Stopped. This PC is in Ovis account acct_1 all the same: your devices can open old-desktop from My PCs once its relay is online. If that is not your account, run ovis logout now.\n")).toBe(true);
+      expect(run.text.endsWith("Stopped. This PC is in Pastir account acct_1 all the same: your devices can open old-desktop from My PCs once its relay is online. If that is not your account, run pastir logout now.\n")).toBe(true);
       expect(run.text).not.toContain("in no account");
       expect(run.listed().map((entry) => entry.listed_by_device)).toEqual([false]);
     }
@@ -1943,7 +1943,7 @@ describe("ovis link, on the PC itself", () => {
     const run = await pressing();
     expect(run.code).toBe(1);
     expect(run.askedAt.at(-1)! - run.askedAt[0]!).toBe(600_000);
-    expect(run.text).toContain("Nobody pressed Add for old-desktop within 10 minutes of its listing. This PC was taken off your account's list; it is in no account. Run ovis add to try again.\n");
+    expect(run.text).toContain("Nobody pressed Add for old-desktop within 10 minutes of its listing. This PC was taken off your account's list; it is in no account. Run pastir add to try again.\n");
     expect(run.listed()).toEqual([]);
     expect(run.signedOut).toBe(true);
   });
@@ -1960,7 +1960,7 @@ describe("ovis link, on the PC itself", () => {
   it("Ctrl+C while it waits takes this PC off the account's list, says it is in no account, and ends the sign-in", async () => {
     const run = await pressing({ stopAt: 2 });
     expect(run.code).toBe(1);
-    expect(run.text.endsWith("Stopped. This PC was taken off your account's list; it is in no account. Run ovis add to try again.\n")).toBe(true);
+    expect(run.text.endsWith("Stopped. This PC was taken off your account's list; it is in no account. Run pastir add to try again.\n")).toBe(true);
     expect(run.listed()).toEqual([]);
     expect(run.signedOut).toBe(true);
   });
@@ -1971,7 +1971,7 @@ describe("ovis link, on the PC itself", () => {
     // the window's close never left: the run was stopped before it
     expect(run.paths).not.toContain("POST /api/relay/link/close");
     expect(run.pressed).toEqual([]);
-    expect(run.text.endsWith("Stopped. This PC was taken off your account's list; it is in no account. Run ovis add to try again.\n")).toBe(true);
+    expect(run.text.endsWith("Stopped. This PC was taken off your account's list; it is in no account. Run pastir add to try again.\n")).toBe(true);
     expect(run.listed()).toEqual([]);
     expect(run.signedOut).toBe(true);
   });
@@ -1979,7 +1979,7 @@ describe("ovis link, on the PC itself", () => {
   it("Ctrl+C after a device pressed Add leaves the listing that device admitted, and says to run add again to finish", async () => {
     const run = await pressing({ pressAfter: 1, stopAt: 2 });
     expect(run.code).toBe(1);
-    expect(run.text.endsWith("Stopped. This PC is in no account yet, but your account still lists it. A device may have pressed Add just now. Run ovis add again to finish adding it.\n")).toBe(true);
+    expect(run.text.endsWith("Stopped. This PC is in no account yet, but your account still lists it. A device may have pressed Add just now. Run pastir add again to finish adding it.\n")).toBe(true);
     expect(run.listed().map((entry) => entry.admitted_at !== null)).toEqual([true]);
   });
 
@@ -1999,7 +1999,7 @@ describe("ovis link, on the PC itself", () => {
     const [, minutes, seconds] = /Waiting… \(up to (\d+):(\d\d), Ctrl\+C to stop\)/.exec(run.text) ?? [];
     expect(Number(minutes)).toBe(5);
     expect(run.askedAt.at(-1)! - run.askedAt[0]!).toBe((5 * 60 + Number(seconds)) * 1000);
-    expect(run.text).toContain("Nobody pressed Add for old-desktop within 10 minutes of its listing. This PC is in no account yet, but your account still lists it. On a device of your account, choose No or Remove from my account on its card, then run ovis add again.\n");
+    expect(run.text).toContain("Nobody pressed Add for old-desktop within 10 minutes of its listing. This PC is in no account yet, but your account still lists it. On a device of your account, choose No or Remove from my account on its card, then run pastir add again.\n");
     expect(run.listed()).toHaveLength(1);
   });
 
@@ -2007,7 +2007,7 @@ describe("ovis link, on the PC itself", () => {
     const run = await pressing({ prepare: listedEarlier(11 * 60_000) });
     expect(run.code).toBe(1);
     expect(run.pressed).toEqual([]);
-    expect(run.text).toContain("more than 10 minutes ago, so your devices no longer offer Add for it. On a device of your account, choose No or Remove from my account on its card, then run ovis add again.\n");
+    expect(run.text).toContain("more than 10 minutes ago, so your devices no longer offer Add for it. On a device of your account, choose No or Remove from my account on its card, then run pastir add again.\n");
     expect(run.text).not.toContain("2/2");
   });
 
@@ -2021,20 +2021,20 @@ describe("ovis link, on the PC itself", () => {
     } });
     expect(run.code).toBe(1);
     expect(run.pressed).toEqual(["acct_1"]);
-    expect(run.text).toContain("Your account lists this PC already, so your devices offer no Add for it, and no Add pressed in the last 10 minutes waits for it. Run ovis add --approve, then choose Add on this PC in Ovis on a device of your account and compare its number here.\n");
+    expect(run.text).toContain("Your account lists this PC already, so your devices offer no Add for it, and no Add pressed in the last 10 minutes waits for it. Run pastir add --approve, then choose Add on this PC in Pastir on a device of your account and compare its number here.\n");
     expect(run.listed()).toHaveLength(1);
   });
 
   it("says so when a device of the account chose No for this PC", async () => {
     const run = await pressing({ noAfter: 2 });
     expect(run.code).toBe(1);
-    expect(run.text).toContain("Nobody pressed Add for old-desktop within 10 minutes of its listing. Your account no longer lists this PC (a device chose No); it is in no account. Run ovis add to try again.\n");
+    expect(run.text).toContain("Nobody pressed Add for old-desktop within 10 minutes of its listing. Your account no longer lists this PC (a device chose No); it is in no account. Run pastir add to try again.\n");
   });
 
   it("says which other account this PC joined meanwhile, and takes it off the list of the one that signed in", async () => {
     const run = await pressing({ answer: (asks, state) => { if (asks === 2) state.account = "acct_other0000"; return undefined; } });
     expect(run.code).toBe(1);
-    expect(run.text).toContain("This PC joined another Ovis account (acct_other00), not the one you signed in to (acct_1). It is not on the list of the account you signed in to. If that was not you, open Settings → PCs & devices on this PC and choose Revoke all.\n");
+    expect(run.text).toContain("This PC joined another Pastir account (acct_other00), not the one you signed in to (acct_1). It is not on the list of the account you signed in to. If that was not you, open Settings → PCs & devices on this PC and choose Revoke all.\n");
     expect(run.listed()).toEqual([]);
   });
 
@@ -2048,14 +2048,14 @@ describe("ovis link, on the PC itself", () => {
   it("says why when this PC refuses the admission, and takes it off the account's list", async () => {
     const run = await pressing({ answer: () => Response.json({ error: { code: "identity_changed", message: "This PC's relay identity was reset while it was being added. Add it again." } }, { status: 409 }) });
     expect(run.code).toBe(1);
-    expect(run.text.endsWith("Could not add this PC: This PC's relay identity was reset while it was being added. Add it again. This PC was taken off your account's list; it is in no account. Run ovis add to try again.\n")).toBe(true);
+    expect(run.text.endsWith("Could not add this PC: This PC's relay identity was reset while it was being added. Add it again. This PC was taken off your account's list; it is in no account. Run pastir add to try again.\n")).toBe(true);
     expect(run.listed()).toEqual([]);
   });
 
   it("says this PC is added even when its relay does not come online in time", async () => {
     const run = await pressing({ pressAfter: 1, relay: () => "connecting" });
     expect(run.code).toBe(0);
-    expect(run.text).toContain(`Added: this PC is in your account (acct_1), but its Ovis relay did not come online within 30 seconds. Your devices can open old-desktop from My PCs once it does (ovis status says when).\n${FIRST_JOIN_HINT}${CLOSING}`);
+    expect(run.text).toContain(`Added: this PC is in your account (acct_1), but its Pastir relay did not come online within 30 seconds. Your devices can open old-desktop from My PCs once it does (pastir status says when).\n${FIRST_JOIN_HINT}${CLOSING}`);
     expect(run.paths).not.toContain("GET /api/relay/joins");
   });
 
@@ -2068,7 +2068,7 @@ describe("ovis link, on the PC itself", () => {
     const ASKED_AT = "2026-11-06T12:00:30.000Z";
     const at = new Date(ASKED_AT).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     const first = (id: string, label: string, digits: string): OwnJoin => ({ id, label, asked_at: ASKED_AT, digits });
-    const asks = (label: string) => `${label} asks to open this PC (from Ovis account acct_1, asked at ${at}). Type the six digits ${label} shows (one wrong entry ends this request), or press Enter to finish without: `;
+    const asks = (label: string) => `${label} asks to open this PC (from Pastir account acct_1, asked at ${at}). Type the six digits ${label} shows (one wrong entry ends this request), or press Enter to finish without: `;
     const after = (text: string) => text.slice(text.indexOf(WATCH));
 
     it("asks about the first join that comes by its device, shows none of its digits, and lets it in with the six typed here", async () => {
@@ -2176,7 +2176,7 @@ describe("ovis link, on the PC itself", () => {
       expect(stopped.signedOut).toBe(true);
     });
 
-    it("ends as before, with the way to let a device in later, at an Ovis that lists no joins to its terminal", async () => {
+    it("ends as before, with the way to let a device in later, at an Pastir that lists no joins to its terminal", async () => {
       const run = await pressing({ pressAfter: 1, joins: () => Response.json({ error: { code: "not_found" } }, { status: 404 }), watch: () => undefined });
       expect(run.code).toBe(0);
       expect(run.text.endsWith(`Added. Open old-desktop from My PCs.\n${FIRST_JOIN_HINT}${CLOSING}`)).toBe(true);
@@ -2196,12 +2196,12 @@ describe("ovis link, on the PC itself", () => {
     expect(run.code).toBe(0);
     expectQrCode(run.text);
     expect(run.calls.filter((call) => call.path === "/api/account/one-press").map((call) => call.body)).toEqual(["{}"]);
-    expect(run.text).toContain("The Ovis on this PC cannot take an Add pressed on your phone (its Step 2 is off, or it is older), so a device of your account adds it by scanning a QR code.\n");
+    expect(run.text).toContain("The Pastir on this PC cannot take an Add pressed on your phone (its Step 2 is off, or it is older), so a device of your account adds it by scanning a QR code.\n");
     // one that does not count this terminal as the PC itself (a forwarded port) says that instead
     const notOwn = await scanning({ plain: true, refuse: (path) => path === "/api/account/one-press" ? Response.json({ error: { code: "owner_only", message: "Add this PC to your account on this PC itself." } }, { status: 403 }) : undefined,
       step: (state, looks) => { if (looks === 3) { state.account = "acct_1"; state.devices = [OLD, MEMBER]; } } });
     expect(notOwn.code).toBe(0);
-    expect(notOwn.text).toContain("The Ovis on this PC does not count this terminal as the PC itself, so it cannot take an Add pressed on your phone from here: a device of your account adds it by scanning a QR code.\n");
+    expect(notOwn.text).toContain("The Pastir on this PC does not count this terminal as the PC itself, so it cannot take an Add pressed on your phone from here: a device of your account adds it by scanning a QR code.\n");
   });
 
   const PHONE = { id: "00000000000000a1", label: "Hako's iPhone", role: "drive", created_at: "2026-11-06T12:00:30.000Z", last_seen_at: null, current: false, via_relay: true };
@@ -2231,9 +2231,9 @@ describe("ovis link, on the PC itself", () => {
     ends?: boolean;
     soon?: boolean;
     /**
-     * This PC makes its codes for the account `x-ovis-expect-account` names (docs/account.md, "A code made for an
+     * This PC makes its codes for the account `x-pastir-expect-account` names (docs/account.md, "A code made for an
      * account"): its answers repeat that account, or `expect`'s, and name the code `p<n>` (the typed code's id
-     * `typedId`'s); `read` answers the read of a code by its id, live by default. Unset: an Ovis from before that.
+     * `typedId`'s); `read` answers the read of a code by its id, live by default. Unset: an Pastir from before that.
      */
     tied?: { expect?: { code?: string; offer?: string }; typedId?: string; read?: (id: string, looks: number) => Record<string, unknown> | undefined };
   } = {}) {
@@ -2260,7 +2260,7 @@ describe("ovis link, on the PC itself", () => {
     const tied = options.tied;
     /** What a PC that makes its codes for an account adds to a code's answer. */
     const forAccount = (request: Request, expect: string | undefined, id: string) => tied === undefined ? {}
-      : { expect_account: expect ?? request.headers.get("x-ovis-expect-account"), pairing: { id } };
+      : { expect_account: expect ?? request.headers.get("x-pastir-expect-account"), pairing: { id } };
     const local = localPc(async (request, path) => {
       const refusal = options.refuse?.(path, offers.length);
       if (refusal !== undefined) return refusal;
@@ -2272,7 +2272,7 @@ describe("ovis link, on the PC itself", () => {
       }
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
       if (path === "/api/account/relay-account") { named.push((await request.json() as { account?: unknown }).account); return new Response(null, { status: 204 }); }
-      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+      if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
       if (path === "/api/relay/link/close") return Response.json({ ok: true });
       if (path === "/api/devices" && request.method === "GET") return Response.json({ devices: state.devices });
       if (path === "/api/relay/code") return Response.json({ code: `ABCD-EFGH-J${offers.length + 1}`, expires_at: new Date(time.now() + 600_000).toISOString(), server_id: pc.server_id, ...options.codeApp === undefined ? {} : { app: options.codeApp }, ...forAccount(request, tied?.expect?.code, tied?.typedId ?? `p${offers.length + 1}`) });
@@ -2282,7 +2282,7 @@ describe("ovis link, on the PC itself", () => {
         renewedAt.push(time.now() - began);
         // as the PC reads it: live until its ten minutes are over (no device waits under it here)
         until.set(`p${offers.length}`, time.now() + 600_000);
-        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: offers.at(-1)! }, options.settings?.["OVIS_RELAY_APP_URL"] ?? "https://app.ovis.sh"), expires_at: new Date(time.now() + 600_000).toISOString(), ...forAccount(request, tied?.expect?.offer, `p${offers.length}`) });
+        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: offers.at(-1)! }, options.settings?.["PASTIR_RELAY_APP_URL"] ?? "https://app.pastir.invalid"), expires_at: new Date(time.now() + 600_000).toISOString(), ...forAccount(request, tied?.expect?.offer, `p${offers.length}`) });
       }
       if (path === "/api/relay/offer/keep" && tied !== undefined) {
         const { id } = await request.json() as { id: string };
@@ -2298,11 +2298,11 @@ describe("ovis link, on the PC itself", () => {
         const id = path.slice("/api/devices/".length);
         const refusal = options.revoke?.(state, id);
         if (refusal !== undefined) return refusal;
-        // as the PC's own revoke (server/devices.ts): never a member of the account `x-ovis-unless-account` names,
+        // as the PC's own revoke (server/devices.ts): never a member of the account `x-pastir-unless-account` names,
         // and a PC whose last member of an account went is in none
         const row = state.devices.find((device) => device.id === id);
         if (row === undefined) return Response.json({ error: { code: "not_found", message: "no such device" } }, { status: 404 });
-        const unless = request.headers.get("x-ovis-unless-account");
+        const unless = request.headers.get("x-pastir-unless-account");
         if (unless !== null && row.account === unless) return Response.json({ error: { code: "account_member", message: "that device is a member of the account by now" } }, { status: 409 });
         state.devices = state.devices.filter((device) => device !== row);
         if (row.account !== undefined && !state.devices.some((device) => device.account === row.account)) state.account = null;
@@ -2354,7 +2354,7 @@ describe("ovis link, on the PC itself", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order[0]).toBeGreaterThan(-1);
     expect(paths.lastIndexOf("GET /api/relay")).toBeLessThan(order[3]!);
-    expect(text).toContain("Scan this QR code with a device that is signed in to this Ovis account. It adds this PC to the account; there is no number to type.");
+    expect(text).toContain("Scan this QR code with a device that is signed in to this Pastir account. It adds this PC to the account; there is no number to type.");
     expect(text).toContain("Code to type: ABCD-EFGH-J1   (works once, expires in 10:00)");
     expect(text).toContain(pc.server_id.match(/.{4}/g)!.join(" "));
     expect(text).toContain("Anyone who can read this screen can pair with this PC while the code is shown.");
@@ -2394,11 +2394,11 @@ describe("ovis link, on the PC itself", () => {
     expect(onTty.text).not.toContain("\x1b");
   });
 
-  const NEEDS_TERMINAL = "Adding this PC needs a terminal: the QR code and the code to type are a key to this PC, so they are never written to a pipe, a file or a log. Run ovis add in a terminal (over ssh, run ssh -t).\n";
-  const NAMED = "Signed in as Ovis account acct_1 (signed in with GitHub). Press Enter to show the QR code for this account's phone, or press Ctrl+C if that is not your account: ";
-  const NOT_SHOWN = "The QR code was not shown, and this PC was not listed in that account. Run ovis add again and sign in with your own account.\n";
+  const NEEDS_TERMINAL = "Adding this PC needs a terminal: the QR code and the code to type are a key to this PC, so they are never written to a pipe, a file or a log. Run pastir add in a terminal (over ssh, run ssh -t).\n";
+  const NAMED = "Signed in as Pastir account acct_1 (signed in with GitHub). Press Enter to show the QR code for this account's phone, or press Ctrl+C if that is not your account: ";
+  const NOT_SHOWN = "The QR code was not shown, and this PC was not listed in that account. Run pastir add again and sign in with your own account.\n";
   const joins = (state: { account: string | null; devices: Row[] }, looks: number): void => { if (looks === 1) { state.account = "acct_1"; state.devices = [OLD, MEMBER]; } };
-  const FLEET = { OVIS_PREVIEW: "fleet" };
+  const FLEET = { PASTIR_PREVIEW: "fleet" };
 
   it("under the fleet preview, writes no QR code where its output or its input is not a terminal, --print or not, and asks for no sign-in first", async () => {
     for (const [args, isTty, terminal] of [[[], false, true], [["--print"], false, true], [[], true, false], [["--print"], true, false], [["--print"], false, false]] as const) {
@@ -2409,7 +2409,7 @@ describe("ovis link, on the PC itself", () => {
       expect(refused.offers).toEqual([]);
       expect(refused.service.pcs("acct_1")).toEqual([]);
     }
-    const listed = await scanning({ settings: { OVIS_PREVIEW: "other, fleet" }, args: ["--print"], isTty: false, discard: true, step: joins });
+    const listed = await scanning({ settings: { PASTIR_PREVIEW: "other, fleet" }, args: ["--print"], isTty: false, discard: true, step: joins });
     expect([listed.code, listed.text]).toEqual([1, NEEDS_TERMINAL]);
   });
 
@@ -2456,7 +2456,7 @@ describe("ovis link, on the PC itself", () => {
   });
 
   const APP = "https://app.example.test:17541";
-  const WRAPPER_NAMES = { OVIS_RELAY_APP_URL: APP, OVIS_CLI_NAME: "/opt/wrapper/bin/ovis-wrapper" };
+  const WRAPPER_NAMES = { PASTIR_RELAY_APP_URL: APP, PASTIR_CLI_NAME: "/opt/wrapper/bin/pastir-wrapper" };
   const approving = (settings: Record<string, string | undefined>) => scanning({ args: ["--approve"], settings, said: (text, _type, _answer, stop) => { if (text.includes("choose Add on")) stop.abort(); } });
 
   it("with the fleet preview off, names the app the PC's reply names for its code", async () => {
@@ -2465,15 +2465,15 @@ describe("ovis link, on the PC itself", () => {
     expect(own.text).toContain("Or, on that device, open app.example.test, choose Pair with a code and type it.\n");
   });
 
-  it("with the fleet preview off, writes the QR code with --print where its output is not a terminal, asks for no Enter, and names app.ovis.sh and ovis whatever OVIS_RELAY_APP_URL and OVIS_CLI_NAME say, as before it", async () => {
+  it("with the fleet preview off, writes the QR code with --print where its output is not a terminal, asks for no Enter, and names app.pastir.invalid and pastir whatever PASTIR_RELAY_APP_URL and PASTIR_CLI_NAME say, as before it", async () => {
     for (const names of [{}, WRAPPER_NAMES]) {
       for (const value of [undefined, "", "fleets", "no-fleet"]) {
-        const printed = await scanning({ settings: { ...names, OVIS_PREVIEW: value }, isTty: false, args: ["--print"], discard: true, confirm: "no", step: joins });
+        const printed = await scanning({ settings: { ...names, PASTIR_PREVIEW: value }, isTty: false, args: ["--print"], discard: true, confirm: "no", step: joins });
         expect([value, printed.code]).toEqual([value, 0]);
         expectQrCode(printed.text);
         expect(printed.text).not.toContain("\x1b");
         expect(printed.text).not.toContain("Press Enter");
-        expect(printed.text).toContain("Or, on that device, open app.ovis.sh, choose Pair with a code and type it.\n");
+        expect(printed.text).toContain("Or, on that device, open app.pastir.invalid, choose Pair with a code and type it.\n");
         expect(printed.out).toContain(`     Signed in. This PC is listed in your account as ${printed.service.pcs("acct_1")[0]?.label}.\n`);
         expect(printed.offers).toEqual(["100001"]);
       }
@@ -2488,35 +2488,35 @@ describe("ovis link, on the PC itself", () => {
       const refused = await scanning({ settings: names, isTty: false, step: joins });
       expect([refused.code, refused.text]).toEqual([1, "The QR code is a key to this PC. Run this in a terminal, or pass --print to write it anyway.\n"]);
       const late = await scanning({ settings: names });
-      expect(late.out.slice(-2)).toEqual(["The code and the QR code no longer work.\n", "Stopped after 30 minutes. Run ovis add again.\n"]);
+      expect(late.out.slice(-2)).toEqual(["The code and the QR code no longer work.\n", "Stopped after 30 minutes. Run pastir add again.\n"]);
       const approve = await approving(names);
-      expect(approve.text).toContain("(the Ovis app or app.ovis.sh), choose Add on");
+      expect(approve.text).toContain("(the Pastir app or app.pastir.invalid), choose Add on");
       expect(approve.text).toContain("If it shows Join there instead, choose Join, then Ask to join or Type the number.");
     }
   });
 
-  it("under the fleet preview, names the app the server pairs with and the command OVIS_CLI_NAME gives, not app.ovis.sh and a bare ovis", async () => {
+  it("under the fleet preview, names the app the server pairs with and the command PASTIR_CLI_NAME gives, not app.pastir.invalid and a bare pastir", async () => {
     const settings = { ...WRAPPER_NAMES, ...FLEET };
     const { text } = await scanning({ settings });
     expect(/open (\S+), choose Pair with a code/.exec(text)?.[1]).toBe("app.example.test:17541");
-    expect(text).toContain("/opt/wrapper/bin/ovis-wrapper add again");
-    expect(text).not.toMatch(/(^|[\s(`])ovis (add|link|pair|status|login)\b/m);
-    expect(text).not.toContain("app.ovis.sh");
+    expect(text).toContain("/opt/wrapper/bin/pastir-wrapper add again");
+    expect(text).not.toMatch(/(^|[\s(`])pastir (add|link|pair|status|login)\b/m);
+    expect(text).not.toContain("app.pastir.invalid");
     const refused = await scanning({ settings, isTty: false });
-    expect(refused.text).toContain("Run /opt/wrapper/bin/ovis-wrapper add in a terminal");
+    expect(refused.text).toContain("Run /opt/wrapper/bin/pastir-wrapper add in a terminal");
     const approve = await approving(settings);
-    expect(approve.text).toContain("(the Ovis app or app.example.test:17541), choose Add on");
+    expect(approve.text).toContain("(the Pastir app or app.example.test:17541), choose Add on");
   });
 
   it("takes the fleet preview from the plugin's settings as the plugin merges them: its settings file after its environment", async () => {
-    for (const environment of [{}, { OVIS_PREVIEW: "other" }]) {
+    for (const environment of [{}, { PASTIR_PREVIEW: "other" }]) {
       const named = await scanning({ settings: mergeEnvLayers([environment, FLEET]), discard: true, confirm: "no", step: joins });
       expect(named.out).toContain(NAMED);
       expect([named.code, named.out.at(-1), named.offers]).toEqual([1, NOT_SHOWN, []]);
       const refused = await scanning({ settings: mergeEnvLayers([environment, FLEET]), args: ["--print"], isTty: false, step: joins });
       expect([refused.code, refused.text]).toEqual([1, NEEDS_TERMINAL]);
     }
-    const off = await scanning({ settings: mergeEnvLayers([FLEET, { OVIS_PREVIEW: "" }]), discard: true, confirm: "no", step: joins });
+    const off = await scanning({ settings: mergeEnvLayers([FLEET, { PASTIR_PREVIEW: "" }]), discard: true, confirm: "no", step: joins });
     expect([off.code, off.listedAtName, off.offers]).toEqual([0, [], ["100001"]]);
   });
 
@@ -2527,7 +2527,7 @@ describe("ovis link, on the PC itself", () => {
     expect(text).toContain("ABCD-EFGH-J3");
     expect(out.filter((line) => line.includes(ON)).length).toBe(1);
     expect(out.filter((line) => line.startsWith("\x1b[2J\x1b[H")).length).toBe(2);
-    expect(out.slice(-3)).toEqual([OFF, "The code and the QR code no longer work.\n", "Stopped after 30 minutes. Run ovis add again.\n"]);
+    expect(out.slice(-3)).toEqual([OFF, "The code and the QR code no longer work.\n", "Stopped after 30 minutes. Run pastir add again.\n"]);
     expect(cancels).toEqual([{ code: "100003" }]);
     expect(time.waits.filter((ms) => ms === 2_000).length).toBe(900);
   });
@@ -2535,10 +2535,10 @@ describe("ovis link, on the PC itself", () => {
   it("Ctrl+C takes the QR code off the screen and back, and removes a device that got in just before", async () => {
     const quiet = await scanning({ step: (_state, looks, _elapsed, stop) => { if (looks === 2) stop.abort(); } });
     expect(quiet.code).toBe(1);
-    expect(quiet.out.slice(-3)).toEqual([OFF, "The code and the QR code no longer work.\n", "Stopped. Run ovis add again to add this PC.\n"]);
+    expect(quiet.out.slice(-3)).toEqual([OFF, "The code and the QR code no longer work.\n", "Stopped. Run pastir add again to add this PC.\n"]);
     expect(quiet.cancels).toEqual([{ code: "100001" }]);
     const late = await scanning({ step: (state, looks, _elapsed, stop) => { if (looks === 2) { state.devices = [OLD, PHONE]; stop.abort(); } } });
-    expect(late.out.at(-1)).toBe("Stopped. Run ovis add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.\n");
+    expect(late.out.at(-1)).toBe("Stopped. Run pastir add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.\n");
     expect(late.revoked).toEqual([PHONE.id]);
     // the code went first: a device that pairs as it is removed would get in again with it
     expect(late.paths.lastIndexOf("POST /api/devices/pair/cancel")).toBeLessThan(late.paths.indexOf(`DELETE /api/devices/${PHONE.id}`));
@@ -2546,7 +2546,7 @@ describe("ovis link, on the PC itself", () => {
       step: (state, looks, _elapsed, stop) => { if (looks === 2) { state.devices = [OLD, PHONE]; stop.abort(); } },
       revoke: () => Response.json({ error: { code: "read_only", message: "this device can only watch" } }, { status: 403 }),
     });
-    expect(stuck.out.at(-1)).toBe("Stopped. Run ovis add again to add this PC. Hako's iPhone could not be removed (/api/devices/00000000000000a1: this device can only watch): revoke it in Settings → PCs & devices on this PC.\n");
+    expect(stuck.out.at(-1)).toBe("Stopped. Run pastir add again to add this PC. Hako's iPhone could not be removed (/api/devices/00000000000000a1: this device can only watch): revoke it in Settings → PCs & devices on this PC.\n");
   });
 
   it("takes the code back when the run fails, and says when that was not confirmed", async () => {
@@ -2568,7 +2568,7 @@ describe("ovis link, on the PC itself", () => {
     const full = await refusing("directory_full");
     expect(full.code).toBe(1);
     expect(full.out.at(-1)).toStartWith("Could not link this PC: ");
-    expect(full.out.at(-1)).toContain("ovis add again");
+    expect(full.out.at(-1)).toContain("pastir add again");
     expect(full.text).not.toContain("directory_full");
     const other = await refusing("conflict");
     expect(other.code).toBe(1);
@@ -2594,7 +2594,7 @@ describe("ovis link, on the PC itself", () => {
     ]);
   });
 
-  const OUT = "This PC is in no account again. Run ovis add again, and scan the code with a device signed in to the account you signed in to here.\n";
+  const OUT = "This PC is in no account again. Run pastir add again, and scan the code with a device signed in to the account you signed in to here.\n";
 
   it("removes whoever came since the code was shown when the PC ended in another account, without a question, and names both accounts and the device", async () => {
     // a stranger who holds the code and is signed in to an account of their own: their device links itself as this
@@ -2604,7 +2604,7 @@ describe("ovis link, on the PC itself", () => {
     });
     expect(code).toBe(1);
     expect(revoked).toEqual([PHONE.id]);
-    expect(out.at(-1)).toBe(`This PC joined another Ovis account (acct_2), added by [2JMallory, not the one you signed in to (acct_1). [2JMallory paired with this PC since the code was shown and was removed. ${OUT}`);
+    expect(out.at(-1)).toBe(`This PC joined another Pastir account (acct_2), added by [2JMallory, not the one you signed in to (acct_1). [2JMallory paired with this PC since the code was shown and was removed. ${OUT}`);
     expect(text).not.toContain("Keep");
     expect(cancels).toEqual([{ code: "100001" }]);
     // its relay pass is never asked under the other account, and it stays listed in the one that signed in
@@ -2624,7 +2624,7 @@ describe("ovis link, on the PC itself", () => {
     expect(revoked).toEqual([PHONE.id]);
     expect(out.slice(-2)).toEqual([
       "Hako's iPhone paired with this PC but has not added this PC to an account yet, so this PC is in no account. Keep that device? Type keep to keep it, or press Enter to remove it: ",
-      `\nThis PC joined another Ovis account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed. ${OUT}`,
+      `\nThis PC joined another Pastir account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed. ${OUT}`,
     ]);
     expect(named.filter((account) => account !== "acct_1")).toEqual([]);
   });
@@ -2638,7 +2638,7 @@ describe("ovis link, on the PC itself", () => {
     });
     expect(code).toBe(1);
     expect(revoked).toEqual([PHONE.id, TABLET.id, LAPTOP.id]);
-    expect(out.at(-1)).toBe(`This PC joined another Ovis account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone, Mallory's tablet, Mallory's laptop paired with this PC since the code was shown and were removed. ${OUT}`);
+    expect(out.at(-1)).toBe(`This PC joined another Pastir account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone, Mallory's tablet, Mallory's laptop paired with this PC since the code was shown and were removed. ${OUT}`);
   });
 
   it("says so when the PC stays in the other account: by a device paired before this run, or one that could not be removed", async () => {
@@ -2647,7 +2647,7 @@ describe("ovis link, on the PC itself", () => {
     });
     expect(before.code).toBe(1);
     expect(before.revoked).toEqual([PHONE.id]);
-    expect(before.out.at(-1)).toBe("This PC joined another Ovis account (acct_2), added by Old tablet, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed. This PC is still in that account, by Old tablet, paired before this run. It was taken off the list of the account you signed in to. If that account is not yours, open Settings → PCs & devices on this PC and choose Revoke all.\n");
+    expect(before.out.at(-1)).toBe("This PC joined another Pastir account (acct_2), added by Old tablet, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed. This PC is still in that account, by Old tablet, paired before this run. It was taken off the list of the account you signed in to. If that account is not yours, open Settings → PCs & devices on this PC and choose Revoke all.\n");
     expect(before.service.pcs("acct_1")).toEqual([]);
     expect(before.named.filter((account) => account !== "acct_1")).toEqual([]);
     const stuck = await scanning({
@@ -2655,7 +2655,7 @@ describe("ovis link, on the PC itself", () => {
       revoke: () => Response.json({ error: { code: "read_only", message: "this device can only watch" } }, { status: 403 }),
     });
     expect(stuck.code).toBe(1);
-    expect(stuck.out.at(-1)).toBe("This PC joined another Ovis account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone could not be removed (/api/devices/00000000000000a1: this device can only watch): revoke it in Settings → PCs & devices on this PC. This PC is still in that account. It was taken off the list of the account you signed in to. If that account is not yours, open Settings → PCs & devices on this PC and choose Revoke all.\n");
+    expect(stuck.out.at(-1)).toBe("This PC joined another Pastir account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone could not be removed (/api/devices/00000000000000a1: this device can only watch): revoke it in Settings → PCs & devices on this PC. This PC is still in that account. It was taken off the list of the account you signed in to. If that account is not yours, open Settings → PCs & devices on this PC and choose Revoke all.\n");
     let gone = false;
     const unread = await scanning({
       step: (state, looks) => { if (looks === 2) { state.account = "acct_2"; state.devices = [OLD, { ...PHONE, account: "acct_2" }]; } },
@@ -2664,7 +2664,7 @@ describe("ovis link, on the PC itself", () => {
     });
     expect(unread.code).toBe(1);
     expect(unread.revoked).toEqual([PHONE.id]);
-    expect(unread.out.at(-1)).toBe("This PC joined another Ovis account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed. What is paired with this PC now could not be read (/api/account/status: internal error (y)): devices of that account may still be paired. Open Settings → PCs & devices on this PC and choose Revoke all if that account is not yours.\n");
+    expect(unread.out.at(-1)).toBe("This PC joined another Pastir account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed. What is paired with this PC now could not be read (/api/account/status: internal error (y)): devices of that account may still be paired. Open Settings → PCs & devices on this PC and choose Revoke all if that account is not yours.\n");
     let cut = false;
     let again = 0;
     const blind = await scanning({
@@ -2675,7 +2675,7 @@ describe("ovis link, on the PC itself", () => {
     expect(blind.code).toBe(1);
     expect(blind.revoked).toEqual([PHONE.id]);
     expect(again).toBe(3);
-    expect(blind.out.at(-1)).toBe("This PC joined another Ovis account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed. What is paired with this PC now could not be read (/api/devices: the Ovis on this PC did not answer (connection refused)): devices of that account may still be paired. Open Settings → PCs & devices on this PC and choose Revoke all if that account is not yours.\n");
+    expect(blind.out.at(-1)).toBe("This PC joined another Pastir account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed. What is paired with this PC now could not be read (/api/devices: the Pastir on this PC did not answer (connection refused)): devices of that account may still be paired. Open Settings → PCs & devices on this PC and choose Revoke all if that account is not yours.\n");
     expect(unread.service.pcs("acct_1").length).toBe(1);
   });
 
@@ -2689,7 +2689,7 @@ describe("ovis link, on the PC itself", () => {
     });
     expect(code).toBe(1);
     expect(revoked).toEqual([PHONE.id, "00000000000000d1", "00000000000000d2", "00000000000000d3"]);
-    expect(out.at(-1)).toBe("This PC joined another Ovis account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone, Stray 1, Stray 2, Stray 3 paired with this PC since the code was shown and were removed. This PC is in no account again, but more devices paired with it while these were removed, and one may still be paired. Open Settings → PCs & devices on this PC and revoke any device there that is not yours, then run ovis add again.\n");
+    expect(out.at(-1)).toBe("This PC joined another Pastir account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone, Stray 1, Stray 2, Stray 3 paired with this PC since the code was shown and were removed. This PC is in no account again, but more devices paired with it while these were removed, and one may still be paired. Open Settings → PCs & devices on this PC and revoke any device there that is not yours, then run pastir add again.\n");
     expect(named.filter((account) => account !== "acct_1")).toEqual([]);
   });
 
@@ -2703,7 +2703,7 @@ describe("ovis link, on the PC itself", () => {
     });
     expect(revoked).toEqual([PHONE.id]);
     expect(out.slice(-2)).toEqual([
-      "This PC joined another Ovis account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed.\n",
+      "This PC joined another Pastir account (acct_2), added by Hako's iPhone, not the one you signed in to (acct_1). Hako's iPhone paired with this PC since the code was shown and was removed.\n",
       "This PC is in your account (acct_1), added by Old tablet: every device of your account can use it.\n" + CLOSING,
     ]);
     expect(code).toBe(0);
@@ -2720,7 +2720,7 @@ describe("ovis link, on the PC itself", () => {
       "Hako's iPhone paired with this PC. Waiting for it to add this PC to your account…\n",
       "Hako's iPhone paired with this PC but has not added this PC to an account yet, so this PC is in no account. Keep that device? Type keep to keep it, or press Enter to remove it: ",
       "Removed.\n",
-      "Sign in on that device, then run ovis add again.\n",
+      "Sign in on that device, then run pastir add again.\n",
     ]);
     expect(revoked).toEqual([PHONE.id]);
     expect(offers).toEqual(["100001"]);
@@ -2736,7 +2736,7 @@ describe("ovis link, on the PC itself", () => {
       said: (text, _type, answer) => { if (text.includes("Keep that device?")) answer("keep"); },
     });
     expect(code).toBe(1);
-    expect(out.slice(-2)).toEqual(["Kept.\n", "Sign in on that device, then run ovis add again.\n"]);
+    expect(out.slice(-2)).toEqual(["Kept.\n", "Sign in on that device, then run pastir add again.\n"]);
     expect(revoked).toEqual([]);
     expect(offers).toEqual(["100001"]);
   });
@@ -2810,7 +2810,7 @@ describe("ovis link, on the PC itself", () => {
       },
     });
     expect(out.filter((line) => line.includes("answered nothing"))).toEqual(["That line answered nothing: it came before the question could be read. Answer again.\n"]);
-    expect(out.slice(-2)).toEqual(["Removed.\n", "Sign in on that device, then run ovis add again.\n"]);
+    expect(out.slice(-2)).toEqual(["Removed.\n", "Sign in on that device, then run pastir add again.\n"]);
     expect(revoked).toEqual([PHONE.id]);
   });
 
@@ -2891,7 +2891,7 @@ describe("ovis link, on the PC itself", () => {
   it("removes that device where no answer can be typed, and says when it could not", async () => {
     const piped = await scanning({ terminal: false, step: (state, looks) => { if (looks === 2) state.devices = [OLD, PHONE]; } });
     expect(piped.code).toBe(1);
-    expect(piped.out.slice(-3)).toEqual(["\nNo answer can be typed here, so it is not kept.\n", "Removed.\n", "Sign in on that device, then run ovis add again.\n"]);
+    expect(piped.out.slice(-3)).toEqual(["\nNo answer can be typed here, so it is not kept.\n", "Removed.\n", "Sign in on that device, then run pastir add again.\n"]);
     expect(piped.revoked).toEqual([PHONE.id]);
     const failing = await scanning({
       terminal: false, step: (state, looks) => { if (looks === 2) state.devices = [OLD, PHONE]; },
@@ -2982,7 +2982,7 @@ describe("ovis link, on the PC itself", () => {
       step: (state, looks) => { if (looks === 3) { state.account = "acct_1"; state.devices = [{ ...OLD, account: "acct_1" }, { ...BARE, added_by: OLD.id }]; } },
     });
     expect(before.out.at(-1)).toBe("This PC is in your account (acct_1), added by Old tablet: every device of your account can use it.\n" + CLOSING);
-    // where it cannot be told which one linked itself (an Ovis that does not say who brought a member in), none is named
+    // where it cannot be told which one linked itself (an Pastir that does not say who brought a member in), none is named
     const untold = await scanning({
       step: (state, looks) => { if (looks === 3) { state.account = "acct_1"; state.devices = [OLD, MEMBER, BARE]; } },
     });
@@ -3031,7 +3031,7 @@ describe("ovis link, on the PC itself", () => {
     expect(elsewhere.revoked).toEqual([PHONE.id, LAPTOP.id]);
     expect(elsewhere.out.slice(-2)).toEqual([
       "Removed.\n",
-      "This PC joined another Ovis account (acct_2), not the one you signed in to (acct_1). Mallory's laptop paired with this PC since the code was shown and was removed. This PC is in no account again. Run ovis add again, and scan the code with a device signed in to the account you signed in to here.\n",
+      "This PC joined another Pastir account (acct_2), not the one you signed in to (acct_1). Mallory's laptop paired with this PC since the code was shown and was removed. This PC is in no account again. Run pastir add again, and scan the code with a device signed in to the account you signed in to here.\n",
     ]);
     expect(elsewhere.code).toBe(1);
     const owner: Row = { ...OLD, account: "acct_1" };
@@ -3059,7 +3059,7 @@ describe("ovis link, on the PC itself", () => {
       "Tailnet laptop paired with this PC at its own address, not through the relay.\n",
       "Tailnet laptop paired with this PC while the code was shown and is not in your account. Keep that device? Type keep to keep it, or press Enter to remove it: ",
       "Removed.\n",
-      "This PC is in no account yet. Run ovis add again.\n",
+      "This PC is in no account yet. Run pastir add again.\n",
     ]);
     expect(more.code).toBe(1);
   });
@@ -3090,13 +3090,13 @@ describe("ovis link, on the PC itself", () => {
     expect(code).toBe(0);
   });
 
-  it("at an Ovis from before ids, ends no code before its QR code when the relay takes no typed code, and takes back the QR code's as the run ends", async () => {
+  it("at an Pastir from before ids, ends no code before its QR code when the relay takes no typed code, and takes back the QR code's as the run ends", async () => {
     const { code, text, cancels, offers, paths } = await scanning({
-      refuse: (path) => path === "/api/relay/code" ? Response.json({ error: { code: "code_unavailable", message: "Pairing with a typed code works through Ovis's relay only; scan the QR code instead." } }, { status: 409 }) : undefined,
+      refuse: (path) => path === "/api/relay/code" ? Response.json({ error: { code: "code_unavailable", message: "Pairing with a typed code works through Pastir's relay only; scan the QR code instead." } }, { status: 409 }) : undefined,
       step: (state, looks) => { if (looks === 1) { state.account = "acct_1"; state.devices = [OLD, MEMBER]; } },
     });
     expect(code).toBe(0);
-    expect(text).toContain("No code to type this time (Pairing with a typed code works through Ovis's relay only; scan the QR code instead.).");
+    expect(text).toContain("No code to type this time (Pairing with a typed code works through Pastir's relay only; scan the QR code instead.).");
     expect(text).not.toContain("/api/relay/code");
     expect(cancels).toEqual([{ code: "100001" }]);
     expect(offers).toEqual(["100001"]);
@@ -3115,14 +3115,14 @@ describe("ovis link, on the PC itself", () => {
       "Tailnet laptop paired with this PC at its own address, not through the relay.\n",
       "Tailnet laptop paired with this PC while the code was shown and is not in your account. Keep that device? Type keep to keep it, or press Enter to remove it: ",
       "Removed.\n",
-      "This PC is in no account yet. Run ovis add again.\n",
+      "This PC is in no account yet. Run pastir add again.\n",
     ]);
     expect(offers).toEqual(["100001"]);
     expect(cancels).toEqual([{ code: "100001" }]);
     expect(revoked).toEqual([DIRECT.id]);
     const ignored = await scanning({ step: (state, looks) => { if (looks === 2) state.devices = [OLD, DIRECT]; } });
     expect(ignored.offers).toEqual(["100001"]);
-    expect(ignored.out.slice(-3)).toEqual(["\nNo answer came in time, so it is not kept.\n", "Removed.\n", "This PC is in no account yet. Run ovis add again.\n"]);
+    expect(ignored.out.slice(-3)).toEqual(["\nNo answer came in time, so it is not kept.\n", "Removed.\n", "This PC is in no account yet. Run pastir add again.\n"]);
     expect(ignored.revoked).toEqual([DIRECT.id]);
     expect(ignored.time.waits.filter((ms) => ms === 2_000).length).toBe(900);
   });
@@ -3155,7 +3155,7 @@ describe("ovis link, on the PC itself", () => {
     });
     expect(code).toBe(1);
     expect(revoked).toEqual([PHONE.id]);
-    expect(out.at(-1)).toBe("\nStopped. Run ovis add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.\n");
+    expect(out.at(-1)).toBe("\nStopped. Run pastir add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.\n");
     expect(out.join("")).not.toContain("not kept");
     // one still in the 15 seconds it gets to add the PC, of which nothing was asked yet, goes as well
     const early = await scanning({
@@ -3168,7 +3168,7 @@ describe("ovis link, on the PC itself", () => {
       step: (state, looks) => { if (looks === 2) state.devices = [OLD, PHONE, DIRECT]; },
       said: (text, _type, _answer, stop) => { if (text.includes("Keep those devices?")) stop.abort(); },
     });
-    expect(two.out.at(-1)).toBe("\nStopped. Run ovis add again to add this PC. Hako's iPhone, Tailnet laptop paired with this PC since the code was shown and were removed: nobody kept them.\n");
+    expect(two.out.at(-1)).toBe("\nStopped. Run pastir add again to add this PC. Hako's iPhone, Tailnet laptop paired with this PC since the code was shown and were removed: nobody kept them.\n");
     expect(two.revoked).toEqual([PHONE.id, DIRECT.id]);
     // a device the person kept stays, and so does a member of the account that signed in
     const owner: Row = { ...OLD, account: "acct_1" };
@@ -3180,7 +3180,7 @@ describe("ovis link, on the PC itself", () => {
       said: (text, _type, answer) => { if (text.includes("Keep that device?")) answer("keep"); },
     });
     expect(kept.out).toContain("Kept.\n");
-    expect(kept.out.at(-1)).toBe("Stopped. Run ovis add again to add this PC.\n");
+    expect(kept.out.at(-1)).toBe("Stopped. Run pastir add again to add this PC.\n");
     expect(kept.revoked).toEqual([]);
     let halt: AbortController | null = null;
     const unlisted = await scanning({
@@ -3206,7 +3206,7 @@ describe("ovis link, on the PC itself", () => {
     expect(silent.code).toBe(1);
     expect(silent.revoked).toEqual([]);
     expect(reads).toBe(3);
-    expect(silent.out.at(-1)).toBe(`Stopped. Run ovis add again to add this PC.${UNREAD("connection refused")}`);
+    expect(silent.out.at(-1)).toBe(`Stopped. Run pastir add again to add this PC.${UNREAD("connection refused")}`);
     let asked: AbortController | null = null;
     const named = await scanning({
       step: (state, looks, _elapsed, stop) => { asked = stop; if (looks === 2) state.devices = [OLD, PHONE]; },
@@ -3214,7 +3214,7 @@ describe("ovis link, on the PC itself", () => {
       refuse: (path) => { if (asked?.signal.aborted === true && path === "/api/devices") throw new TypeError("connection refused"); return undefined; },
     });
     expect(named.revoked).toEqual([PHONE.id]);
-    expect(named.out.at(-1)).toBe(`\nStopped. Run ovis add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.${UNREAD("connection refused")}`);
+    expect(named.out.at(-1)).toBe(`\nStopped. Run pastir add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.${UNREAD("connection refused")}`);
     let later: AbortController | null = null;
     let tries = 0;
     const second = await scanning({
@@ -3222,13 +3222,13 @@ describe("ovis link, on the PC itself", () => {
       refuse: (path) => { if (later?.signal.aborted === true && path === "/api/devices" && ++tries === 1) throw new TypeError("connection refused"); return undefined; },
     });
     expect(second.revoked).toEqual([PHONE.id]);
-    expect(second.out.at(-1)).toBe("Stopped. Run ovis add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.\n");
+    expect(second.out.at(-1)).toBe("Stopped. Run pastir add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.\n");
     let late = false;
     const stopped = await scanning({
       step: (_state, _looks, elapsed) => { late = elapsed >= 1_798_000; },
       refuse: (path) => { if (late && path === "/api/devices") throw new TypeError("connection refused"); return undefined; },
     });
-    expect(stopped.out.at(-1)).toBe(`Stopped after 30 minutes. Run ovis add again.${UNREAD("/api/devices: the Ovis on this PC did not answer (connection refused)")}`);
+    expect(stopped.out.at(-1)).toBe(`Stopped after 30 minutes. Run pastir add again.${UNREAD("/api/devices: the Pastir on this PC did not answer (connection refused)")}`);
     let early: AbortController | null = null;
     const codeless = await scanning({
       said: (_text, _type, _answer, stop) => { early = stop; },
@@ -3247,7 +3247,7 @@ describe("ovis link, on the PC itself", () => {
       revoke: (state) => { brought++; state.devices = [...state.devices, { ...PHONE, id: `00000000000000d${brought}`, label: `Mallory ${brought}`, account: "acct_2", added_by: OLD.id }]; return undefined; },
     });
     expect(endless.revoked).toEqual([PHONE.id, "00000000000000d1", "00000000000000d2", "00000000000000d3"]);
-    expect(endless.out.at(-1)).toBe("Stopped. Run ovis add again to add this PC. Hako's iPhone, Mallory 1, Mallory 2, Mallory 3 paired with this PC since the code was shown and were removed: nobody kept them. More devices paired with this PC while these were removed: one that paired since the code was shown may still be paired. Open Settings → PCs & devices on this PC and revoke any device there that is not yours.\n");
+    expect(endless.out.at(-1)).toBe("Stopped. Run pastir add again to add this PC. Hako's iPhone, Mallory 1, Mallory 2, Mallory 3 paired with this PC since the code was shown and were removed: nobody kept them. More devices paired with this PC while these were removed: one that paired since the code was shown may still be paired. Open Settings → PCs & devices on this PC and revoke any device there that is not yours.\n");
   });
 
   it("removes a device that links itself to another account as the run is stopped, and keeps one that links itself to the account that signed in", async () => {
@@ -3263,7 +3263,7 @@ describe("ovis link, on the PC itself", () => {
       revoke: (state) => { state.account = "acct_1"; state.devices = [OLD, MEMBER]; return undefined; },
     });
     expect(own.revoked).toEqual([]);
-    expect(own.out.at(-1)).toBe("\nStopped. Run ovis add again to add this PC.\n");
+    expect(own.out.at(-1)).toBe("\nStopped. Run pastir add again to add this PC.\n");
   });
 
   it("takes the code back and removes the device also when the terminal is gone and every write fails", async () => {
@@ -3307,18 +3307,18 @@ describe("ovis link, on the PC itself", () => {
     expect(code).toBe(1);
     expect(revoked).toEqual([PHONE.id]);
     expect(text).not.toContain("not kept");
-    expect(out.join("")).toContain("Stopped. Run ovis add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.");
+    expect(out.join("")).toContain("Stopped. Run pastir add again to add this PC. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.");
   });
 
   it("removes the device when no answer came by the 30-minute stop", async () => {
     const { code, out, revoked, time } = await scanning({ step: (state, looks) => { if (looks === 2) state.devices = [OLD, PHONE]; } });
     expect(code).toBe(1);
-    expect(out.slice(-3)).toEqual(["\nNo answer came in time, so it is not kept.\n", "Removed.\n", "Sign in on that device, then run ovis add again.\n"]);
+    expect(out.slice(-3)).toEqual(["\nNo answer came in time, so it is not kept.\n", "Removed.\n", "Sign in on that device, then run pastir add again.\n"]);
     expect(revoked).toEqual([PHONE.id]);
     expect(time.waits.filter((ms) => ms === 2_000).length).toBe(900);
     const last = await scanning({ step: (state, _looks, elapsed) => { if (elapsed >= 1_794_000) state.devices = [OLD, PHONE]; } });
     expect(last.text).not.toContain("Keep");
-    expect(last.out.at(-1)).toBe("Stopped after 30 minutes. Run ovis add again. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.\n");
+    expect(last.out.at(-1)).toBe("Stopped after 30 minutes. Run pastir add again. Hako's iPhone paired with this PC since the code was shown and was removed: nobody kept it.\n");
     expect(last.revoked).toEqual([PHONE.id]);
   });
 
@@ -3347,7 +3347,7 @@ describe("ovis link, on the PC itself", () => {
     expect(looking.code).toBe(1);
     expect(looking.offers).toEqual(["100001", "100002", "100003"]);
     expect(looking.time.waits.filter((ms) => ms === 2_000).length).toBe(900);
-    expect(looking.out.at(-1)).toBe("Stopped after 30 minutes. Run ovis add again.\n");
+    expect(looking.out.at(-1)).toBe("Stopped after 30 minutes. Run pastir add again.\n");
     let codeCalls = 0;
     let offerCalls = 0;
     const renewing = await scanning({
@@ -3404,11 +3404,11 @@ describe("ovis link, on the PC itself", () => {
 
   // a PC that makes its codes for the account the command names (docs/account.md, "A code made for an account")
   const TIED = {};
-  const OLDER = "The Ovis on this PC is older than this command. Update it in Settings → Updates on this PC before you pair a new device.";
-  const UNKNOWN = "The Ovis on this PC no longer knows the code shown (it restarted), so that code does not work. A new one comes when it would have run out.\n";
-  const RELAY_DOWN = "This PC's Ovis relay is off or not online just now, so it gave no code. Asking again…\n";
+  const OLDER = "The Pastir on this PC is older than this command. Update it in Settings → Updates on this PC before you pair a new device.";
+  const UNKNOWN = "The Pastir on this PC no longer knows the code shown (it restarted), so that code does not work. A new one comes when it would have run out.\n";
+  const RELAY_DOWN = "This PC's Pastir relay is off or not online just now, so it gave no code. Asking again…\n";
   /** The account each call to `path` named for its code. */
-  const namedFor = (calls: readonly { path: string; headers: Headers }[], path: string) => calls.filter((call) => call.path === path).map((call) => call.headers.get("x-ovis-expect-account"));
+  const namedFor = (calls: readonly { path: string; headers: Headers }[], path: string) => calls.filter((call) => call.path === path).map((call) => call.headers.get("x-pastir-expect-account"));
   const times = (text: string, part: string): number => text.split(part).length - 1;
   const live = (id: string) => ({ state: "live", id, expect_account: "acct_1", expires_at: "2026-11-06T12:10:00.000Z" });
   const endedBy = (why: string) => (id: string) => ({ state: "ended", id, expect_account: "acct_1", ended: { why, at: "2026-11-06T12:01:00.000Z" } });
@@ -3431,14 +3431,14 @@ describe("ovis link, on the PC itself", () => {
       const { code, out, cancels, offers } = await scanning({ tied: { expect: expect_account } });
       expect([expect_account, code]).toEqual([expect_account, 1]);
       // what became of the code is said on its own line, before
-      expect(out.slice(-2)).toEqual(["The code and the QR code no longer work.\n", "Could not link this PC: The Ovis on this PC made its code for another Ovis account (acct_9) than the one you signed in to (acct_1). Run ovis add again.\n"]);
+      expect(out.slice(-2)).toEqual(["The code and the QR code no longer work.\n", "Could not link this PC: The Pastir on this PC made its code for another Pastir account (acct_9) than the one you signed in to (acct_1). Run pastir add again.\n"]);
       expect(out.some((text) => text.includes("Scan this QR code"))).toBe(false);
       expect(cancels).toEqual([{ code: "100001", id: "p1" }]);
       expect(offers).toEqual(["100001"]);
     }
   });
 
-  it("ends no code made for the account because a device shows in the list: one that came another way is asked about while the code stays out; an older Ovis ends it at once", async () => {
+  it("ends no code made for the account because a device shows in the list: one that came another way is asked about while the code stays out; an older Pastir ends it at once", async () => {
     const step = (state: { devices: Row[] }, looks: number) => { if (looks === 2) state.devices = [OLD, DIRECT]; };
     const tied = await scanning({ tied: TIED, terminal: false, step });
     const older = await scanning({ terminal: false, step });
@@ -3450,7 +3450,7 @@ describe("ovis link, on the PC itself", () => {
     expect(removedAt(tied)).toBeGreaterThan(-1);
     expect(endedAt(tied)).toBeGreaterThan(removedAt(tied));
     expect(tied.reads.length).toBeGreaterThan(1);
-    // at an older Ovis, the code goes the moment a device shows
+    // at an older Pastir, the code goes the moment a device shows
     expect(endedAt(older)).toBeGreaterThan(-1);
     expect(endedAt(older)).toBeLessThan(removedAt(older));
     expect([tied.cancels, older.cancels]).toEqual([[{ code: "100001", id: "p1" }], [{ code: "100001" }]]);
@@ -3468,7 +3468,7 @@ describe("ovis link, on the PC itself", () => {
       // the looks are counted only where a step is played
       const { code, out, cancels, offers } = await scanning({ tied: { read: (id, looks) => looks >= 2 ? endedBy(why)(id) : live(id) }, step: () => undefined });
       expect([why, code]).toEqual([why, 1]);
-      expect(out.slice(-2)).toEqual([OFF, `The code no longer works: ${sentence} Run ovis add again.\n`]);
+      expect(out.slice(-2)).toEqual([OFF, `The code no longer works: ${sentence} Run pastir add again.\n`]);
       expect(cancels).toEqual([]);
       expect(offers).toEqual(["100001"]);
     }
@@ -3503,7 +3503,7 @@ describe("ovis link, on the PC itself", () => {
         if (path !== "/api/relay/code" || codes !== 1) return undefined;
         pc!.account = "acct_1";
         pc!.devices = [OLD, MEMBER];
-        return Response.json({ error: { code: "in_account", message: "This PC is in an Ovis account." } }, { status: 409 });
+        return Response.json({ error: { code: "in_account", message: "This PC is in an Pastir account." } }, { status: 409 });
       },
     });
     expect(joined.code).toBe(0);
@@ -3520,16 +3520,16 @@ describe("ovis link, on the PC itself", () => {
         if (path !== "/api/relay/offer" || codes !== 1) return undefined;
         at!.account = "acct_1";
         at!.devices = [OLD, MEMBER];
-        return Response.json({ error: { code: "in_account", message: "This PC is in an Ovis account." } }, { status: 409 });
+        return Response.json({ error: { code: "in_account", message: "This PC is in an Pastir account." } }, { status: 409 });
       },
     });
     expect(between.code).toBe(0);
     expect(between.text).not.toContain("Asking again");
     expect(between.offers).toEqual(["100001"]);
     expect(between.cancels).toEqual([{ id: "p2" }]);
-    const invalid = await scanning({ tied: TIED, refuse: (path) => path === "/api/relay/code" ? Response.json({ error: { code: "invalid_account", message: "x-ovis-expect-account names no account id." } }, { status: 400 }) : undefined });
+    const invalid = await scanning({ tied: TIED, refuse: (path) => path === "/api/relay/code" ? Response.json({ error: { code: "invalid_account", message: "x-pastir-expect-account names no account id." } }, { status: 400 }) : undefined });
     expect(invalid.code).toBe(1);
-    expect(invalid.out.at(-1)).toBe("Could not link this PC: The Ovis on this PC did not take the id of the account you signed in to (acct_1) for its code (/api/relay/code: x-ovis-expect-account names no account id.)\n");
+    expect(invalid.out.at(-1)).toBe("Could not link this PC: The Pastir on this PC did not take the id of the account you signed in to (acct_1) for its code (/api/relay/code: x-pastir-expect-account names no account id.)\n");
     expect(invalid.cancels).toEqual([]);
     expect(invalid.offers).toEqual([]);
   });
@@ -3577,7 +3577,7 @@ describe("ovis link, on the PC itself", () => {
     expect(renewedAt[1]).toBeGreaterThan(640_000);
   });
 
-  it("at an Ovis from before codes made for an account, says so on the screen of each QR code it draws", async () => {
+  it("at an Pastir from before codes made for an account, says so on the screen of each QR code it draws", async () => {
     const { out, offers } = await scanning();
     expect(offers).toEqual(["100001", "100002", "100003"]);
     const cards = out.filter((part) => part.includes("Scan this QR code"));
@@ -3587,7 +3587,7 @@ describe("ovis link, on the PC itself", () => {
     expect(out.filter((part) => part.includes(OLDER.trimEnd()) && !cards.includes(part))).toEqual([]);
   });
 
-  it("at an Ovis from before codes made for an account, --print says so once before its first code, and reads no code by an id", async () => {
+  it("at an Pastir from before codes made for an account, --print says so once before its first code, and reads no code by an id", async () => {
     const { out, text, calls, paths, offers } = await scanning({ args: ["--print"] });
     expect(offers).toEqual(["100001", "100002", "100003"]);
     expect(times(text, OLDER)).toBe(1);
@@ -3596,7 +3596,7 @@ describe("ovis link, on the PC itself", () => {
     expect(paths).not.toContain("POST /api/relay/offer/keep");
   });
 
-  it("says the Ovis on this PC is too old for link, rather than failing on an unknown route", async () => {
+  it("says the Pastir on this PC is too old for link, rather than failing on an unknown route", async () => {
     const local = localPc((_request, path) => path === "/api/account/status" ? Response.json({ error: { code: "not_found", message: "unknown endpoint /api/account/status" } }, { status: 404 }) : undefined);
     const out: string[] = [];
     expect(await link([], { origin: ORIGIN, headers: {}, fetch: local.fetch, out: (text) => out.push(text), signal: new AbortController().signal, lines: answers(), accountService: SERVICE })).toBe(1);
@@ -3604,7 +3604,7 @@ describe("ovis link, on the PC itself", () => {
   });
 
   it("runs the copy of link the app updated to, as phone-setup does", async () => {
-    const scratchDir = mkdtempSync(join(tmpdir(), "ovis-link-release-"));
+    const scratchDir = mkdtempSync(join(tmpdir(), "pastir-link-release-"));
     scratch.push(scratchDir);
     const root = join(import.meta.dir, "..");
     const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (request) => new URL(request.url).pathname === "/api/health"
@@ -3621,7 +3621,7 @@ describe("ovis link, on the PC itself", () => {
       writeFileSync(join(scratchDir, "config", ".env"), `PORT=${server.port}\n`);
       const child = Bun.spawn([process.execPath, "scripts/plugin.ts", "link", "--code"], { cwd: root, windowsHide: true, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: {
         ...process.env, HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: root, HERDR_PLUGIN_CONFIG_DIR: join(scratchDir, "config"),
-        HERDR_PLUGIN_STATE_DIR: join(scratchDir, "plugin-state"), OVIS_STATE_DIR: join(scratchDir, "app-state"),
+        HERDR_PLUGIN_STATE_DIR: join(scratchDir, "plugin-state"), PASTIR_STATE_DIR: join(scratchDir, "app-state"),
       } });
       const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect(exit, stderr).toBe(0);
@@ -3630,7 +3630,7 @@ describe("ovis link, on the PC itself", () => {
   });
 
   it("add refuses an output that is not a terminal, --print too, only under the fleet preview, set in its environment or in the plugin's settings file", async () => {
-    const scratchDir = mkdtempSync(join(tmpdir(), "ovis-link-preview-"));
+    const scratchDir = mkdtempSync(join(tmpdir(), "pastir-link-preview-"));
     scratch.push(scratchDir);
     const root = join(import.meta.dir, "..");
     const paths: string[] = [];
@@ -3648,16 +3648,16 @@ describe("ovis link, on the PC itself", () => {
         writeFileSync(join(scratchDir, "config", ".env"), `PORT=${server.port}\n${settings}`);
         const environment: Record<string, string | undefined> = {
           ...process.env, HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: root, HERDR_PLUGIN_CONFIG_DIR: join(scratchDir, "config"),
-          HERDR_PLUGIN_STATE_DIR: join(scratchDir, "plugin-state"), OVIS_STATE_DIR: join(scratchDir, "app-state"), OVIS_TOKEN: "",
-          OVIS_ACCOUNT_SERVICE_URL: "https://account.test", OVIS_PREVIEW: preview, OVIS_CLI_NAME: "",
+          HERDR_PLUGIN_STATE_DIR: join(scratchDir, "plugin-state"), PASTIR_STATE_DIR: join(scratchDir, "app-state"), PASTIR_TOKEN: "",
+          PASTIR_ACCOUNT_SERVICE_URL: "https://account.test", PASTIR_PREVIEW: preview, PASTIR_CLI_NAME: "",
         };
-        if (preview === undefined) delete environment["OVIS_PREVIEW"];
+        if (preview === undefined) delete environment["PASTIR_PREVIEW"];
         const child = Bun.spawn([process.execPath, "scripts/plugin.ts", ...args], { cwd: root, windowsHide: true, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: environment });
         const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
         expect(stderr).toBe("");
         return [stdout, exit];
       };
-      const refusal = "Adding this PC needs a terminal: the QR code and the code to type are a key to this PC, so they are never written to a pipe, a file or a log. Run ovis add in a terminal (over ssh, run ssh -t).\n";
+      const refusal = "Adding this PC needs a terminal: the QR code and the code to type are a key to this PC, so they are never written to a pipe, a file or a log. Run pastir add in a terminal (over ssh, run ssh -t).\n";
       for (const args of [["add", "--print"], ["add"], ["login", "--print"], ["add", "--qr"]]) {
         expect([args, ...await run("fleet", args)]).toEqual([args, refusal, 1]);
         // without --qr or --print it first asks whether this PC takes an add by a press, which this one does not (404)
@@ -3666,11 +3666,11 @@ describe("ovis link, on the PC itself", () => {
       const before = "The QR code is a key to this PC. Run this in a terminal, or pass --print to write it anyway.\n";
       expect(await run("", ["add"])).toEqual([before, 1]);
       expect(await run(undefined, ["add"])).toEqual([before, 1]);
-      expect(await run(undefined, ["add", "--print"], "OVIS_PREVIEW=fleet\n")).toEqual([refusal, 1]);
+      expect(await run(undefined, ["add", "--print"], "PASTIR_PREVIEW=fleet\n")).toEqual([refusal, 1]);
       expect(paths).toEqual(["GET /api/health", "GET /api/account/status"]);
-      expect(await run("other", ["add", "--print"], "OVIS_PREVIEW=fleet\n")).toEqual([refusal, 1]);
-      expect(await run(undefined, ["add"], "OVIS_PREVIEW=fleet\nOVIS_CLI_NAME=/opt/wrapper/bin/ovis-wrapper\n")).toEqual([refusal.replace("Run ovis add", "Run /opt/wrapper/bin/ovis-wrapper add"), 1]);
-      expect(await run("fleet", ["add"], "OVIS_PREVIEW=\n")).toEqual([before, 1]);
+      expect(await run("other", ["add", "--print"], "PASTIR_PREVIEW=fleet\n")).toEqual([refusal, 1]);
+      expect(await run(undefined, ["add"], "PASTIR_PREVIEW=fleet\nPASTIR_CLI_NAME=/opt/wrapper/bin/pastir-wrapper\n")).toEqual([refusal.replace("Run pastir add", "Run /opt/wrapper/bin/pastir-wrapper add"), 1]);
+      expect(await run("fleet", ["add"], "PASTIR_PREVIEW=\n")).toEqual([before, 1]);
     } finally { server.stop(true); }
   });
 
@@ -3680,7 +3680,7 @@ describe("ovis link, on the PC itself", () => {
 
   for (const signal of ["SIGTERM", "SIGHUP"] as const) {
     it.skipIf(process.platform === "win32")(`--code takes its code back when ${signal} ends it, not only on Ctrl+C`, async () => {
-      const scratchDir = mkdtempSync(join(tmpdir(), "ovis-link-signal-"));
+      const scratchDir = mkdtempSync(join(tmpdir(), "pastir-link-signal-"));
       scratch.push(scratchDir);
       const pc = identity();
       const root = join(import.meta.dir, "..");
@@ -3691,7 +3691,7 @@ describe("ovis link, on the PC itself", () => {
         if (path === "/api/relay") return Response.json({ phase: "online", blocked: null });
         if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", expires_at: new Date(Date.now() + 600_000).toISOString(), server_id: pc.server_id });
         if (path === "/api/relay/offer") {
-          return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString() });
+          return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.pastir.invalid"), expires_at: new Date(Date.now() + 600_000).toISOString() });
         }
         if (path === "/api/devices/pair/cancel") { cancels.push(await request.json()); return Response.json({ ok: true }); }
         return new Response(null, { status: 404 });
@@ -3701,7 +3701,7 @@ describe("ovis link, on the PC itself", () => {
         writeFileSync(join(scratchDir, "config", ".env"), `PORT=${server.port}\n`);
         const child = Bun.spawn([process.execPath, "scripts/plugin.ts", "link", "--code"], { cwd: root, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: {
           ...process.env, HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: root, HERDR_PLUGIN_CONFIG_DIR: join(scratchDir, "config"),
-          HERDR_PLUGIN_STATE_DIR: join(scratchDir, "plugin-state"), OVIS_STATE_DIR: join(scratchDir, "app-state"), OVIS_TOKEN: "",
+          HERDR_PLUGIN_STATE_DIR: join(scratchDir, "plugin-state"), PASTIR_STATE_DIR: join(scratchDir, "app-state"), PASTIR_TOKEN: "",
         } });
         const reader = child.stdout.getReader();
         const decoder = new TextDecoder();
@@ -3722,7 +3722,7 @@ describe("ovis link, on the PC itself", () => {
   }
 
   it.skipIf(process.platform === "win32")("passes a SIGTERM on to the copy of link the app updated to, so it can take its code back", async () => {
-    const scratchDir = mkdtempSync(join(tmpdir(), "ovis-link-release-term-"));
+    const scratchDir = mkdtempSync(join(tmpdir(), "pastir-link-release-term-"));
     scratch.push(scratchDir);
     const root = join(import.meta.dir, "..");
     const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response(null, { status: 404 }) });
@@ -3737,7 +3737,7 @@ describe("ovis link, on the PC itself", () => {
       writeFileSync(join(scratchDir, "config", ".env"), `PORT=${server.port}\n`);
       const child = Bun.spawn([process.execPath, "scripts/plugin.ts", "link", "--code"], { cwd: root, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: {
         ...process.env, HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: root, HERDR_PLUGIN_CONFIG_DIR: join(scratchDir, "config"),
-        HERDR_PLUGIN_STATE_DIR: join(scratchDir, "plugin-state"), OVIS_STATE_DIR: join(scratchDir, "app-state"),
+        HERDR_PLUGIN_STATE_DIR: join(scratchDir, "plugin-state"), PASTIR_STATE_DIR: join(scratchDir, "app-state"),
       } });
       const decoder = new TextDecoder();
       let stdout = "";
@@ -3759,7 +3759,7 @@ describe("ovis link, on the PC itself", () => {
   });
 });
 
-describe("pair --approve, asked as ovis add asks", () => {
+describe("pair --approve, asked as pastir add asks", () => {
   const waiting = (id: string, digits: string): WaitingDevice => ({ id, label: `Phone ${id}`, digits });
 
   async function approving(options: { pairings: WaitingDevice[]; said: (text: string, type: (line: string) => void, answer: (...lines: string[]) => void) => void; terminal?: boolean; lines?: AsyncIterator<string>; decide?: (attempt: number) => "taken" | "gone" | "away"; list?: (count: number) => WaitingDevice[]; discard?: null; keys?: ReturnType<typeof keyboard> }) {
@@ -3867,8 +3867,8 @@ describe("pair --approve, asked as ovis add asks", () => {
     });
     expect(code).toBe(0);
     expect(out.filter((said) => !said.includes("Enter to decline"))).toEqual([
-      "Your answer may not have reached the Ovis on this PC. Phone p1 is asked about again.\n",
-      "That line answered nothing: the answer before it may not have reached the Ovis on this PC, and it may have been typed meanwhile. Answer again for the request shown now.\n",
+      "Your answer may not have reached the Pastir on this PC. Phone p1 is asked about again.\n",
+      "That line answered nothing: the answer before it may not have reached the Pastir on this PC, and it may have been typed meanwhile. Answer again for the request shown now.\n",
       "Approved.\n",
       "Approved.\n",
     ]);
@@ -3883,7 +3883,7 @@ describe("pair --approve, asked as ovis add asks", () => {
       decide: () => "away",
     });
     expect(code).toBe(1);
-    expect(out.at(-1)).toBe("Your answer may not have reached the Ovis on this PC. Run this again once it answers.\n");
+    expect(out.at(-1)).toBe("Your answer may not have reached the Pastir on this PC. Run this again once it answers.\n");
     expect(out.filter((said) => said.includes("Enter to decline"))).toHaveLength(1);
     expect(decisions).toEqual([]);
   });
@@ -4021,7 +4021,7 @@ describe("pair --approve, asked as ovis add asks", () => {
   });
 });
 
-describe("ovis approve, a members join typed with all six of its digits (#28)", () => {
+describe("pastir approve, a members join typed with all six of its digits (#28)", () => {
   // labels without digits, so a digit on the screen can only be one the command showed
   const joinOf = (id: string) => ({ id, label: `Tablet ${id === "j1" ? "one" : "two"}` });
   /** `said`: each text the command writes; `answer` types lines once the prompt was on the screen long enough. */
@@ -4136,7 +4136,7 @@ describe("ovis approve, a members join typed with all six of its digits (#28)", 
     const clock = new Date(ASKED_AT).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     // the digits come with a first join (its own window's card shows them); the terminal never does
     const firstOf = (id: string, digits: string) => ({ id, label: id === "f1" ? "Pixel" : "Galaxy", asked_at: ASKED_AT, digits });
-    const firstPrompt = (label: string) => `${label} asks to open this PC (from Ovis account acct_1a2b3c4, asked at ${clock}). Type the six digits ${label} shows (one wrong entry ends this request), or press Enter to skip: `;
+    const firstPrompt = (label: string) => `${label} asks to open this PC (from Pastir account acct_1a2b3c4, asked at ${clock}). Type the six digits ${label} shows (one wrong entry ends this request), or press Enter to skip: `;
 
     it("names the device, the account it comes from and when it asked, shows none of its digits, and lets it in with all six typed", async () => {
       let asked = 0;
@@ -4163,7 +4163,7 @@ describe("ovis approve, a members join typed with all six of its digits (#28)", 
       });
       expect(code).toBe(0);
       expect(sent).toEqual([{ id: "f1", digits: "000000" }]);
-      expect(out).toContain("That is not the number Pixel shows, so it was not let in. To try again, have Pixel ask again, then run ovis approve again.\n");
+      expect(out).toContain("That is not the number Pixel shows, so it was not let in. To try again, have Pixel ask again, then run pastir approve again.\n");
       expect(out).toContain("Galaxy is left waiting until its time runs out.\n");
     });
 
@@ -4188,7 +4188,7 @@ describe("ovis approve, a members join typed with all six of its digits (#28)", 
       expect(code).toBe(1);
       expect([sent, reads]).toEqual([[], 0]);
       expect(out).toEqual([
-        `Pixel asks to open this PC (from Ovis account acct_1a2b3c4, asked at ${clock}). Run ovis approve in a terminal on this PC and type the six digits Pixel shows.\n`,
+        `Pixel asks to open this PC (from Pastir account acct_1a2b3c4, asked at ${clock}). Run pastir approve in a terminal on this PC and type the six digits Pixel shows.\n`,
         "This is not run in a terminal, so no request can be answered here. Nothing was declined: the requests keep waiting. Run this in a terminal to answer them (over ssh, run ssh -t).\n",
       ]);
     });

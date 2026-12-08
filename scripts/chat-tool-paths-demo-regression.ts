@@ -367,8 +367,8 @@ async function demoContext(browser: Browser, width: number, theme: string, langu
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, permissions: ["clipboard-read", "clipboard-write"] }
     : { viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
   await context.addInitScript(([settings, ids]) => {
-    localStorage.setItem("ovis:settings", settings);
-    for (const id of ids) localStorage.setItem(`ovis:view:${id}`, "chat");
+    localStorage.setItem("pastir:settings", settings);
+    for (const id of ids) localStorage.setItem(`pastir:view:${id}`, "chat");
   }, [settingsOf(theme, language), Object.keys(CWD)] as const);
   return context;
 }
@@ -472,7 +472,7 @@ async function mobileChecks(browser: Browser, base: string): Promise<void> {
 async function bareChecks(browser: Browser, base: string): Promise<void> {
   const context = await appContext(browser, { viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
   try {
-    await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), settingsOf("dark", "en"));
+    await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), settingsOf("dark", "en"));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));

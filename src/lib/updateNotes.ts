@@ -4,7 +4,7 @@ import { ApiError } from "./api.ts";
 export type ReloadReason = "updated" | "restart" | "incomplete";
 /**
  * `shellCopy`: a client the PC does not serve, which a reload only brings back, so no commit is compared: the app's own
- * copy (lib/appShell.ts), or the hosted shell's page for a PC reached through the relay (lib/shellMode.ts: app.ovis.sh,
+ * copy (lib/appShell.ts), or the hosted shell's page for a PC reached through the relay (lib/shellMode.ts: app.pastir.invalid,
  * an older store app that loads it, the desktop app's window on a PC), which is the shell's release whatever the PC runs.
  */
 export function reloadReason(
@@ -27,7 +27,7 @@ export function reloadReason(
  * that comes back after its reload for the same pair is one a reload does not clear, and is not shown again. A PC
  * that updates since is a new pair, offered once.
  */
-export const RELOADED_KEY = "ovis:update-reloads";
+export const RELOADED_KEY = "pastir:update-reloads";
 const RELOADED_PAIRS = 16;
 
 export function reloadPair(appRevision: string | null, status: Pick<UpdateStatus, "current_revision"> | null): string | null {
@@ -116,7 +116,7 @@ export function announcesUpdate(
 
 export const SKEW_ALLOWANCE_MS = 24 * 60 * 60 * 1000;
 
-const ANNOUNCED_KEY = "ovis:update-announced";
+const ANNOUNCED_KEY = "pastir:update-announced";
 
 export function readAnnounced(): string | null {
   try { return window.localStorage.getItem(ANNOUNCED_KEY); } catch { return null; }
@@ -130,7 +130,7 @@ export function watchAnnounced(listener: (version: string | null) => void): () =
   return watchKey(ANNOUNCED_KEY, listener);
 }
 
-const OFFER_CLOSED_KEY = "ovis:update-offer-closed";
+const OFFER_CLOSED_KEY = "pastir:update-offer-closed";
 
 export function readOfferClosed(): string | null {
   try { return window.localStorage.getItem(OFFER_CLOSED_KEY); } catch { return null; }

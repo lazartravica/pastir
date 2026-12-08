@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { selectionText, wrappedRange } from "./ghostty/selection.ts";
 import { testTerminal } from "./ghostty/testTerminal.test-support.ts";
 
-// Ovis keeps scrollback 0, so a narrower pane reflows wrapped rows with no history to push them into.
+// Pastir keeps scrollback 0, so a narrower pane reflows wrapped rows with no history to push them into.
 describe("Ghostty reflow with no scrollback", () => {
   it("keeps the viewport inside the buffer when a narrower width pushes the cursor's row to the bottom", async () => {
     const term = await testTerminal({ cols: 40, rows: 5, scrollback: 0 });

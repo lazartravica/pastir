@@ -56,7 +56,7 @@ pub struct Keeper {
 pub fn spawn(root: &Path, agent_args: &[&str]) -> (Child, PathBuf) {
     static STARTS: AtomicU64 = AtomicU64::new(0);
     let stderr = root.with_extension(format!("stderr-{}", STARTS.fetch_add(1, Ordering::Relaxed)));
-    let child = Command::new(env!("CARGO_BIN_EXE_ovis-acp-keeper"))
+    let child = Command::new(env!("CARGO_BIN_EXE_pastir-acp-keeper"))
         .arg(root)
         .arg("--headless")
         .arg("--")

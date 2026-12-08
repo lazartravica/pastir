@@ -191,7 +191,7 @@ describe("isolate", () => {
     try {
       expect(first.env["PATH"]).toBe("/bin");
       expect(first.env["XDG_CONFIG_HOME"]).not.toBe("/home/someone/.config");
-      for (const name of ["XDG_CONFIG_HOME", "XDG_STATE_HOME", "OVIS_STATE_DIR"]) {
+      for (const name of ["XDG_CONFIG_HOME", "XDG_STATE_HOME", "PASTIR_STATE_DIR"]) {
         expect(existsSync(first.env[name]!)).toBe(true);
         expect(first.env[name]).not.toBe(second.env[name]);
       }
@@ -199,7 +199,7 @@ describe("isolate", () => {
       expect(first.env["HERDR_TEST_SESSION"]).toMatch(/^check-[0-9a-f]{6}$/);
       expect(first.env["HERDR_TEST_SESSION"]).not.toBe(second.env["HERDR_TEST_SESSION"]);
       if (process.platform !== "win32") {
-        for (const name of ["XDG_CONFIG_HOME", "XDG_STATE_HOME", "OVIS_STATE_DIR"]) expect(statSync(first.env[name]!).mode & 0o777).toBe(0o700);
+        for (const name of ["XDG_CONFIG_HOME", "XDG_STATE_HOME", "PASTIR_STATE_DIR"]) expect(statSync(first.env[name]!).mode & 0o777).toBe(0o700);
       }
       expect(first.env["HERDR_TEST_SHARDS"]).toBe("1");
       expect(isolate({ HERDR_TEST_SHARDS: "4" }, scratch()).env["HERDR_TEST_SHARDS"]).toBe("4");
@@ -225,8 +225,8 @@ describe("isolate", () => {
     expect(() => isolate({ HERDR_TEST_LIVE: "1" }, scratch())).toThrow("HERDR_TEST_LIVE");
     // as a shell inside one of the user's panes has them, and a herdr config of the user's own,
     // which the run's herdr and every server it starts would otherwise read
-    const { env } = isolate({ HERDR_SOCKET: "/live.sock", HERDR_SOCKET_PATH: "/live.sock", HERDR_ENV: "1", HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: "w1:t1", HERDR_WORKSPACE_ID: "w1", HERDR_CONFIG_PATH: "/home/me/herdr.toml", OVIS_HERDR_BIN: "/bin/herdr" }, scratch());
-    expect(Object.keys(env).filter((name) => name.startsWith("HERDR_") || name.startsWith("OVIS_")).sort()).toEqual(["HERDR_SOCKET", "HERDR_TEST_DISPOSABLE_CONFIG", "HERDR_TEST_SESSION", "HERDR_TEST_SHARDS", "OVIS_HERDR_BIN", "OVIS_STATE_DIR"]);
+    const { env } = isolate({ HERDR_SOCKET: "/live.sock", HERDR_SOCKET_PATH: "/live.sock", HERDR_ENV: "1", HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: "w1:t1", HERDR_WORKSPACE_ID: "w1", HERDR_CONFIG_PATH: "/home/me/herdr.toml", PASTIR_HERDR_BIN: "/bin/herdr" }, scratch());
+    expect(Object.keys(env).filter((name) => name.startsWith("HERDR_") || name.startsWith("PASTIR_")).sort()).toEqual(["HERDR_SOCKET", "HERDR_TEST_DISPOSABLE_CONFIG", "HERDR_TEST_SESSION", "HERDR_TEST_SHARDS", "PASTIR_HERDR_BIN", "PASTIR_STATE_DIR"]);
     // the socket it hands on is the run's own session's, where scripts/test-herdr.ts starts it
     expect(env["HERDR_SOCKET"]).toBe(join(env["XDG_CONFIG_HOME"]!, "herdr", "sessions", env["HERDR_TEST_SESSION"]!, "herdr.sock"));
   });
@@ -1624,7 +1624,7 @@ describe("teardown", () => {
   it("retains isolation and reports a cleanup exception", async () => {
     const isolation = isolate({});
     made.push(isolation.dir);
-    const evidence = join(isolation.env["OVIS_STATE_DIR"]!, "evidence.txt");
+    const evidence = join(isolation.env["PASTIR_STATE_DIR"]!, "evidence.txt");
     writeFileSync(evidence, "left behind");
     const order: string[] = [];
     const failed = await teardown([() => { order.push("first"); throw new Error("stop exploded"); }, async () => { order.push("second"); }], isolation);
@@ -1643,7 +1643,7 @@ describe("teardown", () => {
 
 describe("check CLI teardown", () => {
   const checkScript = fileURLToPath(new URL("./check.ts", import.meta.url));
-  const sessionsCommand = 'for s in fx-1 fx-2; do mkdir -p "$XDG_CONFIG_HOME/herdr/sessions/$s" && : > "$XDG_CONFIG_HOME/herdr/sessions/$s/herdr.sock"; done; echo kept > "$OVIS_STATE_DIR/evidence.txt"';
+  const sessionsCommand = 'for s in fx-1 fx-2; do mkdir -p "$XDG_CONFIG_HOME/herdr/sessions/$s" && : > "$XDG_CONFIG_HOME/herdr/sessions/$s/herdr.sock"; done; echo kept > "$PASTIR_STATE_DIR/evidence.txt"';
   type Report = { status: string; exitCode: number; errors: string[]; verification: { status: string }; evidence: { retained: string[] }; steps: { name: string; status: string }[] };
   const fixture = (stopFails: boolean) => {
     const root = scratch();
@@ -1668,7 +1668,7 @@ describe("check CLI teardown", () => {
       CHECK_LOCK_PORT: String(freePortRange(MAX_RUNS_LIMIT)),
       CHECK_MAX_RUNS: "8",
       CHECK_WAIT_SECONDS: "90",
-      OVIS_HERDR_BIN: herdr,
+      PASTIR_HERDR_BIN: herdr,
       STUB_LOG: join(root, "stops.log"),
       STUB_STOP_FAIL: stopFails ? "1" : "",
     };

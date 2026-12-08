@@ -51,7 +51,7 @@ const policy = (await serveStatic("/")).headers.get("content-security-policy");
 assert.ok(policy, "build the app before its enforcing CSP regression");
 
 await withViteFixtureBrowser({
-  tempPrefix: "ovis-markdown-outline-",
+  tempPrefix: "pastir-markdown-outline-",
   fixture: "scripts/markdown-outline-fixture.tsx",
   headers: { "content-security-policy": policy },
   fetch(_request, url) {
@@ -73,7 +73,7 @@ await withViteFixtureBrowser({
   ) => openPage({
     url: `${origin}/${docked ? "?docked" : ""}`,
     width, height, phone: width < 600, language: "en", theme,
-    storage: { "ovis:markdown-outline": JSON.stringify(outline) },
+    storage: { "pastir:markdown-outline": JSON.stringify(outline) },
     timeoutMs: 10_000, checkErrors: true,
   }, async ({ page }) => {
     await page.locator(".file-viewer-markdown > h3").nth(ENTRIES - 1).waitFor();

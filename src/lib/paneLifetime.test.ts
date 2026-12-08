@@ -54,17 +54,17 @@ function fakeClock() {
 
 const page = (storage: Storage, timers: UndoTimers = fakeClock().timers): PaneLifetimes => new PaneLifetimes(() => storage, () => 1_000, () => `id-${++ids}`, timers);
 
-const DRAFT = "ovis:composer-draft:w1:p1";
+const DRAFT = "pastir:composer-draft:w1:p1";
 
 describe("pane state per herdr lifetime", () => {
   it("keeps a pane's reply comments for Recover unsent text when herdr is replaced, as the message they would have gone with (#3259)", () => {
     const storage = new MemoryStorage();
     const lifetimes = new PaneLifetimes(() => storage, () => 1_000, () => `id-${++ids}`);
     lifetimes.observe([pc("local", "herdr-a")], title);
-    lifetimes.paneStorage.setItem("ovis:composer-draft:w1:p1", "please look at these");
-    lifetimes.paneStorage.setItem("ovis:reply-comments:w1:p1", JSON.stringify([{ id: "c1", quote: "the retry loop", comment: "this should back off" }, { id: "c2", quote: "line 2", comment: "and this" }]));
+    lifetimes.paneStorage.setItem("pastir:composer-draft:w1:p1", "please look at these");
+    lifetimes.paneStorage.setItem("pastir:reply-comments:w1:p1", JSON.stringify([{ id: "c1", quote: "the retry loop", comment: "this should back off" }, { id: "c2", quote: "line 2", comment: "and this" }]));
     lifetimes.observe([pc("local", "herdr-b")], title);
-    expect(storage.getItem("ovis:reply-comments:w1:p1")).toBeNull();
+    expect(storage.getItem("pastir:reply-comments:w1:p1")).toBeNull();
     const comments = [{ id: "c1", quote: "the retry loop", comment: "this should back off" }, { id: "c2", quote: "line 2", comment: "and this" }];
     expect(lifetimes.unsent().map(({ kind, text }) => ({ kind, text }))).toEqual(expect.arrayContaining([
       { kind: "message", text: "please look at these" },
@@ -77,7 +77,7 @@ describe("pane state per herdr lifetime", () => {
     const storage = new MemoryStorage();
     const lifetimes = new PaneLifetimes(() => storage, () => 1_000, () => `id-${++ids}`);
     lifetimes.observe([pc("local", "herdr-a")], title);
-    lifetimes.paneStorage.setItem("ovis:reply-comments:w1:p1", "[]");
+    lifetimes.paneStorage.setItem("pastir:reply-comments:w1:p1", "[]");
     lifetimes.observe([pc("local", "herdr-b")], title);
     expect(lifetimes.unsent()).toEqual([]);
   });
@@ -120,18 +120,18 @@ describe("pane state per herdr lifetime", () => {
     const first = page(storage);
     first.observe([pc("local", "herdr-a")], title);
     first.paneStorage.setItem(DRAFT, "for the old pane");
-    first.paneStorage.setItem("ovis:view:w1:p1", "chat");
-    first.paneStorage.setItem("ovis:terminal-draft:w1:p1", JSON.stringify({ text: "echo ", at: 1_000, v: HELD_RECORD_VERSION }));
-    first.paneStorage.setItem(`ovis:composer-sending:${DRAFT}`, JSON.stringify({ sent: "x", at: 1_000 }));
-    storage.setItem("ovis:terminal-line:remote:pc2:w1%3Ap1", "another PC's line");
+    first.paneStorage.setItem("pastir:view:w1:p1", "chat");
+    first.paneStorage.setItem("pastir:terminal-draft:w1:p1", JSON.stringify({ text: "echo ", at: 1_000, v: HELD_RECORD_VERSION }));
+    first.paneStorage.setItem(`pastir:composer-sending:${DRAFT}`, JSON.stringify({ sent: "x", at: 1_000 }));
+    storage.setItem("pastir:terminal-line:remote:pc2:w1%3Ap1", "another PC's line");
     const reloaded = page(storage);
     reloaded.observe([pc("local", "herdr-a")], title);
     expect(reloaded.paneStorage.getItem(DRAFT)).toBe("for the old pane");
-    expect(reloaded.paneStorage.getItem("ovis:view:w1:p1")).toBe("chat");
+    expect(reloaded.paneStorage.getItem("pastir:view:w1:p1")).toBe("chat");
     expect(reloaded.unsent()).toEqual([]);
 
     reloaded.observe([pc("local", "herdr-b", [pane("w1:p1", "a shell")])], title);
-    for (const key of [DRAFT, "ovis:view:w1:p1", "ovis:terminal-draft:w1:p1", `ovis:composer-sending:${DRAFT}`]) {
+    for (const key of [DRAFT, "pastir:view:w1:p1", "pastir:terminal-draft:w1:p1", `pastir:composer-sending:${DRAFT}`]) {
       expect(reloaded.paneStorage.getItem(key)).toBeNull();
       expect(storage.getItem(key)).toBeNull();
     }
@@ -139,7 +139,7 @@ describe("pane state per herdr lifetime", () => {
       { machine_id: "local", pane_id: "w1:p1", pane_title: "api", kind: "held", text: "echo " },
       { machine_id: "local", pane_id: "w1:p1", pane_title: "api", kind: "message", text: "for the old pane" },
     ]);
-    expect(storage.getItem("ovis:terminal-line:remote:pc2:w1%3Ap1")).toBe("another PC's line");
+    expect(storage.getItem("pastir:terminal-line:remote:pc2:w1%3Ap1")).toBe("another PC's line");
     reloaded.paneStorage.setItem(DRAFT, "for the new pane");
     expect(page(storage).paneStorage.getItem(DRAFT)).toBeNull();
     const next = page(storage);
@@ -148,7 +148,7 @@ describe("pane state per herdr lifetime", () => {
   });
 
   it("offers a replaced herdr's card text in recovery after a reload, and a tab behind another never overwrites the current herdr's", () => {
-    const CARD = "ovis:card-text:w1:p1";
+    const CARD = "pastir:card-text:w1:p1";
     const card = (text: string): string => JSON.stringify({ machineId: "local", paneId: "w1:p1", session: "session-a", promptId: "q1", text });
     const storage = new MemoryStorage();
     const old = page(storage);
@@ -169,7 +169,7 @@ describe("pane state per herdr lifetime", () => {
     const lifetimes = page(storage);
     lifetimes.observe([pc("local", undefined)], title);
     lifetimes.paneStorage.setItem(DRAFT, "typed under an older bridge");
-    lifetimes.paneStorage.setItem("ovis:view:w1:p1", "chat");
+    lifetimes.paneStorage.setItem("pastir:view:w1:p1", "chat");
     expect([...storage.data.keys()]).toEqual([]);
     lifetimes.observe([pc("local", undefined)], title);
     expect(lifetimes.paneStorage.getItem(DRAFT)).toBe("typed under an older bridge");
@@ -180,11 +180,11 @@ describe("pane state per herdr lifetime", () => {
 
   it("leaves an older bridge's pane state to recovery in the next page when the app replaces this one, never sent, taken once", () => {
     const storage = new MemoryStorage();
-    const HELD = "ovis:terminal-draft:remote:pc2:w1%3Ap1";
+    const HELD = "pastir:terminal-draft:remote:pc2:w1%3Ap1";
     const leaving = page(storage);
     leaving.observe([pc("local", undefined), pc("pc2", undefined)], title);
     leaving.paneStorage.setItem(DRAFT, "typed under an older bridge");
-    leaving.paneStorage.setItem("ovis:terminal-line:w1:p1", "git status");
+    leaving.paneStorage.setItem("pastir:terminal-line:w1:p1", "git status");
     leaving.paneStorage.setItem(HELD, JSON.stringify({ text: "echo ", at: 1_000, v: HELD_RECORD_VERSION }));
     leaving.carry();
     expect(storage.getItem(DRAFT)).toBeNull();
@@ -195,7 +195,7 @@ describe("pane state per herdr lifetime", () => {
     back.onRetire((machineId) => drafts.forget(machineId));
     back.observe([pc("local", undefined)], title);
     expect(drafts.read(DRAFT)).toEqual({ text: "", sending: false });
-    expect(back.paneStorage.getItem("ovis:terminal-line:w1:p1")).toBeNull();
+    expect(back.paneStorage.getItem("pastir:terminal-line:w1:p1")).toBeNull();
     expect(back.unsent().map(({ machine_id, kind, text }) => ({ machine_id, kind, text })).sort((x, y) => x.kind.localeCompare(y.kind))).toEqual([
       { machine_id: "local", kind: "line", text: "git status" },
       { machine_id: "local", kind: "message", text: "typed under an older bridge" },
@@ -203,7 +203,7 @@ describe("pane state per herdr lifetime", () => {
     back.observe([pc("pc2", "herdr-a")], title);
     expect(back.paneStorage.getItem(HELD)).toBeNull();
     expect(back.unsent().filter((item) => item.machine_id === "pc2").map(({ kind, text }) => ({ kind, text }))).toEqual([{ kind: "held", text: "echo " }]);
-    expect([...storage.data.keys()].filter((key) => key.startsWith("ovis:pane-carried:"))).toEqual([]);
+    expect([...storage.data.keys()].filter((key) => key.startsWith("pastir:pane-carried:"))).toEqual([]);
     const again = page(storage);
     again.observe([pc("local", undefined), pc("pc2", undefined)], title);
     expect(again.unsent()).toHaveLength(3);
@@ -211,7 +211,7 @@ describe("pane state per herdr lifetime", () => {
 
   it("says whether a replaced page's pane state reached storage: nothing to hand over is done, and a refused write leaves it with this page", () => {
     const storage = new MemoryStorage();
-    storage.refuse = "ovis:pane-carried:";
+    storage.refuse = "pastir:pane-carried:";
     const leaving = page(storage);
     expect(leaving.carry()).toBe(true);
     leaving.observe([pc("local", undefined)], title);
@@ -257,7 +257,7 @@ describe("pane state per herdr lifetime", () => {
     const storage = new MemoryStorage();
     const leaving = page(storage);
     leaving.observe([pc("local", undefined)], title);
-    leaving.paneStorage.setItem("ovis:pending:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "one", text: "yes" }, { id: "two", text: "yes" }] }));
+    leaving.paneStorage.setItem("pastir:pending:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "one", text: "yes" }, { id: "two", text: "yes" }] }));
     leaving.carry();
     const back = page(storage);
     const after = new PendingMessageStore(() => back.paneStorage, back);
@@ -272,13 +272,13 @@ describe("pane state per herdr lifetime", () => {
     const lifetimes = page(storage);
     // rows an earlier release stored with no lifetime record: the first herdr named retires them (settle, retireStored)
     lifetimes.observe([pc("local", undefined)], title);
-    storage.setItem("ovis:pending:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "one", text: "yes" }, { id: "two", text: "yes" }] }));
-    storage.setItem("ovis:queue:w1:p1", "carry this too");
+    storage.setItem("pastir:pending:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "one", text: "yes" }, { id: "two", text: "yes" }] }));
+    storage.setItem("pastir:queue:w1:p1", "carry this too");
     // The next herdr takes over: both pending rows are archived in one pass.
     lifetimes.observe([pc("local", "herdr-a")], title);
 
     // Both rows come back, one recovery record per message, not one for the shared text.
-    expect(storage.getItem("ovis:pending:w1:p1")).toBeNull();
+    expect(storage.getItem("pastir:pending:w1:p1")).toBeNull();
     expect(lifetimes.unsent().filter((item) => item.kind === "pending" && item.text === "yes")).toHaveLength(2);
   });
 
@@ -304,7 +304,7 @@ describe("pane state per herdr lifetime", () => {
     lifetimes.onRetire((machineId) => pending.forget(machineId));
     lifetimes.observe([pc("local", "herdr-a")], title);
     const kept = lifetimes.keep("local", "w1:p1", "pending", "yes", false, false, "one");
-    storage.refuse = "ovis:pending:";
+    storage.refuse = "pastir:pending:";
     pending.accept("w1:p1", { id: "one", request_id: 1, text: "yes", state: "held", created_at: "2026-11-28T00:00:00Z" }, null);
     pending.accept("w1:p1", { id: "two", request_id: 2, text: "yes", state: "held", created_at: "2026-11-28T00:00:01Z" }, null);
     expect(pending.isUnsaved("w1:p1")).toBe(true);
@@ -332,13 +332,13 @@ describe("pane state per herdr lifetime", () => {
     expect(lifetimes.unsent().map(({ message_id }) => message_id).sort()).toEqual(["msg-1", "msg-2"]);
   });
 
-  it("keeps identical queued messages in ovis:queue from separate herdr lifetimes distinct on a reused pane ID (#4144)", () => {
+  it("keeps identical queued messages in pastir:queue from separate herdr lifetimes distinct on a reused pane ID (#4144)", () => {
     const storage = new MemoryStorage();
     const lifetimes = page(storage);
     lifetimes.observe([pc("local", "herdr-a")], title);
-    lifetimes.paneStorage.setItem("ovis:queue:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "q-1", text: "yes" }] }));
+    lifetimes.paneStorage.setItem("pastir:queue:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "q-1", text: "yes" }] }));
     lifetimes.observe([pc("local", "herdr-b")], title);
-    lifetimes.paneStorage.setItem("ovis:queue:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "q-2", text: "yes" }] }));
+    lifetimes.paneStorage.setItem("pastir:queue:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "q-2", text: "yes" }] }));
     lifetimes.observe([pc("local", "herdr-c")], title);
     expect(lifetimes.unsent().map(({ kind, text }) => `${kind}:${text}`)).toEqual(["pending:yes", "pending:yes"]);
     expect(lifetimes.unsent().map(({ message_id }) => message_id).sort()).toEqual(["q-1", "q-2"]);
@@ -350,7 +350,7 @@ describe("pane state per herdr lifetime", () => {
     const pending = new PendingMessageStore(() => lifetimes.paneStorage, lifetimes);
     lifetimes.onRetire((machineId) => pending.forget(machineId));
     lifetimes.observe([pc("local", "herdr-a")], title);
-    storage.refuse = "ovis:pending:";
+    storage.refuse = "pastir:pending:";
     pending.accept("w1:p1", { id: "msg-1", request_id: 1, text: "yes", state: "held", created_at: "2026-12-01T00:00:00Z" }, null);
     lifetimes.observe([pc("local", "herdr-b")], title);
     expect(lifetimes.unsent()).toHaveLength(1);
@@ -374,7 +374,7 @@ describe("pane state per herdr lifetime", () => {
     const sameRow = { id: "msg-1", request_id: 1, text: "yes", state: "held" as const, created_at: "2026-12-01T00:00:00Z" };
     firstPending.accept("w1:p1", sameRow, null);
     // Second tab holds an unsaved copy of the same message ID when herdr is replaced.
-    storage.refuse = "ovis:pending:";
+    storage.refuse = "pastir:pending:";
     secondPending.accept("w1:p1", sameRow, null);
     storage.refuse = null;
     firstTab.observe([pc("local", "herdr-b")], title);
@@ -398,7 +398,7 @@ describe("pane state per herdr lifetime", () => {
 
   it("does not let a pre-existing recovery record without a message ID swallow held messages from later lifetimes, and preserves message_id across discard undo (#4144)", () => {
     const storage = new MemoryStorage();
-    storage.setItem("ovis:unsent:legacy", JSON.stringify({ machine_id: "local", pane_id: "w1:p1", kind: "pending", text: "yes", at: 1 }));
+    storage.setItem("pastir:unsent:legacy", JSON.stringify({ machine_id: "local", pane_id: "w1:p1", kind: "pending", text: "yes", at: 1 }));
     const lifetimes = page(storage);
     const pending = new PendingMessageStore(() => lifetimes.paneStorage, lifetimes);
     lifetimes.onRetire((machineId) => pending.forget(machineId));
@@ -421,17 +421,17 @@ describe("pane state per herdr lifetime", () => {
 
   it("keeps no held input past its age in the carry, when the page leaves or when the next one takes it", () => {
     const storage = new MemoryStorage();
-    const carried = (): string => storage.getItem("ovis:pane-carried:") ?? "";
+    const carried = (): string => storage.getItem("pastir:pane-carried:") ?? "";
     const leaving = page(storage);
     leaving.observe([pc("local", undefined), pc("pc2", undefined)], title);
-    leaving.paneStorage.setItem("ovis:terminal-draft:w1:p1", JSON.stringify({ text: "typed a day ago", at: 1_000 - DRAFT_TTL_MS - 1, v: HELD_RECORD_VERSION }));
-    leaving.paneStorage.setItem("ovis:terminal-draft:remote:pc2:w1%3Ap1", JSON.stringify({ text: "typed just now", at: 1_000, v: HELD_RECORD_VERSION }));
+    leaving.paneStorage.setItem("pastir:terminal-draft:w1:p1", JSON.stringify({ text: "typed a day ago", at: 1_000 - DRAFT_TTL_MS - 1, v: HELD_RECORD_VERSION }));
+    leaving.paneStorage.setItem("pastir:terminal-draft:remote:pc2:w1%3Ap1", JSON.stringify({ text: "typed just now", at: 1_000, v: HELD_RECORD_VERSION }));
     leaving.carry();
     expect(carried()).not.toContain("typed a day ago");
     expect(carried()).toContain("typed just now");
     const later = new PaneLifetimes(() => storage, () => 1_001 + DRAFT_TTL_MS, () => `id-${++ids}`);
     later.observe([pc("local", undefined)], title);
-    expect(storage.getItem("ovis:pane-carried:")).toBeNull();
+    expect(storage.getItem("pastir:pane-carried:")).toBeNull();
     expect(later.unsent()).toEqual([]);
   });
 
@@ -457,11 +457,11 @@ describe("pane state per herdr lifetime", () => {
     const storage = new MemoryStorage();
     const lifetimes = page(storage);
     lifetimes.observe([pc("local", "herdr-a")], title);
-    storage.setItem("ovis:pending:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "1", text: "deploy it" }, { id: "2", text: "and tag it" }] }));
-    storage.setItem("ovis:queue:w1:p1", "an older queued line");
+    storage.setItem("pastir:pending:w1:p1", JSON.stringify({ version: 1, messages: [{ id: "1", text: "deploy it" }, { id: "2", text: "and tag it" }] }));
+    storage.setItem("pastir:queue:w1:p1", "an older queued line");
     lifetimes.observe([pc("local", "herdr-b")], title);
-    expect(storage.getItem("ovis:pending:w1:p1")).toBeNull();
-    expect(storage.getItem("ovis:queue:w1:p1")).toBeNull();
+    expect(storage.getItem("pastir:pending:w1:p1")).toBeNull();
+    expect(storage.getItem("pastir:queue:w1:p1")).toBeNull();
     expect(lifetimes.unsent().map(({ kind, text }) => `${kind}:${text}`).sort()).toEqual(["pending:an older queued line", "pending:and tag it", "pending:deploy it"]);
   });
 
@@ -490,7 +490,7 @@ describe("pane state per herdr lifetime", () => {
     const [a, b] = [page(storage), page(storage)];
     const [pendingA, pendingB] = [new PendingMessageStore(() => a.paneStorage, a), new PendingMessageStore(() => b.paneStorage, b)];
     for (const tab of [a, b]) tab.observe([pc("local", undefined)], title);
-    storage.setItem("ovis:unsent:older", JSON.stringify({ machine_id: "local", pane_id: "w1:p1", kind: "pending", text: "yes", at: 1 }));
+    storage.setItem("pastir:unsent:older", JSON.stringify({ machine_id: "local", pane_id: "w1:p1", kind: "pending", text: "yes", at: 1 }));
     pendingA.keepUnconfirmed("w1:p1", "yes");
     pendingB.keepUnconfirmed("w1:p1", "yes");
     expect(a.unsent()).toHaveLength(3);
@@ -521,7 +521,7 @@ describe("pane state per herdr lifetime", () => {
     const refusing = page(full);
     const unsaved = new PendingMessageStore(() => refusing.paneStorage, refusing);
     refusing.observe([pc("local", "herdr-a")], title);
-    full.refuse = "ovis:pending:";
+    full.refuse = "pastir:pending:";
     unsaved.keepUnconfirmed("w1:p1", "deploy the fix");
     expect(unsaved.isUnsaved("w1:p1")).toBe(true);
     expect(refusing.unsent().map(({ kind, text }) => `${kind}:${text}`)).toEqual(["pending:deploy the fix"]);
@@ -540,7 +540,7 @@ describe("pane state per herdr lifetime", () => {
     const lifetimes = page(storage);
     const pending = new PendingMessageStore(() => lifetimes.paneStorage, lifetimes);
     lifetimes.onRetire((machineId) => pending.forget(machineId));
-    storage.refuse = "ovis:pane-lifetime:";
+    storage.refuse = "pastir:pane-lifetime:";
     lifetimes.observe([pc("local", "herdr-a")], title);
     pending.keepUnconfirmed("w1:p1", "deploy the fix");
     expect(lifetimes.unsent().map(({ text }) => text)).toEqual(["deploy the fix"]);
@@ -559,7 +559,7 @@ describe("pane state per herdr lifetime", () => {
     const pending = new PendingMessageStore(() => lifetimes.paneStorage, lifetimes);
     lifetimes.onRetire((machineId) => pending.forget(machineId));
     lifetimes.observe([pc("local", "herdr-a")], title);
-    storage.refuse = "ovis:pending:";
+    storage.refuse = "pastir:pending:";
     pending.keepUnconfirmed("w1:p1", "first");
     expect(lifetimes.unsent().map(({ text }) => text)).toEqual(["first"]);
     storage.refuse = null;
@@ -595,15 +595,15 @@ describe("pane state per herdr lifetime", () => {
   it("sends text an earlier release stored, for a herdr nothing proves, to recovery, but not its unstamped held input, and keeps its lenses", () => {
     const storage = new MemoryStorage();
     storage.setItem(DRAFT, "typed before this release");
-    storage.setItem("ovis:view:w1:p1", "chat");
-    storage.setItem("ovis:terminal-draft:w1:p1", JSON.stringify({ text: "echo ", at: 1_000 }));
-    storage.setItem(`ovis:composer-sending:${DRAFT}`, JSON.stringify({ sent: "x", at: 1_000 }));
+    storage.setItem("pastir:view:w1:p1", "chat");
+    storage.setItem("pastir:terminal-draft:w1:p1", JSON.stringify({ text: "echo ", at: 1_000 }));
+    storage.setItem(`pastir:composer-sending:${DRAFT}`, JSON.stringify({ sent: "x", at: 1_000 }));
     const lifetimes = page(storage);
     lifetimes.observe([pc("local", "herdr-a")], title);
     expect(lifetimes.paneStorage.getItem(DRAFT)).toBeNull();
-    expect(storage.getItem(`ovis:composer-sending:${DRAFT}`)).toBeNull();
-    expect(lifetimes.paneStorage.getItem("ovis:view:w1:p1")).toBe("chat");
-    expect(storage.getItem("ovis:pane-lifetime:local")).toBe("herdr-a");
+    expect(storage.getItem(`pastir:composer-sending:${DRAFT}`)).toBeNull();
+    expect(lifetimes.paneStorage.getItem("pastir:view:w1:p1")).toBe("chat");
+    expect(storage.getItem("pastir:pane-lifetime:local")).toBe("herdr-a");
     // held input an earlier release stored may be a password typed at a masked prompt: it is not kept for recovery
     expect(lifetimes.unsent().map(({ kind, text }) => `${kind}:${text}`).sort()).toEqual(["message:typed before this release"]);
     const reloaded = page(storage);
@@ -622,21 +622,21 @@ describe("pane state per herdr lifetime", () => {
     // a read that could not prove its herdr: its panes may be a replacement's under the same IDs
     lifetimes.observe([pc("local", undefined)], title);
     expect(lifetimes.paneStorage.getItem(DRAFT)).toBeNull();
-    lifetimes.paneStorage.setItem("ovis:terminal-line:w1:p1", "typed meanwhile");
+    lifetimes.paneStorage.setItem("pastir:terminal-line:w1:p1", "typed meanwhile");
     expect(storage.getItem(DRAFT)).toBe("for herdr a's pane");
-    expect(storage.getItem("ovis:terminal-line:w1:p1")).toBeNull();
+    expect(storage.getItem("pastir:terminal-line:w1:p1")).toBeNull();
     // herdr a named again: its own text is back, and what was typed with no proof of the panes' herdr is not adopted
     lifetimes.observe([pc("local", "herdr-a")], title);
     expect(lifetimes.paneStorage.getItem(DRAFT)).toBe("for herdr a's pane");
-    expect(lifetimes.paneStorage.getItem("ovis:terminal-line:w1:p1")).toBeNull();
+    expect(lifetimes.paneStorage.getItem("pastir:terminal-line:w1:p1")).toBeNull();
     expect(lifetimes.unsent().map(({ text }) => text)).toEqual(["typed meanwhile"]);
     // unproven again, then another herdr named: neither the stored text nor what was typed meanwhile reaches its panes
     lifetimes.observe([pc("local", undefined)], title);
-    lifetimes.paneStorage.setItem("ovis:terminal-line:w1:p2", "typed while unproven");
+    lifetimes.paneStorage.setItem("pastir:terminal-line:w1:p2", "typed while unproven");
     lifetimes.observe([pc("local", "herdr-b")], title);
     expect(lifetimes.paneStorage.getItem(DRAFT)).toBeNull();
-    expect(lifetimes.paneStorage.getItem("ovis:terminal-line:w1:p1")).toBeNull();
-    expect(lifetimes.paneStorage.getItem("ovis:terminal-line:w1:p2")).toBeNull();
+    expect(lifetimes.paneStorage.getItem("pastir:terminal-line:w1:p1")).toBeNull();
+    expect(lifetimes.paneStorage.getItem("pastir:terminal-line:w1:p2")).toBeNull();
     expect(lifetimes.unsent().map(({ text }) => text).sort()).toEqual(["for herdr a's pane", "typed meanwhile", "typed while unproven"]);
     lifetimes.observe([pc("local", "herdr-a")], title);
     expect(lifetimes.generation("local")).toBe("herdr-b");
@@ -670,12 +670,12 @@ describe("pane state per herdr lifetime", () => {
     const drafts = new ComposerDraftStore(() => lifetimes.paneStorage);
     lifetimes.onRetire((machineId) => drafts.forget(machineId, lifetimes));
     lifetimes.observe([pc("local", "herdr-a")], title);
-    storage.setItem("ovis:terminal-line:w1:p1", "make release");
+    storage.setItem("pastir:terminal-line:w1:p1", "make release");
     storage.refuse = DRAFT;
     drafts.set(DRAFT, "an edit storage refused", "replace");
-    storage.refuse = "ovis:unsent:";
+    storage.refuse = "pastir:unsent:";
     lifetimes.observe([pc("local", "herdr-b")], title);
-    expect(storage.getItem("ovis:terminal-line:w1:p1")).toBeNull();
+    expect(storage.getItem("pastir:terminal-line:w1:p1")).toBeNull();
     expect(lifetimes.unsent().map(({ kind, text }) => `${kind}:${text}`).sort()).toEqual(["line:make release", "message:an edit storage refused"]);
     lifetimes.discard(lifetimes.unsent()[0]!.id);
     expect(lifetimes.unsent()).toHaveLength(1);
@@ -684,20 +684,20 @@ describe("pane state per herdr lifetime", () => {
   it("stores what the page kept while storage refused its record once storage takes it on the same herdr, leaving only another tab's text to recovery", () => {
     const storage = new MemoryStorage();
     const lifetimes = page(storage);
-    storage.refuse = "ovis:pane-lifetime:";
+    storage.refuse = "pastir:pane-lifetime:";
     lifetimes.observe([pc("local", "herdr-a", [pane("w1:p1", "api"), pane("w1:p2", "web")])], title);
     expect(lifetimes.stored("local")).toBe(false);
-    lifetimes.paneStorage.setItem("ovis:terminal-draft:w1:p1", JSON.stringify({ text: "echo held", at: 1_000 }));
-    lifetimes.paneStorage.setItem("ovis:view:w1:p1", "chat");
-    lifetimes.paneStorage.setItem("ovis:terminal-line:w1:p2", "typed here");
+    lifetimes.paneStorage.setItem("pastir:terminal-draft:w1:p1", JSON.stringify({ text: "echo held", at: 1_000 }));
+    lifetimes.paneStorage.setItem("pastir:view:w1:p1", "chat");
+    lifetimes.paneStorage.setItem("pastir:terminal-line:w1:p2", "typed here");
     storage.refuse = null;
-    storage.setItem("ovis:pane-lifetime:local", "herdr-a");
-    storage.setItem("ovis:terminal-line:w1:p2", "typed in another tab");
+    storage.setItem("pastir:pane-lifetime:local", "herdr-a");
+    storage.setItem("pastir:terminal-line:w1:p2", "typed in another tab");
     lifetimes.observe([pc("local", "herdr-a", [pane("w1:p1", "api"), pane("w1:p2", "web")])], title);
     expect(lifetimes.stored("local")).toBe(true);
-    expect(storage.getItem("ovis:terminal-draft:w1:p1")).toBe(JSON.stringify({ text: "echo held", at: 1_000 }));
-    expect(storage.getItem("ovis:view:w1:p1")).toBe("chat");
-    expect(storage.getItem("ovis:terminal-line:w1:p2")).toBe("typed in another tab");
+    expect(storage.getItem("pastir:terminal-draft:w1:p1")).toBe(JSON.stringify({ text: "echo held", at: 1_000 }));
+    expect(storage.getItem("pastir:view:w1:p1")).toBe("chat");
+    expect(storage.getItem("pastir:terminal-line:w1:p2")).toBe("typed in another tab");
     expect(lifetimes.unsent().map(({ kind, text }) => `${kind}:${text}`)).toEqual(["line:typed here"]);
   });
 
@@ -729,7 +729,7 @@ describe("pane state per herdr lifetime", () => {
     for (const lifetimes of [clicked, other]) lifetimes.observe([pc("local", "herdr-core")], title);
     other.paneStorage.setItem(DRAFT, "core draft");
     clicked.runtimeSwitched("local");
-    other.storageChanged("ovis:pane-lifetimes-retired:local");
+    other.storageChanged("pastir:pane-lifetimes-retired:local");
     for (const lifetimes of [clicked, other]) lifetimes.observe([pc("local", "herdr-tui")], title);
     expect(other.generation("local")).toBe("herdr-tui");
     expect(other.paneStorage.getItem(DRAFT)).toBeNull();
@@ -799,8 +799,8 @@ it("keeps the agent-only flag of a retired draft and of each retired queued mess
   const lifetimes = page(storage);
   lifetimes.observe([pc("local", "herdr-a")], title);
   lifetimes.paneStorage.setItem(DRAFT, "rm backup.txt");
-  lifetimes.paneStorage.setItem("ovis:composer-agent-only:w1:p1", "1");
-  lifetimes.paneStorage.setItem("ovis:pending:w1:p1", JSON.stringify({ version: 1, messages: [
+  lifetimes.paneStorage.setItem("pastir:composer-agent-only:w1:p1", "1");
+  lifetimes.paneStorage.setItem("pastir:pending:w1:p1", JSON.stringify({ version: 1, messages: [
     { id: "1", text: "queued for the agent", agent_only: true, state: "held", request_id: 1, created_at: "now" },
     { id: "2", text: "queued plainly", state: "held", request_id: 2, created_at: "now" },
   ] }));
@@ -831,7 +831,7 @@ it("allows restoring a discarded unsent text record so an accidental discard can
 it("keeps a discarded draft restorable in place for the undo window, then drops it for good (G-007)", () => {
   const storage = new MemoryStorage();
   for (const n of [1, 2, 3, 4]) {
-    storage.setItem(`ovis:unsent:qa-${n}`, JSON.stringify({ machine_id: "local", pane_id: `w1:p${n}`, kind: "message", text: `draft ${n}`, at: n * 1_000 }));
+    storage.setItem(`pastir:unsent:qa-${n}`, JSON.stringify({ machine_id: "local", pane_id: `w1:p${n}`, kind: "message", text: `draft ${n}`, at: n * 1_000 }));
   }
   const clock = fakeClock();
   const lifetimes = page(storage, clock.timers);
@@ -840,7 +840,7 @@ it("keeps a discarded draft restorable in place for the undo window, then drops 
 
   lifetimes.discard(target.id);
   expect(lifetimes.unsent()).toHaveLength(3);
-  expect(storage.getItem("ovis:unsent:qa-2")).toBeNull();
+  expect(storage.getItem("pastir:unsent:qa-2")).toBeNull();
   expect(lifetimes.undoable().map(({ id, text }) => ({ id, text }))).toEqual([{ id: "qa-2", text: "draft 2" }]);
 
   clock.advance(UNSENT_UNDO_WINDOW_MS - 1);
@@ -862,7 +862,7 @@ it("keeps a discarded draft restorable in place for the undo window, then drops 
   expect(lifetimes.undoable()).toEqual([]);
   expect(lifetimes.restore(target.id)).toBe(false);
   expect(lifetimes.unsent().map((item) => item.id)).toEqual(["qa-4", "qa-3", "qa-1"]);
-  expect(storage.getItem("ovis:unsent:qa-2")).toBeNull();
+  expect(storage.getItem("pastir:unsent:qa-2")).toBeNull();
 
   lifetimes.discard("qa-3", 0);
   expect(lifetimes.undoable()).toEqual([]);

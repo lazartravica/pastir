@@ -1,6 +1,6 @@
 /**
  * Runs scripts/agent-matrix/run.ts for many agents across the Pen VMs from this PC, one run per VM at a time, through
- * ovis-remote-check (which carries this checkout's exact state, waits for the VM's slot and for its CI job to end,
+ * pastir-remote-check (which carries this checkout's exact state, waits for the VM's slot and for its CI job to end,
  * and removes its checkout afterwards).
  *
  *   bun scripts/agent-matrix/dispatch.ts --agents claude,codex --hosts pen-cc-01,pen-cc-02 --out <dir> [--key-file <0600 env file>]
@@ -61,7 +61,7 @@ async function runOne(host: string, agent: string): Promise<void> {
     const home = (await sshText(host, "echo $HOME")).text.split("\n").at(-1);
     const command = [...keyEnv, "bun", "scripts/agent-matrix/run.ts", "--agent", agent, "--out", `${home}/${remoteOut}`, ...(keyFile ? ["--model", "on"] : []), ...(values.only ? ["--only", values.only] : [])];
     log(`start ${command.filter((part) => !part.startsWith("AGENT_MATRIX_KEY_FILE")).join(" ")}`);
-    const child = Bun.spawn(["ovis-remote-check", checkout, "--", ...command], { env: { ...process.env, OVIS_REMOTE_HOST: host }, stdout: "pipe", stderr: "pipe" });
+    const child = Bun.spawn(["pastir-remote-check", checkout, "--", ...command], { env: { ...process.env, PASTIR_REMOTE_HOST: host }, stdout: "pipe", stderr: "pipe" });
     const sink = Bun.file(join(local, "remote.log")).writer();
     await Promise.all([child.stdout, child.stderr].map(async (stream) => { for await (const chunk of stream) { sink.write(chunk); sink.flush(); } }));
     const code = await child.exited;
@@ -80,7 +80,7 @@ async function runOne(host: string, agent: string): Promise<void> {
 }
 
 async function free(host: string): Promise<boolean> {
-  const probe = Bun.spawn(["ovis-remote-check", "--probe"], { env: { ...process.env, OVIS_REMOTE_HOST: host }, stdout: "ignore", stderr: "ignore" });
+  const probe = Bun.spawn(["pastir-remote-check", "--probe"], { env: { ...process.env, PASTIR_REMOTE_HOST: host }, stdout: "ignore", stderr: "ignore" });
   return (await probe.exited) === 0;
 }
 

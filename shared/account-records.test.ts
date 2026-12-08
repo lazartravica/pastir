@@ -83,8 +83,8 @@ describe("account records", () => {
   test("record and AUTH signatures cannot stand in for each other", async () => {
     const serverId = "0123456789abcdef0123456789abcdef";
     const nonce = crypto.getRandomValues(new Uint8Array(32));
-    // AUTH as server/devices.ts matchRelay verifies it: `ovis-relay-auth/1 || nonce || server_id`
-    const auth = new Uint8Array([...new TextEncoder().encode("ovis-relay-auth/1"), ...nonce, ...new TextEncoder().encode(serverId)]);
+    // AUTH as server/devices.ts matchRelay verifies it: `pastir-relay-auth/1 || nonce || server_id`
+    const auth = new Uint8Array([...new TextEncoder().encode("pastir-relay-auth/1"), ...nonce, ...new TextEncoder().encode(serverId)]);
     const authSignature = new Uint8Array(await crypto.subtle.sign(SIGN, signer.pair.privateKey, auth));
     for (const kind of ["add", "remove", "link"] as const) {
       const record = await signAccountRecord(unsigned[kind], signer.pair.privateKey);
@@ -92,7 +92,7 @@ describe("account records", () => {
       expect(await crypto.subtle.verify(SIGN, signer.pair.publicKey, fromBase64Url(record.signature) as Uint8Array<ArrayBuffer>, auth)).toBe(false);
       const bytes = recordSigningBytes(unsigned[kind]);
       const firstDifference = bytes.findIndex((byte, index) => byte !== auth[index]);
-      expect(firstDifference).toBeLessThan(new TextEncoder().encode("ovis-account/1").length);
+      expect(firstDifference).toBeLessThan(new TextEncoder().encode("pastir-account/1").length);
     }
   });
 
@@ -105,7 +105,7 @@ describe("account records", () => {
 
 test("an added device's id is the first 16 hex of SHA-256 over the domain, the PC and the key, so both ends agree", async () => {
   const serverId = "0123456789abcdef0123456789abcdef";
-  const expected = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`ovis-account-device/1${serverId}${other.spki}`))).toString("hex").slice(0, 16);
+  const expected = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`pastir-account-device/1${serverId}${other.spki}`))).toString("hex").slice(0, 16);
   expect(accountDeviceId(serverId, other.spki)).toBe(expected);
   expect(accountDeviceId(serverId, other.spki)).toMatch(/^[0-9a-f]{16}$/);
   expect(accountDeviceId("f".repeat(32), other.spki)).not.toBe(expected);
@@ -229,7 +229,7 @@ test("registration signing bytes match the account service's byte for byte", () 
 });
 
 test("the bytes a key proof for adding a PC signs match the account service's byte for byte", () => {
-  // the layout: "ovis-pc-add/1", then purpose, account, server_id, listing_id, challenge_id and challenge, each a 4-byte
+  // the layout: "pastir-pc-add/1", then purpose, account, server_id, listing_id, challenge_id and challenge, each a 4-byte
   // big-endian length and its UTF-8 bytes; compared with the account service's own function for these inputs
   const bytes = pcAddSigningBytes("admit", "acct_pc_add", "0123456789abcdef0123456789abcdef", "fedcba9876543210fedcba9876543210", "00112233445566778899aabbccddeeff", "Zm9vYmFyLWNoYWxsZW5nZS10b2tlbi0xMjM0NTY3ODkw");
   expect({ length: bytes.length, sha256: new Bun.CryptoHasher("sha256").update(bytes).digest("hex") })
@@ -237,5 +237,5 @@ test("the bytes a key proof for adding a PC signs match the account service's by
   expect(Buffer.from(bytes).toString("hex")).toBe("6f7669732d70632d6164642f310000000561646d69740000000b616363745f70635f6164640000002030313233343536373839616263646566303132333435363738396162636465660000002066656463626139383736353433323130666564636261393837363534333231300000002030303131323233333434353536363737383839396161626263636464656566660000002c5a6d3976596d46794c574e6f595778735a57356e5a5331306232746c626930784d6a4d304e5459334f446b77");
   // a PC the account lists none of signs the empty listing: a zero length, and nothing after it
   const unlisted = pcAddSigningBytes("list", "a", "b", "", "c", "d");
-  expect(Buffer.from(unlisted).toString("hex")).toBe(`${Buffer.from("ovis-pc-add/1").toString("hex")}000000046c697374${"0000000161"}${"0000000162"}00000000${"0000000163"}${"0000000164"}`);
+  expect(Buffer.from(unlisted).toString("hex")).toBe(`${Buffer.from("pastir-pc-add/1").toString("hex")}000000046c697374${"0000000161"}${"0000000162"}00000000${"0000000163"}${"0000000164"}`);
 });

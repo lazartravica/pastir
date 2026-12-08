@@ -72,8 +72,8 @@ export function forwardSaysReady(client: { git?: boolean }, platform: NodeJS.Pla
 }
 
 /**
- * Which OpenSSH runs. `OVIS_SSH` names an ssh, with the sftp and ssh-keygen beside it. Windows
- * otherwise takes Git for Windows' build (installing Ovis there requires Git): the OpenSSH that
+ * Which OpenSSH runs. `PASTIR_SSH` names an ssh, with the sftp and ssh-keygen beside it. Windows
+ * otherwise takes Git for Windows' build (installing Pastir there requires Git): the OpenSSH that
  * ships with Windows, started by a server that has no console, never exits once a remote command
  * wrote anything, so every connection hung until its timeout (Win32-OpenSSH#1427, #1470).
  * Git is looked for only where its installer puts it, never through PATH: the ssh runs with the
@@ -93,7 +93,7 @@ export function sshClient({ env = process.env, platform = process.platform, exis
     return { ssh, sftp: sibling("sftp", plain.sftp), keygen: sibling("ssh-keygen", plain.keygen) };
   };
   // a value pasted with its quotes; it is a path, never evaluated by a shell
-  const override = env["OVIS_SSH"]?.trim().replace(/^"(.*)"$/, "$1");
+  const override = env["PASTIR_SSH"]?.trim().replace(/^"(.*)"$/, "$1");
   if (override) return beside(override.includes("/") || override.includes("\\") ? override : which(override) ?? override);
   if (platform !== "win32") return plain;
   // a machine-wide install (the registry and Program Files take an administrator to change),

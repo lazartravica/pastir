@@ -7,7 +7,7 @@ import * as tailscale from "../tailscale.ts";
 import { bounded, deferred, relayConnection, relayDevice, relayFixture } from "./test-helpers.ts";
 
 it("starts Portal through a relay session on the server's actual listening port", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-port-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-port-"));
   const bin = join(stateDir, "portal-runner");
   const seen = join(stateDir, "seen.json");
   writeFileSync(bin, [

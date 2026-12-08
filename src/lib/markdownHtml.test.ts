@@ -9,10 +9,10 @@ describe("HTML blocks in a markdown file", () => {
   it("reads a README's HTML header as centered markdown, never as tag text", () => {
     const head = [
       "<p align=\"center\">",
-      "  <img src=\"public/icons/icon-192.png\" alt=\"Ovis\" width=\"100\">",
+      "  <img src=\"public/icons/icon-192.png\" alt=\"Pastir\" width=\"100\">",
       "</p>",
       "",
-      "<h1 align=\"center\">Ovis</h1>",
+      "<h1 align=\"center\">Pastir</h1>",
       "",
       "<p align=\"center\">",
       "  <strong>A tagline.</strong>",
@@ -22,19 +22,19 @@ describe("HTML blocks in a markdown file", () => {
       "",
       "<p align=\"center\">",
       "  <a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/license-MIT-666666\" alt=\"MIT license\"></a>",
-      "  <a href=\"https://github.com/ovis-sh/ovis/releases/latest\"><img src=\"https://img.shields.io/github/v/release/ovis-sh/ovis\" alt=\"Latest release\"></a>",
+      "  <a href=\"https://github.com/lazartravica/pastir/releases/latest\"><img src=\"https://img.shields.io/github/v/release/lazartravica/pastir\" alt=\"Latest release\"></a>",
       "</p>",
       "",
       "<p align=\"center\">",
       "  <strong>English</strong> · <a href=\"README.ko.md\">한국어</a>",
       "  <br>",
-      "  <a href=\"https://ovis.sh/\">website</a> ·",
+      "  <a href=\"https://pastir.invalid/\">website</a> ·",
       "  <a href=\"#install\">install</a> ·",
       "  <a href=\"docs/guide.md\">docs</a>",
       "</p>",
       "",
       "<p align=\"center\">",
-      "  <a href=\"https://ovis.sh/demo/\"><img src=\"docs/media/readme/desktop-and-phone.webp\" width=\"830\" alt=\"Ovis on a desktop and a phone.\"></a>",
+      "  <a href=\"https://pastir.invalid/demo/\"><img src=\"docs/media/readme/desktop-and-phone.webp\" width=\"830\" alt=\"Pastir on a desktop and a phone.\"></a>",
       "</p>",
       "",
       "Plain markdown after it, with a [link](docs/guide.md#install).",
@@ -46,11 +46,11 @@ describe("HTML blocks in a markdown file", () => {
     const logo = blocks.find((block) => block.type === "paragraph" && block.lines.flat().some((node) => node.type === "image"));
     expect(logo).toMatchObject({ type: "paragraph", align: "center" });
     const image = logo?.type === "paragraph" ? logo.lines.flat().find((node) => node.type === "image") : undefined;
-    expect(image).toMatchObject({ type: "image", src: "public/icons/icon-192.png", alt: "Ovis", width: 100 });
+    expect(image).toMatchObject({ type: "image", src: "public/icons/icon-192.png", alt: "Pastir", width: 100 });
     const languages = blocks.find((block) => block.type === "paragraph" && text(block.lines.flat()).includes("English"));
     expect(languages?.type === "paragraph" && languages.lines.flat().some((node) => node.type === "file" && node.path === "README.ko.md")).toBe(true);
     const site = blocks.find((block) => block.type === "paragraph" && text(block.lines.flat()).includes("website"));
-    expect(site?.type === "paragraph" && site.lines.flat().some((node) => node.type === "link" && node.href === "https://ovis.sh/")).toBe(true);
+    expect(site?.type === "paragraph" && site.lines.flat().some((node) => node.type === "link" && node.href === "https://pastir.invalid/")).toBe(true);
   });
 
   it("keeps text, drops comments and unknown tags, and reads headings, breaks, emphasis and entities", () => {

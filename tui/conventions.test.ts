@@ -119,23 +119,23 @@ describe("the screen's product code", () => {
       "tui/input/ and tui/model/ read no clock and arm no timer: take the time as an argument from the caller, and name every wait or limit in tui/model/deadlines.ts.");
   });
 
-  it("reaches the Ovis server only through tui/core/ovis-server.ts, and only its worktree routes", () => {
-    // herdr's New worktree and Delete worktree checkout... run git, which only the Ovis server does (row 83): that one
+  it("reaches the Pastir server only through tui/core/pastir-server.ts, and only its worktree routes", () => {
+    // herdr's New worktree and Delete worktree checkout... run git, which only the Pastir server does (row 83): that one
     // file may call it, on the two checked worktree routes and nothing else
-    const door = "tui/core/ovis-server.ts";
+    const door = "tui/core/pastir-server.ts";
     const routes = [...read(door).matchAll(/\/api\/[^`"'\s)]*/g)].map((match) => match[0]);
     fail([
       ...matches(productCode().filter((file) => file !== door), /\bfetch\s*\(|\/api\//),
       ...routes.filter((route) => route !== "/api/worktree/${route}-checked").map((route) => `${door}: ${route}`),
-    ], "The screen talks to herdr-core, and to the Ovis server only in tui/core/ovis-server.ts for the checked worktree calls.");
+    ], "The screen talks to herdr-core, and to the Pastir server only in tui/core/pastir-server.ts for the checked worktree calls.");
     expect(routes).toEqual(["/api/worktree/${route}-checked"]);
   });
 
-  it("never names the Ovis server's settings", () => {
+  it("never names the Pastir server's settings", () => {
     // spelled in pieces so that this file does not hold the old name the repo-wide scan looks for
-    const settings = ["OVIS_TOKEN", "OVIS_URL", ["HERDR", "WEB", "TOKEN"].join("_")];
+    const settings = ["PASTIR_TOKEN", "PASTIR_URL", ["HERDR", "WEB", "TOKEN"].join("_")];
     fail(matches(productCode(), new RegExp(`\\b(?:${settings.join("|")})\\b`)),
-      "The screen holds no Ovis server token or address: remove these settings from tui/. It reaches herdr-core through its own socket and needs neither.");
+      "The screen holds no Pastir server token or address: remove these settings from tui/. It reaches herdr-core through its own socket and needs neither.");
   });
 });
 

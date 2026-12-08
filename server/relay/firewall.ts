@@ -106,7 +106,7 @@ async function windowsFirewall(port: number, probe: FirewallProbe): Promise<Dire
   const answer = (await probe.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
     "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")]))?.stdout.trim();
   if (answer !== "blocked" && answer !== "maybe") return null;
-  const allow = `New-NetFirewallRule -DisplayName "Ovis direct connection" -Direction Inbound -Protocol TCP -LocalPort ${port} -Action Allow`;
+  const allow = `New-NetFirewallRule -DisplayName "Pastir direct connection" -Direction Inbound -Protocol TCP -LocalPort ${port} -Action Allow`;
   return { state: answer, port, command: answer === "maybe" ? allow
     : `Get-NetFirewallApplicationFilter -Program ${psQuote(probe.program)} | Get-NetFirewallRule | Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Block' } | Remove-NetFirewallRule; ${allow}` };
 }

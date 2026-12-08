@@ -17,7 +17,7 @@ const missing = linux ? [
   !Bun.which("python3") && "python3", !Bun.which("ss") && "iproute2",
 ].filter(Boolean) : [];
 const native = linux && (missing.length === 0 || Boolean(process.env.CI));
-const root = mkdtempSync(join(tmpdir(), "ovis-tmux-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-tmux-"));
 const socket = join(root, "tmux.sock");
 const home = join(root, "store");
 const rollout = join(home, "sessions", "rollout-2026-11-15T00-00-00-00000000-0000-4000-8000-000000000001.jsonl");
@@ -80,7 +80,7 @@ beforeAll(async () => {
   } finally { watcher.close(); clearTimeout(timer); }
   await tmux("set-hook", "-g", "client-attached", "wait-for -S attached");
   const attached = Bun.spawn(["tmux", "-S", socket, "wait-for", "attached"], { stdout: "ignore", stderr: "pipe", timeout: 5000 });
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-tmux-native-chat" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-tmux-native-chat" });
   workspace = created.workspace.workspace_id;
   pane = created.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: pane, text: `exec env -u TMUX tmux -S ${shellQuote(socket)} attach-session -E -t fixture\n` });
@@ -92,7 +92,7 @@ beforeAll(async () => {
   writeFileSync(outerRoot, `/bin/sh ${shellQuote(outerChild)}; :\n`);
   await tmux("set-hook", "-g", "client-attached", "wait-for -S wrapped-attached");
   const wrappedAttached = Bun.spawn(["tmux", "-S", socket, "wait-for", "wrapped-attached"], { stdout: "ignore", stderr: "pipe", timeout: 5000 });
-  const wrapped = await workspaceCreate({ cwd: root, label: "ovis-test-tmux-outer-shells" });
+  const wrapped = await workspaceCreate({ cwd: root, label: "pastir-test-tmux-outer-shells" });
   wrappedWorkspace = wrapped.workspace.workspace_id;
   wrappedPane = wrapped.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: wrappedPane, text: `exec env -u TMUX -u BASH_ENV -u ENV /bin/sh ${shellQuote(outerRoot)}\n` });
@@ -119,7 +119,7 @@ beforeAll(async () => {
   } finally { scriptWatcher.close(); clearTimeout(scriptTimer); }
   await tmux("set-hook", "-g", "client-attached", "wait-for -S script-attached");
   const scriptAttached = Bun.spawn(["tmux", "-S", socket, "wait-for", "script-attached"], { stdout: "ignore", stderr: "pipe", timeout: 5000 });
-  const scriptView = await workspaceCreate({ cwd: root, label: "ovis-test-tmux-script" });
+  const scriptView = await workspaceCreate({ cwd: root, label: "pastir-test-tmux-script" });
   scriptWorkspace = scriptView.workspace.workspace_id;
   scriptPane = scriptView.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: scriptPane, text: `exec env -u TMUX tmux -S ${shellQuote(socket)} attach-session -E -t script\n` });
@@ -152,7 +152,7 @@ beforeAll(async () => {
   } finally { shownWatcher.close(); clearTimeout(shownTimer); }
   await tmux("set-hook", "-g", "client-attached", "wait-for -S shown-attached");
   const shownAttached = Bun.spawn(["tmux", "-S", socket, "wait-for", "shown-attached"], { stdout: "ignore", stderr: "pipe", timeout: 5000 });
-  const shownView = await workspaceCreate({ cwd: root, label: "ovis-test-tmux-screen-only" });
+  const shownView = await workspaceCreate({ cwd: root, label: "pastir-test-tmux-screen-only" });
   shownWorkspace = shownView.workspace.workspace_id;
   shownPane = shownView.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: shownPane, text: `exec env -u TMUX tmux -S ${shellQuote(socket)} attach-session -E -t shown\n` });
@@ -182,7 +182,7 @@ sys.stdin.read()
   } finally { rejectedWatcher.close(); clearTimeout(rejectedTimer); }
   await tmux("set-hook", "-g", "client-attached", "wait-for -S rejected-attached");
   const rejectedAttached = Bun.spawn(["tmux", "-S", socket, "wait-for", "rejected-attached"], { stdout: "ignore", stderr: "pipe", timeout: 5000 });
-  const rejectedView = await workspaceCreate({ cwd: root, label: "ovis-test-tmux-rejected-argv" });
+  const rejectedView = await workspaceCreate({ cwd: root, label: "pastir-test-tmux-rejected-argv" });
   rejectedWorkspace = rejectedView.workspace.workspace_id; rejectedPane = rejectedView.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: rejectedPane, text: `exec env -u TMUX tmux -S ${shellQuote(socket)} attach-session -E -t rejected\n` });
   if (await rejectedAttached.exited !== 0) throw new Error("rejected argv tmux client did not attach");

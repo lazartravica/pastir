@@ -20,7 +20,7 @@ const encode = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g, "-
 
 test("a v2 pass says whether new client sessions to the PC are allowed; a v1 pass always allows them", async () => {
   const { keys, sign, signAdmitting } = await issuer();
-  const base = { kid: "a1b2c3d4", aud: "ovis-relay", sid: SID, iat: NOW, exp: NOW + RELAY_PASS_LIFETIME_S } as const;
+  const base = { kid: "a1b2c3d4", aud: "pastir-relay", sid: SID, iat: NOW, exp: NOW + RELAY_PASS_LIFETIME_S } as const;
   const closed = await checkRelayPass(await signAdmitting(false), keys, SID, NOW);
   expect(closed).toEqual({ ok: true, payload: { v: 2, ...base, new: 0 } });
   const open = await checkRelayPass(await signAdmitting(true), keys, SID, NOW);
@@ -49,7 +49,7 @@ test("a pass the service signed holds for its PC until it expires, with the skew
   const pass = await sign();
   expect(pass.length).toBeLessThan(300);
   const check = await checkRelayPass(pass, keys, SID, NOW + 60);
-  expect(check).toEqual({ ok: true, payload: { v: 1, kid: "a1b2c3d4", aud: "ovis-relay", sid: SID, iat: NOW, exp: NOW + RELAY_PASS_LIFETIME_S } });
+  expect(check).toEqual({ ok: true, payload: { v: 1, kid: "a1b2c3d4", aud: "pastir-relay", sid: SID, iat: NOW, exp: NOW + RELAY_PASS_LIFETIME_S } });
   expect((await checkRelayPass(pass, keys, SID, NOW - RELAY_PASS_SKEW_S)).ok).toBe(true);
   expect((await checkRelayPass(pass, keys, SID, NOW + RELAY_PASS_LIFETIME_S + RELAY_PASS_SKEW_S - 1)).ok).toBe(true);
   expect(await checkRelayPass(pass, keys, SID, NOW + RELAY_PASS_LIFETIME_S + RELAY_PASS_SKEW_S)).toEqual({ ok: false, reason: RELAY_PASS_EXPIRED });
@@ -96,7 +96,7 @@ test("only the exact shape parses", async () => {
   const { sign } = await issuer();
   const pass = await sign();
   const [, body, sig] = pass.split(".") as [string, string, string];
-  const base = { v: 1, kid: "a1b2c3d4", aud: "ovis-relay", sid: SID, iat: NOW, exp: NOW + 10 };
+  const base = { v: 1, kid: "a1b2c3d4", aud: "pastir-relay", sid: SID, iat: NOW, exp: NOW + 10 };
   expect(parseRelayPass(pass)).not.toBeNull();
   for (const bad of [
     `ovp2.${body}.${sig}`, `ovp1.${body}`, `ovp1.${body}.${sig}.x`, `ovp1.${body}.${sig.slice(4)}`, `ovp1.${body}+.${sig}`,

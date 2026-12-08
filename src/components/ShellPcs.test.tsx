@@ -17,7 +17,7 @@ import { SettingsProvider } from "../lib/settings.ts";
 import { ACCOUNT_WAIT_MS, ShellPcs, useShellPcs, type ShellPcsDeps } from "./ShellPcs.tsx";
 
 const pair = generateKeyPair();
-const office = { server_id: deriveServerId(pair.publicKey), server_public_key: exportPublicKey(pair.publicKey), relay: "wss://relay.ovis.sh", name: "Office" };
+const office = { server_id: deriveServerId(pair.publicKey), server_public_key: exportPublicKey(pair.publicKey), relay: "wss://relay.pastir.invalid", name: "Office" };
 
 let page: Page | null = null;
 afterEach(async () => { await page?.close(); page = null; });

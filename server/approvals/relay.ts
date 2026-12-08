@@ -1,5 +1,5 @@
 /**
- * `ovis-server approval-hook --socket <address> --launch-file <path>`: the command an agent Ovis starts runs for each approval
+ * `pastir-server approval-hook --socket <address> --launch-file <path>`: the command an agent Pastir starts runs for each approval
  * its hook asks (server/approvals/hub.ts). It sends the event on stdin to the hub at `address` (a unix socket, a named
  * pipe on Windows) and prints the hub's answer. No hub, a refusal, an answer not sealed with this launch's key, or any
  * other failure prints nothing and exits 0, which the agent reads as no decision: its own dialog stands. It has no time
@@ -11,7 +11,7 @@
  *
  * The key never goes over the wire. The request carries the key's digest and the event sealed with the key (AES-GCM),
  * and the answer comes back sealed with it, bound to the request's nonce: a listener at the address that does not hold
- * the key (another account's, once Ovis stopped, as anyone can make a named pipe of a free name) can neither read the
+ * the key (another account's, once Pastir stopped, as anyone can make a named pipe of a free name) can neither read the
  * command nor answer it. The request also names the process that ran the hook (the relay's parent, as the agent runs it
  * with no shell between), bound to the seal: the hub ties what the agent tells (its session) to that process.
  */
@@ -29,7 +29,7 @@ export const newNonce = (): string => randomBytes(16).toString("hex");
 export const isNonce = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 
 /** A key of its own for sealing, apart from the digest that names the launch. */
-const sealingKey = (key: string): Buffer => createHmac("sha256", key).update("ovis approvals seal").digest();
+const sealingKey = (key: string): Buffer => createHmac("sha256", key).update("pastir approvals seal").digest();
 /** What a sealed text is bound to: which side sent it, in which exchange, and the process a request names. */
 const boundTo = (side: "request" | "answer", nonce: string, pid?: number): Buffer =>
   Buffer.from(JSON.stringify(pid === undefined ? [side, nonce] : [side, nonce, pid]));
@@ -119,7 +119,7 @@ export async function runApprovalRelay(): Promise<void> {
   if (process.argv.includes("--statusline")) return (await import("./statusline.ts")).runStatusline(process.argv.slice(2));
   const options = relayOptions(process.argv.slice(2));
   if (options === null) {
-    console.error("usage: ovis-server approval-hook --socket <address> --launch-file <path>");
+    console.error("usage: pastir-server approval-hook --socket <address> --launch-file <path>");
     process.exit(2);
   }
   let key: string;

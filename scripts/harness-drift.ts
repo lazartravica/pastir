@@ -1,7 +1,7 @@
 /**
- * Which agent CLIs run without Ovis's own link because their latest release is outside the versions it was measured
+ * Which agent CLIs run without Pastir's own link because their latest release is outside the versions it was measured
  * on: an approval hook's (each adapter's `supports`, server/approvals/adapters.ts) or Codex's own server's
- * (supportsCodexServer). Outside them Ovis adds nothing and falls back to reading the agent's terminal without a word
+ * (supportsCodexServer). Outside them Pastir adds nothing and falls back to reading the agent's terminal without a word
  * (and pi, which asks nothing itself, runs commands without the approval dialog the hook adds), so a new release
  * (Codex 0.172) turns cards and turn ends back into screen reading on the day it ships. Prime Agent's link is its daemon's
  * protocol, which its ACP child and its pane's chat depend on (server/prime.ts, server/agent-tools/harnesses.ts).
@@ -9,7 +9,7 @@
  *   bun scripts/harness-drift.ts
  *
  * Reads each CLI's latest version from the npm registry (Prime Agent's from its GitHub releases), nothing else, and prints a Markdown table of every CLI whose
- * latest release Ovis does not read as data, or whose version could not be read. Exits 1 when the table has a row.
+ * latest release Pastir does not read as data, or whose version could not be read. Exits 1 when the table has a row.
  */
 import { APPROVAL_ADAPTERS } from "../server/approvals/adapters.ts";
 import { supportsCodexServer } from "../server/approvals/codex.ts";
@@ -18,7 +18,7 @@ import { parseVersion } from "../shared/agent-catalog.ts";
 export interface Harness {
   /** the agent kind, as herdr names it */
   readonly kind: string;
-  /** Ovis's link to it, which a release outside the window runs without */
+  /** Pastir's link to it, which a release outside the window runs without */
   readonly link: string;
   /** where its releases are published: an npm package, or `github:<owner>/<repo>` for one released only on GitHub */
   readonly npm: string;
@@ -43,7 +43,7 @@ function releasesOf(kind: string): string {
 }
 
 export const HARNESSES: readonly Harness[] = [
-  ...APPROVAL_ADAPTERS.map((adapter) => ({ kind: adapter.kind, link: "Ovis's hook", npm: releasesOf(adapter.kind), supports: (version: string) => adapter.supports(version) })),
+  ...APPROVAL_ADAPTERS.map((adapter) => ({ kind: adapter.kind, link: "Pastir's hook", npm: releasesOf(adapter.kind), supports: (version: string) => adapter.supports(version) })),
   { kind: "codex", link: "its own server", npm: releasesOf("codex"), supports: supportsCodexServer },
   // measured on 0.10.5: its ACP child's own daemon (--daemon-socket, a shutdown scoped to it), and the daemon's `list` and
   // direct worker link that prove which session a pane's chat shows; a release past 0.10 may change any of them
@@ -62,7 +62,7 @@ export interface Drift {
   readonly outside: boolean;
 }
 
-/** The CLIs whose latest release Ovis does not read as data (`outside`), and those whose release was not read, in HARNESSES' order. */
+/** The CLIs whose latest release Pastir does not read as data (`outside`), and those whose release was not read, in HARNESSES' order. */
 export function drifted(harnesses: readonly Harness[], latest: ReadonlyMap<string, Latest>): Drift[] {
   return harnesses.flatMap((harness): Drift[] => {
     const release = latest.get(harness.kind) ?? { error: "not asked" };
@@ -72,7 +72,7 @@ export function drifted(harnesses: readonly Harness[], latest: ReadonlyMap<strin
 }
 
 export function driftTable(rows: readonly Drift[]): string {
-  if (rows.length === 0) return "Every agent CLI's latest release is one Ovis reads as data.";
+  if (rows.length === 0) return "Every agent CLI's latest release is one Pastir reads as data.";
   return [
     "| Agent CLI | Released as | Latest | Now |",
     "| --- | --- | --- | --- |",

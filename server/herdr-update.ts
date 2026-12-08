@@ -104,7 +104,7 @@ export class HerdrUpdater {
   }
 
   private async exec(args: string[], timeoutMs: number): Promise<{ code: number | null; output: string; stdout: string }> {
-    const bin = this.options.bin ?? (process.env["OVIS_HERDR_BIN"] || "herdr");
+    const bin = this.options.bin ?? (process.env["PASTIR_HERDR_BIN"] || "herdr");
     let proc: ReturnType<typeof Bun.spawn>;
     try {
       proc = Bun.spawn([bin, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", env: this.env() });

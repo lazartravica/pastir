@@ -1,6 +1,6 @@
 /**
  * Merging this PC's account state with a sibling state folder at start (T48), before anything is served, with
- * OVIS_ACCOUNT_OPENS_ALL on. Each file by its own rule, and none by time:
+ * PASTIR_ACCOUNT_OPENS_ALL on. Each file by its own rule, and none by time:
  * - `account-pc.json` is read with its sibling by `PcAccountState.takeSibling` (P12), not merged here.
  * - `account-removed.json` (P13): markers by (key, account) with the union of their removals by id (one id in both is
  *   one record, whose `over` is the union of its copies); Revokes and their unrevokes as a union by id.

@@ -68,8 +68,8 @@ async function check(browser: Browser, origin: string, width: number, theme: "da
     : { viewport: { width, height: 900 } });
   try {
     await context.addInitScript(([settings, pane]) => {
-      localStorage.setItem("ovis:settings", settings!);
-      localStorage.setItem(`ovis:view:${pane}`, "chat");
+      localStorage.setItem("pastir:settings", settings!);
+      localStorage.setItem(`pastir:view:${pane}`, "chat");
       // counts the observers watching <html>'s theme that are live
       const counts = { live: 0, made: 0 };
       (window as unknown as Watched).__themeObservers = counts;

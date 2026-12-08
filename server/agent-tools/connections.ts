@@ -2,7 +2,7 @@ import type { Socket } from "node:net";
 import { FAP_FACE, HARNESS_LIMITS, LEGACY_CONTRACT, isRecord, refuse } from "../../shared/harness-tool.ts";
 import { fromRefusal } from "./fap-errors.ts";
 
-/** A refusal in the envelope of the request it answers: an ovis-harness/0 caller drops any other as unanswered. */
+/** A refusal in the envelope of the request it answers: an pastir-harness/0 caller drops any other as unanswered. */
 const refuseIn = (request: unknown, code: string, message: string) => {
   const reply = refuse(code, message);
   if (!isRecord(request)) return reply;

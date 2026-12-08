@@ -249,9 +249,9 @@ export interface RelayShellMount {
   shellVersion?: string;
   reload?: () => Promise<void>;
   findByCode?: typeof offerFromCode;
-  /** this client's account key and sign-in; the `ovis-account` database by default */
+  /** this client's account key and sign-in; the `pastir-account` database by default */
   accountStore?: AccountStore;
-  /** the account service's origin; the page's `ovis-account-service` meta by default (shellAccountServiceOf), and no sign-in without one */
+  /** the account service's origin; the page's `pastir-account-service` meta by default (shellAccountServiceOf), and no sign-in without one */
   accountService?: string | null;
   accountProviders?: readonly AccountProvider[];
   accountFetch?: (input: Request | string | URL, init?: RequestInit) => Promise<Response>;
@@ -323,9 +323,9 @@ export interface Attempt {
   codeTyped?: true;
   /** the account the pairing was prepared under, which the confirm named when it named one: what the device's record of this act goes to */
   recordFor?: string;
-  /** eligible Ovis relay hints (from the account directory or an answered probe) raced before AUTH_OK saves authenticated relays */
+  /** eligible Pastir relay hints (from the account directory or an answered probe) raced before AUTH_OK saves authenticated relays */
   readonly extraRelays?: readonly string[];
-  /** this saved-PC attempt already consulted the account directory once for an eligible Ovis relay hint after failing */
+  /** this saved-PC attempt already consulted the account directory once for an eligible Pastir relay hint after failing */
   readonly retriedDirectoryHint?: true;
 }
 
@@ -341,7 +341,7 @@ export function oldDashboardHash(hash: string): boolean {
 }
 /** Names one offer link exactly: the note goes with this link, never with another QR code of the same PC. */
 export function offerDigest(offer: RelayOffer): string {
-  return bytesToHex(sha256(utf8ToBytes(encodeOffer(offer, "https://ovis.invalid"))));
+  return bytesToHex(sha256(utf8ToBytes(encodeOffer(offer, "https://pastir.invalid"))));
 }
 
 /**
@@ -350,7 +350,7 @@ export function offerDigest(offer: RelayOffer): string {
  * ("hidden"). Kept across loads; a damaged store reads as none.
  */
 export type RemovedPcMark = "removed" | "hidden";
-const REMOVED_PCS_KEY = "ovis-removed-pcs";
+const REMOVED_PCS_KEY = "pastir-removed-pcs";
 export function removedPcs(): Readonly<Record<string, RemovedPcMark>> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(REMOVED_PCS_KEY) ?? "{}");

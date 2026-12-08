@@ -137,7 +137,7 @@ describe("account enrollment ownership", () => {
     const open = async (target: RelayOffer = offer) => { const transport = target.server_id === offer.server_id ? new Admitted(offer) : new Peer(target); transports.push(transport); return transport; };
     const controller = () => {
       const made = createAccountController({
-        container: Object.create(null), entryUrl: "https://app.ovis.invalid", renderApp: () => { throw new TypeError("No app here"); },
+        container: Object.create(null), entryUrl: "https://app.pastir.invalid", renderApp: () => { throw new TypeError("No app here"); },
         store, accountStore, accountService: "https://account.invalid", accountProviders: ["github"], open,
         accountFetch: async (input, init) => {
           const route = `${init?.method ?? "GET"} ${new URL(input instanceof Request ? input.url : String(input)).pathname}`;

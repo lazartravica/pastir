@@ -1,4 +1,4 @@
-export const FIRST_HINTS_KEY = "ovis:first-hints";
+export const FIRST_HINTS_KEY = "pastir:first-hints";
 
 type HintsStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -14,7 +14,7 @@ export function finishHints(storage: HintsStorage): void {
   try { storage.setItem(FIRST_HINTS_KEY, "done"); } catch { /* private mode */ }
 }
 
-export const SETUP_ROW_KEY = "ovis:setup-row";
+export const SETUP_ROW_KEY = "pastir:setup-row";
 
 export function setupRowState(storage: Pick<Storage, "getItem">): "on" | "hidden" | null {
   try { const value = storage.getItem(SETUP_ROW_KEY); return value === "on" || value === "hidden" ? value : null; } catch { return null; }
@@ -39,7 +39,7 @@ export function browserStorage(): Storage | null {
  * shared settings were read (`known`), so usage turned off on another device while this browser was closed is not read
  * again from this browser's stale copy.
  */
-export const USAGE_ARMED_KEY = "ovis:setup-usage-armed";
+export const USAGE_ARMED_KEY = "pastir:setup-usage-armed";
 
 export function usageReadAllowed(armed: string | null, showUsage: boolean, known: boolean): boolean {
   return armed === "1" || (armed === "on" && showUsage && known);

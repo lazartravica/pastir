@@ -1,6 +1,6 @@
 /**
  * The first account link of a PC that its signed-in owner set up for an account (POST /api/account/relay-account,
- * as `ovis add` sends it before it shows its code; docs/account.md, "PC API"): while the PC has no member, its
+ * as `pastir add` sends it before it shows its code; docs/account.md, "PC API"): while the PC has no member, its
  * first member comes from that account, and a device that waits to link is taken into no other.
  */
 import { afterEach, expect, test } from "bun:test";
@@ -64,8 +64,8 @@ test("a PC set up for an account its owner no longer uses says what to run on it
   const refused = await sendLink(first.session, await linkRecord(first.id, "acct_now", first.key));
   expect([refused.status, refused.body.error?.code]).toEqual([409, "account_mismatch"]);
   // the way out is a command on the PC, and the answer names it
-  expect(refused.body.error?.message).toContain("ovis add");
-  // `ovis add`, run again by an owner signed in to the account in use, names it: the code made while the other was
+  expect(refused.body.error?.message).toContain("pastir add");
+  // `pastir add`, run again by an owner signed in to the account in use, names it: the code made while the other was
   // named ends with that, and the device scans the one shown now
   await setUpFor(f, "acct_now");
   expect(f.devices.activePairing()).toBeNull();
@@ -100,7 +100,7 @@ test("on a PC that no account was named for, a device that waits to link is take
 
 test("a PC that is in an account answers the relay tab's offer as in_account, with no account named for it too", async () => {
   const f = await pc({ rows: [(await memberRow("acct_1")).row] });
-  const offer = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-no-account-only": "1" } });
+  const offer = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-no-account-only": "1" } });
   expect([offer.status, offer.body.error?.code]).toEqual([409, "in_account"]);
 });
 

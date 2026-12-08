@@ -1,106 +1,106 @@
 #!/bin/sh
-# Ovis in one line, from a PC that may have none of it yet:
+# Pastir in one line, from a PC that may have none of it yet:
 #
-#   curl -fsSL https://ovis.sh/install.sh | sh
+#   curl -fsSL https://pastir.invalid/install.sh | sh
 #
 # 1. Installs what is missing, for this user only and without sudo: herdr (its own installer, into
-#    ~/.local/bin), and the release's compiled server into ~/.local/share/ovis: ovis-server for this
-#    platform and the built client (ovis-dist.tar.gz), taken only once the release's ovis-server.json
+#    ~/.local/bin), and the release's compiled server into ~/.local/share/pastir: pastir-server for this
+#    platform and the built client (pastir-dist.tar.gz), taken only once the release's pastir-server.json
 #    carries a valid signature by the key pinned below (RELEASE_PUBLIC_KEY) and each file has the size
 #    and SHA-256 it names, then made the one that runs by a single rename (install_binary). No Bun or
 #    Node is installed or needed. Terminals run on the release's Rust PTY host, checked against its
 #    SHA-256; where it cannot run, they are mirrored.
-# 2. Installs Ovis as a herdr plugin (a small plugin folder, ~/.local/share/ovis/plugin, that herdr
+# 2. Installs Pastir as a herdr plugin (a small plugin folder, ~/.local/share/pastir/plugin, that herdr
 #    links and that runs the binary), so it starts with herdr, and starts it now when herdr is running.
 #    When herdr is not running (just installed, or installed and stopped), starts herdr's server headless,
 #    and the app with it, and has a user service start it again: on a Linux PC used without a desktop,
-#    ovis-herdr.service, where lingering is on or can be turned on without a password, so at boot and past
-#    every logout; on a Mac, at the screen or over SSH, the Mac app's LaunchAgent sh.ovis.herdr-server, at
+#    pastir-herdr.service, where lingering is on or can be turned on without a password, so at boot and past
+#    every logout; on a Mac, at the screen or over SSH, the Mac app's LaunchAgent sh.pastir.herdr-server, at
 #    login, inside the person's login session. Elsewhere (a Linux desktop, no lingering, --no-service) herdr
 #    is started once and outlives a logout. No service stops herdr.
 #
-# A release from before the compiled server, a branch (OVIS_REF), an install from source that is
-# already here, or OVIS_FROM_SOURCE=1 keep the earlier way instead: Bun (its own installer, into
+# A release from before the compiled server, a branch (PASTIR_REF), an install from source that is
+# already here, or PASTIR_FROM_SOURCE=1 keep the earlier way instead: Bun (its own installer, into
 # ~/.bun) and herdr's plugin checkout built from source, which Settings → Updates keeps current, with
 # the release's Rust PTY host beside it.
 # 3. When Tailscale runs on this PC, serves the app to your tailnet (`tailscale serve`, on the first
-#    free HTTPS port, or only the one OVIS_TAILSCALE_HTTPS_PORT names) and prints the address
+#    free HTTPS port, or only the one PASTIR_TAILSCALE_HTTPS_PORT names) and prints the address
 #    a phone opens as a QR code (scripts/plugin.ts phone).
 # 4. On a first install, mentions a GitHub star once. When the gh CLI is signed in and has not
 #    starred the repository, it asks at the terminal, for 20 seconds, and stars only on "y"; it
 #    never stars by itself.
 #
-# It also puts an `ovis` command into ~/.local/bin, which runs the installed Ovis's own command line
-# (scripts/plugin.ts): `ovis login` (also `ovis add`) adds this PC to your Ovis account from its terminal,
-# `ovis pair` shows a pairing code, `ovis status` says whether the app runs, `ovis --help` lists the rest. To end the install with `ovis add`:
+# It also puts an `pastir` command into ~/.local/bin, which runs the installed Pastir's own command line
+# (scripts/plugin.ts): `pastir login` (also `pastir add`) adds this PC to your Pastir account from its terminal,
+# `pastir pair` shows a pairing code, `pastir status` says whether the app runs, `pastir --help` lists the rest. To end the install with `pastir add`:
 #
-#   curl -fsSL https://ovis.sh/install.sh | sh -s -- --add
+#   curl -fsSL https://pastir.invalid/install.sh | sh -s -- --add
 #
 # That step needs a terminal to sign in and answer at; without one the installer says what to run. With
 # the account named, it needs none, so a script or a coding agent can run it, and the installer then exits
 # non-zero when the PC was not added:
 #
-#   curl -fsSL https://ovis.sh/install.sh | sh -s -- --add --account <id>
+#   curl -fsSL https://pastir.invalid/install.sh | sh -s -- --add --account <id>
 #
-# Or, with an invite line you already have (one line, ovis-join:1:…; the Ovis apps no longer make invites), the PC
-# joins the account with no sign-in here: the installer ends with `ovis join`, which takes the line in its environment,
-# never on a command line. The line is a key, so give it in a file (--join-file <path>) or in OVIS_JOIN: `--join <line>`
-# works too, but shows in the process list to every user of this PC while the install runs. `ovis join` asks at a
+# Or, with an invite line you already have (one line, pastir-join:1:…; the Pastir apps no longer make invites), the PC
+# joins the account with no sign-in here: the installer ends with `pastir join`, which takes the line in its environment,
+# never on a command line. The line is a key, so give it in a file (--join-file <path>) or in PASTIR_JOIN: `--join <line>`
+# works too, but shows in the process list to every user of this PC while the install runs. `pastir join` asks at a
 # terminal whether the invite's account is
 # yours; --account <id> answers that where nobody can type (without it there, nothing is installed), and the installer
 # then exits non-zero unless the PC joined:
 #
-#   curl -fsSL https://ovis.sh/install.sh | sh -s -- --join-file ./ovis-invite.txt --account <id>
+#   curl -fsSL https://pastir.invalid/install.sh | sh -s -- --join-file ./pastir-invite.txt --account <id>
 #
 # On a PC with herdr-core (hc, the core the Herdr app runs on) and no herdr, steps 1 and 2 are instead:
-# the compiled server alone (from source: Bun, and Ovis in its own checkout, ~/.local/share/ovis/app),
-# started on herdr-core (OVIS_RUNTIME=herdr-core) as a user service that starts again at login
+# the compiled server alone (from source: Bun, and Pastir in its own checkout, ~/.local/share/pastir/app),
+# started on herdr-core (PASTIR_RUNTIME=herdr-core) as a user service that starts again at login
 # (systemd's on Linux, launchd's on macOS).
 #
-#   OVIS_REF=<branch or tag>   install that ref instead of the latest release (a branch: from source)
-#   OVIS_RELEASES_URL=<https:// address or file:// folder>   where releases are downloaded from,
+#   PASTIR_REF=<branch or tag>   install that ref instead of the latest release (a branch: from source)
+#   PASTIR_RELEASES_URL=<https:// address or file:// folder>   where releases are downloaded from,
 #     laid out as GitHub's (<url>/v<version>/<file>); the pinned key checks the server, its client and the
 #     Rust PTY host from any of them the same
-#   OVIS_FROM_SOURCE=1   install from source as before the compiled server
-#   OVIS_RUNTIME=herdr|herdr-core   pick the runtime instead of going by what is installed
-#   OVIS_TAILSCALE_HTTPS_PORT=<port>   serve the app on that HTTPS port only, keeping 443 free
-#   OVIS_ADD=1   the same as --add, for where the installer's arguments cannot be given
-#   OVIS_ADD_ACCOUNT=<id>   the same as --account <id>
-#   OVIS_JOIN=<line>   the same as --join <line>, kept out of the process list; the installer removes it from what it starts
-#   OVIS_NO_SERVICE=1   the same as --no-service: where herdr is not running, start it once and set up no service or
+#   PASTIR_FROM_SOURCE=1   install from source as before the compiled server
+#   PASTIR_RUNTIME=herdr|herdr-core   pick the runtime instead of going by what is installed
+#   PASTIR_TAILSCALE_HTTPS_PORT=<port>   serve the app on that HTTPS port only, keeping 443 free
+#   PASTIR_ADD=1   the same as --add, for where the installer's arguments cannot be given
+#   PASTIR_ADD_ACCOUNT=<id>   the same as --account <id>
+#   PASTIR_JOIN=<line>   the same as --join <line>, kept out of the process list; the installer removes it from what it starts
+#   PASTIR_NO_SERVICE=1   the same as --no-service: where herdr is not running, start it once and set up no service or
 #     lingering, so it starts again only when you open it
 set -eu
 
-REPO="ovis-sh/ovis"
-PLUGIN="devswha.ovis"
+REPO="lazartravica/pastir"
+PLUGIN="devswha.pastir"
 LEGACY_PLUGIN="devswha.herdr-web-ui"
 BIN_DIR="$HOME/.local/bin"
-# where an earlier install put Ovis's own Node: still on PATH here, for a signature check that has no openssl 3
-NODE_DIR="$HOME/.local/share/ovis/node"
+# where an earlier install put Pastir's own Node: still on PATH here, for a signature check that has no openssl 3
+NODE_DIR="$HOME/.local/share/pastir/node"
 LEGACY_NODE_DIR="$HOME/.local/share/herdr-web-ui/node"
-APP_DIR="$HOME/.local/share/ovis/app"
-SERVICE="ovis"
-AGENT_LABEL="sh.ovis.server"
-HERDR_SERVICE="ovis-herdr"
+APP_DIR="$HOME/.local/share/pastir/app"
+SERVICE="pastir"
+AGENT_LABEL="sh.pastir.server"
+HERDR_SERVICE="pastir-herdr"
 # the unit's own line, which tells a unit this installer wrote from one of the same name that is someone else's
-HERDR_UNIT_DESCRIPTION="herdr for Ovis: herdr's server, headless, which starts Ovis"
-# the Mac app's (app/mac/Sources/OvisMac/Run.swift, Ovis.agentLabel): one LaunchAgent, whichever of the two set it up
-HERDR_AGENT_LABEL="sh.ovis.herdr-server"
-# the first release whose `ovis add` takes --account (scripts/plugin-link.ts): an older one would not check the account
+HERDR_UNIT_DESCRIPTION="herdr for Pastir: herdr's server, headless, which starts Pastir"
+# the Mac app's (app/mac/Sources/PastirMac/Run.swift, Pastir.agentLabel): one LaunchAgent, whichever of the two set it up
+HERDR_AGENT_LABEL="sh.pastir.herdr-server"
+# the first release whose `pastir add` takes --account (scripts/plugin-link.ts): an older one would not check the account
 ACCOUNT_SINCE="0.5.10"
-# the first release with `ovis join` (scripts/plugin-join.ts), and the shape of the line it takes
+# the first release with `pastir join` (scripts/plugin-join.ts), and the shape of the line it takes
 # (shared/pc-invite.ts: JOIN_LINE_PREFIX, then base64url, JOIN_LINE_MAX_CHARS in all)
 JOIN_SINCE="0.5.10"
-JOIN_PREFIX="ovis-join:1:"
+JOIN_PREFIX="pastir-join:1:"
 JOIN_MAX=1024
 # the Node a signature check fetches where it has neither openssl 3 nor node (pick_checker); official digests from
 # nodejs.org/dist/v22.23.2/SHASUMS256.txt
 NODE_VERSION="v22.23.2"
-# the second line of the `ovis` launcher this installer writes: a file of that name without it is not ours
-LAUNCHER_MARK="# ovis launcher, written by install.sh"
-USAGE="usage: curl -fsSL https://ovis.sh/install.sh | sh -s -- [--add | --join-file <path>] [--account <id>] [--no-service] [--help]"
-OVIS_HOME="$HOME/.local/share/ovis"
-# The public half of the key every release's ovis-server.json is signed with: scripts/server-manifest.ts
+# the second line of the `pastir` launcher this installer writes: a file of that name without it is not ours
+LAUNCHER_MARK="# pastir launcher, written by install.sh"
+USAGE="usage: curl -fsSL https://pastir.invalid/install.sh | sh -s -- [--add | --join-file <path>] [--account <id>] [--no-service] [--help]"
+PASTIR_HOME="$HOME/.local/share/pastir"
+# The public half of the key every release's pastir-server.json is signed with: scripts/server-manifest.ts
 # RELEASE_PUBLIC_KEY, which the release jobs check against too. Nothing else can stand in for it.
 RELEASE_PUBLIC_KEY="C8+dOD0gpFHoy008ZqHO89vXutaLqlt5uWyIh250OiY="
 # RFC 8032's Ed25519 test vector 2 (the message "r"): a signature checker is used only once it accepts this
@@ -109,7 +109,7 @@ VECTOR_KEY="PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw="
 VECTOR_SIG="kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA=="
 INSTALL_LOCK_WAIT_SECONDS=600
 
-say() { printf '%s\n' "Ovis: $*"; }
+say() { printf '%s\n' "Pastir: $*"; }
 
 # shellcheck disable=SC2016 # JavaScript, not shell
 plugin_root() { herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === process.argv[1])?.plugin_root ?? "")' "$1"; }
@@ -129,7 +129,7 @@ adopt_legacy_config() {
 # a clickable address in a terminal (OSC 8); $terminal is set once, since $(link …) runs in a pipe
 # shellcheck disable=SC1003 # the backslashes end OSC 8 escapes (ESC \\), no quote is escaped
 link() { if [ "$terminal" = 1 ]; then printf '\033]8;;%s\033\\%s\033]8;;\033\\' "$1" "$1"; else printf '%s' "$1"; fi; }
-fail() { printf '%s\n' "Ovis: $*" >&2; exit 1; }
+fail() { printf '%s\n' "Pastir: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || fail "needs '$1', which is not installed. Install it and run this again."; }
 latest_release() {
   git ls-remote --tags --refs "https://github.com/$REPO.git" 'v*' 2>/dev/null |
@@ -155,16 +155,16 @@ sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else sh
 
 # gh api, given 10 seconds: a gh that does not answer must not hold up an install that is done.
 # The watcher looks once a second, so it is gone soon after gh is; a gh that ignores TERM is killed.
-# OVIS_STAR_GH_TIMEOUT_SECONDS, OVIS_STAR_GH_KILL_GRACE_SECONDS and OVIS_STAR_READ_TIMEOUT_SECONDS
+# PASTIR_STAR_GH_TIMEOUT_SECONDS, PASTIR_STAR_GH_KILL_GRACE_SECONDS and PASTIR_STAR_READ_TIMEOUT_SECONDS
 # (offer_star) only let scripts/install-star.test.ts shorten these waits.
 gh_api() {
   gh api --hostname github.com "$@" </dev/null &
   gh_pid=$!
   (
     waited=0
-    while [ "$waited" -lt "${OVIS_STAR_GH_TIMEOUT_SECONDS:-10}" ]; do sleep 1; kill -0 "$gh_pid" 2>/dev/null || exit 0; waited=$((waited + 1)); done
+    while [ "$waited" -lt "${PASTIR_STAR_GH_TIMEOUT_SECONDS:-10}" ]; do sleep 1; kill -0 "$gh_pid" 2>/dev/null || exit 0; waited=$((waited + 1)); done
     kill -TERM "$gh_pid" 2>/dev/null || exit 0
-    sleep "${OVIS_STAR_GH_KILL_GRACE_SECONDS:-2}"
+    sleep "${PASTIR_STAR_GH_KILL_GRACE_SECONDS:-2}"
     kill -KILL "$gh_pid" 2>/dev/null || true
   ) >/dev/null 2>&1 &
   watch_pid=$!
@@ -208,9 +208,9 @@ offer_star() {
   # the install is done: leaving the question with Ctrl-C is an answer, not a failure. The trap
   # comes before the question: a Ctrl-C the moment it shows must not end the script with 130
   trap 'echo; exit 0' INT
-  printf '%s' "Ovis: star it now with the GitHub account gh is signed in to? [y/N] " >/dev/tty 2>/dev/null || { trap - INT; return 0; }
+  printf '%s' "Pastir: star it now with the GitHub account gh is signed in to? [y/N] " >/dev/tty 2>/dev/null || { trap - INT; return 0; }
   # shellcheck disable=SC2016 # bash's variable, not this shell's
-  answer=$(bash -c 'read -r -t "$1" answer </dev/tty && printf %s "$answer"' ovis-star "${OVIS_STAR_READ_TIMEOUT_SECONDS:-20}" 2>/dev/null) || { answer=""; echo; }
+  answer=$(bash -c 'read -r -t "$1" answer </dev/tty && printf %s "$answer"' pastir-star "${PASTIR_STAR_READ_TIMEOUT_SECONDS:-20}" 2>/dev/null) || { answer=""; echo; }
   trap - INT
   case "$answer" in
     y | Y | yes | Yes | YES) ;;
@@ -226,7 +226,7 @@ offer_star() {
 open_app() {
   [ "$new_install" = 1 ] || return 0
   if [ "${binary:-0}" = 1 ]; then
-    origin=$(ovis_cli status </dev/null | awk '$1 == "running" { print $2 }')
+    origin=$(pastir_cli status </dev/null | awk '$1 == "running" { print $2 }')
   else
     origin=$(bun "$root/scripts/plugin.ts" status </dev/null | awk '$1 == "running" { print $2 }')
   fi
@@ -238,7 +238,7 @@ open_app() {
   loopback=0
   case "$host" in 127.0.0.1 | localhost) loopback=1 ;; esac
   opener=""
-  if [ -z "${CI:-}" ] && [ -z "${OVIS_NO_OPEN:-${HERDR_WEB_NO_OPEN:-}}" ] && [ -z "${SSH_CONNECTION:-}" ] && [ -z "${SSH_TTY:-}" ] && [ "$loopback" = 1 ]; then
+  if [ -z "${CI:-}" ] && [ -z "${PASTIR_NO_OPEN:-${HERDR_WEB_NO_OPEN:-}}" ] && [ -z "${SSH_CONNECTION:-}" ] && [ -z "${SSH_TTY:-}" ] && [ "$loopback" = 1 ]; then
     if [ "$os" = darwin ]; then
       ! command -v open >/dev/null 2>&1 || opener=open
     elif [ -n "${BROWSER:-}" ] && command -v "$BROWSER" >/dev/null 2>&1; then
@@ -266,7 +266,7 @@ open_app() {
 # - the settings: the shell's own, then the plugin's `env` and `.env` files (KEY=value lines, read and
 #   never run; `.env` wins, and a file wins over the shell), each with its names from before the rename
 #   (readEnvFile, mergeEnvLayers). The files are in HERDR_PLUGIN_CONFIG_DIR, else the folder herdr
-#   names for the plugin, else ~/.config/ovis;
+#   names for the plugin, else ~/.config/pastir;
 # - the release: updates/<the first 16 of sha256("<checkout>:<port>")>/current.json and no other
 #   folder, taken only while it names the checkout's commit and a release-* folder of its own
 #   (updateStateDir, activePluginScript). Another port's folder, or another checkout's at the same
@@ -281,9 +281,9 @@ release_js() {
   let found = root;
   try {
     const FILES = ["env", ".env"];
-    const IDS = ["devswha.ovis", "devswha.herdr-web-ui"];
+    const IDS = ["devswha.pastir", "devswha.herdr-web-ui"];
     const holds = (dir) => FILES.some((name) => existsSync(join(dir, name)));
-    const own = (parent) => existsSync(join(parent, "ovis")) || !existsSync(join(parent, "herdr-web-ui")) ? join(parent, "ovis") : join(parent, "herdr-web-ui");
+    const own = (parent) => existsSync(join(parent, "pastir")) || !existsSync(join(parent, "herdr-web-ui")) ? join(parent, "pastir") : join(parent, "herdr-web-ui");
     const asked = () => {
       const herdr = Bun.which("herdr");
       if (herdr === null) return null;
@@ -315,7 +315,7 @@ release_js() {
       const named = { ...layer };
       for (const [name, value] of Object.entries(layer)) {
         if (!name.startsWith("HERDR_WEB_") || value === undefined) continue;
-        const next = name === "HERDR_WEB_UI_REF" ? "OVIS_REF" : "OVIS_" + name.slice("HERDR_WEB_".length);
+        const next = name === "HERDR_WEB_UI_REF" ? "PASTIR_REF" : "PASTIR_" + name.slice("HERDR_WEB_".length);
         if (named[next] === undefined) named[next] = value;
       }
       Object.assign(env, named);
@@ -333,7 +333,7 @@ release_js() {
       } catch { return false; }
     };
     const base = env.XDG_CONFIG_HOME || join(homedir(), ".config");
-    const state = env.OVIS_STATE_DIR || (ownState(join(base, "herdr-web-ui"), join(base, "ovis")) ? join(base, "herdr-web-ui") : join(base, "ovis"));
+    const state = env.PASTIR_STATE_DIR || (ownState(join(base, "herdr-web-ui"), join(base, "pastir")) ? join(base, "herdr-web-ui") : join(base, "pastir"));
     const saved = () => {
       try {
         const port = Number(readFileSync(join(state, "plugin-port"), "utf8").trim());
@@ -361,36 +361,36 @@ EOF
 # the checkout, which starts that release's server and finds it by its own path. Where the release that
 # runs lacks a command too, the launcher says to update.
 # The launcher's own function stays indented: a closing brace in column 0 would end launcher_text for the tests
-# that cut this file's functions out (scripts/install-ovis-command.test.ts).
+# that cut this file's functions out (scripts/install-pastir-command.test.ts).
 launcher_text() {
   printf '%s\n' '#!/bin/sh' "$LAUNCHER_MARK"
   cat <<'EOF'
-# Runs the installed Ovis's command line (scripts/plugin.ts): ovis add, ovis pair, ovis status.
+# Runs the installed Pastir's command line (scripts/plugin.ts): pastir add, pastir pair, pastir status.
 set -eu
-# the settings and state dirs a herdr-core service gives Ovis, unless already set; the old names' dirs where only they exist
+# the settings and state dirs a herdr-core service gives Pastir, unless already set; the old names' dirs where only they exist
   set_core_dirs() {
     if [ -z "${HERDR_PLUGIN_CONFIG_DIR:-}" ]; then
-      HERDR_PLUGIN_CONFIG_DIR="$HOME/.config/ovis"
+      HERDR_PLUGIN_CONFIG_DIR="$HOME/.config/pastir"
       [ -d "$HERDR_PLUGIN_CONFIG_DIR" ] || [ ! -d "$HOME/.config/herdr-web-ui" ] || HERDR_PLUGIN_CONFIG_DIR="$HOME/.config/herdr-web-ui"
       export HERDR_PLUGIN_CONFIG_DIR
     fi
     if [ -z "${HERDR_PLUGIN_STATE_DIR:-}" ]; then
-      HERDR_PLUGIN_STATE_DIR="$HOME/.local/state/ovis"
+      HERDR_PLUGIN_STATE_DIR="$HOME/.local/state/pastir"
       [ -d "$HERDR_PLUGIN_STATE_DIR" ] || [ ! -d "$HOME/.local/state/herdr-web-ui" ] || HERDR_PLUGIN_STATE_DIR="$HOME/.local/state/herdr-web-ui"
       export HERDR_PLUGIN_STATE_DIR
     fi
   }
 # the release's compiled server, as install.sh installs it: it needs no Bun. On herdr-core it gets the
 # settings and state dirs its service gives it.
-ovis_home="$HOME/.local/share/ovis"
-if [ -x "$ovis_home/bin/ovis-server" ]; then
-  if [ "$(cat "$ovis_home/runtime" 2>/dev/null || true)" = herdr-core ]; then
+pastir_home="$HOME/.local/share/pastir"
+if [ -x "$pastir_home/bin/pastir-server" ]; then
+  if [ "$(cat "$pastir_home/runtime" 2>/dev/null || true)" = herdr-core ]; then
     set_core_dirs
   fi
   # herdr where the installer puts it, for a shell whose PATH lacks it: the plugin finds its config dir through herdr
   PATH="$PATH:$HOME/.local/bin"
   export PATH
-  exec "$ovis_home/bin/ovis-server" plugin "$@"
+  exec "$pastir_home/bin/pastir-server" plugin "$@"
 fi
 EOF
   # shellcheck disable=SC2016 # the launcher's own words
@@ -401,12 +401,12 @@ EOF
 # where the installer puts herdr and Bun, for a shell whose PATH has neither
 PATH="$PATH:$HOME/.local/bin:$HOME/.bun/bin"
 export PATH
-command -v bun >/dev/null 2>&1 || { echo "ovis: needs Bun, which is not on the PATH. Run the installer again: curl -fsSL https://ovis.sh/install.sh | sh" >&2; exit 1; }
+command -v bun >/dev/null 2>&1 || { echo "pastir: needs Bun, which is not on the PATH. Run the installer again: curl -fsSL https://pastir.invalid/install.sh | sh" >&2; exit 1; }
 root=""
-app="$HOME/.local/share/ovis/app"
+app="$HOME/.local/share/pastir/app"
 if command -v herdr >/dev/null 2>&1; then
   plugins=$(herdr plugin list --json 2>/dev/null </dev/null) || plugins=""
-  for id in devswha.ovis devswha.herdr-web-ui; do
+  for id in devswha.pastir devswha.herdr-web-ui; do
     root=$(printf '%s' "$plugins" | bun -e 'try { const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === process.argv[1])?.plugin_root ?? "") } catch { console.log("") }' "$id" 2>/dev/null) || root=""
     [ -z "$root" ] || break
   done
@@ -416,14 +416,14 @@ if [ -z "$root" ] && [ -f "$app/scripts/plugin.ts" ]; then
   set_core_dirs
 fi
 if [ -z "$root" ] || [ ! -f "$root/scripts/plugin.ts" ]; then
-  echo "ovis: Ovis is not installed on this PC. Install it with: curl -fsSL https://ovis.sh/install.sh | sh" >&2
+  echo "pastir: Pastir is not installed on this PC. Install it with: curl -fsSL https://pastir.invalid/install.sh | sh" >&2
   exit 1
 fi
 code=$root
 case "${1:-}" in
   start | stop) ;;
   *)
-    # --no-env-file: a .env in the folder it runs in is some project's, not Ovis's settings
+    # --no-env-file: a .env in the folder it runs in is some project's, not Pastir's settings
     code=$(bun --no-env-file -e "$release_js" "$root" 2>/dev/null </dev/null) || code=$root
     [ -n "$code" ] || code=$root
     ;;
@@ -436,19 +436,19 @@ case "${1:-}" in
       shift
       set -- link "$@"
     else
-      echo "ovis: this Ovis is from before it could add a PC to an account. Update it in Settings → Updates, then run this again" >&2
+      echo "pastir: this Pastir is from before it could add a PC to an account. Update it in Settings → Updates, then run this again" >&2
       exit 1
     fi
     ;;
   tui)
     if ! grep -qs '"tui"' "$code/scripts/plugin.ts"; then
-      echo "ovis: this Ovis is from before ovis tui. Update it in Settings → Updates, then run this again" >&2
+      echo "pastir: this Pastir is from before pastir tui. Update it in Settings → Updates, then run this again" >&2
       exit 1
     fi
     ;;
   join)
     if [ ! -f "$code/scripts/plugin-join.ts" ]; then
-      echo "ovis: this Ovis is from before ovis join. Update it in Settings → Updates, then run this again" >&2
+      echo "pastir: this Pastir is from before pastir join. Update it in Settings → Updates, then run this again" >&2
       exit 1
     fi
     ;;
@@ -457,62 +457,62 @@ exec bun "$code/scripts/plugin.ts" "$@"
 EOF
 }
 
-find_other_ovis() {
-  other_ovis=""
-  other_ovis_hidden=0
+find_other_pastir() {
+  other_pastir=""
+  other_pastir_hidden=0
   other_saved_ifs=$IFS
   IFS=:
   set -f
   for other_dir in ${original_path:-}; do
     # shellcheck disable=SC3013 # -ef: the same folder under another spelling; dash, bash and busybox have it
     if [ "$other_dir" = "$BIN_DIR" ] || [ "$other_dir" -ef "$BIN_DIR" ]; then
-      other_ovis_hidden=1
-    elif [ -n "$other_dir" ] && [ -f "$other_dir/ovis" ] && [ -x "$other_dir/ovis" ]; then
-      other_ovis="$other_dir/ovis"
+      other_pastir_hidden=1
+    elif [ -n "$other_dir" ] && [ -f "$other_dir/pastir" ] && [ -x "$other_dir/pastir" ]; then
+      other_pastir="$other_dir/pastir"
       break
     fi
   done
   set +f
   IFS=$other_saved_ifs
-  [ -n "$other_ovis" ] || other_ovis_hidden=0
+  [ -n "$other_pastir" ] || other_pastir_hidden=0
 }
 
 # A file of that name the installer did not write (no mark on its second line, or a link) is someone's
-# own: it stays, and the installer says so. So does another ovis elsewhere on the PATH: where BIN_DIR
+# own: it stays, and the installer says so. So does another pastir elsewhere on the PATH: where BIN_DIR
 # comes first, a new launcher would take its name, so none is written; where it comes first, the
 # launcher is written and the installer says which one the name runs, and that it is the launcher's once
 # BIN_DIR comes first (a profile that puts ~/.local/bin first does that at the next login).
 write_launcher() {
-  launcher="$BIN_DIR/ovis"
+  launcher="$BIN_DIR/pastir"
   launcher_ours=0
   launcher_there=0
   if [ -e "$launcher" ] || [ -L "$launcher" ]; then
     if [ -L "$launcher" ] || [ ! -f "$launcher" ] || [ "$(sed -n 2p "$launcher" 2>/dev/null || true)" != "$LAUNCHER_MARK" ]; then
-      say "$launcher is there already and is not this installer's, so it is left as it is and no ovis command was installed"
+      say "$launcher is there already and is not this installer's, so it is left as it is and no pastir command was installed"
       return 0
     fi
     launcher_there=1
   fi
-  find_other_ovis
-  if [ -n "$other_ovis" ] && [ "$other_ovis_hidden" = 1 ] && [ "$launcher_there" = 0 ]; then
-    say "$other_ovis is another ovis on your PATH, and $BIN_DIR comes before it there: an ovis command of this installer's would take its name, so none was installed"
+  find_other_pastir
+  if [ -n "$other_pastir" ] && [ "$other_pastir_hidden" = 1 ] && [ "$launcher_there" = 0 ]; then
+    say "$other_pastir is another pastir on your PATH, and $BIN_DIR comes before it there: an pastir command of this installer's would take its name, so none was installed"
     return 0
   fi
   # written beside it under a name of its own (mktemp never follows a link or reuses a file that is
   # there) and moved over it: an interrupted run leaves no half-written command
   launcher_new=""
-  if mkdir -p "$BIN_DIR" 2>/dev/null && launcher_new=$(mktemp "$BIN_DIR/.ovis.XXXXXX" 2>/dev/null) \
+  if mkdir -p "$BIN_DIR" 2>/dev/null && launcher_new=$(mktemp "$BIN_DIR/.pastir.XXXXXX" 2>/dev/null) \
     && launcher_text >"$launcher_new" && chmod 755 "$launcher_new" && mv -f "$launcher_new" "$launcher"; then
     launcher_ours=1
   else
     [ -z "$launcher_new" ] || rm -f "$launcher_new" 2>/dev/null || true
-    say "could not write $launcher, so no ovis command was installed"
+    say "could not write $launcher, so no pastir command was installed"
     return 0
   fi
-  if [ -n "$other_ovis" ] && [ "$other_ovis_hidden" = 1 ]; then
-    say "$other_ovis is another ovis on your PATH: $launcher, this installer's, comes before it there"
-  elif [ -n "$other_ovis" ]; then
-    say "ovis on your PATH runs $other_ovis, another program: this installer's is $launcher, which takes the name once $BIN_DIR comes before it on your PATH"
+  if [ -n "$other_pastir" ] && [ "$other_pastir_hidden" = 1 ]; then
+    say "$other_pastir is another pastir on your PATH: $launcher, this installer's, comes before it there"
+  elif [ -n "$other_pastir" ]; then
+    say "pastir on your PATH runs $other_pastir, another program: this installer's is $launcher, which takes the name once $BIN_DIR comes before it on your PATH"
   fi
 }
 
@@ -525,21 +525,21 @@ quoted() {
   esac
 }
 
-ovis_command() {
+pastir_command() {
   if [ "$launcher_ours" != 1 ] && [ "${binary:-0}" = 1 ]; then
-    printf '%s plugin' "$(quoted "$OVIS_HOME/bin/ovis-server")"
+    printf '%s plugin' "$(quoted "$PASTIR_HOME/bin/pastir-server")"
   elif [ "$launcher_ours" != 1 ]; then
     printf 'bun %s' "$(quoted "${add_code:-${code:-$root}}/scripts/plugin.ts")"
-  elif [ "$(PATH="${original_path:-}"; command -v ovis 2>/dev/null || true)" = "$BIN_DIR/ovis" ]; then
-    printf '%s' "ovis"
+  elif [ "$(PATH="${original_path:-}"; command -v pastir 2>/dev/null || true)" = "$BIN_DIR/pastir" ]; then
+    printf '%s' "pastir"
   else
-    quoted "$BIN_DIR/ovis"
+    quoted "$BIN_DIR/pastir"
   fi
 }
 
 find_add_name() {
   if [ "${binary:-0}" = 1 ]; then
-    add_code=$OVIS_HOME
+    add_code=$PASTIR_HOME
     add_name=add
     return 0
   fi
@@ -567,9 +567,9 @@ add_reads_answers() {
 
 add_command() {
   if [ "$launcher_ours" = 1 ]; then
-    printf '%s' "$(ovis_command) add"
+    printf '%s' "$(pastir_command) add"
   else
-    printf '%s' "$(ovis_command) $add_name"
+    printf '%s' "$(pastir_command) $add_name"
   fi
   [ -z "${account:-}" ] || printf ' --account %s' "$(quoted "$account")"
 }
@@ -620,13 +620,13 @@ discard_typed() {
 
 # It signs in and asks questions, so it runs only with someone to answer: at a terminal that shows what it
 # prints and can be read from (under `curl | sh` stdin is the script, so the answers come from /dev/tty
-# itself), and never under OVIS_NO_OPEN, which an install run for someone else sets (the app's own SSH
+# itself), and never under PASTIR_NO_OPEN, which an install run for someone else sets (the app's own SSH
 # installer), and only in the terminal's foreground: the add reads its answer there, and a background
 # job that did would be stopped. What was typed at the terminal before the add starts is discarded first
 # (discard_typed), and where it cannot be, the add does not run: nothing typed for something else
 # answers it. Nor does it run on a release whose add step would take a line typed ahead for its answer
 # (add_reads_answers; $add_old says so): the closing lines then say to update first.
-# With the account named ($account: --account, OVIS_ADD_ACCOUNT) nothing is asked, so it runs anywhere, reading nothing,
+# With the account named ($account: --account, PASTIR_ADD_ACCOUNT) nothing is asked, so it runs anywhere, reading nothing,
 # on a release whose add checks that account (add_takes_account; $add_old says so otherwise).
 # Who counts as this PC is said before it starts, while the token can still be set first ($token_said).
 add_pc() {
@@ -641,7 +641,7 @@ add_pc() {
     add_old=1
     return 0
   fi
-  if ! { if [ "${binary:-0}" = 1 ]; then ovis_cli status; else bun "$root/scripts/plugin.ts" status; fi; } </dev/null 2>/dev/null | grep -q '^running'; then
+  if ! { if [ "${binary:-0}" = 1 ]; then pastir_cli status; else bun "$root/scripts/plugin.ts" status; fi; } </dev/null 2>/dev/null | grep -q '^running'; then
     add_waits=1
     return 0
   fi
@@ -653,14 +653,14 @@ add_pc() {
     # Ctrl-C ends the add, not the install, as at a terminal below
     trap ':' INT
     if [ "${binary:-0}" = 1 ]; then
-      ovis_cli "$add_name" --account "$account" </dev/null || add_result=failed
+      pastir_cli "$add_name" --account "$account" </dev/null || add_result=failed
     else
       bun "$add_code/scripts/plugin.ts" "$add_name" --account "$account" </dev/null || add_result=failed
     fi
     trap - INT
     return 0
   fi
-  [ "$terminal" = 1 ] && [ -z "${OVIS_NO_OPEN:-${HERDR_WEB_NO_OPEN:-}}" ] || return 0
+  [ "$terminal" = 1 ] && [ -z "${PASTIR_NO_OPEN:-${HERDR_WEB_NO_OPEN:-}}" ] || return 0
   (exec 3<>/dev/tty) 2>/dev/null || return 0
   in_foreground || return 0
   trap ':' INT
@@ -674,14 +674,14 @@ add_pc() {
   token_said=1
   add_result=done
   if [ "${binary:-0}" = 1 ]; then
-    ovis_cli "$add_name" </dev/tty || add_result=failed
+    pastir_cli "$add_name" </dev/tty || add_result=failed
   else
     bun "$add_code/scripts/plugin.ts" "$add_name" </dev/tty || add_result=failed
   fi
   trap - INT
 }
 
-# Whether the release that runs has `ovis join`: from source, as add_takes_account reads it, since the checkout's script
+# Whether the release that runs has `pastir join`: from source, as add_takes_account reads it, since the checkout's script
 # hands a command on to the release that runs. $join_code: the script that runs it, the checkout's where that has it.
 join_takes() {
   if [ "${binary:-0}" = 1 ]; then
@@ -693,30 +693,30 @@ join_takes() {
   fi
 }
 
-# Whether a person can answer `ovis join`'s question here: a terminal that shows the installer's words and can be read
+# Whether a person can answer `pastir join`'s question here: a terminal that shows the installer's words and can be read
 # from, in its foreground (a background job that read it would be stopped), and no install run for someone else
-# (OVIS_NO_OPEN, which the app's SSH installer sets).
+# (PASTIR_NO_OPEN, which the app's SSH installer sets).
 join_answerable() {
-  [ "$terminal" = 1 ] && [ -z "${OVIS_NO_OPEN:-${HERDR_WEB_NO_OPEN:-}}" ] || return 1
+  [ "$terminal" = 1 ] && [ -z "${PASTIR_NO_OPEN:-${HERDR_WEB_NO_OPEN:-}}" ] || return 1
   (exec 3<>/dev/tty) 2>/dev/null || return 1
   in_foreground
 }
 
-# `ovis join` as a person runs it again: from the file the invite came in, never with the line itself.
+# `pastir join` as a person runs it again: from the file the invite came in, never with the line itself.
 join_command() {
-  printf '%s join --invite-file ' "$(ovis_command)"
+  printf '%s join --invite-file ' "$(pastir_command)"
   if [ "${join_given:-}" = file ]; then quoted "$join_path"; else printf '%s' '<a file holding the invite>'; fi
   [ -z "${account:-}" ] || printf ' --account %s' "$(quoted "$account")"
 }
 
-# The join, once Ovis runs (an invite's line: --join-file, OVIS_JOIN or --join): `ovis join` lists this PC in the invite's
-# account on its own key's proof, with no sign-in here. The line goes to it in its environment (OVIS_INVITE), never on a
+# The join, once Pastir runs (an invite's line: --join-file, PASTIR_JOIN or --join): `pastir join` lists this PC in the invite's
+# account on its own key's proof, with no sign-in here. The line goes to it in its environment (PASTIR_INVITE), never on a
 # command line, and to nothing else. Whoever handed the invite over chose the account, so it is confirmed here first:
-# with --account (OVIS_ADD_ACCOUNT), and nothing is read, as a script or an agent runs it; or at a terminal, where `ovis
+# with --account (PASTIR_ADD_ACCOUNT), and nothing is read, as a script or an agent runs it; or at a terminal, where `pastir
 # join` asks for yes, once what was typed before is discarded, as for the add. Where nobody can answer, main refused the
 # join before the install; unconfirmed is left for a terminal whose typing cannot be discarded. $join_result: none (no invite), old (a
-# release without it), waits (Ovis does not run), unconfirmed (nobody can confirm the account), or the exit code of
-# `ovis join` (scripts/plugin-join.ts, JOIN_EXIT).
+# release without it), waits (Pastir does not run), unconfirmed (nobody can confirm the account), or the exit code of
+# `pastir join` (scripts/plugin-join.ts, JOIN_EXIT).
 join_pc() {
   join_result=none
   [ -n "${join_given:-}" ] || return 0
@@ -724,7 +724,7 @@ join_pc() {
     join_result=old
     return 0
   fi
-  if ! { if [ "${binary:-0}" = 1 ]; then ovis_cli status; else bun "$root/scripts/plugin.ts" status; fi; } </dev/null 2>/dev/null | grep -q '^running'; then
+  if ! { if [ "${binary:-0}" = 1 ]; then pastir_cli status; else bun "$root/scripts/plugin.ts" status; fi; } </dev/null 2>/dev/null | grep -q '^running'; then
     join_result=waits
     return 0
   fi
@@ -749,47 +749,47 @@ join_pc() {
   # Ctrl-C ends the join, not the install
   trap ':' INT
   if [ "${binary:-0}" = 1 ]; then
-    OVIS_INVITE=$join_line "$OVIS_HOME/bin/ovis-server" plugin "$@" <"$join_input" || join_result=$?
+    PASTIR_INVITE=$join_line "$PASTIR_HOME/bin/pastir-server" plugin "$@" <"$join_input" || join_result=$?
   else
-    OVIS_INVITE=$join_line bun "$join_code/scripts/plugin.ts" "$@" <"$join_input" || join_result=$?
+    PASTIR_INVITE=$join_line bun "$join_code/scripts/plugin.ts" "$@" <"$join_input" || join_result=$?
   fi
   trap - INT
 }
 
-# What became of the join, in one line ($join_result): what `ovis join` said is above it.
+# What became of the join, in one line ($join_result): what `pastir join` said is above it.
 join_lines() {
   case "${join_result:-none}" in
     none) ;;
-    old) say "this Ovis release has no ovis join (it came in $JOIN_SINCE), so this PC did not join your Ovis account. Update Ovis in Settings → Updates, then run on this PC: $(join_command)" ;;
-    waits) say "the app is not running, so this PC did not join your Ovis account. Once it runs, run on this PC: $(join_command)" ;;
-    unconfirmed) say "nobody here can confirm the account the invite is for, so this PC did not join it, and the invite was not used. Name that account: run this again with --account <id> (Settings → Manage account in Ovis shows it, or ovis status --json on a PC already in it), or run in a terminal on this PC: $(join_command)" ;;
-    0) say "this PC is in the Ovis account the invite is for. Check: $(ovis_command) status --json" ;;
-    3) say "the invite did not work: it is mistyped, used or expired (an invite works once, for 15 minutes), or for another account service. Add this PC with --add --account <id> instead (the Ovis apps no longer make invites)" ;;
+    old) say "this Pastir release has no pastir join (it came in $JOIN_SINCE), so this PC did not join your Pastir account. Update Pastir in Settings → Updates, then run on this PC: $(join_command)" ;;
+    waits) say "the app is not running, so this PC did not join your Pastir account. Once it runs, run on this PC: $(join_command)" ;;
+    unconfirmed) say "nobody here can confirm the account the invite is for, so this PC did not join it, and the invite was not used. Name that account: run this again with --account <id> (Settings → Manage account in Pastir shows it, or pastir status --json on a PC already in it), or run in a terminal on this PC: $(join_command)" ;;
+    0) say "this PC is in the Pastir account the invite is for. Check: $(pastir_command) status --json" ;;
+    3) say "the invite did not work: it is mistyped, used or expired (an invite works once, for 15 minutes), or for another account service. Add this PC with --add --account <id> instead (the Pastir apps no longer make invites)" ;;
     4) say "the account the invite is for was not confirmed, so this PC did not join it, and the invite was not used" ;;
-    5) say "the invite is for another Ovis account than --account names, so this PC did not join it, and the invite was not used" ;;
-    6) say "this PC is in another Ovis account, so it did not join the invite's, and the invite was not used. To move it: $(ovis_command) logout, then run on this PC: $(join_command)" ;;
-    7) say "the account service asks this PC to wait, so it did not join your Ovis account yet; what ovis join said is above" ;;
-    8) say "your Ovis account has added as many PCs as it may for now, so this PC did not join it, and the invite was not used; what ovis join said is above" ;;
-    9) say "your Ovis account holds as many PCs as it can, so this PC did not join it: remove one in the Ovis app, then add this PC with --add --account <id>" ;;
-    10) say "the account service did not answer, so this PC did not join your Ovis account. Try again in a moment (the invite works for 15 minutes): $(join_command)" ;;
-    12) say "the relay or the account service is off on this PC, so it did not join your Ovis account; what ovis join said is above" ;;
-    13) say "the app stopped running, so this PC did not join your Ovis account. Once it runs, run on this PC: $(join_command)" ;;
-    14) say "nobody pressed Add for this PC while its card showed, so it did not join your Ovis account. Add this PC with --add --account <id> instead (the Ovis apps no longer make invites)" ;;
-    *) say "this PC did not join your Ovis account; what ovis join said is above" ;;
+    5) say "the invite is for another Pastir account than --account names, so this PC did not join it, and the invite was not used" ;;
+    6) say "this PC is in another Pastir account, so it did not join the invite's, and the invite was not used. To move it: $(pastir_command) logout, then run on this PC: $(join_command)" ;;
+    7) say "the account service asks this PC to wait, so it did not join your Pastir account yet; what pastir join said is above" ;;
+    8) say "your Pastir account has added as many PCs as it may for now, so this PC did not join it, and the invite was not used; what pastir join said is above" ;;
+    9) say "your Pastir account holds as many PCs as it can, so this PC did not join it: remove one in the Pastir app, then add this PC with --add --account <id>" ;;
+    10) say "the account service did not answer, so this PC did not join your Pastir account. Try again in a moment (the invite works for 15 minutes): $(join_command)" ;;
+    12) say "the relay or the account service is off on this PC, so it did not join your Pastir account; what pastir join said is above" ;;
+    13) say "the app stopped running, so this PC did not join your Pastir account. Once it runs, run on this PC: $(join_command)" ;;
+    14) say "nobody pressed Add for this PC while its card showed, so it did not join your Pastir account. Add this PC with --add --account <id> instead (the Pastir apps no longer make invites)" ;;
+    *) say "this PC did not join your Pastir account; what pastir join said is above" ;;
   esac
 }
 
 # Who counts as this PC while it has no token: said before the PC is added, by whichever adds it.
 token_line() {
-  say "on a PC other people log in to, set OVIS_TOKEN first: without it any local user counts as this PC ($(link "https://github.com/$REPO/blob/main/docs/relay.md#a-pc-with-no-screen"))"
+  say "on a PC other people log in to, set PASTIR_TOKEN first: without it any local user counts as this PC ($(link "https://github.com/$REPO/blob/main/docs/relay.md#a-pc-with-no-screen"))"
 }
 
 # What runs now, how to see it and how to stop it, as the install leaves it ($herdr_kept: how start_herdr kept herdr).
 running_lines() {
-  running_at=$(ovis_cli status </dev/null 2>/dev/null | awk '$1 == "running" { print $2 }') || running_at=""
+  running_at=$(pastir_cli status </dev/null 2>/dev/null | awk '$1 == "running" { print $2 }') || running_at=""
   [ -n "$running_at" ] || return 0
   if [ "${runtime:-herdr}" != herdr ]; then
-    say "Ovis runs now at $(link "$running_at"). See it: $(ovis_command) status. Stop it: $(ovis_command) stop"
+    say "Pastir runs now at $(link "$running_at"). See it: $(pastir_command) status. Stop it: $(pastir_command) stop"
     return 0
   fi
   herdr_again=""
@@ -810,14 +810,14 @@ running_lines() {
     *) herdr_way="" ;;
   esac
   if [ -z "$herdr_way" ]; then
-    say "Ovis runs now at $(link "$running_at"), and starts whenever herdr does. See it: $(ovis_command) status. Stop it: $(ovis_command) stop"
+    say "Pastir runs now at $(link "$running_at"), and starts whenever herdr does. See it: $(pastir_command) status. Stop it: $(pastir_command) stop"
     [ "${herdr_doomed:-0}" != 1 ] || say "this herdr was started at this login by the user service $HERDR_SERVICE, inside your service manager, and lingering is off for $(id -un): it ends when you log out, with every terminal in it. The installer removed that service. To have herdr outlive the logout, stop it ($(herdr_command) server stop) and run this installer again; to have it start whenever this PC starts, an administrator turns lingering on (sudo loginctl enable-linger $(id -un)), then run this installer again"
     [ "${herdr_doomed:-0}" = 1 ] || unit_gone_line
     mac_agent_line
     return 0
   fi
-  say "Ovis runs now at $(link "$running_at"), in herdr, which $herdr_way"
-  say "see them: $(ovis_command) status, $(herdr_command) status server. Stop Ovis: $(ovis_command) stop (it starts again with herdr). Stop herdr and every terminal in it: $(herdr_command) server stop"
+  say "Pastir runs now at $(link "$running_at"), in herdr, which $herdr_way"
+  say "see them: $(pastir_command) status, $(herdr_command) status server. Stop Pastir: $(pastir_command) stop (it starts again with herdr). Stop herdr and every terminal in it: $(herdr_command) server stop"
   # the service starts herdr; it does not watch it
   [ -z "$herdr_again" ] || say "a herdr that stops or crashes is not started again $herdr_again, or until this installer runs again"
   [ "${lingering:-}" != turned-on ] || say "lingering is on for $(id -un) now, so herdr runs with nobody logged in; the guide's Uninstall turns it off again"
@@ -854,19 +854,19 @@ closing_lines() {
   elif [ "$add_result" = done ]; then
     :
   elif [ -z "$add_name" ]; then
-    say "this Ovis is from before it could add a PC to an account from its terminal: update it in Settings → Updates, then run this installer again"
+    say "this Pastir is from before it could add a PC to an account from its terminal: update it in Settings → Updates, then run this installer again"
   elif [ "$add" = 1 ] && [ "${add_old:-0}" = 1 ] && [ -n "${account:-}" ]; then
-    say "this Ovis release does not check the account --account names, so the installer does not add this PC with it. Update Ovis in Settings → Updates, then run on this PC: $(add_command)"
+    say "this Pastir release does not check the account --account names, so the installer does not add this PC with it. Update Pastir in Settings → Updates, then run on this PC: $(add_command)"
   elif [ "$add" = 1 ] && [ "${add_old:-0}" = 1 ]; then
-    say "this Ovis release would take a line typed ahead as its answer about the device that adds this PC, so the installer does not start that step for it. Update Ovis in Settings → Updates, then run in a terminal on this PC: $(add_command)"
+    say "this Pastir release would take a line typed ahead as its answer about the device that adds this PC, so the installer does not start that step for it. Update Pastir in Settings → Updates, then run in a terminal on this PC: $(add_command)"
   elif [ "$add_result" = failed ] && [ -n "${account:-}" ]; then
-    say "this PC was not added to your Ovis account; what the add said is above. To try again: $(add_command)"
+    say "this PC was not added to your Pastir account; what the add said is above. To try again: $(add_command)"
   elif [ "$add" = 1 ] && [ "${add_waits:-0}" = 1 ]; then
-    say "the app is not running yet, so this PC was not added to your Ovis account. Once it runs, run in a terminal on this PC: $(add_command)"
+    say "the app is not running yet, so this PC was not added to your Pastir account. Once it runs, run in a terminal on this PC: $(add_command)"
   elif [ "$add" = 1 ] && [ "$add_result" = none ]; then
-    say "to add this PC to your Ovis account, run in a terminal on this PC: $(add_command)"
+    say "to add this PC to your Pastir account, run in a terminal on this PC: $(add_command)"
   else
-    say "to add this PC to your Ovis account: $(add_command)"
+    say "to add this PC to your Pastir account: $(add_command)"
   fi
   [ "${token_said:-0}" = 1 ] || token_line
 }
@@ -926,11 +926,11 @@ rust_host_runs() {
 }
 
 keeper_runs() {
-  answers_usage "$1" "Usage: ovis-acp-keeper "
+  answers_usage "$1" "Usage: pastir-acp-keeper "
 }
 
 launcher_runs() {
-  answers_usage "$1" "Usage: ovis-launcher "
+  answers_usage "$1" "Usage: pastir-launcher "
 }
 
 # the published SHA-256 of the official Node build for $platform, in $node_sha
@@ -966,15 +966,15 @@ running_code() {
   printf '%s\n' "${running_found:-$1}"
 }
 
-# Where releases come from, in $releases: OVIS_RELEASES_URL (an https:// address, or a file:// folder for
+# Where releases come from, in $releases: PASTIR_RELEASES_URL (an https:// address, or a file:// folder for
 # tests), else GitHub's downloads; each version's files are in <releases>/v<version>/. Plain http, or
 # anything else, is refused before anything is downloaded.
 releases_base() {
-  releases=${OVIS_RELEASES_URL:-https://github.com/$REPO/releases/download}
+  releases=${PASTIR_RELEASES_URL:-https://github.com/$REPO/releases/download}
   while :; do case "$releases" in */) releases=${releases%/} ;; *) break ;; esac; done
   case "$releases" in
     https://?* | file:///*) ;;
-    *) fail "OVIS_RELEASES_URL must be an https:// address or a file:// folder (file:///path); $releases is neither" ;;
+    *) fail "PASTIR_RELEASES_URL must be an https:// address or a file:// folder (file:///path); $releases is neither" ;;
   esac
 }
 
@@ -1054,17 +1054,17 @@ refuse() {
 # take <name> <file in stage> <section of the manifest>: the release's file, downloaded into the stage
 # and kept only with the name, size and SHA-256 the checked manifest gives it
 take() {
-  manifest_entry "$stage/ovis-server.json" "$3"
-  [ "$entry_file" = "$1" ] && [ -n "$entry_sha" ] && [ -n "$entry_size" ] || refuse "ovis-server.json names no $1 with its SHA-256 and size"
+  manifest_entry "$stage/pastir-server.json" "$3"
+  [ "$entry_file" = "$1" ] && [ -n "$entry_sha" ] && [ -n "$entry_size" ] || refuse "pastir-server.json names no $1 with its SHA-256 and size"
   take_status=0
   fetch "$at/$1" "$stage/$2" "$entry_size" || take_status=$?
-  [ "$take_status" != 63 ] || refuse "$1 is larger than the $entry_size bytes ovis-server.json names"
+  [ "$take_status" != 63 ] || refuse "$1 is larger than the $entry_size bytes pastir-server.json names"
   [ "$take_status" = 0 ] || refuse "could not download $at/$1 (curl exit $take_status)"
   got_size=$(wc -c <"$stage/$2" | tr -d ' ')
-  [ "$got_size" -le "$entry_size" ] || refuse "$1 is larger than the $entry_size bytes ovis-server.json names"
-  [ "$got_size" = "$entry_size" ] || refuse "$1 is $got_size bytes, not the $entry_size ovis-server.json names"
+  [ "$got_size" -le "$entry_size" ] || refuse "$1 is larger than the $entry_size bytes pastir-server.json names"
+  [ "$got_size" = "$entry_size" ] || refuse "$1 is $got_size bytes, not the $entry_size pastir-server.json names"
   got_sha=$(sha256 "$stage/$2")
-  [ "$got_sha" = "$entry_sha" ] || refuse "$1 does not match its SHA-256 in ovis-server.json (got $got_sha)"
+  [ "$got_sha" = "$entry_sha" ] || refuse "$1 does not match its SHA-256 in pastir-server.json (got $got_sha)"
 }
 
 # Reconstruct the exact signed format using only fixed file names, decimal sizes and lowercase digests.
@@ -1075,7 +1075,7 @@ canonical_companion() {
   companion_doc=$1 companion_prefix=$2
   shift 2
   for last_key in "$@"; do :; done
-  server_sha=$(sha256 "$stage/ovis-server.json") || return 1
+  server_sha=$(sha256 "$stage/pastir-server.json") || return 1
   printf '{\n  "schema": 1,\n  "version": "%s",\n  "serverSha256": "%s",\n  "assets": {\n' "$version" "$server_sha"
   for asset_key in "$@"; do
     manifest_entry "$companion_doc" "$asset_key"
@@ -1108,7 +1108,7 @@ companion_fetch() {
   curl -gfsSL --path-as-is --proto '=https,file' --proto-redir '=https' --max-time "$left" --max-filesize "$3" -o "$2" "$1" </dev/null
 }
 
-# checked_companion_manifest <binary name> <builds...>: <name>-server.json, signed and bound to this ovis-server.json
+# checked_companion_manifest <binary name> <builds...>: <name>-server.json, signed and bound to this pastir-server.json
 checked_companion_manifest() {
   doc="$verify_dir/$1-server.json"
   companion_fetch "$at/$1-server.json" "$doc" 65536 && [ "$(wc -c <"$doc")" -le 65536 ] &&
@@ -1122,9 +1122,9 @@ checked_companion_manifest() {
 binary_helper() {
   helper_dir="${2:-$stage/bin}"
   case "$1" in
-    pty) helper_name=ovis-pty-sidecar helper_label="Rust PTY host" helper_probe=rust_host_runs helper_fetch=fetch without="terminals are mirrored" ;;
-    acpKeeper) helper_name=ovis-acp-keeper helper_label="ACP keeper" helper_probe=keeper_runs helper_fetch=companion_fetch without="ACP children are unavailable" helper_builds="linux-x64 linux-arm64 darwin-universal" ;;
-    launcher) helper_name=ovis-launcher helper_label="Ovis launcher" helper_probe=launcher_runs helper_fetch=companion_fetch without="the plugin keeps Ovis running with its Bun launcher" helper_builds="linux-x64 linux-arm64 darwin-universal windows-x64" ;;
+    pty) helper_name=pastir-pty-sidecar helper_label="Rust PTY host" helper_probe=rust_host_runs helper_fetch=fetch without="terminals are mirrored" ;;
+    acpKeeper) helper_name=pastir-acp-keeper helper_label="ACP keeper" helper_probe=keeper_runs helper_fetch=companion_fetch without="ACP children are unavailable" helper_builds="linux-x64 linux-arm64 darwin-universal" ;;
+    launcher) helper_name=pastir-launcher helper_label="Pastir launcher" helper_probe=launcher_runs helper_fetch=companion_fetch without="the plugin keeps Pastir running with its Bun launcher" helper_builds="linux-x64 linux-arm64 darwin-universal windows-x64" ;;
     *) return 1 ;;
   esac
   case "$platform" in
@@ -1133,7 +1133,7 @@ binary_helper() {
     *) return 1 ;;
   esac
   if [ "$1" = pty ]; then
-    native_manifest=ovis-server.json
+    native_manifest=pastir-server.json
     manifest_entry "$stage/$native_manifest" "pty-$build"
   else
     native_manifest="$helper_name-server.json"
@@ -1188,17 +1188,17 @@ binary_helper() {
 # stage_companion <pty|acpKeeper|launcher> [repair]
 stage_companion() (
   case "$1" in
-    pty) companion_name=ovis-pty-sidecar companion_label="Rust PTY host" companion_kind=pty ;;
-    acpKeeper) companion_name=ovis-acp-keeper companion_label="ACP keeper" companion_kind=keeper ;;
-    launcher) companion_name=ovis-launcher companion_label="Ovis launcher" companion_kind=launcher ;;
+    pty) companion_name=pastir-pty-sidecar companion_label="Rust PTY host" companion_kind=pty ;;
+    acpKeeper) companion_name=pastir-acp-keeper companion_label="ACP keeper" companion_kind=keeper ;;
+    launcher) companion_name=pastir-launcher companion_label="Pastir launcher" companion_kind=launcher ;;
     *) return 0 ;;
   esac
-  companion_work=$(mktemp -d "$OVIS_HOME/releases/.$companion_kind-XXXXXX") || { say "could not stage the optional $companion_kind"; return 0; }
+  companion_work=$(mktemp -d "$PASTIR_HOME/releases/.$companion_kind-XXXXXX") || { say "could not stage the optional $companion_kind"; return 0; }
   verify_dir=$companion_work
   companion_end=$(($(date +%s) + 12))
   prepare_companion() {
     if [ "$2" = repair ]; then
-      pick_checker && "$checker" "$RELEASE_PUBLIC_KEY" "$stage/ovis-server.json" "$stage/ovis-server.json.sig" || return 1
+      pick_checker && "$checker" "$RELEASE_PUBLIC_KEY" "$stage/pastir-server.json" "$stage/pastir-server.json.sig" || return 1
     fi
     binary_helper "$1" "$companion_work"
   }
@@ -1206,7 +1206,7 @@ stage_companion() (
     if [ -f "$companion_work/$companion_name.json" ]; then
       if mkdir -p "$stage/bin" && mv -f "$companion_work/$companion_name.json" "$stage/bin/$companion_name.json" &&
         mv -f "$companion_work/$companion_name" "$stage/bin/$companion_name"; then
-        [ "$1" != pty ] || say "repaired the Rust PTY host; restart Ovis to attach to live terminals"
+        [ "$1" != pty ] || say "repaired the Rust PTY host; restart Pastir to attach to live terminals"
       else
         say "could not install the optional $companion_kind"
       fi
@@ -1217,11 +1217,11 @@ stage_companion() (
   rm -rf "$companion_work" || say "could not clean optional $companion_kind files at $companion_work"
 )
 
-# One install at a time in OVIS_HOME: $OVIS_HOME/.install.lock, a folder whose pid file, created only where none is,
+# One install at a time in PASTIR_HOME: $PASTIR_HOME/.install.lock, a folder whose pid file, created only where none is,
 # holds this shell's pid. Released on every exit, a signal's included; only kill -9 leaves it, stale.
 install_lock() {
-  lock="$OVIS_HOME/.install.lock"
-  mkdir -p "$OVIS_HOME"
+  lock="$PASTIR_HOME/.install.lock"
+  mkdir -p "$PASTIR_HOME"
   lock_waited=0
   # The claim is the pid file, created only where none is (noclobber opens it O_EXCL in the shell itself): mkdir's
   # exit alone does not exclude, as some mkdir commands report success to two callers at once (uutils coreutils)
@@ -1242,9 +1242,9 @@ install_lock() {
       rm -rf "$lock.break" 2>/dev/null || true
     fi
     if [ "$lock_waited" -ge "$INSTALL_LOCK_WAIT_SECONDS" ]; then
-      fail "another install is running in $OVIS_HOME (pid $(cat "$lock/pid" 2>/dev/null || echo unknown)); run this again once it ends. Nothing was changed"
+      fail "another install is running in $PASTIR_HOME (pid $(cat "$lock/pid" 2>/dev/null || echo unknown)); run this again once it ends. Nothing was changed"
     fi
-    [ "$lock_waited" != 0 ] || say "another install is running in $OVIS_HOME; waiting for it"
+    [ "$lock_waited" != 0 ] || say "another install is running in $PASTIR_HOME; waiting for it"
     sleep 1
     lock_waited=$((lock_waited + 1))
   done
@@ -1269,16 +1269,16 @@ install_lock_drop() {
   mv "$lock" "$lock.gone-$$" && { rm -rf "$lock.gone-$$" 2>/dev/null || true; }
 }
 
-# Whether the release of $version runs in OVIS_HOME already: its manifest there names it, and the binary
+# Whether the release of $version runs in PASTIR_HOME already: its manifest there names it, and the binary
 # has the SHA-256 that manifest gives it
 binary_current() {
-  [ "$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$OVIS_HOME/bin/ovis-server.json" 2>/dev/null)" = "$version" ] || return 1
-  manifest_entry "$OVIS_HOME/bin/ovis-server.json" "$platform"
-  [ -n "$entry_sha" ] && [ -f "$OVIS_HOME/bin/ovis-server" ] && [ "$(sha256 "$OVIS_HOME/bin/ovis-server")" = "$entry_sha" ] &&
-    [ -f "$OVIS_HOME/bin/dist/index.html" ]
+  [ "$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$PASTIR_HOME/bin/pastir-server.json" 2>/dev/null)" = "$version" ] || return 1
+  manifest_entry "$PASTIR_HOME/bin/pastir-server.json" "$platform"
+  [ -n "$entry_sha" ] && [ -f "$PASTIR_HOME/bin/pastir-server" ] && [ "$(sha256 "$PASTIR_HOME/bin/pastir-server")" = "$entry_sha" ] &&
+    [ -f "$PASTIR_HOME/bin/dist/index.html" ]
 }
 
-# In order, and nothing in OVIS_HOME changes before the last step: the manifest and its signature, checked
+# In order, and nothing in PASTIR_HOME changes before the last step: the manifest and its signature, checked
 # against RELEASE_PUBLIC_KEY and for this very version (a valid signature alone would let an older release
 # through); the binary and the client archive, each with the size and SHA-256 the manifest names; the
 # archive's listing, only plain files and folders inside it; then releases/<version>-<id> takes its name
@@ -1288,64 +1288,64 @@ install_binary() {
   binary_changed=0
   releases_base
   at="$releases/v$version"
-  if [ -e "$OVIS_HOME/bin" ] && [ ! -L "$OVIS_HOME/bin" ]; then
-    fail "$OVIS_HOME/bin is there and is not this installer's link; move it away and run this again. Nothing was changed"
+  if [ -e "$PASTIR_HOME/bin" ] && [ ! -L "$PASTIR_HOME/bin" ]; then
+    fail "$PASTIR_HOME/bin is there and is not this installer's link; move it away and run this again. Nothing was changed"
   fi
   install_lock
   if binary_current; then
-    (stage="$OVIS_HOME/bin"; stage_companion pty repair; stage_companion acpKeeper repair; stage_companion launcher repair)
+    (stage="$PASTIR_HOME/bin"; stage_companion pty repair; stage_companion acpKeeper repair; stage_companion launcher repair)
     install_unlock
-    say "Ovis $version is installed already in $OVIS_HOME; nothing to do for the server"
+    say "Pastir $version is installed already in $PASTIR_HOME; nothing to do for the server"
     return 0
   fi
-  mkdir -p "$OVIS_HOME/releases"
-  rm -rf "$OVIS_HOME"/releases/.stage-* "$OVIS_HOME"/.bin-*
-  stage=$(mktemp -d "$OVIS_HOME/releases/.stage-XXXXXX") || fail "could not make a folder in $OVIS_HOME/releases"
+  mkdir -p "$PASTIR_HOME/releases"
+  rm -rf "$PASTIR_HOME"/releases/.stage-* "$PASTIR_HOME"/.bin-*
+  stage=$(mktemp -d "$PASTIR_HOME/releases/.stage-XXXXXX") || fail "could not make a folder in $PASTIR_HOME/releases"
   verify_dir="$stage/.check"
   mkdir "$verify_dir"
-  fetch "$at/ovis-server.json" "$stage/ovis-server.json" 65536 || refuse "could not download $at/ovis-server.json"
-  fetch "$at/ovis-server.json.sig" "$stage/ovis-server.json.sig" 1024 || refuse "could not download $at/ovis-server.json.sig"
-  [ "$(wc -l <"$stage/ovis-server.json.sig" | tr -d ' ')" = 1 ] && grep -Eqx '[A-Za-z0-9+/]{86}==' "$stage/ovis-server.json.sig" \
-    || refuse "ovis-server.json.sig is not one line of base64 holding a signature"
+  fetch "$at/pastir-server.json" "$stage/pastir-server.json" 65536 || refuse "could not download $at/pastir-server.json"
+  fetch "$at/pastir-server.json.sig" "$stage/pastir-server.json.sig" 1024 || refuse "could not download $at/pastir-server.json.sig"
+  [ "$(wc -l <"$stage/pastir-server.json.sig" | tr -d ' ')" = 1 ] && grep -Eqx '[A-Za-z0-9+/]{86}==' "$stage/pastir-server.json.sig" \
+    || refuse "pastir-server.json.sig is not one line of base64 holding a signature"
   pick_checker || refuse "found no way to check the release's signature here (openssl 3, or Node), and could not fetch Node for it"
-  "$checker" "$RELEASE_PUBLIC_KEY" "$stage/ovis-server.json" "$stage/ovis-server.json.sig" \
-    || refuse "ovis-server.json.sig is not a valid signature of the release's ovis-server.json by the key $RELEASE_PUBLIC_KEY"
-  manifest_version=$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$stage/ovis-server.json")
-  [ "$manifest_version" = "$version" ] || refuse "ovis-server.json is for version $manifest_version, not $version"
-  grep -qx '  "schema": 1,' "$stage/ovis-server.json" || refuse "ovis-server.json is of a schema this installer does not know; a newer install.sh reads it"
+  "$checker" "$RELEASE_PUBLIC_KEY" "$stage/pastir-server.json" "$stage/pastir-server.json.sig" \
+    || refuse "pastir-server.json.sig is not a valid signature of the release's pastir-server.json by the key $RELEASE_PUBLIC_KEY"
+  manifest_version=$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$stage/pastir-server.json")
+  [ "$manifest_version" = "$version" ] || refuse "pastir-server.json is for version $manifest_version, not $version"
+  grep -qx '  "schema": 1,' "$stage/pastir-server.json" || refuse "pastir-server.json is of a schema this installer does not know; a newer install.sh reads it"
   say "checked the signature with $checker_name"
-  take "ovis-server-$platform" ovis-server "$platform"
-  take ovis-dist.tar.gz ovis-dist.tar.gz dist
-  chmod 755 "$stage/ovis-server"
-  dist_names=$(tar -tzf "$stage/ovis-dist.tar.gz" 2>/dev/null) || refuse "could not read ovis-dist.tar.gz"
-  if printf '%s\n' "$dist_names" | grep -Eq '^/|(^|/)\.\.(/|$)'; then refuse "ovis-dist.tar.gz holds a path outside its folder"; fi
-  dist_list=$(tar -tzvf "$stage/ovis-dist.tar.gz" 2>/dev/null) || refuse "could not read ovis-dist.tar.gz"
-  if printf '%s\n' "$dist_list" | grep -q '^[^-d]'; then refuse "ovis-dist.tar.gz holds something other than files and folders"; fi
+  take "pastir-server-$platform" pastir-server "$platform"
+  take pastir-dist.tar.gz pastir-dist.tar.gz dist
+  chmod 755 "$stage/pastir-server"
+  dist_names=$(tar -tzf "$stage/pastir-dist.tar.gz" 2>/dev/null) || refuse "could not read pastir-dist.tar.gz"
+  if printf '%s\n' "$dist_names" | grep -Eq '^/|(^|/)\.\.(/|$)'; then refuse "pastir-dist.tar.gz holds a path outside its folder"; fi
+  dist_list=$(tar -tzvf "$stage/pastir-dist.tar.gz" 2>/dev/null) || refuse "could not read pastir-dist.tar.gz"
+  if printf '%s\n' "$dist_list" | grep -q '^[^-d]'; then refuse "pastir-dist.tar.gz holds something other than files and folders"; fi
   mkdir "$stage/dist"
-  tar -xzf "$stage/ovis-dist.tar.gz" -C "$stage/dist" --no-same-owner 2>/dev/null || refuse "could not unpack ovis-dist.tar.gz"
-  [ -z "$(find "$stage/dist" ! -type f ! -type d)" ] || refuse "ovis-dist.tar.gz unpacked something other than files and folders"
-  [ -f "$stage/dist/index.html" ] || refuse "ovis-dist.tar.gz holds no index.html"
-  rm -f "$stage/ovis-dist.tar.gz"
+  tar -xzf "$stage/pastir-dist.tar.gz" -C "$stage/dist" --no-same-owner 2>/dev/null || refuse "could not unpack pastir-dist.tar.gz"
+  [ -z "$(find "$stage/dist" ! -type f ! -type d)" ] || refuse "pastir-dist.tar.gz unpacked something other than files and folders"
+  [ -f "$stage/dist/index.html" ] || refuse "pastir-dist.tar.gz holds no index.html"
+  rm -f "$stage/pastir-dist.tar.gz"
   binary_helper pty || :
   stage_companion acpKeeper
   stage_companion launcher
   rm -rf "$verify_dir"
   release_name="$version-${stage##*.stage-}"
-  mv "$stage" "$OVIS_HOME/releases/$release_name" || refuse "could not move the checked release into place"
+  mv "$stage" "$PASTIR_HOME/releases/$release_name" || refuse "could not move the checked release into place"
   stage=""
   # the release bin names now: a server started from it may still run, so it stays until the next install
-  previous="$OVIS_HOME/$(readlink "$OVIS_HOME/bin" 2>/dev/null || true)"
-  link="$OVIS_HOME/.bin-$$"
-  ln -s "releases/$release_name" "$link" || fail "could not link $OVIS_HOME/bin; nothing was changed"
+  previous="$PASTIR_HOME/$(readlink "$PASTIR_HOME/bin" 2>/dev/null || true)"
+  link="$PASTIR_HOME/.bin-$$"
+  ln -s "releases/$release_name" "$link" || fail "could not link $PASTIR_HOME/bin; nothing was changed"
   # one rename over the old link: -T (GNU) and -h (BSD) keep mv from moving the link into the folder bin names
   if [ "$os" = darwin ]; then swap_flag=-fh; else swap_flag=-fT; fi
-  mv "$swap_flag" "$link" "$OVIS_HOME/bin" || { rm -f "$link"; fail "could not swap $OVIS_HOME/bin; nothing was changed"; }
-  for old in "$OVIS_HOME"/releases/*; do
-    case "$old" in "$OVIS_HOME/releases/$release_name" | "$previous") ;; *) rm -rf "$old" ;; esac
+  mv "$swap_flag" "$link" "$PASTIR_HOME/bin" || { rm -f "$link"; fail "could not swap $PASTIR_HOME/bin; nothing was changed"; }
+  for old in "$PASTIR_HOME"/releases/*; do
+    case "$old" in "$PASTIR_HOME/releases/$release_name" | "$previous") ;; *) rm -rf "$old" ;; esac
   done
   install_unlock
   binary_changed=1
-  say "installed Ovis $version (ovis-server-$platform, checked against the signed ovis-server.json) in $OVIS_HOME"
+  say "installed Pastir $version (pastir-server-$platform, checked against the signed pastir-server.json) in $PASTIR_HOME"
 }
 
 # Whether $1 is herdr-core: it exits 0 from `--version` within 5 s and its first line is `hc <version>`.
@@ -1362,9 +1362,9 @@ is_core() {
 }
 
 core_dirs() {
-  settings_dir="$HOME/.config/ovis"
+  settings_dir="$HOME/.config/pastir"
   [ -d "$settings_dir" ] || [ ! -d "$HOME/.config/herdr-web-ui" ] || settings_dir="$HOME/.config/herdr-web-ui"
-  state_dir="$HOME/.local/state/ovis"
+  state_dir="$HOME/.local/state/pastir"
   [ -d "$state_dir" ] || [ ! -d "$HOME/.local/state/herdr-web-ui" ] || state_dir="$HOME/.local/state/herdr-web-ui"
 }
 
@@ -1376,7 +1376,7 @@ saved_setting() {
 
 find_core() {
   core=""
-  for core_candidate in "${OVIS_HC_BIN:-}" "$(saved_setting OVIS_HC_BIN)" "$(command -v herdr-core 2>/dev/null || true)" "$(command -v hc 2>/dev/null || true)"; do
+  for core_candidate in "${PASTIR_HC_BIN:-}" "$(saved_setting PASTIR_HC_BIN)" "$(command -v herdr-core 2>/dev/null || true)" "$(command -v hc 2>/dev/null || true)"; do
     if is_core "$core_candidate"; then core=$core_candidate; return 0; fi
   done
   for core_dir in "$HOME/.local/bin" /opt/homebrew/bin /usr/local/bin "$HOME/.local/share/mise/shims" "$HOME/.nix-profile/bin" "$HOME/.cargo/bin"; do
@@ -1388,11 +1388,11 @@ find_core() {
 }
 
 pick_runtime() {
-  case "${OVIS_RUNTIME:-}" in
+  case "${PASTIR_RUNTIME:-}" in
     herdr) runtime=herdr; return 0 ;;
     herdr-core) runtime=herdr-core ;;
     "")
-      if [ -d "$APP_DIR/.git" ] || [ "$(cat "$OVIS_HOME/runtime" 2>/dev/null || true)" = herdr-core ]; then
+      if [ -d "$APP_DIR/.git" ] || [ "$(cat "$PASTIR_HOME/runtime" 2>/dev/null || true)" = herdr-core ]; then
         runtime=herdr-core
       elif ! command -v herdr >/dev/null 2>&1 && find_core; then
         runtime=herdr-core
@@ -1401,35 +1401,35 @@ pick_runtime() {
         return 0
       fi
       ;;
-    *) fail "OVIS_RUNTIME=$OVIS_RUNTIME is not a runtime Ovis knows: use herdr or herdr-core" ;;
+    *) fail "PASTIR_RUNTIME=$PASTIR_RUNTIME is not a runtime Pastir knows: use herdr or herdr-core" ;;
   esac
   [ -n "${core:-}" ] || find_core \
-    || fail "Ovis here runs on herdr-core (OVIS_RUNTIME, or the install in $APP_DIR), but no herdr-core (hc) answers on this PC. Install it (https://herdr.dev/core), or set OVIS_HC_BIN to it, and run this again."
+    || fail "Pastir here runs on herdr-core (PASTIR_RUNTIME, or the install in $APP_DIR), but no herdr-core (hc) answers on this PC. Install it (https://herdr.dev/core), or set PASTIR_HC_BIN to it, and run this again."
   if command -v herdr >/dev/null 2>&1 && herdr plugin list 2>/dev/null | grep -q -e "$PLUGIN " -e "$LEGACY_PLUGIN "; then
-    fail "Ovis already runs here as a herdr plugin. To show herdr-core's terminals with it, put OVIS_RUNTIME=herdr-core in the .env file in the folder 'herdr plugin config-dir $PLUGIN' prints and restart it (Stop and Start Ovis); or remove the plugin first (herdr plugin uninstall $PLUGIN)."
+    fail "Pastir already runs here as a herdr plugin. To show herdr-core's terminals with it, put PASTIR_RUNTIME=herdr-core in the .env file in the folder 'herdr plugin config-dir $PLUGIN' prints and restart it (Stop and Start Pastir); or remove the plugin first (herdr plugin uninstall $PLUGIN)."
   fi
 }
 
-# The settings file of Ovis on herdr-core (core_dirs), which its service hands scripts/plugin.ts as
+# The settings file of Pastir on herdr-core (core_dirs), which its service hands scripts/plugin.ts as
 # HERDR_PLUGIN_CONFIG_DIR, so a herdr plugin's settings found later are not read in its place; owner-only,
 # as the token in it needs.
 core_settings() {
   core_dirs
   mkdir -p "$settings_dir"
   for settings_file in "$settings_dir/env" "$settings_dir/.env"; do
-    grep -Eqs '^[[:space:]]*(OVIS_RUNTIME|OVIS_HC_BIN|HERDR_WEB_RUNTIME|HERDR_WEB_HC_BIN)[[:space:]]*=' "$settings_file" || continue
-    if grep -Es '^[[:space:]]*(OVIS_RUNTIME|HERDR_WEB_RUNTIME)[[:space:]]*=' "$settings_file" | grep -qv '=[[:space:]]*["'\'']*herdr-core["'\'']*[[:space:]]*$'; then
-      say "$settings_file named another runtime; Ovis runs on herdr-core now"
+    grep -Eqs '^[[:space:]]*(PASTIR_RUNTIME|PASTIR_HC_BIN|HERDR_WEB_RUNTIME|HERDR_WEB_HC_BIN)[[:space:]]*=' "$settings_file" || continue
+    if grep -Es '^[[:space:]]*(PASTIR_RUNTIME|HERDR_WEB_RUNTIME)[[:space:]]*=' "$settings_file" | grep -qv '=[[:space:]]*["'\'']*herdr-core["'\'']*[[:space:]]*$'; then
+      say "$settings_file named another runtime; Pastir runs on herdr-core now"
     fi
     # a copy with the file's own mode, then moved over it: an interrupted run leaves the file whole
     cp -p "$settings_file" "$settings_file.new" || fail "could not write $settings_file"
-    grep -Ev '^[[:space:]]*(OVIS_RUNTIME|OVIS_HC_BIN|HERDR_WEB_RUNTIME|HERDR_WEB_HC_BIN)[[:space:]]*=' "$settings_file" >"$settings_file.new" || true
+    grep -Ev '^[[:space:]]*(PASTIR_RUNTIME|PASTIR_HC_BIN|HERDR_WEB_RUNTIME|HERDR_WEB_HC_BIN)[[:space:]]*=' "$settings_file" >"$settings_file.new" || true
     mv -f "$settings_file.new" "$settings_file" || fail "could not write $settings_file"
   done
   # a last line without its newline would run into the new one
   if [ -s "$settings_dir/env" ] && [ -n "$(tail -c 1 "$settings_dir/env")" ]; then echo >>"$settings_dir/env"; fi
-  (umask 077 && printf '%s\n' "OVIS_RUNTIME=herdr-core" >>"$settings_dir/env")
-  [ -z "${core:-}" ] || printf '%s\n' "OVIS_HC_BIN=$core" >>"$settings_dir/env"
+  (umask 077 && printf '%s\n' "PASTIR_RUNTIME=herdr-core" >>"$settings_dir/env")
+  [ -z "${core:-}" ] || printf '%s\n' "PASTIR_HC_BIN=$core" >>"$settings_dir/env"
   for settings_name in HC_SESSION HC_SOCKET; do
     eval "settings_value=\${${settings_name}:-}"
     [ -n "$settings_value" ] || continue
@@ -1452,14 +1452,14 @@ unit_text() {
 
 core_service() {
   # one line each in the unit: a newline in a value would start a directive of its own
-  case "$PATH$settings_dir$state_dir$APP_DIR$OVIS_HOME" in *'
+  case "$PATH$settings_dir$state_dir$APP_DIR$PASTIR_HOME" in *'
 '*) fail "a newline in PATH or HOME cannot go into a service file; remove it and run this again" ;; esac
   bun_bin=${1:-$(command -v bun)}
   service_entry=${2:-$APP_DIR/scripts/plugin.ts}
   start_line="HERDR_PLUGIN_CONFIG_DIR=$settings_dir HERDR_PLUGIN_STATE_DIR=$state_dir ${1:-bun} $service_entry start"
   if [ "$os" = darwin ]; then
     agent="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
-    mkdir -p "$(dirname "$agent")" "$HOME/Library/Logs/Ovis"
+    mkdir -p "$(dirname "$agent")" "$HOME/Library/Logs/Pastir"
     # AbandonProcessGroup: the server the start leaves running is not launchd's to end when the start exits
     cat >"$agent" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -1475,16 +1475,16 @@ core_service() {
   </dict>
   <key>RunAtLoad</key><true/>
   <key>AbandonProcessGroup</key><true/>
-  <key>StandardOutPath</key><string>$(xml_text "$HOME/Library/Logs/Ovis/start.log")</string>
-  <key>StandardErrorPath</key><string>$(xml_text "$HOME/Library/Logs/Ovis/start.log")</string>
+  <key>StandardOutPath</key><string>$(xml_text "$HOME/Library/Logs/Pastir/start.log")</string>
+  <key>StandardErrorPath</key><string>$(xml_text "$HOME/Library/Logs/Pastir/start.log")</string>
 </dict>
 </plist>
 EOF
     launchctl bootout "gui/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1 || true
     if launchctl bootstrap "gui/$(id -u)" "$agent" >/dev/null 2>&1; then
-      say "Ovis starts at login (launchd: $agent)"
+      say "Pastir starts at login (launchd: $agent)"
     else
-      say "launchd did not take $agent, so Ovis does not start by itself at login; start it with: $start_line"
+      say "launchd did not take $agent, so Pastir does not start by itself at login; start it with: $start_line"
     fi
   elif command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$SERVICE.service"
@@ -1492,7 +1492,7 @@ EOF
     # oneshot that stays active: the server the start leaves running stays in the unit, and stop ends it
     cat >"$unit" <<EOF
 [Unit]
-Description=Ovis on herdr-core
+Description=Pastir on herdr-core
 
 [Service]
 Type=oneshot
@@ -1508,15 +1508,15 @@ TimeoutStartSec=120
 WantedBy=default.target
 EOF
     if systemctl --user daemon-reload </dev/null >/dev/null 2>&1 && systemctl --user enable --now "$SERVICE.service" </dev/null >/dev/null 2>&1; then
-      say "Ovis starts at login (systemd: systemctl --user status $SERVICE)"
+      say "Pastir starts at login (systemd: systemctl --user status $SERVICE)"
       if loginctl show-user "$(id -un)" -p Linger 2>/dev/null | grep -q '=no$'; then
         say "to keep it running while nobody is logged in to this PC, run: loginctl enable-linger $(id -un)"
       fi
     else
-      say "systemd did not take $unit, so Ovis does not start by itself at login; start it with: $start_line"
+      say "systemd did not take $unit, so Pastir does not start by itself at login; start it with: $start_line"
     fi
   else
-    say "this PC has no user service manager (systemd), so Ovis does not start by itself after a restart; start it with: $start_line"
+    say "this PC has no user service manager (systemd), so Pastir does not start by itself after a restart; start it with: $start_line"
   fi
 }
 
@@ -1524,7 +1524,7 @@ herdr_running() { herdr status server --json 2>/dev/null </dev/null | grep -q '"
 
 # Lingering keeps this user's service manager, and so herdr, running with nobody logged in, and starts it at boot. It
 # is turned on only after an explicit "no" and only where no password is asked; the installer notes that it did
-# ($OVIS_HOME/lingering), so the guide's Uninstall turns it off again. $lingering: on, turned-on, off or unknown.
+# ($PASTIR_HOME/lingering), so the guide's Uninstall turns it off again. $lingering: on, turned-on, off or unknown.
 keep_lingering() {
   linger_user=$(id -un)
   lingering=$(loginctl show-user "$linger_user" -p Linger --value 2>/dev/null </dev/null) || lingering=""
@@ -1533,8 +1533,8 @@ keep_lingering() {
     no)
       lingering=off
       if loginctl --no-ask-password enable-linger "$linger_user" </dev/null >/dev/null 2>&1; then
-        mkdir -p "$OVIS_HOME"
-        printf '%s\n' "$linger_user" >"$OVIS_HOME/lingering"
+        mkdir -p "$PASTIR_HOME"
+        printf '%s\n' "$linger_user" >"$PASTIR_HOME/lingering"
         lingering=turned-on
       fi
       ;;
@@ -1596,7 +1596,7 @@ forget_herdr_unit() {
   herdr_unit_ours || return 1
   systemctl --user disable "$HERDR_SERVICE.service" </dev/null >/dev/null 2>&1 || true
   rm -f "$herdr_unit"
-  [ "$1" != linger-off ] || rm -f "$OVIS_HOME/lingering"
+  [ "$1" != linger-off ] || rm -f "$PASTIR_HOME/lingering"
   systemctl --user daemon-reload </dev/null >/dev/null 2>&1 || true
   herdr_unit_gone=$1
 }
@@ -1621,7 +1621,7 @@ unit_not_wanted() {
 
 # herdr's server, started headless where none runs (herdr just installed, or installed and stopped): the plugin starts
 # with it (its startup hook), so the app runs now. The user's service manager starts it again: on macOS the Mac app's
-# LaunchAgent (app/mac/README.md) at login; on a Linux PC used without a desktop ovis-herdr.service, only where
+# LaunchAgent (app/mac/README.md) at login; on a Linux PC used without a desktop pastir-herdr.service, only where
 # lingering is on (turned on here when no password is asked), so at boot and past every logout. Without lingering a
 # user service would run herdr inside the user's manager, which logind stops with the last session, and every terminal
 # with it: there, as on a PC with a desktop (desktop_pc), with --no-service, or without a service manager, herdr is
@@ -1643,7 +1643,7 @@ start_herdr() {
   elif [ "$os" = darwin ]; then
     herdr_kept=login
     herdr_agent="$HOME/Library/LaunchAgents/$HERDR_AGENT_LABEL.plist"
-    mkdir -p "$(dirname "$herdr_agent")" "$HOME/Library/Logs/Ovis"
+    mkdir -p "$(dirname "$herdr_agent")" "$HOME/Library/Logs/Pastir"
     # the Mac app's keys: launchd gives a job no locale, and the panes' shells read Korean and emoji as bytes without
     # LC_CTYPE; AbandonProcessGroup, or launchd would end the server herdr hands its terminals to when herdr exits
     {
@@ -1658,8 +1658,8 @@ start_herdr() {
       printf '%s\n' '    <key>LC_CTYPE</key><string>UTF-8</string>'
       [ -z "${HERDR_SESSION:-}" ] || printf '    <key>HERDR_SESSION</key><string>%s</string>\n' "$(xml_text "$HERDR_SESSION")"
       printf '%s\n' '  </dict>' '  <key>AbandonProcessGroup</key><true/>'
-      printf '  <key>StandardOutPath</key><string>%s</string>\n' "$(xml_text "$HOME/Library/Logs/Ovis/herdr-server.log")"
-      printf '  <key>StandardErrorPath</key><string>%s</string>\n' "$(xml_text "$HOME/Library/Logs/Ovis/herdr-server.log")"
+      printf '  <key>StandardOutPath</key><string>%s</string>\n' "$(xml_text "$HOME/Library/Logs/Pastir/herdr-server.log")"
+      printf '  <key>StandardErrorPath</key><string>%s</string>\n' "$(xml_text "$HOME/Library/Logs/Pastir/herdr-server.log")"
       printf '%s\n' '  <key>ProcessType</key><string>Interactive</string>' '</dict>' '</plist>'
     } >"$herdr_agent.new"
     mv -f "$herdr_agent.new" "$herdr_agent"
@@ -1689,7 +1689,7 @@ start_herdr() {
     done
     # oneshot that stays active and starts herdr in the background: systemd follows no process of it, and with
     # KillMode=process and no ExecStop a stop or restart of the unit ends nothing that runs. herdr runs in the home
-    # folder, as from a login, not in systemd's /, and its output goes to the journal (journalctl --user -u ovis-herdr)
+    # folder, as from a login, not in systemd's /, and its output goes to the journal (journalctl --user -u pastir-herdr)
     {
       printf '%s\n' '[Unit]' "Description=$HERDR_UNIT_DESCRIPTION" '' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'KillMode=process' 'WorkingDirectory=~'
       printf 'Environment="PATH=%s"\n' "$(unit_text "$service_path")"
@@ -1735,14 +1735,14 @@ start_herdr() {
 herdr_failed() {
   case "${herdr_kept:-once}" in
     systemd) herdr_log="journalctl --user -u $HERDR_SERVICE" ;;
-    launchd) herdr_log="$HOME/Library/Logs/Ovis/herdr-server.log" ;;
+    launchd) herdr_log="$HOME/Library/Logs/Pastir/herdr-server.log" ;;
     *) herdr_log="run $(quoted "$herdr_bin") server" ;;
   esac
   say "herdr did not start, so neither did the app; to see why: $herdr_log"
 }
 
 ref_not_moved() {
-  [ -n "${OVIS_REF:-${HERDR_WEB_UI_REF:-}}" ] || return 0
+  [ -n "${PASTIR_REF:-${HERDR_WEB_UI_REF:-}}" ] || return 0
   # What git answers, by the rule scripts/plugin-launch.ts (checkoutCommit) and install.ps1 read the installed commit
   # by: a checkout's top level has its commit; a folder inside another repository (--show-prefix names its path there:
   # git would read that repository's commit, not the plugin's) or one git says is no repository has none; anything else
@@ -1766,7 +1766,7 @@ ref_not_moved() {
     fi
     [ -z "$ref_not_moved_err" ] || rm -f "$ref_not_moved_err"
   fi
-  say "${ref_not_moved_at}OVIS_REF does not move an installed Ovis (INSTALL.md, Update)"
+  say "${ref_not_moved_at}PASTIR_REF does not move an installed Pastir (INSTALL.md, Update)"
 }
 
 install_native_helpers() {
@@ -1784,12 +1784,12 @@ export_core_settings() {
 # it) and waits until the app's status says running; source also shows the plugin log's reason when it does not
 start_plugin_via_herdr() {
   start_mode=$1
-  ovis_wait=25
+  pastir_wait=25
   if herdr_running; then
     unit_not_wanted
     herdr plugin action invoke "$PLUGIN.start" >/dev/null </dev/null
   elif start_herdr; then
-    ovis_wait=60
+    pastir_wait=60
   else
     herdr_failed
     return 0
@@ -1797,13 +1797,13 @@ start_plugin_via_herdr() {
   tries=0
   while :; do
     if [ "$start_mode" = binary ]; then
-      ovis_cli status </dev/null 2>/dev/null | grep -q '^running' && break
+      pastir_cli status </dev/null 2>/dev/null | grep -q '^running' && break
     else
       bun "$root/scripts/plugin.ts" status </dev/null | grep -q '^running' && break
     fi
     tries=$((tries + 1))
-    if [ "$tries" -ge "$ovis_wait" ]; then
-      say "did not start within $ovis_wait s; see: herdr plugin log list"
+    if [ "$tries" -ge "$pastir_wait" ]; then
+      say "did not start within $pastir_wait s; see: herdr plugin log list"
       if [ "$start_mode" != binary ]; then
         # the start ran inside herdr, so what it said is in herdr's plugin log, not on this terminal
         # shellcheck disable=SC2016 # JavaScript, not shell
@@ -1815,29 +1815,29 @@ start_plugin_via_herdr() {
   done
 }
 
-# Ovis on herdr-core, without herdr or its plugin: its own checkout in APP_DIR, its native helpers,
+# Pastir on herdr-core, without herdr or its plugin: its own checkout in APP_DIR, its native helpers,
 # settings and service, and a start now.
 install_core() {
   if [ -d "$APP_DIR/.git" ]; then
     say "already installed in $APP_DIR, on herdr-core; Settings → Updates keeps it current"
     ref_not_moved "$APP_DIR"
   elif [ -e "$APP_DIR" ]; then
-    fail "$APP_DIR is there but is not an Ovis checkout; move it away and run this again"
+    fail "$APP_DIR is there but is not an Pastir checkout; move it away and run this again"
   else
-    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release)}}
+    ref=${PASTIR_REF:-${HERDR_WEB_UI_REF:-$(latest_release)}}
     [ -n "$ref" ] || fail "could not look up the latest release on github.com. Check the connection and run this again."
-    say "found herdr-core ($core), so Ovis runs on it: no herdr or herdr plugin needed"
-    say "installing Ovis $ref into $APP_DIR (about a minute)"
+    say "found herdr-core ($core), so Pastir runs on it: no herdr or herdr plugin needed"
+    say "installing Pastir $ref into $APP_DIR (about a minute)"
     rm -rf "$APP_DIR.new"
     mkdir -p "$(dirname "$APP_DIR")"
     git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$ref" "https://github.com/$REPO.git" "$APP_DIR.new" </dev/null \
-      || { rm -rf "$APP_DIR.new"; fail "could not download Ovis $ref from github.com. Check the connection and run this again."; }
+      || { rm -rf "$APP_DIR.new"; fail "could not download Pastir $ref from github.com. Check the connection and run this again."; }
     git -C "$APP_DIR.new" checkout --quiet -B main </dev/null || { rm -rf "$APP_DIR.new"; fail "could not set up the checkout in $APP_DIR.new"; }
     log=$(mktemp)
     if ! (cd "$APP_DIR.new" && sh scripts/preflight.sh && sh scripts/with-bun.sh install && sh scripts/with-bun.sh run build) </dev/null >"$log" 2>&1; then
       cat "$log" >&2
       rm -rf "$log" "$APP_DIR.new"
-      fail "could not build Ovis $ref; its output is above"
+      fail "could not build Pastir $ref; its output is above"
     fi
     rm -f "$log"
     mv "$APP_DIR.new" "$APP_DIR"
@@ -1849,7 +1849,7 @@ install_core() {
   install_native_helpers "$code"
   core_service
   bun "$root/scripts/plugin.ts" start </dev/null \
-    || say "Ovis did not start; what it said is above. Start it again with: $start_line"
+    || say "Pastir did not start; what it said is above. Start it again with: $start_line"
 }
 
 install_plugin() {
@@ -1857,7 +1857,7 @@ install_plugin() {
   move=1
   if ! herdr plugin list 2>/dev/null | grep -q "$PLUGIN "; then
     need git
-    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release)}}
+    ref=${PASTIR_REF:-${HERDR_WEB_UI_REF:-$(latest_release)}}
     [ -n "$ref" ] || fail "could not look up the latest release on github.com. Check the connection and run this again."
     case "$(ref_plugin_id "$ref")" in
       "$LEGACY_PLUGIN") PLUGIN=$LEGACY_PLUGIN ;;
@@ -1870,7 +1870,7 @@ install_plugin() {
     say "could not read the plugin id at $ref, so the install under $LEGACY_PLUGIN is left as it is; run this again to move it"
   elif [ "$PLUGIN" != "$LEGACY_PLUGIN" ] && herdr plugin list 2>/dev/null | grep -q "$LEGACY_PLUGIN "; then
     legacy_root=$(plugin_root "$LEGACY_PLUGIN")
-    say "moving the installed plugin to its Ovis id; its settings and token come along"
+    say "moving the installed plugin to its Pastir id; its settings and token come along"
     # stopped first: removed with its server up, the old checkout would keep serving, and the new
     # id's start would find the port answering and leave it
     if [ -n "$legacy_root" ] && ! bun "$legacy_root/scripts/plugin.ts" stop </dev/null >/dev/null 2>&1; then
@@ -1885,12 +1885,12 @@ install_plugin() {
     say "installing the herdr plugin at $ref (herdr clones and builds it: about a minute)"
     # a branch builds its own sources: the plugin's launcher (scripts/plugin-launch.ts) would otherwise run the
     # release binary of the branch's package.json version; a release tag takes its binary, or its sources without one
-    plugin_source=${OVIS_FROM_SOURCE:-}
+    plugin_source=${PASTIR_FROM_SOURCE:-}
     case "$ref" in v[0-9]*.[0-9]*.[0-9]*) ;; *) plugin_source=1 ;; esac
     # herdr previews the whole manifest first; on success its last word is enough, on failure all of it
     log=$(mktemp)
     installed=0
-    if OVIS_FROM_SOURCE=$plugin_source herdr plugin install "$REPO" --ref "$ref" --yes </dev/null >"$log" 2>&1; then
+    if PASTIR_FROM_SOURCE=$plugin_source herdr plugin install "$REPO" --ref "$ref" --yes </dev/null >"$log" 2>&1; then
       installed=1
     fi
     if [ "$installed" = 1 ]; then
@@ -1921,19 +1921,19 @@ install_plugin() {
   # download failed. Without it, herdr's terminals are mirrored.
   code=$(running_code "$root")
   install_native_helpers "$code"
-  rust_host_runs "$code/bin/ovis-pty-sidecar" || rust_host_runs "$code/crates/pty-sidecar/target/release/ovis-pty-sidecar" || say "the Rust PTY host does not run on this PC ($code/bin/ovis-pty-sidecar: missing, or in a folder that cannot run programs), so herdr's terminals are mirrored: run this again later, or build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml in $code"
+  rust_host_runs "$code/bin/pastir-pty-sidecar" || rust_host_runs "$code/crates/pty-sidecar/target/release/pastir-pty-sidecar" || say "the Rust PTY host does not run on this PC ($code/bin/pastir-pty-sidecar: missing, or in a folder that cannot run programs), so herdr's terminals are mirrored: run this again later, or build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml in $code"
 
   # the action only queues the start (its output goes to herdr's plugin log), and a herdr started here starts the app
   # itself once it is up (the plugin's startup hook): either way, wait for it here
   start_plugin_via_herdr source
 }
 
-# old_shape_valid <manifest>: the release's ovis-server.json.sig is a valid signature of it by RELEASE_PUBLIC_KEY, and
+# old_shape_valid <manifest>: the release's pastir-server.json.sig is a valid signature of it by RELEASE_PUBLIC_KEY, and
 # it names $version (a checker needs a folder of its own: made and removed here)
 old_shape_valid() {
   verify_dir=$(mktemp -d) || return 1
   old_ok=1
-  if fetch "$releases/$ref/ovis-server.json.sig" "$verify_dir/manifest.sig" 1024 2>/dev/null &&
+  if fetch "$releases/$ref/pastir-server.json.sig" "$verify_dir/manifest.sig" 1024 2>/dev/null &&
     grep -Eqx '[A-Za-z0-9+/]{86}==' "$verify_dir/manifest.sig" && pick_checker &&
     "$checker" "$RELEASE_PUBLIC_KEY" "$1" "$verify_dir/manifest.sig" &&
     [ "$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$1")" = "$version" ]; then
@@ -1947,21 +1947,21 @@ old_shape_valid() {
 # A source install asked for over the release's binary would find the plugin this installer linked "already
 # installed", build nothing and report a start that never came: say before anything is installed how to move instead.
 refuse_source_over_binary() {
-  fail "$1, but Ovis is installed here as the release's binary ($OVIS_HOME). To move it to source, remove that first: ovis stop; herdr plugin uninstall $PLUGIN; rm -rf $OVIS_HOME/bin $OVIS_HOME/releases $OVIS_HOME/plugin; then run this again"
+  fail "$1, but Pastir is installed here as the release's binary ($PASTIR_HOME). To move it to source, remove that first: pastir stop; herdr plugin uninstall $PLUGIN; rm -rf $PASTIR_HOME/bin $PASTIR_HOME/releases $PASTIR_HOME/plugin; then run this again"
 }
 
 pick_install() {
   binary=0
-  ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-}}
+  ref=${PASTIR_REF:-${HERDR_WEB_UI_REF:-}}
   binary_home=0
-  [ ! -e "$OVIS_HOME/bin/ovis-server" ] || binary_home=1
-  if [ "${OVIS_FROM_SOURCE:-}" = 1 ]; then
-    [ "$binary_home" = 0 ] || refuse_source_over_binary "OVIS_FROM_SOURCE=1 asks for a source install"
+  [ ! -e "$PASTIR_HOME/bin/pastir-server" ] || binary_home=1
+  if [ "${PASTIR_FROM_SOURCE:-}" = 1 ]; then
+    [ "$binary_home" = 0 ] || refuse_source_over_binary "PASTIR_FROM_SOURCE=1 asks for a source install"
     return 0
   fi
   [ ! -d "$APP_DIR/.git" ] || return 0
   if command -v herdr >/dev/null 2>&1 && herdr plugin list 2>/dev/null </dev/null | grep -q -e "$PLUGIN " -e "$LEGACY_PLUGIN "; then
-    [ -f "$OVIS_HOME/plugin/herdr-plugin.toml" ] || return 0
+    [ -f "$PASTIR_HOME/plugin/herdr-plugin.toml" ] || return 0
   fi
   releases_base
   if [ -z "$ref" ]; then
@@ -1974,18 +1974,18 @@ pick_install() {
   case "$ref" in
     v[0-9]*.[0-9]*.[0-9]*) version=${ref#v} ;;
     *)
-      [ "$binary_home" = 0 ] || refuse_source_over_binary "OVIS_REF=$ref asks for a source install of a branch"
+      [ "$binary_home" = 0 ] || refuse_source_over_binary "PASTIR_REF=$ref asks for a source install of a branch"
       return 0
       ;;
   esac
   probe=$(mktemp) || fail "could not make a temporary file"
   probe_status=0
-  fetch "$releases/$ref/ovis-server.json" "$probe" 65536 2>/dev/null || probe_status=$?
+  fetch "$releases/$ref/pastir-server.json" "$probe" 65536 2>/dev/null || probe_status=$?
   old_shape=0
   if [ "$probe_status" = 0 ] && ! grep -q '^  "schema": ' "$probe"; then
     # a manifest without a schema is of the shape releases had before this installer (todo 5's): signed, for this
     # version, it ships no compiled server this installer runs, as a release without one; the signature comes first
-    old_shape_valid "$probe" || { rm -f "$probe"; fail "$releases/$ref/ovis-server.json is not signed by the key $RELEASE_PUBLIC_KEY for version $version; nothing was changed"; }
+    old_shape_valid "$probe" || { rm -f "$probe"; fail "$releases/$ref/pastir-server.json is not signed by the key $RELEASE_PUBLIC_KEY for version $version; nothing was changed"; }
     old_shape=1 probe_status=37
   fi
   rm -f "$probe"
@@ -1994,13 +1994,13 @@ pick_install() {
     # any HTTP error (curl -f's 22) or no such file (37) reads as a release from before the compiled server: the source
     # of the same tag over TLS. Todo 7 (the updater) narrows this to 404 only, as scripts/plugin-launch.ts has it
     22 | 37)
-      [ "$old_shape" = 0 ] || say "Ovis $ref's signed ovis-server.json has the shape from before this installer"
+      [ "$old_shape" = 0 ] || say "Pastir $ref's signed pastir-server.json has the shape from before this installer"
       if [ "$binary_home" = 1 ]; then
-        [ -z "${OVIS_REF:-${HERDR_WEB_UI_REF:-}}" ] || refuse_source_over_binary "Ovis $ref ships no compiled server, so it would be a source install"
-        say "could not check the release $ref ($releases, curl exit $probe_status); the installed Ovis stays as it is, nothing was changed"
+        [ -z "${PASTIR_REF:-${HERDR_WEB_UI_REF:-}}" ] || refuse_source_over_binary "Pastir $ref ships no compiled server, so it would be a source install"
+        say "could not check the release $ref ($releases, curl exit $probe_status); the installed Pastir stays as it is, nothing was changed"
         exit 0
       fi
-      say "Ovis $ref ships no compiled server, so it is installed from source"
+      say "Pastir $ref ships no compiled server, so it is installed from source"
       ;;
     *) fail "could not reach $releases/$ref (curl exit $probe_status). Check the connection and run this again." ;;
   esac
@@ -2013,58 +2013,58 @@ binary_platform() {
   platform="$os-$arch"
 }
 
-ovis_cli() {
-  if [ "${binary:-0}" = 1 ]; then "$OVIS_HOME/bin/ovis-server" plugin "$@"; else bun "$code/scripts/plugin.ts" "$@"; fi
+pastir_cli() {
+  if [ "${binary:-0}" = 1 ]; then "$PASTIR_HOME/bin/pastir-server" plugin "$@"; else bun "$code/scripts/plugin.ts" "$@"; fi
 }
 
 write_plugin() {
-  mkdir -p "$OVIS_HOME/plugin"
-  cat >"$OVIS_HOME/plugin/.run.sh.new" <<'EOF'
+  mkdir -p "$PASTIR_HOME/plugin"
+  cat >"$PASTIR_HOME/plugin/.run.sh.new" <<'EOF'
 #!/bin/sh
-# herdr's way into the Ovis that install.sh installed: the release's server, as `ovis-server plugin <command>`
-exec "$(cd "$(dirname "$0")" && pwd -P)/../bin/ovis-server" plugin "$@"
+# herdr's way into the Pastir that install.sh installed: the release's server, as `pastir-server plugin <command>`
+exec "$(cd "$(dirname "$0")" && pwd -P)/../bin/pastir-server" plugin "$@"
 EOF
   {
-    printf 'id = "%s"\nname = "Ovis"\nversion = "%s"\nmin_herdr_version = "0.9.0"\n' "$PLUGIN" "$version"
-    printf '%s\n' 'description = "Ovis, the browser and phone client for herdr, installed by install.sh as the release'\''s compiled server"' 'platforms = ["linux", "macos"]' ''
+    printf 'id = "%s"\nname = "Pastir"\nversion = "%s"\nmin_herdr_version = "0.9.0"\n' "$PLUGIN" "$version"
+    printf '%s\n' 'description = "Pastir, the browser and phone client for herdr, installed by install.sh as the release'\''s compiled server"' 'platforms = ["linux", "macos"]' ''
     printf '%s\n' '[[startup]]' 'command = ["sh", "run.sh", "start"]' ''
     for action in start:Start stop:Stop status:status; do
-      case "${action#*:}" in status) title="Ovis status" ;; *) title="${action#*:} Ovis" ;; esac
+      case "${action#*:}" in status) title="Pastir status" ;; *) title="${action#*:} Pastir" ;; esac
       printf '[[actions]]\nid = "%s"\ntitle = "%s"\ncontexts = ["workspace"]\ncommand = ["sh", "run.sh", "%s"]\n\n' "${action%%:*}" "$title" "${action%%:*}"
     done
     printf '%s\n' '[[panes]]' 'id = "phone"' 'title = "Phone setup"' 'placement = "zoomed"' 'command = ["sh", "run.sh", "phone-setup"]' ''
     printf '%s\n' '[[actions]]' 'id = "phone"' 'title = "Phone setup"' 'contexts = ["workspace"]'
     printf 'command = ["herdr", "plugin", "pane", "open", "--plugin", "%s", "--entrypoint", "phone", "--placement", "zoomed", "--focus"]\n' "$PLUGIN"
-  } >"$OVIS_HOME/plugin/.herdr-plugin.toml.new"
-  chmod 755 "$OVIS_HOME/plugin/.run.sh.new"
-  mv -f "$OVIS_HOME/plugin/.run.sh.new" "$OVIS_HOME/plugin/run.sh"
-  mv -f "$OVIS_HOME/plugin/.herdr-plugin.toml.new" "$OVIS_HOME/plugin/herdr-plugin.toml"
+  } >"$PASTIR_HOME/plugin/.herdr-plugin.toml.new"
+  chmod 755 "$PASTIR_HOME/plugin/.run.sh.new"
+  mv -f "$PASTIR_HOME/plugin/.run.sh.new" "$PASTIR_HOME/plugin/run.sh"
+  mv -f "$PASTIR_HOME/plugin/.herdr-plugin.toml.new" "$PASTIR_HOME/plugin/herdr-plugin.toml"
 }
 
-# The plugin's own Ovis, by the state dir herdr gives the plugin (scripts/plugin-state.ts): without it, `stop` takes
-# ~/.local/state/ovis whenever a live server is recorded there, which is Ovis on herdr-core's, or one started by hand.
+# The plugin's own Pastir, by the state dir herdr gives the plugin (scripts/plugin-state.ts): without it, `stop` takes
+# ~/.local/state/pastir whenever a live server is recorded there, which is Pastir on herdr-core's, or one started by hand.
 stop_plugin_server() {
   (
     HERDR_PLUGIN_STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/herdr/plugins/$PLUGIN"
     export HERDR_PLUGIN_STATE_DIR
-    ovis_cli stop </dev/null >/dev/null 2>&1
+    pastir_cli stop </dev/null >/dev/null 2>&1
   ) || true
 }
 
 install_plugin_binary() {
   install_binary "$version"
   write_plugin
-  root=$OVIS_HOME
-  code=$OVIS_HOME
+  root=$PASTIR_HOME
+  code=$PASTIR_HOME
   if ! herdr plugin list 2>/dev/null </dev/null | grep -q "$PLUGIN "; then
     log=$(mktemp)
-    if herdr plugin link "$OVIS_HOME/plugin" </dev/null >"$log" 2>&1; then
+    if herdr plugin link "$PASTIR_HOME/plugin" </dev/null >"$log" 2>&1; then
       rm -f "$log"
       new_install=1
     else
       cat "$log" >&2
       rm -f "$log"
-      fail "herdr could not link the plugin in $OVIS_HOME/plugin; its output is above"
+      fail "herdr could not link the plugin in $PASTIR_HOME/plugin; its output is above"
     fi
   fi
   # the release's server outlives a stopped herdr: one from the binary before keeps serving unless stopped first
@@ -2073,43 +2073,43 @@ install_plugin_binary() {
 }
 
 install_core_binary() {
-  say "found herdr-core ($core), so Ovis runs on it: no herdr or herdr plugin needed"
+  say "found herdr-core ($core), so Pastir runs on it: no herdr or herdr plugin needed"
   install_binary "$version"
-  printf '%s\n' herdr-core >"$OVIS_HOME/runtime"
-  root=$OVIS_HOME
-  code=$OVIS_HOME
+  printf '%s\n' herdr-core >"$PASTIR_HOME/runtime"
+  root=$PASTIR_HOME
+  code=$PASTIR_HOME
   export_core_settings
-  if [ "$binary_changed" = 1 ]; then ovis_cli stop </dev/null >/dev/null 2>&1 || true; fi
-  core_service "$OVIS_HOME/bin/ovis-server" plugin
+  if [ "$binary_changed" = 1 ]; then pastir_cli stop </dev/null >/dev/null 2>&1 || true; fi
+  core_service "$PASTIR_HOME/bin/pastir-server" plugin
   [ "$binary_changed" = 0 ] || new_install=1
-  ovis_cli start </dev/null || say "Ovis did not start; what it said is above. Start it again with: $start_line"
+  pastir_cli start </dev/null || say "Pastir did not start; what it said is above. Start it again with: $start_line"
 }
 
 usage_help() {
   cat <<EOF
 $USAGE
 
-Installs Ovis for this user (and herdr where it is missing), and leaves it running.
+Installs Pastir for this user (and herdr where it is missing), and leaves it running.
 
-  --add               end with \`ovis add\`: this PC signs in to your Ovis account, at a terminal you answer at
-  --account <id>      your Ovis account's id (ovis status on a PC already in it shows it): the add asks nothing
+  --add               end with \`pastir add\`: this PC signs in to your Pastir account, at a terminal you answer at
+  --account <id>      your Pastir account's id (pastir status on a PC already in it shows it): the add asks nothing
                       (alone, it means --add), and a join checks the invite is for that account
-  --join-file <path>  join your Ovis account with an invite line you already have (the Ovis apps no longer make
+  --join-file <path>  join your Pastir account with an invite line you already have (the Pastir apps no longer make
                       them): a file holding it ($JOIN_PREFIX…). Nothing is signed in to on this PC
   --join <line>       the same with the line itself, which then shows in the process list to every user of this PC:
-                      use --join-file or OVIS_JOIN instead
+                      use --join-file or PASTIR_JOIN instead
   --no-service        where herdr is not running, start it once and set up no service or lingering
   --help              this text
 
-Where arguments cannot be given, the same as variables: OVIS_ADD=1, OVIS_ADD_ACCOUNT=<id>, OVIS_JOIN=<line>,
-OVIS_NO_SERVICE=1. Also OVIS_REF=<branch or tag>, OVIS_FROM_SOURCE=1, OVIS_RUNTIME=herdr|herdr-core and
-OVIS_TAILSCALE_HTTPS_PORT=<port>. More: https://github.com/$REPO/blob/main/docs/guide.md#quick-start
+Where arguments cannot be given, the same as variables: PASTIR_ADD=1, PASTIR_ADD_ACCOUNT=<id>, PASTIR_JOIN=<line>,
+PASTIR_NO_SERVICE=1. Also PASTIR_REF=<branch or tag>, PASTIR_FROM_SOURCE=1, PASTIR_RUNTIME=herdr|herdr-core and
+PASTIR_TAILSCALE_HTTPS_PORT=<port>. More: https://github.com/$REPO/blob/main/docs/guide.md#quick-start
 EOF
 }
 
-# The invite's line, from where it was given ($join_given: argument, file or env), trimmed as `ovis join` trims it, and
+# The invite's line, from where it was given ($join_given: argument, file or env), trimmed as `pastir join` trims it, and
 # refused before anything is installed unless it has a join line's shape (shared/pc-invite.ts): its prefix,
-# then base64url only, at most JOIN_MAX characters. `ovis join` reads the rest. Nothing of it is ever printed: it holds the
+# then base64url only, at most JOIN_MAX characters. `pastir join` reads the rest. Nothing of it is ever printed: it holds the
 # invite's key. A file is read only when it is a regular file (a FIFO would hold the install), and never named back.
 read_join() {
   if [ "$join_given" = file ]; then
@@ -2122,17 +2122,17 @@ read_join() {
   case "$join_line" in "$JOIN_PREFIX"?*) ;; *) join_shaped=0 ;; esac
   case "${join_line#"$JOIN_PREFIX"}" in *[!A-Za-z0-9_-]*) join_shaped=0 ;; esac
   [ "${#join_line}" -le "$JOIN_MAX" ] || join_shaped=0
-  [ "$join_shaped" = 1 ] || fail "that is not an Ovis invite: an invite is one line that starts with $JOIN_PREFIX. Nothing was installed. $USAGE"
+  [ "$join_shaped" = 1 ] || fail "that is not an Pastir invite: an invite is one line that starts with $JOIN_PREFIX. Nothing was installed. $USAGE"
 }
 
 main() {
   # before anything is installed: a misspelt option must not install without what it asked for
   add=0
-  [ "${OVIS_ADD:-}" != 1 ] || add=1
-  account=${OVIS_ADD_ACCOUNT:-}
-  case "$account" in -*) fail "OVIS_ADD_ACCOUNT takes your Ovis account's id (ovis status on a PC already in it shows it). $USAGE" ;; esac
+  [ "${PASTIR_ADD:-}" != 1 ] || add=1
+  account=${PASTIR_ADD_ACCOUNT:-}
+  case "$account" in -*) fail "PASTIR_ADD_ACCOUNT takes your Pastir account's id (pastir status on a PC already in it shows it). $USAGE" ;; esac
   no_service=0
-  [ "${OVIS_NO_SERVICE:-}" != 1 ] || no_service=1
+  [ "${PASTIR_NO_SERVICE:-}" != 1 ] || no_service=1
   join_given=""
   join_line=""
   join_file=""
@@ -2142,17 +2142,17 @@ main() {
       --add) add=1 ;;
       --account | --account=*)
         if [ "$1" = --account ]; then account=${2:-}; [ $# -lt 2 ] || shift; else account=${1#--account=}; fi
-        case "$account" in "" | -*) fail "--account takes your Ovis account's id (ovis status on a PC already in it shows it). $USAGE" ;; esac
+        case "$account" in "" | -*) fail "--account takes your Pastir account's id (pastir status on a PC already in it shows it). $USAGE" ;; esac
         ;;
       # the line itself is never named back, in any refusal
       --join | --join=*)
-        [ -z "$join_given" ] || fail "give the invite one way only: --join-file <path>, OVIS_JOIN, or --join <line>. $USAGE"
+        [ -z "$join_given" ] || fail "give the invite one way only: --join-file <path>, PASTIR_JOIN, or --join <line>. $USAGE"
         if [ "$1" = --join ]; then join_line=${2:-}; [ $# -lt 2 ] || shift; else join_line=${1#--join=}; fi
         case "$join_line" in "" | -*) fail "--join takes the invite's line, which starts with $JOIN_PREFIX. $USAGE" ;; esac
         join_given=argument
         ;;
       --join-file | --join-file=*)
-        [ -z "$join_given" ] || fail "give the invite one way only: --join-file <path>, OVIS_JOIN, or --join <line>. $USAGE"
+        [ -z "$join_given" ] || fail "give the invite one way only: --join-file <path>, PASTIR_JOIN, or --join <line>. $USAGE"
         if [ "$1" = --join-file ]; then join_file=${2:-}; [ $# -lt 2 ] || shift; else join_file=${1#--join-file=}; fi
         case "$join_file" in "" | -*) fail "--join-file takes the path of a file holding the invite's line. $USAGE" ;; esac
         join_given=file
@@ -2166,14 +2166,14 @@ main() {
     esac
     shift
   done
-  if [ -z "$join_given" ] && [ -n "${OVIS_JOIN:-}" ]; then
-    join_line=$OVIS_JOIN
+  if [ -z "$join_given" ] && [ -n "${PASTIR_JOIN:-}" ]; then
+    join_line=$PASTIR_JOIN
     join_given=env
   fi
   # the line is the installer's alone from here: nothing it starts (herdr, and so every terminal in it) is given it
-  unset OVIS_JOIN
+  unset PASTIR_JOIN
   if [ -n "$join_given" ]; then
-    [ "$add" = 0 ] || fail "a join adds this PC with an invite, and --add (OVIS_ADD=1) with a sign-in: give one of them. $USAGE"
+    [ "$add" = 0 ] || fail "a join adds this PC with an invite, and --add (PASTIR_ADD=1) with a sign-in: give one of them. $USAGE"
     read_join
   fi
   # the account named is the add asked for, or with an invite, the account the invite must be for
@@ -2194,7 +2194,7 @@ main() {
   # a join with no account named is confirmed by the person at this terminal: where nobody can answer, it is refused now,
   # not after the install
   if [ -n "$join_given" ] && [ -z "$account" ] && ! join_answerable; then
-    fail "a join where nobody can answer needs the account the invite is for: add --account <id> (Settings → Manage account in Ovis shows it, or ovis status --json on a PC already in it; OVIS_ADD_ACCOUNT=<id> where arguments cannot be given). Nothing was installed. $USAGE"
+    fail "a join where nobody can answer needs the account the invite is for: add --account <id> (Settings → Manage account in Pastir shows it, or pastir status --json on a PC already in it; PASTIR_ADD_ACCOUNT=<id> where arguments cannot be given). Nothing was installed. $USAGE"
   fi
   if [ "$os" = linux ] && ldd --version 2>&1 | grep -qi musl; then
     fail "the terminal addon has no build for musl (Alpine); use a glibc distribution"
@@ -2217,7 +2217,7 @@ main() {
   pick_runtime
   if [ "$runtime" = herdr ]; then
     if [ -d "$APP_DIR/.git" ]; then
-      say "Ovis also runs on herdr-core from $APP_DIR (an earlier install); to keep only the plugin, stop that one: bun $APP_DIR/scripts/plugin.ts stop, and remove its service. The ovis command runs the plugin"
+      say "Pastir also runs on herdr-core from $APP_DIR (an earlier install); to keep only the plugin, stop that one: bun $APP_DIR/scripts/plugin.ts stop, and remove its service. The pastir command runs the plugin"
     fi
     if ! command -v herdr >/dev/null 2>&1; then
       say "installing herdr (https://herdr.dev) into $BIN_DIR"
@@ -2262,7 +2262,7 @@ main() {
 
   echo
   if [ "$binary" = 1 ]; then
-    ovis_cli phone </dev/null || true
+    pastir_cli phone </dev/null || true
   elif grep -q '"phone"' "$code/scripts/plugin.ts" 2>/dev/null; then
     bun "$code/scripts/plugin.ts" phone </dev/null || true
   else

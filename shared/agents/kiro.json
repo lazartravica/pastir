@@ -11,7 +11,7 @@
         ]
       },
       "env": {
-        "KIRO_AGENT_CONFIG_DIR": "/nonexistent/ovis-kiro-agents"
+        "KIRO_AGENT_CONFIG_DIR": "/nonexistent/pastir-kiro-agents"
       },
       "modes": {
         "ordinary": "vibe"

@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-safe-start-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-safe-start-"));
   dirs.push(dir);
   return dir;
 }
@@ -43,7 +43,7 @@ async function member(devices: DeviceStore): Promise<Key & { id: string }> {
 
 async function signIn(devices: DeviceStore, row: Key & { id: string }) {
   const nonce = crypto.getRandomValues(new Uint8Array(32));
-  const message = Buffer.concat([Buffer.from("ovis-relay-auth/1"), nonce, Buffer.from(SERVER_ID)]);
+  const message = Buffer.concat([Buffer.from("pastir-relay-auth/1"), nonce, Buffer.from(SERVER_ID)]);
   const signature = Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, row.keys.privateKey, message)).toString("base64url");
   return devices.matchRelay(row.id, nonce, signature, SERVER_ID);
 }

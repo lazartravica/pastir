@@ -91,26 +91,26 @@ export interface LinkRules {
 export interface LinkRefused { refused: LinkRefusal; message?: string; retryAfter?: number }
 
 /** What a device reads when its link names another account than the one this PC was set up for: the way out is on the PC. */
-const SET_UP_FOR_ANOTHER_ACCOUNT = "This PC was set up for another Ovis account than the one this device is signed in to. To add it to this device's account instead, run `ovis add` on the PC again and sign in there with that account.";
+const SET_UP_FOR_ANOTHER_ACCOUNT = "This PC was set up for another Pastir account than the one this device is signed in to. To add it to this device's account instead, run `pastir add` on the PC again and sign in there with that account.";
 
 /**
  * As SET_UP_FOR_ANOTHER_ACCOUNT, for a device that waited to link: naming another account on the PC ends the code it
  * paired with (RelayService.setRelayAccount), so it pairs again with the code shown after that.
  */
-const SET_UP_FOR_ANOTHER_ACCOUNT_WAITING = "This PC was set up for another Ovis account than the one this device is signed in to. To add it to this device's account instead, run `ovis add` on the PC again and sign in there with that account; then scan its new QR code.";
+const SET_UP_FOR_ANOTHER_ACCOUNT_WAITING = "This PC was set up for another Pastir account than the one this device is signed in to. To add it to this device's account instead, run `pastir add` on the PC again and sign in there with that account; then scan its new QR code.";
 
 /** What a device that waited to link reads when the code it paired with was made for another account. */
-const CODE_FOR_ANOTHER_ACCOUNT = "This PC's pairing code was made for another Ovis account than the one this device is signed in to. Sign in to that account on this device, then pair again.";
+const CODE_FOR_ANOTHER_ACCOUNT = "This PC's pairing code was made for another Pastir account than the one this device is signed in to. Sign in to that account on this device, then pair again.";
 
 /** What a device that waited to link reads when no account was named for this PC: the way on is on the PC too. */
-const ADD_AT_PC = "This PC left its Ovis account. Add it again on the PC itself: sign in there and add it to your account, or run `ovis add` there.";
-const SET_UP_FOR_NO_ACCOUNT = "This PC is not set up for an Ovis account yet. Sign in on the PC and add it to your account, or run `ovis add` there; then scan its QR code again.";
+const ADD_AT_PC = "This PC left its Pastir account. Add it again on the PC itself: sign in there and add it to your account, or run `pastir add` there.";
+const SET_UP_FOR_NO_ACCOUNT = "This PC is not set up for an Pastir account yet. Sign in on the PC and add it to your account, or run `pastir add` there; then scan its QR code again.";
 
 /** What a device reads when its account's service has no word from that account about this device. */
-const UNVERIFIED_DEVICE = "Your Ovis account did not confirm this device for this PC. Open Ovis on this device signed in to that account, then scan the PC's QR code again.";
+const UNVERIFIED_DEVICE = "Your Pastir account did not confirm this device for this PC. Open Pastir on this device signed in to that account, then scan the PC's QR code again.";
 
 /** What a device reads when the account service could not be asked: it may send the same link again later. */
-const SERVICE_UNAVAILABLE = "The Ovis account service did not answer, so this PC could not confirm this device. Try again in a moment.";
+const SERVICE_UNAVAILABLE = "The Pastir account service did not answer, so this PC could not confirm this device. Try again in a moment.";
 
 /** What a device that already drives this PC reads when the code it was linking under ended, or another came, meanwhile. */
 const PAIRING_ENDED = "This PC's pairing code ended or changed while this device was linking. Send the link again.";
@@ -143,7 +143,7 @@ function look(store: DeviceStore, link: LinkRecord, deviceId: string, arrival: L
   // came, and to none that came since: if that is no longer the code alive (it ended, another replaced it, the PC
   // joined an account meanwhile), nothing changes for it
   if (!arrival.provisional && arrival.pinned !== store.pinnedCode()) return { refused: "pairing_ended", message: PAIRING_ENDED };
-  // A PC in no account that its signed-in owner set up for one (POST /api/account/relay-account, as `ovis add` sends
+  // A PC in no account that its signed-in owner set up for one (POST /api/account/relay-account, as `pastir add` sends
   // it before it shows its code) takes its first member from that account. A link that names another is refused: a
   // row that waits to link goes at once, and a device keeps what it had. The refusal ends no code by itself, but a
   // code with no pairing left, or past its ten minutes, ends as the last row that waits under it goes. While a code

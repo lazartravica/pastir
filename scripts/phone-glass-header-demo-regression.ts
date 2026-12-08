@@ -39,12 +39,12 @@ const serve = (app: string) => Bun.serve({ hostname: "127.0.0.1", port: 0, async
   return new Response(body);
 } });
 
-await withDemoBrowser({ tempPrefix: "ovis-glass-header-demo-", serve, afterTransport: `\n<script>(${recordSockets.toString()})()</script>` }, async ({ newContext, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-glass-header-demo-", serve, afterTransport: `\n<script>(${recordSockets.toString()})()</script>` }, async ({ newContext, baseUrl }) => {
   const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     await context.addInitScript(() => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-  localStorage.setItem("ovis:phone-tabs", JSON.stringify("header"));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+  localStorage.setItem("pastir:phone-tabs", JSON.stringify("header"));
       const viewport = window.visualViewport!;
       let height = 795;
       Object.defineProperty(viewport, "height", { get: () => height });
@@ -55,7 +55,7 @@ await withDemoBrowser({ tempPrefix: "ovis-glass-header-demo-", serve, afterTrans
     });
     // the running session below is the Claude pane's turn: it stays at work, or on a slow runner the
     // demo ends it (4.5s in) before the header is read
-    await context.addInitScript(() => Reflect.set(window, "__ovisDemoHoldTurn", true));
+    await context.addInitScript(() => Reflect.set(window, "__pastirDemoHoldTurn", true));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));

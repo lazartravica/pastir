@@ -32,8 +32,8 @@ await withDemoBrowser({ tempPrefix: "herdr-font-swap-demo-" }, async ({ app, new
   const open = async (stall: RegExp | null, height = 844, width = 390): Promise<{ page: Page; errors: string[]; held: () => number; release: () => void; close: () => Promise<void> }> => {
     const context = await newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
     await context.addInitScript(() => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-      localStorage.setItem("ovis:ui-font", JSON.stringify('"Pretendard Variable", monospace'));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+      localStorage.setItem("pastir:ui-font", JSON.stringify('"Pretendard Variable", monospace'));
     });
     const page = await context.newPage();
     const errors: string[] = [];

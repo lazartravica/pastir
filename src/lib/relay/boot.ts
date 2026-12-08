@@ -63,7 +63,7 @@ export function showStart(container: ParentNode, load: () => Promise<Pick<typeof
       boot.classList.add("relay-start");
       playMascot(sheep, SHEEP_FOR.start, { small: 112 < SMALL_BELOW_PX, quiet });
     })
-    .catch((error: unknown) => { console.warn("Ovis: the mascot was not drawn", error); });
+    .catch((error: unknown) => { console.warn("Pastir: the mascot was not drawn", error); });
 }
 
 /**
@@ -80,7 +80,7 @@ export function watchNavigation(target: { addEventListener(type: string, listene
 
 export type TabMemory = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-const LOAD_RELOAD_KEY = "ovis:shell-load-reload";
+const LOAD_RELOAD_KEY = "pastir:shell-load-reload";
 
 /**
  * Whether the page reloads after the shell's code failed to load (a dropped link, a host between two
@@ -142,13 +142,13 @@ export function bootRelayShell(container: HTMLElement, renderApp: () => Root, lo
       return mountRelayShell({ container, entryUrl, renderApp, navigatedSinceEntry, kept: inNativeApp() ? null : browserKeptMark() }).then(() => { container.dataset["relayShell"] = "mounted"; });
     },
     (error: unknown) => {
-      console.error("Ovis: the relay shell did not load", error);
+      console.error("Pastir: the relay shell did not load", error);
       const retry = (): void => reloadAt(window, reloadAddress(entryUrl, navigatedSinceEntry()));
       if (reloadAfterFailedLoad(memory)) retry();
       else createRoot(container).render(createElement(AppLoadFailed, { retry }));
     },
   ).catch((error: unknown) => {
-    console.error("Ovis: the relay shell did not start", error);
+    console.error("Pastir: the relay shell did not start", error);
     createRoot(container).render(createElement(AppCrash, { error }));
   });
 }

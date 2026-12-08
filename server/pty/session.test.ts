@@ -3,14 +3,14 @@ import { rustSidecar } from "./host.ts";
 import { PtySession, writeLine } from "./session.ts";
 
 /** Prints only whether the bridge token is present, plus the socket and TERM the attach would use. */
-const REPORT_ENV = ["-e", `process.stdout.write("TOKEN_PRESENT=" + Object.prototype.hasOwnProperty.call(process.env, "OVIS_TOKEN")
+const REPORT_ENV = ["-e", `process.stdout.write("TOKEN_PRESENT=" + Object.prototype.hasOwnProperty.call(process.env, "PASTIR_TOKEN")
   + " SOCKET=[" + process.env.HERDR_SOCKET_PATH + "] TERM=[" + process.env.TERM + "]")`];
 const fixtureToken = () => `herdr-web-token-fixture-${crypto.randomUUID()}`;
 
 async function reportThroughSession(env: Record<string, string>) {
   const parentToken = fixtureToken();
-  const previous = process.env["OVIS_TOKEN"];
-  process.env["OVIS_TOKEN"] = parentToken;
+  const previous = process.env["PASTIR_TOKEN"];
+  process.env["PASTIR_TOKEN"] = parentToken;
   const spawn = spyOn(Bun, "spawn");
   let output = "";
   let session: PtySession | undefined;
@@ -22,12 +22,12 @@ async function reportThroughSession(env: Record<string, string>) {
       });
     });
     const options = spawn.mock.calls[0]?.[1] as { env?: Record<string, string | undefined> } | undefined;
-    return { code, output, sidecarEnv: options?.env ?? {}, parentToken, parentKept: process.env["OVIS_TOKEN"] === parentToken };
+    return { code, output, sidecarEnv: options?.env ?? {}, parentToken, parentKept: process.env["PASTIR_TOKEN"] === parentToken };
   } finally {
     session?.kill();
     spawn.mockRestore();
-    if (previous === undefined) delete process.env["OVIS_TOKEN"];
-    else process.env["OVIS_TOKEN"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_TOKEN"];
+    else process.env["PASTIR_TOKEN"] = previous;
   }
 }
 
@@ -39,7 +39,7 @@ async function reportThroughSession(env: Record<string, string>) {
  */
 describe("PtySession", () => {
   it("forwards extra env to the command running on the pty", async () => {
-    const sentinel = "/tmp/ovis-session-test.sock";
+    const sentinel = "/tmp/pastir-session-test.sock";
     let output = "";
     const printed = new Promise<string>((resolve) => {
       new PtySession({
@@ -60,9 +60,9 @@ describe("PtySession", () => {
   // The bridge's bearer token is for browsers: neither the PTY host nor the attach command needs it.
   it("omits bridge token from the sidecar after merging overrides", async () => {
     const overrideToken = fixtureToken();
-    const run = await reportThroughSession({ OVIS_TOKEN: overrideToken });
+    const run = await reportThroughSession({ PASTIR_TOKEN: overrideToken });
     expect(run.code).toBe(0);
-    expect(Object.prototype.hasOwnProperty.call(run.sidecarEnv, "OVIS_TOKEN")).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(run.sidecarEnv, "PASTIR_TOKEN")).toBe(false);
     expect(run.output).toContain("TOKEN_PRESENT=false");
     expect(run.parentKept).toBe(true);
     // compared as booleans so a failure never prints a token
@@ -72,10 +72,10 @@ describe("PtySession", () => {
   it("host omits bridge token from attach environment", async () => {
     // Launched outside PtySession: the host defends the attach child on its own.
     const token = fixtureToken();
-    const socket = "/tmp/ovis-host-test.sock";
+    const socket = "/tmp/pastir-host-test.sock";
     const host = Bun.spawn(
       [rustSidecar() ?? "no Rust PTY host", "80", "5", "node", ...REPORT_ENV],
-      { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { ...process.env, OVIS_TOKEN: token, HERDR_SOCKET_PATH: socket } },
+      { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { ...process.env, PASTIR_TOKEN: token, HERDR_SOCKET_PATH: socket } },
     );
     try {
       const [code, output, errors] = await Promise.all([host.exited, new Response(host.stdout).text(), new Response(host.stderr).text()]);
@@ -87,7 +87,7 @@ describe("PtySession", () => {
   }, 10000);
 
   it("preserves socket and terminal configuration", async () => {
-    const socket = "/tmp/ovis-session-config.sock";
+    const socket = "/tmp/pastir-session-config.sock";
     const run = await reportThroughSession({ HERDR_SOCKET_PATH: socket });
     expect(run.code).toBe(0);
     expect(run.sidecarEnv["HERDR_SOCKET_PATH"]).toBe(socket);

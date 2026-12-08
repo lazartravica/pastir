@@ -7,22 +7,22 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A67F098E31CE4D459B240001 /* OvisPushPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67F098E31CE4D459B240002 /* OvisPushPlugin.swift */; };
-		A67F098E31CE4D459B240040 /* OvisAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67F098E31CE4D459B240041 /* OvisAuthPlugin.swift */; };
-		C11B0A4D0000000000000002 /* OvisClipboardPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11B0A4D0000000000000001 /* OvisClipboardPlugin.swift */; };
-		D1EC7A0000000000000000A2 /* OvisDirectPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1EC7A0000000000000000A1 /* OvisDirectPlugin.swift */; };
-		D1EC7A0000000000000000B2 /* OvisLayoutPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1EC7A0000000000000000B1 /* OvisLayoutPlugin.swift */; };
-		5E55A0000000000000000002 /* OvisSshPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E55A0000000000000000001 /* OvisSshPlugin.swift */; };
+		A67F098E31CE4D459B240001 /* PastirPushPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67F098E31CE4D459B240002 /* PastirPushPlugin.swift */; };
+		A67F098E31CE4D459B240040 /* PastirAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67F098E31CE4D459B240041 /* PastirAuthPlugin.swift */; };
+		C11B0A4D0000000000000002 /* PastirClipboardPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11B0A4D0000000000000001 /* PastirClipboardPlugin.swift */; };
+		D1EC7A0000000000000000A2 /* PastirDirectPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1EC7A0000000000000000A1 /* PastirDirectPlugin.swift */; };
+		D1EC7A0000000000000000B2 /* PastirLayoutPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1EC7A0000000000000000B1 /* PastirLayoutPlugin.swift */; };
+		5E55A0000000000000000002 /* PastirSshPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E55A0000000000000000001 /* PastirSshPlugin.swift */; };
 		5E55A0000000000000000004 /* SshSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E55A0000000000000000003 /* SshSetupView.swift */; };
 		5E55A0000000000000000006 /* SshWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E55A0000000000000000005 /* SshWords.swift */; };
-		5E55A0000000000000000009 /* OvisSshCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5E55A0000000000000000008 /* OvisSshCore */; };
-		7B0E5C1D0000000000000003 /* OvisHomeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0E5C1D0000000000000002 /* OvisHomeCore */; };
+		5E55A0000000000000000009 /* PastirSshCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5E55A0000000000000000008 /* PastirSshCore */; };
+		7B0E5C1D0000000000000003 /* PastirHomeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0E5C1D0000000000000002 /* PastirHomeCore */; };
 		A67F098E31CE4D459B240003 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67F098E31CE4D459B240004 /* NotificationService.swift */; };
-		A67F098E31CE4D459B240005 /* OvisPushCore in Frameworks */ = {isa = PBXBuildFile; productRef = A67F098E31CE4D459B240006 /* OvisPushCore */; };
-		A67F098E31CE4D459B240007 /* OvisPushCore in Frameworks */ = {isa = PBXBuildFile; productRef = A67F098E31CE4D459B240008 /* OvisPushCore */; };
-		A67F098E31CE4D459B240009 /* OvisNotifications.appex in Embed Foundation Extensions */ = {
+		A67F098E31CE4D459B240005 /* PastirPushCore in Frameworks */ = {isa = PBXBuildFile; productRef = A67F098E31CE4D459B240006 /* PastirPushCore */; };
+		A67F098E31CE4D459B240007 /* PastirPushCore in Frameworks */ = {isa = PBXBuildFile; productRef = A67F098E31CE4D459B240008 /* PastirPushCore */; };
+		A67F098E31CE4D459B240009 /* PastirNotifications.appex in Embed Foundation Extensions */ = {
 			isa = PBXBuildFile;
-			fileRef = A67F098E31CE4D459B24000A /* OvisNotifications.appex */;
+			fileRef = A67F098E31CE4D459B24000A /* PastirNotifications.appex */;
 			settings = {
 				ATTRIBUTES = (
 					RemoveHeadersOnCopy,
@@ -53,7 +53,7 @@
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A67F098E31CE4D459B24000C;
-			remoteInfo = OvisNotifications;
+			remoteInfo = PastirNotifications;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -64,7 +64,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				A67F098E31CE4D459B240009 /* OvisNotifications.appex in Embed Foundation Extensions */,
+				A67F098E31CE4D459B240009 /* PastirNotifications.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -72,18 +72,18 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A67F098E31CE4D459B240002 /* OvisPushPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvisPushPlugin.swift; sourceTree = "<group>"; };
-		A67F098E31CE4D459B240041 /* OvisAuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvisAuthPlugin.swift; sourceTree = "<group>"; };
-		C11B0A4D0000000000000001 /* OvisClipboardPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvisClipboardPlugin.swift; sourceTree = "<group>"; };
-		D1EC7A0000000000000000A1 /* OvisDirectPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvisDirectPlugin.swift; sourceTree = "<group>"; };
-		D1EC7A0000000000000000B1 /* OvisLayoutPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvisLayoutPlugin.swift; sourceTree = "<group>"; };
-		5E55A0000000000000000001 /* OvisSshPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvisSshPlugin.swift; sourceTree = "<group>"; };
+		A67F098E31CE4D459B240002 /* PastirPushPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PastirPushPlugin.swift; sourceTree = "<group>"; };
+		A67F098E31CE4D459B240041 /* PastirAuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PastirAuthPlugin.swift; sourceTree = "<group>"; };
+		C11B0A4D0000000000000001 /* PastirClipboardPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PastirClipboardPlugin.swift; sourceTree = "<group>"; };
+		D1EC7A0000000000000000A1 /* PastirDirectPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PastirDirectPlugin.swift; sourceTree = "<group>"; };
+		D1EC7A0000000000000000B1 /* PastirLayoutPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PastirLayoutPlugin.swift; sourceTree = "<group>"; };
+		5E55A0000000000000000001 /* PastirSshPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PastirSshPlugin.swift; sourceTree = "<group>"; };
 		5E55A0000000000000000003 /* SshSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SshSetupView.swift; sourceTree = "<group>"; };
 		5E55A0000000000000000005 /* SshWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SshWords.swift; sourceTree = "<group>"; };
 		A67F098E31CE4D459B240004 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
-		A67F098E31CE4D459B24000A /* OvisNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OvisNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A67F098E31CE4D459B24000A /* PastirNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PastirNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A67F098E31CE4D459B24000E /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
-		A67F098E31CE4D459B24000F /* OvisNotifications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OvisNotifications.entitlements; sourceTree = "<group>"; };
+		A67F098E31CE4D459B24000F /* PastirNotifications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PastirNotifications.entitlements; sourceTree = "<group>"; };
 		A67F098E31CE4D459B240010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -111,7 +111,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A67F098E31CE4D459B240007 /* OvisPushCore in Frameworks */,
+				A67F098E31CE4D459B240007 /* PastirPushCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -120,23 +120,23 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
-				A67F098E31CE4D459B240005 /* OvisPushCore in Frameworks */,
-				5E55A0000000000000000009 /* OvisSshCore in Frameworks */,
-				7B0E5C1D0000000000000003 /* OvisHomeCore in Frameworks */,
+				A67F098E31CE4D459B240005 /* PastirPushCore in Frameworks */,
+				5E55A0000000000000000009 /* PastirSshCore in Frameworks */,
+				7B0E5C1D0000000000000003 /* PastirHomeCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A67F098E31CE4D459B240012 /* OvisNotifications */ = {
+		A67F098E31CE4D459B240012 /* PastirNotifications */ = {
 			isa = PBXGroup;
 			children = (
 				A67F098E31CE4D459B240004 /* NotificationService.swift */,
 				A67F098E31CE4D459B240010 /* Info.plist */,
-				A67F098E31CE4D459B24000F /* OvisNotifications.entitlements */,
+				A67F098E31CE4D459B24000F /* PastirNotifications.entitlements */,
 			);
-			path = OvisNotifications;
+			path = PastirNotifications;
 			sourceTree = "<group>";
 		};
 		504EC2FB1FED79650016851F = {
@@ -145,7 +145,7 @@
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				6A0E5C1D0000000000000001 /* hosted-origin.xcconfig */,
 				504EC3061FED79650016851F /* App */,
-				A67F098E31CE4D459B240012 /* OvisNotifications */,
+				A67F098E31CE4D459B240012 /* PastirNotifications */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -154,7 +154,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
-				A67F098E31CE4D459B24000A /* OvisNotifications.appex */,
+				A67F098E31CE4D459B24000A /* PastirNotifications.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -164,12 +164,12 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				4E5244520000000000000003 /* HerdrShellPlugin.swift */,
-				A67F098E31CE4D459B240002 /* OvisPushPlugin.swift */,
-				A67F098E31CE4D459B240041 /* OvisAuthPlugin.swift */,
-				C11B0A4D0000000000000001 /* OvisClipboardPlugin.swift */,
-				D1EC7A0000000000000000A1 /* OvisDirectPlugin.swift */,
-				D1EC7A0000000000000000B1 /* OvisLayoutPlugin.swift */,
-				5E55A0000000000000000001 /* OvisSshPlugin.swift */,
+				A67F098E31CE4D459B240002 /* PastirPushPlugin.swift */,
+				A67F098E31CE4D459B240041 /* PastirAuthPlugin.swift */,
+				C11B0A4D0000000000000001 /* PastirClipboardPlugin.swift */,
+				D1EC7A0000000000000000A1 /* PastirDirectPlugin.swift */,
+				D1EC7A0000000000000000B1 /* PastirLayoutPlugin.swift */,
+				5E55A0000000000000000001 /* PastirSshPlugin.swift */,
 				5E55A0000000000000000003 /* SshSetupView.swift */,
 				5E55A0000000000000000005 /* SshWords.swift */,
 				A67F098E31CE4D459B24000E /* App.entitlements */,
@@ -194,9 +194,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A67F098E31CE4D459B24000C /* OvisNotifications */ = {
+		A67F098E31CE4D459B24000C /* PastirNotifications */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A67F098E31CE4D459B240013 /* Build configuration list for PBXNativeTarget "OvisNotifications" */;
+			buildConfigurationList = A67F098E31CE4D459B240013 /* Build configuration list for PBXNativeTarget "PastirNotifications" */;
 			buildPhases = (
 				A67F098E31CE4D459B240014 /* Sources */,
 				A67F098E31CE4D459B240011 /* Frameworks */,
@@ -206,12 +206,12 @@
 			);
 			dependencies = (
 			);
-			name = OvisNotifications;
+			name = PastirNotifications;
 			packageProductDependencies = (
-				A67F098E31CE4D459B240008 /* OvisPushCore */,
+				A67F098E31CE4D459B240008 /* PastirPushCore */,
 			);
-			productName = OvisNotifications;
-			productReference = A67F098E31CE4D459B24000A /* OvisNotifications.appex */;
+			productName = PastirNotifications;
+			productReference = A67F098E31CE4D459B24000A /* PastirNotifications.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		504EC3031FED79650016851F /* App */ = {
@@ -228,14 +228,14 @@
 			buildRules = (
 			);
 			dependencies = (
-				A67F098E31CE4D459B240016 /* OvisNotifications */,
+				A67F098E31CE4D459B240016 /* PastirNotifications */,
 			);
 			name = App;
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
-				A67F098E31CE4D459B240006 /* OvisPushCore */,
-				5E55A0000000000000000008 /* OvisSshCore */,
-				7B0E5C1D0000000000000002 /* OvisHomeCore */,
+				A67F098E31CE4D459B240006 /* PastirPushCore */,
+				5E55A0000000000000000008 /* PastirSshCore */,
+				7B0E5C1D0000000000000002 /* PastirHomeCore */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
@@ -268,17 +268,17 @@
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
-				A67F098E31CE4D459B240017 /* XCLocalSwiftPackageReference "OvisPushCore" */,
+				A67F098E31CE4D459B240017 /* XCLocalSwiftPackageReference "PastirPushCore" */,
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
-				5E55A0000000000000000007 /* XCLocalSwiftPackageReference "OvisSshCore" */,
-				7B0E5C1D0000000000000001 /* XCLocalSwiftPackageReference "OvisHomeCore" */,
+				5E55A0000000000000000007 /* XCLocalSwiftPackageReference "PastirSshCore" */,
+				7B0E5C1D0000000000000001 /* XCLocalSwiftPackageReference "PastirHomeCore" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
-				A67F098E31CE4D459B24000C /* OvisNotifications */,
+				A67F098E31CE4D459B24000C /* PastirNotifications */,
 			);
 		};
 /* End PBXProject section */
@@ -328,7 +328,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"$SRCROOT/../check-hosted-origin.sh\" \"$SRCROOT/App/public/shell.js\" \"$OVIS_APP_ORIGIN\" \"$OVIS_APP_HOME\" \"$OVIS_APP_SHELL\" \"$SRCROOT/../../bundled-shell\" \"$ACTION\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\n";
+			shellScript = "/bin/sh \"$SRCROOT/../check-hosted-origin.sh\" \"$SRCROOT/App/public/shell.js\" \"$PASTIR_APP_ORIGIN\" \"$PASTIR_APP_HOME\" \"$PASTIR_APP_SHELL\" \"$SRCROOT/../../bundled-shell\" \"$ACTION\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\n";
 		};
 		5C0BE9A70000000000000007 /* Carry the shell */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -348,7 +348,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"$SRCROOT/../carry-shell.sh\" \"$OVIS_APP_SHELL\" \"$SRCROOT/../../bundled-shell\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\" \"$ACTION\"\n";
+			shellScript = "/bin/sh \"$SRCROOT/../carry-shell.sh\" \"$PASTIR_APP_SHELL\" \"$SRCROOT/../../bundled-shell\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\" \"$ACTION\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -368,12 +368,12 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				4E5244520000000000000004 /* HerdrShellPlugin.swift in Sources */,
-				A67F098E31CE4D459B240001 /* OvisPushPlugin.swift in Sources */,
-				A67F098E31CE4D459B240040 /* OvisAuthPlugin.swift in Sources */,
-				C11B0A4D0000000000000002 /* OvisClipboardPlugin.swift in Sources */,
-				D1EC7A0000000000000000A2 /* OvisDirectPlugin.swift in Sources */,
-				D1EC7A0000000000000000B2 /* OvisLayoutPlugin.swift in Sources */,
-				5E55A0000000000000000002 /* OvisSshPlugin.swift in Sources */,
+				A67F098E31CE4D459B240001 /* PastirPushPlugin.swift in Sources */,
+				A67F098E31CE4D459B240040 /* PastirAuthPlugin.swift in Sources */,
+				C11B0A4D0000000000000002 /* PastirClipboardPlugin.swift in Sources */,
+				D1EC7A0000000000000000A2 /* PastirDirectPlugin.swift in Sources */,
+				D1EC7A0000000000000000B2 /* PastirLayoutPlugin.swift in Sources */,
+				5E55A0000000000000000002 /* PastirSshPlugin.swift in Sources */,
 				5E55A0000000000000000004 /* SshSetupView.swift in Sources */,
 				5E55A0000000000000000006 /* SshWords.swift in Sources */,
 				4E5244520000000000000002 /* HerdrBridgeViewController.swift in Sources */,
@@ -386,9 +386,9 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		A67F098E31CE4D459B240016 /* OvisNotifications */ = {
+		A67F098E31CE4D459B240016 /* PastirNotifications */ = {
 			isa = PBXTargetDependency;
-			target = A67F098E31CE4D459B24000C /* OvisNotifications */;
+			target = A67F098E31CE4D459B24000C /* PastirNotifications */;
 			targetProxy = A67F098E31CE4D459B24000B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -425,16 +425,16 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = OvisNotifications/OvisNotifications.entitlements;
+				CODE_SIGN_ENTITLEMENTS = PastirNotifications/PastirNotifications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				INFOPLIST_FILE = OvisNotifications/Info.plist;
+				INFOPLIST_FILE = PastirNotifications/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.ovis.app.notifications;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.pastir.app.notifications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -446,16 +446,16 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = OvisNotifications/OvisNotifications.entitlements;
+				CODE_SIGN_ENTITLEMENTS = PastirNotifications/PastirNotifications.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				INFOPLIST_FILE = OvisNotifications/Info.plist;
+				INFOPLIST_FILE = PastirNotifications/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.ovis.app.notifications;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.pastir.app.notifications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -590,8 +590,8 @@
 					"@executable_path/Frameworks",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
-				OVIS_PUSH_RELAY = "https://push.ovis.sh";
-				PRODUCT_BUNDLE_IDENTIFIER = sh.ovis.app;
+				PASTIR_PUSH_RELAY = "https://push.pastir.invalid";
+				PRODUCT_BUNDLE_IDENTIFIER = sh.pastir.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_VERSION = 5.0;
@@ -612,8 +612,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				OVIS_PUSH_RELAY = "https://push.ovis.sh";
-				PRODUCT_BUNDLE_IDENTIFIER = sh.ovis.app;
+				PASTIR_PUSH_RELAY = "https://push.pastir.invalid";
+				PRODUCT_BUNDLE_IDENTIFIER = sh.pastir.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
@@ -624,7 +624,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A67F098E31CE4D459B240013 /* Build configuration list for PBXNativeTarget "OvisNotifications" */ = {
+		A67F098E31CE4D459B240013 /* Build configuration list for PBXNativeTarget "PastirNotifications" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A67F098E31CE4D459B240018 /* Debug */,
@@ -654,49 +654,49 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		A67F098E31CE4D459B240017 /* XCLocalSwiftPackageReference "OvisPushCore" */ = {
+		A67F098E31CE4D459B240017 /* XCLocalSwiftPackageReference "PastirPushCore" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../OvisPushCore";
+			relativePath = "../PastirPushCore";
 		};
 		D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = "CapApp-SPM";
 		};
-		5E55A0000000000000000007 /* XCLocalSwiftPackageReference "OvisSshCore" */ = {
+		5E55A0000000000000000007 /* XCLocalSwiftPackageReference "PastirSshCore" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../OvisSshCore";
+			relativePath = "../PastirSshCore";
 		};
-		7B0E5C1D0000000000000001 /* XCLocalSwiftPackageReference "OvisHomeCore" */ = {
+		7B0E5C1D0000000000000001 /* XCLocalSwiftPackageReference "PastirHomeCore" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../OvisHomeCore";
+			relativePath = "../PastirHomeCore";
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A67F098E31CE4D459B240006 /* OvisPushCore */ = {
+		A67F098E31CE4D459B240006 /* PastirPushCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A67F098E31CE4D459B240017 /* XCLocalSwiftPackageReference "OvisPushCore" */;
-			productName = OvisPushCore;
+			package = A67F098E31CE4D459B240017 /* XCLocalSwiftPackageReference "PastirPushCore" */;
+			productName = PastirPushCore;
 		};
-		A67F098E31CE4D459B240008 /* OvisPushCore */ = {
+		A67F098E31CE4D459B240008 /* PastirPushCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A67F098E31CE4D459B240017 /* XCLocalSwiftPackageReference "OvisPushCore" */;
-			productName = OvisPushCore;
+			package = A67F098E31CE4D459B240017 /* XCLocalSwiftPackageReference "PastirPushCore" */;
+			productName = PastirPushCore;
 		};
 		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
 			productName = "CapApp-SPM";
 		};
-		5E55A0000000000000000008 /* OvisSshCore */ = {
+		5E55A0000000000000000008 /* PastirSshCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 5E55A0000000000000000007 /* XCLocalSwiftPackageReference "OvisSshCore" */;
-			productName = OvisSshCore;
+			package = 5E55A0000000000000000007 /* XCLocalSwiftPackageReference "PastirSshCore" */;
+			productName = PastirSshCore;
 		};
-		7B0E5C1D0000000000000002 /* OvisHomeCore */ = {
+		7B0E5C1D0000000000000002 /* PastirHomeCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 7B0E5C1D0000000000000001 /* XCLocalSwiftPackageReference "OvisHomeCore" */;
-			productName = OvisHomeCore;
+			package = 7B0E5C1D0000000000000001 /* XCLocalSwiftPackageReference "PastirHomeCore" */;
+			productName = PastirHomeCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

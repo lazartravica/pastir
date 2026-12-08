@@ -23,7 +23,7 @@ Everything here rests on three rules. A change that breaks one of them is a bug,
    as any message. A request that reached nothing (no verified session, no connection, a refusal
    before anything ran) falls back to typing; one that may have reached the agent is never typed
    as well, so a command never runs twice. The other native writes the bridge keeps are answers,
-   not commands: a pending OpenCode v2 form, and the approvals of a Codex Ovis started on its own app server
+   not commands: a pending OpenCode v2 form, and the approvals of a Codex Pastir started on its own app server
    ([`server/approvals/codex.ts`](../server/approvals/codex.ts)), which subscribes to its threads
    for them (`thread/resume`, no overrides). That Codex's server also takes a plain chat message
    (never a command) as a turn of the pane's own thread while it is idle (`turn/start`), under the
@@ -48,16 +48,16 @@ types it otherwise. Only a send that is exactly one command, with no `@skill`, i
 | --- | --- | --- | --- |
 | OpenCode 2 | a server command (`GET /api/command`: `init`, `review`, `goal`, user commands), not one the TUI runs itself | `POST /api/session/{id}/command {name, text, delivery: "steer"}`, as the TUI's Enter does | the 204 answers once the command's callback ran: `native` evidence |
 | OpenCode 2 | bare `/compact` | `POST /api/session/{id}/compact` | the 200 only admits it, so the send stays `accepted` as a typed `/compact` does |
-| Codex on the server Ovis started for it (0.169 to 0.174) | bare `/plan`, only while the thread is idle (Codex's own dispatcher allows `/plan` only between tasks) | `thread/settings/update` with Plan mode, Plan's own effort (`plan_mode_reasoning_effort` from `config/read`, else the preset `collaborationMode/list` gives) and the thread's model as it is when the request goes, as the TUI's `/plan` does | the server's answer: `native` evidence |
+| Codex on the server Pastir started for it (0.169 to 0.174) | bare `/plan`, only while the thread is idle (Codex's own dispatcher allows `/plan` only between tasks) | `thread/settings/update` with Plan mode, Plan's own effort (`plan_mode_reasoning_effort` from `config/read`, else the preset `collaborationMode/list` gives) and the thread's model as it is when the request goes, as the TUI's `/plan` does | the server's answer: `native` evidence |
 | OmO (and a pi that has its control socket), Linux | `/efforts <level>`, a level `get_available_thinking_levels` offers, never `off` | `set_thinking_level {level, scope: "turn"}` on the control socket the pane's own process listens on (`<agentDir>/rpc/tui/`, found through `/proc`; [`server/omo-control.ts`](../server/omo-control.ts)): this session only, so unlike the typed command it is not remembered as the model's level, and never made every session's default | the socket's success: `native` evidence (OmO writes `thinking_level_change` only when the level changes) |
 
 A Codex `/plan` goes only to the pane's thread while it is the only one loaded on the server
-besides subagents (a `/resume` or `/new` in the TUI loads another without telling Ovis which it
+besides subagents (a `/resume` or `/new` in the TUI loads another without telling Pastir which it
 shows) and never to one herdr reports the pane does not show, read again right before the
 request; and only once the server said that thread is idle and named its model ([`server/approvals/codex.ts`](../server/approvals/codex.ts)
-`servedPlan`); until then, and in a Codex Ovis did not start, it is typed. Codex's `/compact` stays
-typed: compacting through its server aborts a turn Ovis may not have heard of yet. In a pane where
-Ovis started Codex on its server, `/plan` is offered in the palette again (`withDataRoutes`).
+`servedPlan`); until then, and in a Codex Pastir did not start, it is typed. Codex's `/compact` stays
+typed: compacting through its server aborts a turn Pastir may not have heard of yet. In a pane where
+Pastir started Codex on its server, `/plan` is offered in the palette again (`withDataRoutes`).
 
 The pane's session must be the one its verified OpenCode 2 service holds (`openCodePaneService`)
 and the one herdr still reports for the pane right before the request, never on Windows. The
@@ -353,7 +353,7 @@ the setting for that session only. On a Windows PC the bridge passes the same te
 file holding it ([`claude-settings-file.ts`](../server/claude-settings-file.ts)): Windows
 PowerShell 5.1 strips the JSON's quotes on the way through the `claude.ps1` shim of an npm install,
 and a path arrives intact (if the file cannot be written, the JSON goes as it is). The file is in
-`%LOCALAPPDATA%\ovis\claude settings`, a folder only that Windows user and the administrators
+`%LOCALAPPDATA%\pastir\claude settings`, a folder only that Windows user and the administrators
 reach, where `%TEMP%` can be one other accounts write to; the space in its name has PowerShell
 quote the path, so a profile folder holding `&` (`R&D`) still starts on herdr-core. Ultracode needs Claude Code 2.1.284 or
 later (Claude Code's settings reference says an older one runs the session at xhigh), a model with

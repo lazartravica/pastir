@@ -4,5 +4,5 @@
  * served. An address says nothing: the iOS app's own copy of the client runs at capacitor:// too.
  */
 export function demoBuild(): boolean {
-  return (globalThis as { __ovisDemo?: unknown }).__ovisDemo === true;
+  return (globalThis as { __pastirDemo?: unknown }).__pastirDemo === true;
 }

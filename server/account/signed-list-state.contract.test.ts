@@ -1,6 +1,6 @@
 /**
- * A PC that an Ovis from 0.5.10 to 0.5.13 left pinned to its account's signed list, or removed by it (`account-pc.json`
- * `v: 2`): this Ovis follows no list, so it never goes by the account service's word for that binding. It fails closed,
+ * A PC that an Pastir from 0.5.10 to 0.5.13 left pinned to its account's signed list, or removed by it (`account-pc.json`
+ * `v: 2`): this Pastir follows no list, so it never goes by the account service's word for that binding. It fails closed,
  * with Step 2 on or off here, and only this PC itself gets in.
  */
 import { afterEach, expect, test } from "bun:test";
@@ -15,12 +15,12 @@ const closes: (() => void)[] = [];
 afterEach(() => { for (const close of closes.splice(0).reverse()) close(); });
 
 const LIST = "ab".repeat(32);
-/** The version of the account file an Ovis wrote in `dir`: 2 for one that followed its account's signed list. */
+/** The version of the account file an Pastir wrote in `dir`: 2 for one that followed its account's signed list. */
 const fileVersion = (dir: string): unknown => (JSON.parse(readFileSync(join(dir, ADMISSION_FILE), "utf8")) as { v?: unknown }).v;
 
 type PcFile = { gen: number; next_admit: number; binding: { bind_id: string } | null; clears: unknown[] };
 
-async function leftByAnOlderOvis(rewrite: (file: PcFile, serverId: string) => object) {
+async function leftByAnOlderPastir(rewrite: (file: PcFile, serverId: string) => object) {
   const pc = await createListedPc((close) => closes.push(close));
   const sanity = await relayConnection(pc.fixture, { serverId: pc.serverId });
   expect(await sanity.auth(pc.member)).toMatchObject({ role: "drive" });
@@ -37,8 +37,8 @@ async function signInFails(fixture: ReturnType<typeof relayFixture>, serverId: s
   return await link.auth(device).then(() => "auth_ok", async () => await bounded(link.serverError));
 }
 
-test("a PC pinned to its account's list by an older Ovis fails closed: it says why, and lets no device of the account in", async () => {
-  const pc = await leftByAnOlderOvis(pinned);
+test("a PC pinned to its account's list by an older Pastir fails closed: it says why, and lets no device of the account in", async () => {
+  const pc = await leftByAnOlderPastir(pinned);
   const dir = pc.fixture.stateDir;
   expect(fileVersion(dir)).toBe(2);
   expect(PcAccountState.open(dir).strict).toContain("signed list");
@@ -52,7 +52,7 @@ test("a PC pinned to its account's list by an older Ovis fails closed: it says w
 });
 
 test("started with Step 2 turned off here, such a PC reads its account file all the same and fails closed", async () => {
-  const pc = await leftByAnOlderOvis(pinned);
+  const pc = await leftByAnOlderPastir(pinned);
   const off = relayFixture(false, { stateDir: pc.fixture.stateDir, accountOpensAll: false, accountService: { url: "https://account.test", fetch: pc.service.fetch } });
   closes.push(() => off.app.stop());
   const { devices } = off.app.context.services;
@@ -61,7 +61,7 @@ test("started with Step 2 turned off here, such a PC reads its account file all 
   expect(await signInFails(off, pc.serverId, pc.member)).toBe("auth_failed");
 });
 
-test("a running server whose account file an older Ovis on this PC rewrites to v 2 fails closed at the next sign-in", async () => {
+test("a running server whose account file an older Pastir on this PC rewrites to v 2 fails closed at the next sign-in", async () => {
   const pc = await createListedPc((close) => closes.push(close));
   const before = await relayConnection(pc.fixture, { serverId: pc.serverId });
   expect(await before.auth(pc.member)).toMatchObject({ role: "drive" });
@@ -72,12 +72,12 @@ test("a running server whose account file an older Ovis on this PC rewrites to v
   const { devices } = pc.fixture.app.context.services;
   expect(devices.failsClosed).toBe(true);
   expect(devices.accountError).toContain("signed list");
-  // nothing of this server's is written over what the older Ovis wrote
+  // nothing of this server's is written over what the older Pastir wrote
   expect(fileVersion(pc.fixture.stateDir)).toBe(2);
 });
 
 test("a PC its account's list removed (no binding left, a removal kept) fails closed too", async () => {
-  const pc = await leftByAnOlderOvis((file, serverId) => ({ ...file, v: 2, gen: file.gen + 1, binding: null,
+  const pc = await leftByAnOlderPastir((file, serverId) => ({ ...file, v: 2, gen: file.gen + 1, binding: null,
     clears: [...file.clears, { bind_id: file.binding!.bind_id, reason: "unlisted", by: "list", admits: file.next_admit, removed_as: { account: ACCOUNT, server_id: serverId } }] }));
   const again = relayFixture(false, { stateDir: pc.fixture.stateDir, accountOpensAll: false, accountService: { url: "https://account.test", fetch: pc.service.fetch } });
   closes.push(() => again.app.stop());

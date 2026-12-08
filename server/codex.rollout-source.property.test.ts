@@ -9,7 +9,7 @@ const hex = fc.string({ unit: fc.constantFrom("0", "1", "2", "3", "a", "b", "c",
 
 test("a Codex rollout opens for interactive sources, not a non-interactive exec source (#1592)", () => {
   const tmp = process.env["TMPDIR"] || tmpdir();
-  const root = mkdtempSync(join(tmp, "ovis-rollout-source-"));
+  const root = mkdtempSync(join(tmp, "pastir-rollout-source-"));
   try {
     const sessions = join(root, "sessions");
     mkdirSync(sessions);

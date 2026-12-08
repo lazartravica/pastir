@@ -4,7 +4,7 @@
  * the core's layout document with one write in flight at a time, across every divider, and each divider's newest
  * ratio kept for its next.
  */
-import { type LayoutNode, leaves, type OvisLayout, setRatio, type SplitDirection } from "../../server/herdr-core/layout-doc.ts";
+import { type LayoutNode, leaves, type PastirLayout, setRatio, type SplitDirection } from "../../server/herdr-core/layout-doc.ts";
 import { type Edited, ratioEdit } from "../../server/herdr-core/layout-ops.ts";
 import { errorCode } from "../crash.ts";
 import type { TabShape } from "./world.ts";
@@ -46,7 +46,7 @@ export function dividerPath(root: LayoutNode, name: DividerName): boolean[] | nu
 }
 
 /** The ratio of the named divider in whichever tab holds it now; `stale` and no layout when none does. */
-export const dividerEdit = (name: DividerName, ratio: number) => (layout: OvisLayout): Edited => {
+export const dividerEdit = (name: DividerName, ratio: number) => (layout: PastirLayout): Edited => {
   for (const workspace of layout.workspaces) {
     for (const tab of workspace.tabs) {
       const path = dividerPath(tab.root, name);
@@ -61,7 +61,7 @@ export interface DividerRefusal { readonly code: "stale" | "layout_refused"; rea
 
 export interface DividerWritesOptions {
   /** one read-edit-write of the layout document (layout-ops.ts `editLayout`) */
-  edit: (change: (layout: OvisLayout) => Edited) => Promise<{ changed: boolean; reason: string | null }>;
+  edit: (change: (layout: PastirLayout) => Edited) => Promise<{ changed: boolean; reason: string | null }>;
   /** a write did not land; the drag's local ratio is dropped */
   refused: (refusal: DividerRefusal) => void;
   /** the core's own tree of tab `tab` as it stands now, with no local ratio in it; undefined where it shows no such tab */

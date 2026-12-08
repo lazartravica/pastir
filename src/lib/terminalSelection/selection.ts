@@ -1,7 +1,7 @@
 /**
  * Copyright (c) 2017 The xterm.js authors. All rights reserved.
  * @license MIT
- * Adapted for Ovis.
+ * Adapted for Pastir.
  */
 
 import { selectionText, wordAt, wrappedRange } from "../ghostty/selection.ts";

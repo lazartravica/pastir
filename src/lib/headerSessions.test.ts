@@ -22,10 +22,10 @@ describe("the count of agents that need the reader", () => {
   });
 
   it("stands first in the page's title while some agent needs the reader, and leaves the title alone at none", () => {
-    expect(pageTitle("Fix the build", "Ovis", 2)).toBe("(2) Fix the build · Ovis");
-    expect(pageTitle(null, "Ovis", 1)).toBe("(1) Ovis");
-    expect(pageTitle("Fix the build", "Ovis", 0)).toBe("Fix the build · Ovis");
-    expect(pageTitle(null, "Ovis", 0)).toBe("Ovis");
+    expect(pageTitle("Fix the build", "Pastir", 2)).toBe("(2) Fix the build · Pastir");
+    expect(pageTitle(null, "Pastir", 1)).toBe("(1) Pastir");
+    expect(pageTitle("Fix the build", "Pastir", 0)).toBe("Fix the build · Pastir");
+    expect(pageTitle(null, "Pastir", 0)).toBe("Pastir");
   });
 
   it("is the installed app's icon badge where the browser has one, cleared at none, and nothing where it has none", async () => {

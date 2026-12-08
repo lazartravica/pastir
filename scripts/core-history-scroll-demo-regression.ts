@@ -138,7 +138,7 @@ await withDemoBrowser({ tempPrefix: "herdr-core-history-demo-", afterTransport: 
   {
     const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     try {
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct" })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct" })));
       const page = await context.newPage();
       await page.goto(`${baseUrl}?pane=${encodeURIComponent(panes.shell)}&view=terminal&server=core`);
       await appFaces(page);
@@ -228,7 +228,7 @@ await withDemoBrowser({ tempPrefix: "herdr-core-history-demo-", afterTransport: 
   for (const kind of ["core", "herdr"] as const) {
     const context = await newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
     try {
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false })));
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
       const errors: string[] = [];
@@ -439,7 +439,7 @@ await withDemoBrowser({ tempPrefix: "herdr-core-history-demo-", afterTransport: 
     try {
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       const page = await context.newPage();
-      await page.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({
+      await page.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({
         language: "en", terminalInputMode: "direct", keyBarItems: [{ type: "control", control: "paste" }],
       })));
       await page.goto(`${baseUrl}?pane=${encodeURIComponent(panes.shell)}&view=terminal&server=core&copy=off`);
@@ -523,16 +523,16 @@ await withDemoBrowser({ tempPrefix: "herdr-core-history-demo-", afterTransport: 
     try {
       const page = await context.newPage();
       await page.addInitScript(() => {
-        localStorage.setItem("ovis:terminal-double-tap-paste", "true");
-        localStorage.setItem("ovis:settings", JSON.stringify({ terminalInputMode: "direct", keyBarItems: [{ type: "control", control: "paste" }] }));
+        localStorage.setItem("pastir:terminal-double-tap-paste", "true");
+        localStorage.setItem("pastir:settings", JSON.stringify({ terminalInputMode: "direct", keyBarItems: [{ type: "control", control: "paste" }] }));
         const reads: string[] = [];
         Object.assign(window, {
           nativeClipboardReads: reads,
           Capacitor: {
             isNativePlatform: () => true, getPlatform: () => "android",
-            PluginHeaders: [{ name: "OvisClipboard", methods: [{ name: "readText" }, { name: "read" }] }],
+            PluginHeaders: [{ name: "PastirClipboard", methods: [{ name: "readText" }, { name: "read" }] }],
             nativePromise: async (plugin: string, method: string) => {
-              if (plugin === "OvisClipboard") reads.push(method);
+              if (plugin === "PastirClipboard") reads.push(method);
               return { text: "gesture-fixture" };
             },
           },
@@ -560,7 +560,7 @@ await withDemoBrowser({ tempPrefix: "herdr-core-history-demo-", afterTransport: 
   for (const theme of ["dark", "light"] as const) {
     const context = await newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
     try {
-      await context.addInitScript((value) => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: value, alertsOn: false })), theme);
+      await context.addInitScript((value) => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: value, alertsOn: false })), theme);
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
       const errors: string[] = [];
@@ -651,7 +651,7 @@ await withDemoBrowser({ tempPrefix: "herdr-core-history-demo-", afterTransport: 
     // grid fitted to this page lands at the newest rows and output that follows keeps it there
     const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
     try {
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", alertsOn: false })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", alertsOn: false })));
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
       const errors: string[] = [];

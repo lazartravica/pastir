@@ -3,15 +3,15 @@
  * this checkout's client with the demo's fixture transport (scripts/demo-build.ts), so the app
  * can be tried with no PC, as App Review must. Run `bun run build:web` in app/.
  *
- * OVIS_APP_URL names another https origin for the hosted shell than app.ovis.sh (APP_ORIGIN in
+ * PASTIR_APP_URL names another https origin for the hosted shell than app.pastir.invalid (APP_ORIGIN in
  * web/shell.js, and the native code's: hosted-origin.ts), for a test build whose relay pairing links
- * point at a shell served elsewhere. OVIS_APP_HOME=bundled keeps the app's own page as the first screen, where the
+ * point at a shell served elsewhere. PASTIR_APP_HOME=bundled keeps the app's own page as the first screen, where the
  * native code otherwise opens the hosted shell's (hosted-origin.ts, appHome).
  *
- * Both apps also carry the shell itself (bundled-shell.ts): OVIS_APP_SHELL=bundled, the default for a build of
- * the production origin, copies a release's verified archive (OVIS_APP_SHELL_ARCHIVE, _SHA256, _TAG: what a store
- * build takes), a folder (OVIS_APP_SHELL_DIR) or one built from this checkout into app/bundled-shell, where the native
- * builds take it from; OVIS_APP_SHELL=hosted, the default with OVIS_APP_URL, loads it from the network instead.
+ * Both apps also carry the shell itself (bundled-shell.ts): PASTIR_APP_SHELL=bundled, the default for a build of
+ * the production origin, copies a release's verified archive (PASTIR_APP_SHELL_ARCHIVE, _SHA256, _TAG: what a store
+ * build takes), a folder (PASTIR_APP_SHELL_DIR) or one built from this checkout into app/bundled-shell, where the native
+ * builds take it from; PASTIR_APP_SHELL=hosted, the default with PASTIR_APP_URL, loads it from the network instead.
  */
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,7 +23,7 @@ import { pretendardCss } from "./pretendard.ts";
 
 const app = join(import.meta.dir, "..");
 const www = join(app, "www");
-const appUrl = appOrigin(process.env["OVIS_APP_URL"]);
+const appUrl = appOrigin(process.env["PASTIR_APP_URL"]);
 rmSync(www, { recursive: true, force: true });
 cpSync(join(app, "web"), www, { recursive: true });
 // error.html stands alone: Android serves it without the files beside it while a PC is open
@@ -31,20 +31,20 @@ const errorPage = join(www, "error.html");
 const link = '<link rel="stylesheet" href="shell.css">';
 const errorHtml = readFileSync(errorPage, "utf8");
 if (!errorHtml.includes(link)) throw new Error("error.html no longer links shell.css the way build-web.ts inlines it");
-const sheep = 'src="ovis-sheep.svg"';
-if (!errorHtml.includes(sheep)) throw new Error("error.html no longer shows ovis-sheep.svg the way build-web.ts inlines it");
+const sheep = 'src="pastir-sheep.svg"';
+if (!errorHtml.includes(sheep)) throw new Error("error.html no longer shows pastir-sheep.svg the way build-web.ts inlines it");
 writeFileSync(errorPage, errorHtml
   .replace(link, `<style>${readFileSync(join(www, "shell.css"), "utf8")}</style>`)
-  .replace(sheep, `src="data:image/svg+xml;base64,${readFileSync(join(www, "ovis-sheep.svg")).toString("base64")}"`));
+  .replace(sheep, `src="data:image/svg+xml;base64,${readFileSync(join(www, "pastir-sheep.svg")).toString("base64")}"`));
 
 if (appUrl) {
   const shellJs = join(www, "shell.js");
-  const constant = 'export const APP_ORIGIN = "https://app.ovis.sh";';
+  const constant = 'export const APP_ORIGIN = "https://app.pastir.invalid";';
   const script = readFileSync(shellJs, "utf8");
   if (!script.includes(constant)) throw new Error("shell.js no longer declares APP_ORIGIN the way build-web.ts replaces it");
   writeFileSync(shellJs, script.replace(constant, `export const APP_ORIGIN = ${JSON.stringify(appUrl)};`));
 }
-const home = appHome(process.env["OVIS_APP_HOME"], process.env["OVIS_APP_ACCOUNT"] !== "0");
+const home = appHome(process.env["PASTIR_APP_HOME"], process.env["PASTIR_APP_ACCOUNT"] !== "0");
 if (home !== "hosted") {
   const shellJs = join(www, "shell.js");
   const constant = 'export const APP_HOME = "hosted";';
@@ -52,14 +52,14 @@ if (home !== "hosted") {
   if (!script.includes(constant)) throw new Error("shell.js no longer declares APP_HOME the way build-web.ts replaces it");
   writeFileSync(shellJs, script.replace(constant, `export const APP_HOME = ${JSON.stringify(home)};`));
 }
-const shell = appShell(process.env["OVIS_APP_SHELL"], appUrl);
+const shell = appShell(process.env["PASTIR_APP_SHELL"], appUrl);
 writeNativeOrigin(app, appUrl, home, shell);
 
 const shellAssets = join(app, SHELL_ASSETS);
 rmSync(shellAssets, { recursive: true, force: true });
 if (shell === "bundled") {
   const source = shellSource(process.env);
-  const from = source.kind === "folder" ? source.dir : mkdtempSync(join(tmpdir(), "ovis-app-shell-"));
+  const from = source.kind === "folder" ? source.dir : mkdtempSync(join(tmpdir(), "pastir-app-shell-"));
   try {
     if (source.kind === "release") unpackRelease(source.archive, source.sha256, from);
     else if (source.kind === "checkout") buildShell(from);
@@ -71,7 +71,7 @@ if (shell === "bundled") {
   }
 }
 
-if (process.env["OVIS_APP_ACCOUNT"] === "0") {
+if (process.env["PASTIR_APP_ACCOUNT"] === "0") {
   const shellJs = join(www, "shell.js");
   const constant = "export const ACCOUNT_SIGN_IN = true;";
   const script = readFileSync(shellJs, "utf8");

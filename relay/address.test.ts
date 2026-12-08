@@ -52,18 +52,18 @@ describe("trusted proxy extraction", () => {
 
 describe("public origin validation", () => {
   test("matches Host headers case-insensitively with default port stripping and rejects mismatches", () => {
-    const origin = parsePublicOrigin("https://Relay-AP.Ovis.sh:443");
-    expect(origin).toEqual({ origin: "https://relay-ap.ovis.sh", scheme: "https:", host: "relay-ap.ovis.sh" });
-    expect(hostMatchesPublicOrigin("relay-ap.ovis.sh", origin)).toBe(true);
-    expect(hostMatchesPublicOrigin("RELAY-AP.OVIS.SH:443", origin)).toBe(true);
-    expect(hostMatchesPublicOrigin("relay.ovis.sh", origin)).toBe(false);
-    expect(hostMatchesPublicOrigin("relay-ap.ovis.sh:8443", origin)).toBe(false);
-    expect(hostMatchesPublicOrigin("user@relay-ap.ovis.sh", origin)).toBe(false);
+    const origin = parsePublicOrigin("https://Relay-AP.Pastir.sh:443");
+    expect(origin).toEqual({ origin: "https://relay-ap.pastir.invalid", scheme: "https:", host: "relay-ap.pastir.invalid" });
+    expect(hostMatchesPublicOrigin("relay-ap.pastir.invalid", origin)).toBe(true);
+    expect(hostMatchesPublicOrigin("RELAY-AP.PASTIR.SH:443", origin)).toBe(true);
+    expect(hostMatchesPublicOrigin("relay.pastir.invalid", origin)).toBe(false);
+    expect(hostMatchesPublicOrigin("relay-ap.pastir.invalid:8443", origin)).toBe(false);
+    expect(hostMatchesPublicOrigin("user@relay-ap.pastir.invalid", origin)).toBe(false);
     expect(hostMatchesPublicOrigin(null, origin)).toBe(false);
   });
 
   test("rejects non-bare or non-http(s) public origins", () => {
-    for (const bad of ["wss://relay.ovis.sh", "https://relay.ovis.sh/v1", "https://relay.ovis.sh?a=1", "https://u:p@relay.ovis.sh", "not a url"]) {
+    for (const bad of ["wss://relay.pastir.invalid", "https://relay.pastir.invalid/v1", "https://relay.pastir.invalid?a=1", "https://u:p@relay.pastir.invalid", "not a url"]) {
       expect(() => parsePublicOrigin(bad)).toThrow();
     }
   });

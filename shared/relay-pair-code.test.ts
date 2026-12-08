@@ -101,7 +101,7 @@ describe("the code", () => {
 });
 
 describe("the exchange", () => {
-  const offer = JSON.stringify({ v: 1, server_id: "0".repeat(32), relay: "wss://relay.ovis.sh", code: "123456" });
+  const offer = JSON.stringify({ v: 1, server_id: "0".repeat(32), relay: "wss://relay.pastir.invalid", code: "123456" });
 
   test("a device that knows the code gets the offer", () => {
     const host = new PairCodeHost("AB3DEFGHJK");

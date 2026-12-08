@@ -1,8 +1,8 @@
-export const APP_ORIGIN = "https://app.ovis.sh";
+export const APP_ORIGIN = "https://app.pastir.invalid";
 
 /**
  * The first screen this build of the pages was made for: `hosted`, the hosted app's Connect a PC screen with this page
- * standing in when it does not load, or `bundled`, this page (OVIS_APP_HOME, build-web.ts). The native code opens it
+ * standing in when it does not load, or `bundled`, this page (PASTIR_APP_HOME, build-web.ts). The native code opens it
  * from its own copy of the value and tells the page which it is (HerdrShell getState); packaging compares the two.
  */
 export const APP_HOME = "hosted";
@@ -10,7 +10,7 @@ export const APP_HOME = "hosted";
 export const ACCOUNT_SIGN_IN = true;
 
 /** The account service, which names the sign-ins it offers (`GET /v1/providers`), and those the app can draw, in its order. */
-export const ACCOUNT_SERVICE = "https://account.ovis.sh";
+export const ACCOUNT_SERVICE = "https://account.pastir.invalid";
 export const ACCOUNT_PROVIDERS = ["github", "google", "apple"];
 
 /** The sign-ins a `/v1/providers` answer names, in the app's order, or null for an answer that names nothing readable. */
@@ -74,7 +74,7 @@ export function followScheme() {
 }
 
 /**
- * What Manage on the connect screen says about an SSH PC (an entry of the Android OvisSsh plugin's
+ * What Manage on the connect screen says about an SSH PC (an entry of the Android PastirSsh plugin's
  * `list`): its address, how the phone signs in there, and its host key, or that the key was forgotten
  * on purpose and is confirmed again on Set up again.
  */
@@ -149,16 +149,16 @@ export function openFailure(url, code, message) {
     "Tailscale 주소예요. 이 휴대폰에서 Tailscale이 꺼져 있을 수 있으니 Tailscale 앱에서 연결을 켜세요.",
   ) : "";
   const where = t(
-    "Open the address Ovis shows under Settings → Devices and PCs → Add a connection on the PC.",
-    "PC의 Ovis에서 설정 → 기기와 PC → 연결 추가에 표시된 주소를 여세요.",
+    "Open the address Pastir shows under Settings → Devices and PCs → Add a connection on the PC.",
+    "PC의 Pastir에서 설정 → 기기와 PC → 연결 추가에 표시된 주소를 여세요.",
   );
   switch (code) {
     case "cancelled": return "";
-    case "not-ovis": {
+    case "not-pastir": {
       const answer = /^HTTP \d{3}$/.test(message ?? "") ? ` (${message})` : "";
       return t(
-        `${host} answered${answer}, but it is not Ovis: another web server, or herdr itself, which the app cannot open. ${where}`,
-        `이 주소(${host})가 응답했지만${answer} Ovis가 아니에요. 다른 웹 서버이거나, 앱이 열 수 없는 herdr 자체예요. ${where}`,
+        `${host} answered${answer}, but it is not Pastir: another web server, or herdr itself, which the app cannot open. ${where}`,
+        `이 주소(${host})가 응답했지만${answer} Pastir가 아니에요. 다른 웹 서버이거나, 앱이 열 수 없는 herdr 자체예요. ${where}`,
       );
     }
     case "refused": return refusedHelp(url, host);
@@ -170,8 +170,8 @@ export function openFailure(url, code, message) {
       `${ANSWER_SECONDS}초 동안 이 주소(${host})에서 아무 응답도 오지 않았어요. 서버가 꺼져 있거나, 이 휴대폰의 연결(또는 VPN)이 서버에 닿지 않을 수 있어요.`,
     )) + tailscale;
     case "unknown-host": return t(
-      `${url.hostname} was not found. Check the name, or open the address Ovis shows under Settings → Devices and PCs → Add a connection on the PC.`,
-      `이 이름(${url.hostname})을 찾지 못했어요. 이름을 확인하거나, PC의 Ovis에서 설정 → 기기와 PC → 연결 추가에 표시된 주소를 여세요.`,
+      `${url.hostname} was not found. Check the name, or open the address Pastir shows under Settings → Devices and PCs → Add a connection on the PC.`,
+      `이 이름(${url.hostname})을 찾지 못했어요. 이름을 확인하거나, PC의 Pastir에서 설정 → 기기와 PC → 연결 추가에 표시된 주소를 여세요.`,
     ) + tailscale;
     default: return t(`${host} could not be reached: ${message}`, `이 주소(${host})에 연결할 수 없어요: ${message}`) + tailscale;
   }
@@ -179,8 +179,8 @@ export function openFailure(url, code, message) {
 
 function refusedHelp(url, host) {
   const text = t(
-    `${host} refused the connection: nothing listens there. Ovis has to run on the PC (herdr alone is not enough), and by default it listens only on the PC itself (127.0.0.1). Open the address Ovis shows under Settings → Devices and PCs → Add a connection on the PC.`,
-    `이 주소(${host})가 연결을 거부했어요. 그 주소에서 기다리는 것이 없어요. PC에서 Ovis가 실행 중이어야 하고(herdr만으로는 안 돼요), Ovis는 기본으로 PC 자신(127.0.0.1)에서만 기다려요. PC의 Ovis에서 설정 → 기기와 PC → 연결 추가에 표시된 주소를 여세요.`,
+    `${host} refused the connection: nothing listens there. Pastir has to run on the PC (herdr alone is not enough), and by default it listens only on the PC itself (127.0.0.1). Open the address Pastir shows under Settings → Devices and PCs → Add a connection on the PC.`,
+    `이 주소(${host})가 연결을 거부했어요. 그 주소에서 기다리는 것이 없어요. PC에서 Pastir가 실행 중이어야 하고(herdr만으로는 안 돼요), Pastir는 기본으로 PC 자신(127.0.0.1)에서만 기다려요. PC의 Pastir에서 설정 → 기기와 PC → 연결 추가에 표시된 주소를 여세요.`,
   );
   return loopbackHost(url.hostname) ? text + " " + t(
     "On a phone, localhost and 127.0.0.1 are the phone itself, not your PC.",
@@ -220,11 +220,11 @@ export function sshOrAddress(text) {
 }
 
 /**
- * The PCs an SSH PC knows (OvisSsh known: its own Ovis's /api/machines/ssh-candidates and /api/machines), as logins
+ * The PCs an SSH PC knows (PastirSsh known: its own Pastir's /api/machines/ssh-candidates and /api/machines), as logins
  * this phone can add over SSH, `{ user, host, port, name, source }`: an ssh config host by its user@hostname (an alias
  * alone means nothing on the phone, which has no such config), a PC of its Tailscale login by its MagicDNS name, as
  * `from`'s user (Tailscale SSH or a key there takes the same login), and a PC it added over SSH by its target. Those
- * already saved on this phone (`saved`: SSH PCs as OvisSsh list gives them) and `from` itself are left out, each
+ * already saved on this phone (`saved`: SSH PCs as PastirSsh list gives them) and `from` itself are left out, each
  * login once, at most 20.
  */
 export function knownLogins(known, from, saved = []) {
@@ -270,7 +270,7 @@ export function savedPcLabel(origin, names, ssh = {}) {
  * account's PCs come with its sign-in, never here), the Tailscale tab's those at a Tailscale address (a phone has no list
  * of its tailnet's machines, only the ones opened here), and the SSH tab's the PCs added over SSH (way "ssh"), every
  * other address (way "address") and an entry saved unreadable (way "broken"), there to be forgotten. Each is `{ origin, label, way }`
- * (savedPcLabel). `saved` and `names` as HerdrShell's getState gives them, `ssh` the SSH PCs by origin (OvisSsh list).
+ * (savedPcLabel). `saved` and `names` as HerdrShell's getState gives them, `ssh` the SSH PCs by origin (PastirSsh list).
  */
 export function tabPcs(saved, list, names, ssh = {}, appOrigin = APP_ORIGIN) {
   const app = new URL(appOrigin).origin;
@@ -302,7 +302,7 @@ export function signInCode(url) {
 }
 
 /**
- * What `url` (from parseAddress) opens through the Ovis relay, or null for a PC's own address.
+ * What `url` (from parseAddress) opens through the Pastir relay, or null for a PC's own address.
  * A PC's page on the app's origin, `/s/<server_id>/`, with its pairing offer (`#offer=`, the QR code
  * the PC shows for the relay), with a provider's sign-in (`#sign-in=`, the QR code a PC in an account
  * shows) or with neither (a PC saved before), is `{ url, scope, name }`: the address to open, the

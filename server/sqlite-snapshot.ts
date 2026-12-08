@@ -68,7 +68,7 @@ export function readSqliteSnapshot<T>(dbPath: string, read: (db: Database) => T,
         && began - Number(stat.ctimeNs / 1_000_000n) >= SNAPSHOT_SETTLED_MS)) catalogKey = key;
       // macOS: tmpdir() is under the /var symlink, which SQLITE_OPEN_NOFOLLOW refuses
       if (reused === undefined) {
-        snapshot = mkdtempSync(join(tmpdir(), "ovis-sqlite-snapshot-"));
+        snapshot = mkdtempSync(join(tmpdir(), "pastir-sqlite-snapshot-"));
         snapshot = realpathSync(snapshot);
         name = join(snapshot, "snapshot.db");
         for (const [index, file] of snapshotFiles.entries()) {

@@ -99,7 +99,7 @@ From the repository root, set `TLA2TOOLS_JAR` to the absolute jar path. Copy the
 writes beside the model.
 
 ```sh
-export TMPDIR="$HOME/.cache/ovis-tmp/composer-lease"
+export TMPDIR="$HOME/.cache/pastir-tmp/composer-lease"
 mkdir -p "$TMPDIR"
 dir=$(mktemp -d "$TMPDIR/tlc-XXXXXX")
 cp -R .claude/skills/verify-composer-lease/. "$dir/"

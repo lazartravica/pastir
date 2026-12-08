@@ -39,7 +39,7 @@ async function socket(path: string) {
 
 beforeAll(async () => {
   if (program === null) return;
-  root = mkdtempSync(join(tmpdir(), "ovis-server-browser-live-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-server-browser-live-"));
   site = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("<!doctype html><title>Live</title><body>live", { headers: { "content-type": "text/html" } }) });
   app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: root, token: "", bridgeToken: "bridge-token", tailscaleOwner: null, machines: false, sidecar: false });
   const { preferences, devices, serverBrowser } = app.context.services;
@@ -56,7 +56,7 @@ beforeAll(async () => {
   await page.evaluate(() => { let n = 0; setInterval(() => { document.body.textContent = String(n++); }, 50); });
   const watcher = devices.pair(devices.startPairing().code, "Watcher", "watch");
   if (!watcher) throw new Error("Fixture pairing failed");
-  cookie = `ovis_device=${watcher.token}`;
+  cookie = `pastir_device=${watcher.token}`;
 }, 60_000);
 
 afterAll(async () => {

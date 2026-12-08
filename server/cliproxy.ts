@@ -517,7 +517,7 @@ export class CLIProxyService {
     }
   }
 
-  /** `skipped`: accounts hidden or removed from Ovis, whose last rows stay without asking the Hub to use their credentials; one shown again is read now, alone. */
+  /** `skipped`: accounts hidden or removed from Pastir, whose last rows stay without asking the Hub to use their credentials; one shown again is read now, alone. */
   report(refresh = false, skipped: ReadonlySet<string> = new Set()): Promise<readonly ProviderUsage[]> {
     if (!this.config) return Promise.resolve([]);
     if (this.pending) return this.pending;

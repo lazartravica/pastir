@@ -80,7 +80,7 @@ async function managedFixture(supervisor?: string, slowHealth = false, home?: st
   updater.stop();
   mkdirSync(join(upstream, "server"), { recursive: true });
   const entry = `
-    process.env.OVIS_ASSETS = require("node:path").join(import.meta.dir, "..");
+    process.env.PASTIR_ASSETS = require("node:path").join(import.meta.dir, "..");
     const { createServer } = await import(${JSON.stringify(join(import.meta.dir, "index.ts"))});
     const { connectUpdater } = await import(${JSON.stringify(join(import.meta.dir, "update-api.ts"))});
     ${slowHealth ? `
@@ -104,10 +104,10 @@ async function managedFixture(supervisor?: string, slowHealth = false, home?: st
   const origin = `http://127.0.0.1:${port}`;
   const headers = { authorization: "Bearer test-managed-token", "x-herdr-update": "1" };
   const log = join(directory, "managed.log");
-  const env: Record<string, string | undefined> = { ...process.env, PORT: String(port), HOST: "127.0.0.1", OVIS_STATE_DIR: stateDir,
-    XDG_CONFIG_HOME: join(directory, "config"), OVIS_TOKEN: "test-managed-token", OVIS_AUTO_UPDATE: "0", SUPERVISOR_MARKER: join(directory, "marker") };
+  const env: Record<string, string | undefined> = { ...process.env, PORT: String(port), HOST: "127.0.0.1", PASTIR_STATE_DIR: stateDir,
+    XDG_CONFIG_HOME: join(directory, "config"), PASTIR_TOKEN: "test-managed-token", PASTIR_AUTO_UPDATE: "0", SUPERVISOR_MARKER: join(directory, "marker") };
   if (home !== undefined) {
-    for (const name of ["OVIS_STATE_DIR", "XDG_CONFIG_HOME"]) delete env[name];
+    for (const name of ["PASTIR_STATE_DIR", "XDG_CONFIG_HOME"]) delete env[name];
     // herdr's socket stays the test session's (scripts/test-herdr.ts sets it): it is looked for under $HOME otherwise
     Object.assign(env, { HOME: home, HERDR_SOCKET: process.env["HERDR_SOCKET"] });
   }
@@ -152,7 +152,7 @@ const releaseSupervisor = (broken = false) => broken ? "process.exit(3);\n" : `
   import { appendFileSync } from "node:fs";
   appendFileSync(process.env.SUPERVISOR_MARKER, "release\\n");
   const { runSupervisor } = await import(${JSON.stringify(join(import.meta.dir, "supervisor.ts"))});
-  await runSupervisor(process.env.OVIS_SOURCE_ROOT);
+  await runSupervisor(process.env.PASTIR_SOURCE_ROOT);
 `;
 function copySupervisor(into: string) {
   const transpiler = new Bun.Transpiler({ loader: "ts" });
@@ -817,7 +817,7 @@ describe("managed source updates with real Git repositories and builds", () => {
       let bootId = "";
       const realSpawn = Bun.spawn, realFetch = globalThis.fetch;
       Bun.spawn = ((_argv: string[], options: { env: Record<string, string>; ipc: (message: unknown) => void }) => {
-        bootId = options.env["OVIS_BOOT_ID"]!;
+        bootId = options.env["PASTIR_BOOT_ID"]!;
         ipc = options.ipc;
         return { exitCode: null, kill() {}, exited: Promise.resolve(0), send(message: unknown) { sent.push(message); } };
       }) as unknown as typeof Bun.spawn;
@@ -837,7 +837,7 @@ describe("managed source updates with real Git repositories and builds", () => {
       process.exit(0);
     `);
     const child = Bun.spawn([process.execPath, script], { env: { ...process.env, PORT: "59999", HOST: "127.0.0.1",
-      OVIS_STATE_DIR: stateDir, XDG_CONFIG_HOME: join(stateDir, "config"), OVIS_AUTO_UPDATE: "0" }, stdout: "pipe", stderr: "pipe" });
+      PASTIR_STATE_DIR: stateDir, XDG_CONFIG_HOME: join(stateDir, "config"), PASTIR_AUTO_UPDATE: "0" }, stdout: "pipe", stderr: "pipe" });
     const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
     const timer = setTimeout(() => child.kill("SIGKILL"), 15_000);
     try {
@@ -872,7 +872,7 @@ describe("managed source updates with real Git repositories and builds", () => {
         const sent: unknown[] = [];
         let bootId = "";
         Bun.spawn = ((_argv: string[], options: { env: Record<string, string> }) => {
-          bootId = options.env["OVIS_BOOT_ID"]!;
+          bootId = options.env["PASTIR_BOOT_ID"]!;
           return { exitCode: null, kill() {}, exited: new Promise(() => {}), send(message: unknown) { sent.push(message); } };
         }) as unknown as typeof Bun.spawn;
         globalThis.fetch = (async (url: string) => {
@@ -884,8 +884,8 @@ describe("managed source updates with real Git repositories and builds", () => {
         writeFileSync(${JSON.stringify(record)}, JSON.stringify({ urls, sent }));
         process.exit(0);
       `);
-      const child = Bun.spawn([process.execPath, script], { env: { ...process.env, PORT: "59998", HOST: "127.0.0.1", OVIS_STATE_DIR: stateDir,
-        XDG_CONFIG_HOME: join(stateDir, "config"), HERDR_SOCKET: herdrSocket ?? join(stateDir, "no-herdr.sock"), OVIS_AUTO_UPDATE: "0" }, stdout: "pipe", stderr: "pipe" });
+      const child = Bun.spawn([process.execPath, script], { env: { ...process.env, PORT: "59998", HOST: "127.0.0.1", PASTIR_STATE_DIR: stateDir,
+        XDG_CONFIG_HOME: join(stateDir, "config"), HERDR_SOCKET: herdrSocket ?? join(stateDir, "no-herdr.sock"), PASTIR_AUTO_UPDATE: "0" }, stdout: "pipe", stderr: "pipe" });
       const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
       const timer = setTimeout(() => child.kill("SIGKILL"), 15_000);
       try {
@@ -1520,16 +1520,16 @@ describe("update channels", () => {
     expect(taggedVersion(["remote-v9", ""])).toBeNull();
   });
 
-  it("reads the channel from OVIS_UPDATE_CHANNEL first, then the state dir's file, else stable", () => {
-    const appState = mkdtempSync(join(tmpdir(), "ovis-channel-"));
+  it("reads the channel from PASTIR_UPDATE_CHANNEL first, then the state dir's file, else stable", () => {
+    const appState = mkdtempSync(join(tmpdir(), "pastir-channel-"));
     try {
       expect(updateChannel({}, appState)).toBe("stable");
       writeFileSync(join(appState, UPDATE_CHANNEL_FILE), " Beta\n");
       expect(updateChannel({}, appState)).toBe("beta");
-      expect(updateChannel({ OVIS_UPDATE_CHANNEL: "stable" }, appState)).toBe("stable");
+      expect(updateChannel({ PASTIR_UPDATE_CHANNEL: "stable" }, appState)).toBe("stable");
       writeFileSync(join(appState, UPDATE_CHANNEL_FILE), "nightly");
       expect(updateChannel({}, appState)).toBe("stable");
-      expect(updateChannel({ OVIS_UPDATE_CHANNEL: "beta" }, appState)).toBe("beta");
+      expect(updateChannel({ PASTIR_UPDATE_CHANNEL: "beta" }, appState)).toBe("beta");
     } finally { rmSync(appState, { recursive: true, force: true }); }
   });
 });

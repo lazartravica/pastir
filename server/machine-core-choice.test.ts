@@ -68,7 +68,7 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
   if (beside) sessions.push({ socket_path: bridge.socket_path, label: "Default session" } as typeof sessions[number]);
   const runtimeDir = join(dir, "runtime");
   mkdirSync(runtimeDir, { recursive: true });
-  writeFileSync(join(runtimeDir, "ovis-server"), `#!/bin/sh\nshift\nexec "${process.execPath}" "${join(import.meta.dir, "remote-entry.ts")}" "$@"\n`, { mode: 0o755 });
+  writeFileSync(join(runtimeDir, "pastir-server"), `#!/bin/sh\nshift\nexec "${process.execPath}" "${join(import.meta.dir, "remote-entry.ts")}" "$@"\n`, { mode: 0o755 });
   const relays: ReturnType<typeof Bun.serve>[] = [];
   let selected = false, starts = 0, installs = 0, answering = !quiet.includes(outcome) && outcome !== "unanswered, no bundle";
   let startedWith: Parameters<typeof posixHost.start>[1] | undefined;
@@ -147,12 +147,12 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
     manager.patch(id, { enabled: true });
     return settled.promise.finally(() => { clearTimeout(timeout); off(); });
   };
-  // a PC added beside its own answering Ovis connects to it, with no choice asked, and is saved with that Ovis
-  const ownOvisAdded = (added: SetupJob) => {
+  // a PC added beside its own answering Pastir connects to it, with no choice asked, and is saved with that Pastir
+  const ownPastirAdded = (added: SetupJob) => {
     expect(added).toMatchObject({ phase: "connected", runtime: "herdr-core" });
     expect(added.action_required ?? null).toBeNull();
     expect(added.found_herdr_sessions).toBeUndefined();
-    expect(manager.list().find((pc) => pc.id === added.machine_id)?.target).toEqual({ destination: "fixture-added", own_ovis: socket });
+    expect(manager.list().find((pc) => pc.id === added.machine_id)?.target).toEqual({ destination: "fixture-added", own_pastir: socket });
   };
   try {
     if (outcome === "default bridge") {
@@ -162,7 +162,7 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
         expect(reconnect.action_required ?? null).toBeNull();
         expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ state: "connected", runtime: "herdr", action_required: null });
       }
-      ownOvisAdded(await add({ destination: "fixture-added" }));
+      ownPastirAdded(await add({ destination: "fixture-added" }));
       expect(starts).toBe(0);
       return;
     }
@@ -170,37 +170,37 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
       const saved = await run({ destination: "fixture-only" }, false);
       expect(saved).toMatchObject({ phase: "connected", runtime: "herdr" });
       expect(saved.action_required ?? null).toBeNull();
-      // Advanced settings' "herdr instead of Ovis" adds the PC on its herdr, beside the Ovis
+      // Advanced settings' "herdr instead of Pastir" adds the PC on its herdr, beside the Pastir
       expect(await add({ destination: "fixture-herdr", start_new_herdr: true })).toMatchObject({ phase: "connected", runtime: "herdr", target: { destination: "fixture-herdr", start_new_herdr: true } });
-      ownOvisAdded(await add({ destination: "fixture-added" }));
+      ownPastirAdded(await add({ destination: "fixture-added" }));
       expect(starts).toBe(0);
       return;
     }
     if (outcome === "default herdr older peer") {
-      ownOvisAdded(await add({ destination: "fixture-added" }));
+      ownPastirAdded(await add({ destination: "fixture-added" }));
       expect(starts).toBe(0);
       return;
     }
     if (bare) {
       const added = await add({ destination: "fixture-added" });
       if (outcome === "older peer, no bundle, bridged") {
-        ownOvisAdded(added);
+        ownPastirAdded(added);
         expect(starts).toBe(0);
         return;
       }
       if (outcome === "herdr stopped, no bundle") {
-        ownOvisAdded(added);
+        ownPastirAdded(added);
         expect(starts).toBe(0);
         return;
       }
       if (outcome === "unanswered, no bundle") {
         expect(added.phase).toBe("approval");
         expect(added.action_required ?? null).toBeNull();
-        expect(added.found_ovis).toBeUndefined();
+        expect(added.found_pastir).toBeUndefined();
         expect(starts).toBe(0);
         return;
       }
-      ownOvisAdded(added);
+      ownPastirAdded(added);
       const chosen = await add({ destination: "fixture-default", herdr_socket: bridge.socket_path });
       expect(chosen.phase).toBe("approval");
       expect(starts).toBe(0);
@@ -212,7 +212,7 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
       const typed = await add({ destination: "fixture-typed", session: "work" });
       expect(typed.phase).toBe("approval");
       expect(typed.action_required ?? null).toBeNull();
-      expect(typed.found_ovis).toBeUndefined();
+      expect(typed.found_pastir).toBeUndefined();
       expect(typed.found_herdr_sessions).toBeUndefined();
       manager.action(typed.id, { action: "approve" });
       await reached(typed, ["failed", "connected"]);
@@ -251,36 +251,36 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
     if (outcome === "unbridged herdr") {
       const reconnect = await run({ destination: "fixture-only" });
       expect(reconnect.action_required).not.toBe("choose_herdr");
-      expect(reconnect.found_ovis).toBeUndefined();
+      expect(reconnect.found_pastir).toBeUndefined();
       expect(manager.list().find((pc) => pc.id === id)?.action_required).not.toBe("choose_herdr");
       expect(starts).toBe(1);
       const asked = await run({ destination: "fixture-only" }, false);
       expect(asked.action_required).not.toBe("choose_herdr");
-      expect(asked.found_ovis).toBeUndefined();
+      expect(asked.found_pastir).toBeUndefined();
       expect(asked.phase).toBe("approval");
       expect(starts).toBe(1);
       return;
     }
     const offer = await run({ destination: "fixture-only" }, false);
     if (outcome === "unanswered other name") {
-      expect(offer.found_ovis ?? []).not.toContainEqual(expect.objectContaining({ socket_path: socket }));
+      expect(offer.found_pastir ?? []).not.toContainEqual(expect.objectContaining({ socket_path: socket }));
       return;
     }
-    expect(offer).toMatchObject({ phase: "failed", action_required: "choose_herdr", found_herdr_sessions: sessions, found_ovis: [{ socket_path: socket, runtime: "herdr-core" }] });
-    // its registered port tells it apart from another Ovis on that PC; it runs this app's release, so it is not marked newer
-    expect(offer.found_ovis).toEqual([{ socket_path: socket, runtime: "herdr-core", port: 12345 }]);
+    expect(offer).toMatchObject({ phase: "failed", action_required: "choose_herdr", found_herdr_sessions: sessions, found_pastir: [{ socket_path: socket, runtime: "herdr-core" }] });
+    // its registered port tells it apart from another Pastir on that PC; it runs this app's release, so it is not marked newer
+    expect(offer.found_pastir).toEqual([{ socket_path: socket, runtime: "herdr-core", port: 12345 }]);
     expect(starts).toBe(0);
     if (quiet.includes(outcome)) {
       expect(offer.error).not.toContain("127.0.0.1");
-      expect(offer.error).not.toBe("Start Ovis on that PC, or start a new herdr here");
-      const waiting = await run({ destination: "fixture-only", own_ovis: socket }, false);
-      expect(waiting).toMatchObject({ phase: "failed", action_required: "choose_herdr", error: offer.error, found_ovis: [{ socket_path: socket, runtime: "herdr-core" }] });
+      expect(offer.error).not.toBe("Start Pastir on that PC, or start a new herdr here");
+      const waiting = await run({ destination: "fixture-only", own_pastir: socket }, false);
+      expect(waiting).toMatchObject({ phase: "failed", action_required: "choose_herdr", error: offer.error, found_pastir: [{ socket_path: socket, runtime: "herdr-core" }] });
       expect(starts).toBe(0);
       expect(manager.endpoint(id)).toBeUndefined();
       expect(retries).not.toHaveBeenCalled();
       answering = true;
     }
-    expect((await run({ destination: "fixture-only", own_ovis: socket })).phase).toBe("connected");
+    expect((await run({ destination: "fixture-only", own_pastir: socket })).phase).toBe("connected");
     retries.mockClear();
     selected = true;
     if (outcome === "gone" || outcome === "symlink") rmSync(registration);
@@ -308,13 +308,13 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
       if (outcome === "foreign root parent") foreign = dirname(dir);
       // an XDG_RUNTIME_DIR of the account's own that is not /run/user/<uid> is no root of its own
       if (outcome === "runtime dir") { home = join(dir, "home"); mkdirSync(home); symlinkSync(join(dir, ".config"), join(home, ".config")); xdgRuntime = dir; }
-      for (const attach of [() => run({ destination: "fixture-only", own_ovis: socket }), reconnect]) {
+      for (const attach of [() => run({ destination: "fixture-only", own_pastir: socket }), reconnect]) {
         retries.mockClear();
         const settled = await attach();
         if (typeof settled !== "string") expect(settled).toMatchObject({ phase: "failed", action_required: "choose_herdr" });
         else expect(settled).toBe("decision");
-        expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ state: "error", action_required: "choose_herdr", target: { own_ovis: socket } });
-        expect(manager.list().find((pc) => pc.id === id)?.error).not.toBe("Start Ovis on that PC, or start a new herdr here");
+        expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ state: "error", action_required: "choose_herdr", target: { own_pastir: socket } });
+        expect(manager.list().find((pc) => pc.id === id)?.error).not.toBe("Start Pastir on that PC, or start a new herdr here");
         expect(manager.endpoint(id)).toBeUndefined();
         expect(retries).not.toHaveBeenCalled();
         manager.patch(id, { enabled: false });
@@ -328,11 +328,11 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
       expect(await reconnect()).toBe("retry");
       expect(starts).toBe(0);
       expect(installs).toBe(0);
-      expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ error: "Ovis on this PC is running but not answering right now. Try it again in a moment, or start a new herdr here.", action_required: null, target: { own_ovis: socket } });
+      expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ error: "Pastir on this PC is running but not answering right now. Try it again in a moment, or start a new herdr here.", action_required: null, target: { own_pastir: socket } });
       for (const command of commands) expect(command).not.toContain(descriptor.token);
       return;
     }
-    const chosen = await run({ destination: "fixture-only", own_ovis: socket }, !["gone", "stopped after proof", ...open].includes(outcome));
+    const chosen = await run({ destination: "fixture-only", own_pastir: socket }, !["gone", "stopped after proof", ...open].includes(outcome));
     const connects = ["connect", "birthless", "older peer"].includes(outcome);
     expect(chosen.phase).toBe(connects ? "connected" : "failed");
     expect(starts).toBe(0);
@@ -341,24 +341,24 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
     for (const command of commands) expect(command).not.toContain(descriptor.token);
     if (connects) {
       expect(chosen.runtime).toBe("herdr-core");
-      expect(manager.list().find((pc) => pc.id === chosen.machine_id)).toMatchObject({ runtime: "herdr-core", target: { own_ovis: socket }, snapshot: { workspaces: [{ id: "core-work" }] } });
+      expect(manager.list().find((pc) => pc.id === chosen.machine_id)).toMatchObject({ runtime: "herdr-core", target: { own_pastir: socket }, snapshot: { workspaces: [{ id: "core-work" }] } });
       manager.patch(chosen.machine_id!, { enabled: false });
       expect(manager.list().find((pc) => pc.id === chosen.machine_id)?.runtime).toBeUndefined();
     } else if (outcome === "newer bundle") {
       expect(chosen).toMatchObject({ phase: "failed", action_required: "setup" });
-      expect(chosen.error).not.toBe("Start Ovis on that PC, or start a new herdr here");
-      expect(chosen.found_ovis).toBeUndefined();
+      expect(chosen.error).not.toBe("Start Pastir on that PC, or start a new herdr here");
+      expect(chosen.found_pastir).toBeUndefined();
       expect(manager.endpoint(chosen.machine_id!)).toBeUndefined();
     } else if (open.includes(outcome)) {
-      expect(chosen).toMatchObject({ action_required: "choose_herdr", found_herdr_sessions: sessions, found_ovis: [{ socket_path: socket, runtime: "herdr-core" }] });
-      expect(chosen.error).not.toBe("Start Ovis on that PC, or start a new herdr here");
+      expect(chosen).toMatchObject({ action_required: "choose_herdr", found_herdr_sessions: sessions, found_pastir: [{ socket_path: socket, runtime: "herdr-core" }] });
+      expect(chosen.error).not.toBe("Start Pastir on that PC, or start a new herdr here");
       expect(manager.endpoint(chosen.machine_id!)).toBeUndefined();
-      expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ action_required: "choose_herdr", found_ovis: [{ socket_path: socket, runtime: "herdr-core" }] });
+      expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ action_required: "choose_herdr", found_pastir: [{ socket_path: socket, runtime: "herdr-core" }] });
       expect(retries).not.toHaveBeenCalled();
     } else {
-      expect(chosen).toMatchObject({ action_required: "choose_herdr", error: "Start Ovis on that PC, or start a new herdr here", found_herdr_sessions: sessions });
+      expect(chosen).toMatchObject({ action_required: "choose_herdr", error: "Start Pastir on that PC, or start a new herdr here", found_herdr_sessions: sessions });
       expect(manager.endpoint(chosen.machine_id!)).toBeUndefined();
-      expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ action_required: "choose_herdr", error: "Start Ovis on that PC, or start a new herdr here", found_herdr_sessions: sessions });
+      expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ action_required: "choose_herdr", error: "Start Pastir on that PC, or start a new herdr here", found_herdr_sessions: sessions });
       expect(retries).not.toHaveBeenCalled();
     }
   } finally {
@@ -367,11 +367,11 @@ it.each(["connect", "default bridge", "default herdr", "default herdr chosen", "
   }
 });
 
-it.each(["registration removed", "process stopped"])("retries a saved PC whose chosen Ovis is gone instead of asking: %s", async (gone) => {
+it.each(["registration removed", "process stopped"])("retries a saved PC whose chosen Pastir is gone instead of asking: %s", async (gone) => {
   const dir = mkdtempSync(join(tmpdir(), "machine-core-gone-"));
   const id = "12345678-1234-1234-1234-123456789abe";
-  const socket = "/home/fixture/.config/ovis/hc-adapter.sock";
-  writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id, name: "fixture", enabled: false, target: { destination: "fixture-only", own_ovis: socket } }]));
+  const socket = "/home/fixture/.config/pastir/hc-adapter.sock";
+  writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id, name: "fixture", enabled: false, target: { destination: "fixture-only", own_pastir: socket } }]));
   const descriptor = { socket_path: socket, pid: 4242, port: 12345, token: "a".repeat(64), bridge_protocol: BRIDGE_PROTOCOL, bundle_version: REMOTE_BUNDLE_VERSION, managed_remote: false };
   const listed = gone === "registration removed" ? [] : [descriptor];
   let starts = 0;
@@ -394,7 +394,7 @@ it.each(["registration removed", "process stopped"])("retries a saved PC whose c
     manager.patch(id, { enabled: true });
     expect(await settled.promise).toBe("retry");
     expect(starts).toBe(0);
-    expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ error: "Start Ovis on that PC, or start a new herdr here", action_required: null, target: { own_ovis: socket } });
+    expect(manager.list().find((pc) => pc.id === id)).toMatchObject({ error: "Start Pastir on that PC, or start a new herdr here", action_required: null, target: { own_pastir: socket } });
   } finally {
     clearTimeout(timeout); off(); manager.stop(); retries.mockRestore(); mocks.forEach((mock) => mock.mockRestore()); rmSync(dir, { recursive: true, force: true });
   }
@@ -403,7 +403,7 @@ it.each(["registration removed", "process stopped"])("retries a saved PC whose c
 it.each(["connection dropped", "discovery unavailable"])("tells why the choice could not list sessions: %s", async (failure) => {
   const dir = mkdtempSync(join(tmpdir(), "machine-core-discovery-"));
   const id = "12345678-1234-1234-1234-123456789abc";
-  const socket = "/home/fixture/.config/ovis/hc-adapter.sock";
+  const socket = "/home/fixture/.config/pastir/hc-adapter.sock";
   writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id, name: "fixture", enabled: false, target: { destination: "fixture-only" } }]));
   const dropped = failure === "connection dropped";
   let starts = 0;
@@ -422,7 +422,7 @@ it.each(["connection dropped", "discovery unavailable"])("tells why the choice c
       let job: SetupJob | undefined;
       const timeout = setTimeout(() => { off(); reject(new Error("setup did not settle")); }, 5000);
       const off = manager.subscribe(() => { if (job && ["failed", "connected"].includes(job.phase)) { clearTimeout(timeout); off(); resolve(job); } });
-      job = manager.setup({ destination: "fixture-only", own_ovis: socket, machine_id: id }, {});
+      job = manager.setup({ destination: "fixture-only", own_pastir: socket, machine_id: id }, {});
     });
     expect(job.phase).toBe("failed");
     expect(starts).toBe(0);
@@ -430,16 +430,16 @@ it.each(["connection dropped", "discovery unavailable"])("tells why the choice c
       expect(job.error).toBe("Connection to fixture-only closed by remote host.");
       expect(job.action_required).not.toBe("choose_herdr");
       expect(job.found_herdr_sessions).toBeUndefined();
-    } else expect(job).toMatchObject({ action_required: "choose_herdr", error: "Start Ovis on that PC, or start a new herdr here", found_herdr_sessions: [] });
+    } else expect(job).toMatchObject({ action_required: "choose_herdr", error: "Start Pastir on that PC, or start a new herdr here", found_herdr_sessions: [] });
   } finally {
     manager.stop(); mocks.forEach((mock) => mock.mockRestore()); rmSync(dir, { recursive: true, force: true });
   }
 });
 
-it("asks for a new choice instead of retrying when a saved Windows PC is set to use its own Ovis server", async () => {
+it("asks for a new choice instead of retrying when a saved Windows PC is set to use its own Pastir server", async () => {
   const dir = mkdtempSync(join(tmpdir(), "machine-core-windows-"));
   const id = "12345678-1234-1234-1234-123456789abd";
-  writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id, name: "fixture", enabled: false, target: { destination: "fixture-only", own_ovis: "/home/fixture/.config/ovis/hc-adapter.sock" } }]));
+  writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id, name: "fixture", enabled: false, target: { destination: "fixture-only", own_pastir: "/home/fixture/.config/pastir/hc-adapter.sock" } }]));
   const mocks = [
     spyOn(SshConnection.prototype, "start").mockResolvedValue(undefined),
     spyOn(SshConnection.prototype, "close").mockImplementation(() => {}),

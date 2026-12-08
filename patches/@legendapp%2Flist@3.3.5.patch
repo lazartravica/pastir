@@ -44,14 +44,14 @@ index 95465f2ab89ce41a10553f58af83618f7310e83c..cb92502393ab9dcfc6fc7522722b3008
    return offset;
  }
  
-+// Notify Ovis around actual instant writes, including delayed scrollToEnd and row adjustments.
++// Notify Pastir around actual instant writes, including delayed scrollToEnd and row adjustments.
 +// A before notification lets it see native movement not yet reported by a scroll event.
 +function layoutScrollWrite(node, write) {
 +  var _a3, _b;
 +  const NodeEvent = (_b = (_a3 = node.ownerDocument) == null ? void 0 : _a3.defaultView) == null ? Event : _b.Event;
-+  node.dispatchEvent(new NodeEvent("ovis:layout-scroll-start", { bubbles: true }));
++  node.dispatchEvent(new NodeEvent("pastir:layout-scroll-start", { bubbles: true }));
 +  try { write(); }
-+  finally { node.dispatchEvent(new NodeEvent("ovis:layout-scroll-end", { bubbles: true })); }
++  finally { node.dispatchEvent(new NodeEvent("pastir:layout-scroll-end", { bubbles: true })); }
 +}
 +
  // src/core/clampScrollOffset.ts

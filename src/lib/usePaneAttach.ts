@@ -96,7 +96,7 @@ export function usePaneAttach(deps: PaneAttachDeps): void {
     // a record past its TTL, an undated one, and a hand-edited one all restore as nothing held
     let saved = EMPTY_DRAFT;
     try {
-      saved = paneId ? restoreDraft(paneLifetimes.paneStorage.getItem(`ovis:terminal-draft:${paneStorageId(machineId, paneId)}`), Date.now()) : EMPTY_DRAFT;
+      saved = paneId ? restoreDraft(paneLifetimes.paneStorage.getItem(`pastir:terminal-draft:${paneStorageId(machineId, paneId)}`), Date.now()) : EMPTY_DRAFT;
     } catch {}
     setDraft(holdBefore(paneId ? socket.takeUnconfirmedInput(paneId) : [], saved));
     // and a key sent to it as a password that such a connection never confirmed: said, as nothing of it is kept

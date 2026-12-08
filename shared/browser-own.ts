@@ -1,11 +1,11 @@
 /**
- * The person's own browsers an agent's browser calls can drive instead of the Ovis one (server/browser-host/own.ts finds
+ * The person's own browsers an agent's browser calls can drive instead of the Pastir one (server/browser-host/own.ts finds
  * them, host.ts attaches to the one chosen): Chromium browsers the person opened to agents once, from
  * chrome://inspect/#remote-debugging ("Allow remote debugging for this browser instance"). Such a browser writes the
  * port of its debugging socket in DevToolsActivePort in its user data folder, which is where each is looked for.
  *
- * The shared `agentBrowser` setting names the one agents use: "ovis" (the Ovis browser: the desktop app's built-in one,
- * or the one a PC's server runs) or one of these ids. Absent, or any other value, is "ovis".
+ * The shared `agentBrowser` setting names the one agents use: "pastir" (the Pastir browser: the desktop app's built-in one,
+ * or the one a PC's server runs) or one of these ids. Absent, or any other value, is "pastir".
  */
 export const OWN_BROWSERS = [
   { id: "chrome", name: "Chrome", folders: { darwin: "Google/Chrome", linux: "google-chrome", win32: "Google\\Chrome\\User Data" } },
@@ -17,14 +17,14 @@ export const OWN_BROWSERS = [
 ] as const satisfies readonly { id: string; name: string; folders: Partial<Record<"darwin" | "linux" | "win32", string>> }[];
 
 export type OwnBrowserId = (typeof OWN_BROWSERS)[number]["id"];
-export const OVIS_AGENT_BROWSER = "ovis";
-export type AgentBrowserChoice = typeof OVIS_AGENT_BROWSER | OwnBrowserId;
+export const PASTIR_AGENT_BROWSER = "pastir";
+export type AgentBrowserChoice = typeof PASTIR_AGENT_BROWSER | OwnBrowserId;
 
 /**
  * How a browser of the person's stands for agents on a PC:
  * - `needs_step`: installed, but not opened to agents (or closed): the one-time step in it is still to do, or it is to open
- * - `ready`: open to agents; Ovis connects when an agent first asks, and the browser asks the person to allow it once
- * - `connected`: Ovis holds its connection now
+ * - `ready`: open to agents; Pastir connects when an agent first asks, and the browser asks the person to allow it once
+ * - `connected`: Pastir holds its connection now
  */
 export type OwnBrowserState = "needs_step" | "ready" | "connected";
 
@@ -44,9 +44,9 @@ export function ownBrowser(id: string): (typeof OWN_BROWSERS)[number] | null {
   return OWN_BROWSERS.find((browser) => browser.id === id) ?? null;
 }
 
-/** the `agentBrowser` setting as it is read: one of the known browsers, else the Ovis browser */
+/** the `agentBrowser` setting as it is read: one of the known browsers, else the Pastir browser */
 export function agentBrowserChoice(value: unknown): AgentBrowserChoice {
-  return typeof value === "string" && ownBrowser(value) !== null ? value as OwnBrowserId : OVIS_AGENT_BROWSER;
+  return typeof value === "string" && ownBrowser(value) !== null ? value as OwnBrowserId : PASTIR_AGENT_BROWSER;
 }
 
 /** a server's answer as a page reads it; null when it is none */

@@ -119,10 +119,10 @@ describe.skipIf(!posix)("omp's approval hook", () => {
     for (const after of ["--no-tools", "--no-tools=true"]) expect(hub.launchArgs("omp", "p1", ["--", after], "19.2.1")?.[0], after).toBe("-e");
   });
 
-  it("answers omp's own dialog for a shell command from Ovis's card, the dialog closed", async () => {
+  it("answers omp's own dialog for a shell command from Pastir's card, the dialog closed", async () => {
     const { hub, held } = hubIn();
     const omp = await loaded(hub.launchArgs("omp", "p1", undefined, "18.14.0")!);
-    const command = "cat <<'EOF' > a.txt\nfirst line\n\tsecond\nEOF\necho \"안녕 'Ovis'\" | wc -l";
+    const command = "cat <<'EOF' > a.txt\nfirst line\n\tsecond\nEOF\necho \"안녕 'Pastir'\" | wc -l";
     for (const [decision, answer] of [["allow", "once"], ["deny", "deny"]] as const) {
       const holding = held();
       const choice = omp.call(command);

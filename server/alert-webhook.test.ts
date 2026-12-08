@@ -49,7 +49,7 @@ let stateDir: string;
 let destination: ReturnType<typeof startDestination>;
 
 beforeEach(() => {
-  stateDir = mkdtempSync(join(tmpdir(), "ovis-webhook-"));
+  stateDir = mkdtempSync(join(tmpdir(), "pastir-webhook-"));
   destination = startDestination();
 });
 
@@ -86,7 +86,7 @@ describe("alert webhook presets", () => {
 
     const link = "https://pc.tail.ts.net:7421/?pane=w1%3Ap1&view=chat";
     const [slack, discord, ntfy, telegram, json] = destination.received;
-    expect(JSON.parse(slack!.body)).toEqual({ text: `Work PC · codex: waiting for your input\n<${link}|Open in Ovis>` });
+    expect(JSON.parse(slack!.body)).toEqual({ text: `Work PC · codex: waiting for your input\n<${link}|Open in Pastir>` });
     expect(JSON.parse(discord!.body)).toEqual({ content: `Work PC · codex: waiting for your input\n${link}`, allowed_mentions: { parse: [] } });
     expect(ntfy!.body).toBe("Work PC · codex: waiting for your input");
     expect(ntfy!.headers.get("click")).toBe(link);
@@ -149,7 +149,7 @@ describe("alert webhook presets", () => {
   it("keeps the link base a relay request cannot give", async () => {
     const hook = webhook();
     hook.save({ preset: "json", url: destination.url() }, "https://pc.example:7421");
-    hook.save({ preset: "json", alerts: { input: true, done: "always" } }, "https://relay.ovis.invalid");
+    hook.save({ preset: "json", alerts: { input: true, done: "always" } }, "https://relay.pastir.invalid");
     hook.send(alert);
     await hook.settled();
     expect(JSON.parse(destination.received[0]!.body).url).toBe("https://pc.example:7421/?pane=w1%3Ap1&view=chat");
@@ -157,7 +157,7 @@ describe("alert webhook presets", () => {
 
   it("keeps a reachable link base when this PC's own loopback address saves, and says when none is known", async () => {
     const hook = webhook();
-    expect(hook.save({ preset: "json", url: destination.url() }, "https://relay.ovis.invalid").reachable_link).toBe(false);
+    expect(hook.save({ preset: "json", url: destination.url() }, "https://relay.pastir.invalid").reachable_link).toBe(false);
     expect(hook.save({ preset: "json" }, "http://127.0.0.1:7317").reachable_link).toBe(false);
     expect(hook.save({ preset: "json" }, "https://pc.tailnet.example").reachable_link).toBe(true);
     expect(hook.save({ preset: "json", alerts: { input: true, done: "always" } }, "http://127.0.0.1:7317").reachable_link).toBe(true);
@@ -205,7 +205,7 @@ describe("alert webhook delivery", () => {
     expect(hook.view().last_error).toBe("HTTP 404");
     expect(await hook.test()).toEqual({ ok: true });
     expect(hook.view()).toMatchObject({ last_error: null });
-    expect(JSON.parse(destination.received[1]!.body)).toEqual({ type: "test", text: "Ovis: alerts reach this destination" });
+    expect(JSON.parse(destination.received[1]!.body)).toEqual({ type: "test", text: "Pastir: alerts reach this destination" });
   });
 });
 

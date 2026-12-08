@@ -142,7 +142,7 @@ describe("settings on a Mac", () => {
     const saved = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     const as = (userAgent: string) => Object.defineProperty(globalThis, "navigator", { value: { userAgent, platform: "MacIntel" }, configurable: true });
     try {
-      as("Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15 OvisMac/1.0.0");
+      as("Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15 PastirMac/1.0.0");
       expect([settingsCommaHere(true), settingsCommaHere(false)]).toEqual([true, false]);
       expect(shortcutConflict("palette", ["meta+,"], {}, true)).toBe(true);
       expect(shortcutConflict("palette", ["meta+,"], { settings: null }, true)).toBe(false);

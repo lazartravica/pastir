@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { OVIS_LAYOUT_DOC, OVIS_LAYOUT_SCHEMA } from "../../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC, PASTIR_LAYOUT_SCHEMA } from "../../server/herdr-core/layout-doc.ts";
 import { agents } from "../testing/fixtures/agents.ts";
 import { demo } from "../testing/fixtures/demo.ts";
 import { Run } from "../testing/run.ts";
@@ -355,10 +355,10 @@ describe("a rerun of the screen on the same core", () => {
     const folder = scratch();
     const core = new FakeHcCore();
     demo.build(core);
-    const layout = (zoomed: string | null) => ({ schema: 1, workspaces: [{ id: "w-ovis", tabs: [{
+    const layout = (zoomed: string | null) => ({ schema: 1, workspaces: [{ id: "w-pastir", tabs: [{
       id: "t-main", root: { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } }, zoomed,
     }] }] });
-    core.docs.set(OVIS_LAYOUT_DOC, { value: layout("t2"), version: 1 });
+    core.docs.set(PASTIR_LAYOUT_DOC, { value: layout("t2"), version: 1 });
     const before = await first(core, folder, cols);
     expect(before.loop.model().focus.panes["t-main"]).toBe("t1");
     await close(before);
@@ -366,7 +366,7 @@ describe("a rerun of the screen on the same core", () => {
     expect(again.loop.panes.views().filter((view) => !view.covered).map((view) => view.terminal)).toEqual(["t2"]);
     expect(again.loop.model().notices.map((notice) => notice.code)).not.toContain("view_moved");
     expect(again.loop.model().focus.panes["t-main"]).toBe("t1");
-    await again.loop.link.call("doc.set", { name: OVIS_LAYOUT_DOC, value: layout(null), version: 1 });
+    await again.loop.link.call("doc.set", { name: PASTIR_LAYOUT_DOC, value: layout(null), version: 1 });
     await again.advance(200);
     await again.live();
     again.type("z");
@@ -390,8 +390,8 @@ describe("a rerun of the screen on the same core", () => {
     const files = readdirSync(folder);
     expect(files).toEqual(["view-fake0000.json"]);
     const text = readFileSync(join(folder, files[0]!), "utf8");
-    // names would show as JSON strings ("ovis"); the ids of the fake core contain them (w-ovis), so the quotes count
-    for (const secret of ["typed-secret", "printed-secret", "\"ovis\"", "\"main\"", "\"logs\"", "shell", "files", "문서", "안녕"]) expect({ secret, found: text.includes(secret) }).toEqual({ secret, found: false });
+    // names would show as JSON strings ("pastir"); the ids of the fake core contain them (w-pastir), so the quotes count
+    for (const secret of ["typed-secret", "printed-secret", "\"pastir\"", "\"main\"", "\"logs\"", "shell", "files", "문서", "안녕"]) expect({ secret, found: text.includes(secret) }).toEqual({ secret, found: false });
     const again = await first(core, folder, 45, 30);
     expect(again.loop.model().focus.panes["t-main"]).toBe("t2");
     expect(again.loop.panes.views().map((view) => view.terminal).sort()).toEqual(["t1", "t2"]);
@@ -406,7 +406,7 @@ describe("a rerun of the screen on the same core", () => {
     const run = await first(core, folder);
     await run.keys("ctrl+b,n");
     await run.advance(1);
-    expect(run.loop.model().focus.tabs["w-ovis"]).toBe("t-logs");
+    expect(run.loop.model().focus.tabs["w-pastir"]).toBe("t-logs");
     expect(run.loop.model().notices.map((notice) => [notice.code, notice.data])).toEqual([["view_unread", { reason: "unreadable" }], ["view_unsaved", { reason: "EEXIST" }]]);
   }, TEST_MS);
 
@@ -418,7 +418,7 @@ describe("a rerun of the screen on the same core", () => {
     await run.keys("ctrl+b,n");
     await run.advance(1);
     const kept = readFileSync(join(folder, "view-coreone.json"), "utf8");
-    expect(JSON.parse(kept).focus.tabs["w-ovis"]).toBe("t-logs");
+    expect(JSON.parse(kept).focus.tabs["w-pastir"]).toBe("t-logs");
     await run.cutLine();
     await run.advance(1_000);
     const other = new FakeHcCore({ core: { id: "coretwo", name: "two" } });
@@ -427,7 +427,7 @@ describe("a rerun of the screen on the same core", () => {
     try {
       await run.advance(10_000);
       expect(run.loop.link.state).toMatchObject({ kind: "Online", epoch: 2 });
-      expect(run.loop.model().focus.workspace).not.toBe("w-ovis");
+      expect(run.loop.model().focus.workspace).not.toBe("w-pastir");
       expect(readFileSync(join(folder, "view-coreone.json"), "utf8")).toBe(kept);
       // the second core's world went to its own file once its hello said whose it is
       expect(JSON.parse(readFileSync(join(folder, "view-coretwo.json"), "utf8")).focus.workspace).toBe(run.loop.model().focus.workspace);
@@ -445,19 +445,19 @@ describe("a rerun of the screen on the same core", () => {
     const file = () => JSON.parse(readFileSync(join(folder, "view-fake0000.json"), "utf8")).focus;
     await run.keys("ctrl+b,n");
     await run.advance(1);
-    expect(file().tabs["w-ovis"]).toBe("t-logs");
+    expect(file().tabs["w-pastir"]).toBe("t-logs");
     await run.cutLine();
     await run.advance(1_000);
     await run.keys("ctrl+b,n");
     await run.advance(1);
-    expect(run.loop.model().focus.tabs["w-ovis"]).toBe("t-main");
+    expect(run.loop.model().focus.tabs["w-pastir"]).toBe("t-main");
     await run.listen();
     await run.advance(10_000);
     expect(run.loop.link.state).toMatchObject({ kind: "Online", epoch: 2 });
-    expect(file().tabs["w-ovis"]).toBe("t-main");
+    expect(file().tabs["w-pastir"]).toBe("t-main");
     await run.keys("ctrl+b,n");
     await run.advance(1);
-    expect(file().tabs["w-ovis"]).toBe("t-logs");
+    expect(file().tabs["w-pastir"]).toBe("t-logs");
     expect(run.loop.model().notices.map((notice) => notice.code)).toEqual([]);
   }, TEST_MS);
 
@@ -467,15 +467,15 @@ describe("a rerun of the screen on the same core", () => {
     demo.build(core);
     const before = await first(core, folder);
     await before.keys("ctrl+b,n");
-    expect(before.loop.model().focus.tabs["w-ovis"]).toBe("t-logs");
+    expect(before.loop.model().focus.tabs["w-pastir"]).toBe("t-logs");
     await before.cutLine();
     await before.advance(1_000);
     await before.keys("ctrl+b,n");
     expect(before.loop.link.state.kind).toBe("Offline");
-    expect(before.loop.model().focus.tabs["w-ovis"]).toBe("t-main");
+    expect(before.loop.model().focus.tabs["w-pastir"]).toBe("t-main");
     await close(before);
     const again = await first(core, folder);
-    expect(again.loop.model().focus.tabs["w-ovis"]).toBe("t-main");
+    expect(again.loop.model().focus.tabs["w-pastir"]).toBe("t-main");
   }, TEST_MS);
 
   it.each([["coreone", false], ["coretwo", false], ["coreone", true], ["coretwo", true]] as const)("an empty core's pending Logs view only follows its own core (reconnect: %s, initially empty: %s)", async (id, initiallyEmpty) => {
@@ -488,10 +488,10 @@ describe("a rerun of the screen on the same core", () => {
     await close(before);
     const file = join(folder, "view-coreone.json");
     const kept = readFileSync(file, "utf8");
-    expect(JSON.parse(kept).focus.tabs["w-ovis"]).toBe("t-logs");
+    expect(JSON.parse(kept).focus.tabs["w-pastir"]).toBe("t-logs");
     // another screen holds the claim to open the first workspace (tui/core/layout.ts `claimFirst`): this one leaves the core empty
     const claimed = (core: FakeHcCore) => {
-      core.docs.set(OVIS_LAYOUT_DOC, { value: { schema: OVIS_LAYOUT_SCHEMA, workspaces: [], first_workspace: { opening: true, until: FIRST_CLAIM_MS } }, version: 1 });
+      core.docs.set(PASTIR_LAYOUT_DOC, { value: { schema: PASTIR_LAYOUT_SCHEMA, workspaces: [], first_workspace: { opening: true, until: FIRST_CLAIM_MS } }, version: 1 });
       return core;
     };
     const empty = await Run.start({ core: claimed(new FakeHcCore(options("coreone"))), views: new ViewStore(folder) });
@@ -511,8 +511,8 @@ describe("a rerun of the screen on the same core", () => {
         await empty.advance(100);
       }
       const tab = id === "coreone" ? "t-logs" : "t-main";
-      expect(empty.loop.model().focus.tabs["w-ovis"]).toBe(tab);
-      expect(JSON.parse(readFileSync(join(folder, `view-${id}.json`), "utf8")).focus.tabs["w-ovis"]).toBe(tab);
+      expect(empty.loop.model().focus.tabs["w-pastir"]).toBe(tab);
+      expect(JSON.parse(readFileSync(join(folder, `view-${id}.json`), "utf8")).focus.tabs["w-pastir"]).toBe(tab);
       if (id !== "coreone") expect(readFileSync(file, "utf8")).toBe(kept);
       // When A creates new terminals after its empty snapshot, their addresses match but their birth times do not.
       expect(empty.loop.model().notices.some(({ code }) => code === "view_moved")).toBe(initiallyEmpty && id === "coreone");

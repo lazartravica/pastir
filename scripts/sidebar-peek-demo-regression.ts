@@ -38,10 +38,10 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-peek-", prefix: "/" }, async 
         const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await installClock(page);
-        await context.addInitScript((value) => { if (localStorage.getItem("ovis:settings") === null) { localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: value })); localStorage.setItem("ovis:sidebar-filter-shown", "true"); } }, theme);
+        await context.addInitScript((value) => { if (localStorage.getItem("pastir:settings") === null) { localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: value })); localStorage.setItem("pastir:sidebar-filter-shown", "true"); } }, theme);
         // the row opened from the peek is the Claude pane's: its turn stays at work, or on a slow runner
         // the end the demo times 4.5s in folds that row away first
-        await context.addInitScript(() => Reflect.set(window, "__ovisDemoHoldTurn", true));
+        await context.addInitScript(() => Reflect.set(window, "__pastirDemoHoldTurn", true));
 
         await page.goto(url("&sidebar=hidden"));
         await page.locator(".app.sidebar-collapsed").waitFor();
@@ -57,7 +57,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-peek-", prefix: "/" }, async 
         const setting = page.locator(".settings-dialog").getByRole("switch", { name: "Show the sidebar on hover", exact: true });
         assert.equal(await setting.getAttribute("aria-checked"), "false", "off by default in Settings");
         await setting.click();
-        await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").sidebarPeek === true);
+        await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").sidebarPeek === true);
         if (evidence) {
           mkdirSync(evidence, { recursive: true });
           await setting.evaluate((element) => element.scrollIntoView({ block: "center" }));
@@ -181,7 +181,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-peek-", prefix: "/" }, async 
     {
       const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: theme });
       try {
-        await context.addInitScript((value) => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: value, sidebarPeek: true })), theme);
+        await context.addInitScript((value) => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: value, sidebarPeek: true })), theme);
         const page = await context.newPage();
         const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));

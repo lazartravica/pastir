@@ -1,6 +1,6 @@
 /**
  * The cards of an ACP child (server/acp/children.ts): each `session/request_permission` its agent asks becomes a card
- * with the agent's own options, unchanged and in order, and the card's answer is the option the agent gets. Ovis asks
+ * with the agent's own options, unchanged and in order, and the card's answer is the option the agent gets. Pastir asks
  * nothing of its own, so a child that requests nothing has no card. The card shows the oldest request nobody answered
  * yet; its id names that request (the keeper's id and a digest of the request as archived), so an answer settles that
  * request and no other.

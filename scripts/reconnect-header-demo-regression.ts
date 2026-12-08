@@ -110,7 +110,7 @@ async function desktopStatusBar(page: Page, width: number): Promise<void> {
   console.log(`PASS ${width}: Reconnecting… then Connected in the status bar, the draft kept`);
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-reconnect-header-demo-" }, async ({ newContext, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-reconnect-header-demo-" }, async ({ newContext, baseUrl }) => {
   for (const width of [390, 412, 800, 1280]) {
     const phone = width < 769;
     const tablet = width === 800;
@@ -118,7 +118,7 @@ await withDemoBrowser({ tempPrefix: "ovis-reconnect-header-demo-" }, async ({ ne
     try {
       await context.addInitScript(`window.lineFacts = ${measureLine.toString()};`);
       await context.addInitScript(() => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", darkTheme: "codex", defaultView: "chat", alertsOn: false }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", darkTheme: "codex", defaultView: "chat", alertsOn: false }));
       });
       const page = await context.newPage();
       page.setDefaultTimeout(15000);

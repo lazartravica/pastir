@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The iOS app paired through the Ovis relay in the iOS Simulator on the test MacBook Air (`ssh eamac`,
+# The iOS app paired through the Pastir relay in the iOS Simulator on the test MacBook Air (`ssh eamac`,
 # never the MacBook Pro): todo 21's scenario as a script. Run on this PC from a checkout:
 #
 # bash scripts/relay-ios-sim.sh [evidence-dir]
@@ -10,7 +10,7 @@
 # two free ports for this run only. The PC's relay is that wss: address, as in production: no seam.
 #
 # eamac: a fresh clone in /tmp from a git bundle of HEAD (nothing is pushed), the app built with
-# OVIS_APP_URL naming this run's shell and signed to run locally (CODE_SIGN_IDENTITY=-: an unsigned
+# PASTIR_APP_URL naming this run's shell and signed to run locally (CODE_SIGN_IDENTITY=-: an unsigned
 # build cannot store the relay device key, WebKit's IndexedDB put of a CryptoKey fails with
 # DataCloneError), its own new Simulator, and WebDriverAgent built beside that clone.
 #
@@ -109,8 +109,8 @@ serve_port() {
   return 1
 }
 
-# no account service: the simulator's WebView has the sign-in plugin, and this run must not reach account.ovis.sh
-[ -f "$repo/dist-shell/index.html" ] || (cd "$repo" && OVIS_ACCOUNT_SERVICE_URL=off bun run build:shell)
+# no account service: the simulator's WebView has the sign-in plugin, and this run must not reach account.pastir.invalid
+[ -f "$repo/dist-shell/index.html" ] || (cd "$repo" && PASTIR_ACCOUNT_SERVICE_URL=off bun run build:shell)
 shell_local="$(local_port)"
 relay_local="$(local_port)"
 wda_local="$(local_port)"
@@ -149,7 +149,7 @@ const site = Bun.serve({ hostname: "127.0.0.1", port: Number(process.env["SHELL_
   if (!shellSeen && url.pathname === "/icons/icon-192.png" && url.searchParams.get("v") === "mono1" && response.ok) { shellSeen = true; event("SHELL"); }
   return response;
 } });
-const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-ios-sim-"));
+const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-ios-sim-"));
 const workspace = await workspaceCreate({ cwd: stateDir, label: "relay-ios-sim" });
 const synced = Promise.withResolvers<void>();
 const service = new RelayService({ stateDir, relay: process.env["RELAY_URL"]!, app: process.env["APP_URL"]!, connect: (url) => {
@@ -203,17 +203,17 @@ offer="${offer_line#OFFER }"
 case "$offer" in "$app_url"/s/*'#offer='*) ;; *) say "the offer is not on this run's shell: $offer"; exit 1;; esac
 say "PC synced with the relay; offer ${offer%%#*}#offer=…"
 
-git -C "$repo" bundle create "$run/ovis.bundle" HEAD >/dev/null 2>&1
-remote="$(ssh -o BatchMode=yes eamac 'mktemp -d /tmp/ovis-relay-ios.XXXXXX')"
+git -C "$repo" bundle create "$run/pastir.bundle" HEAD >/dev/null 2>&1
+remote="$(ssh -o BatchMode=yes eamac 'mktemp -d /tmp/pastir-relay-ios.XXXXXX')"
 cat >"$run/remote.sh" <<'EOF'
 set -euo pipefail
 export PATH="$HOME/.bun/bin:/opt/homebrew/bin:$PATH"
 r="$1"; app_url="$2"
 cd "$r"
-git -c advice.detachedHead=false clone -q ovis.bundle ovis
-cd ovis
+git -c advice.detachedHead=false clone -q pastir.bundle pastir
+cd pastir
 bun install --frozen-lockfile >/dev/null
-(cd app && bun install --frozen-lockfile >/dev/null && OVIS_APP_URL="$app_url" bun run build:web >/dev/null && npx cap sync ios >/dev/null) >&2
+(cd app && bun install --frozen-lockfile >/dev/null && PASTIR_APP_URL="$app_url" bun run build:web >/dev/null && npx cap sync ios >/dev/null) >&2
 grep -q "APP_ORIGIN = \"$app_url\"" app/ios/App/App/public/shell.js
 # this test build only: Capacitor's console lines ("WebView loaded"), which the shipped config keeps off
 python3 - app/ios/App/App/capacitor.config.json <<'PY'
@@ -223,7 +223,7 @@ config = json.load(open(path))
 config["loggingBehavior"] = "debug"
 json.dump(config, open(path, "w"), indent=2)
 PY
-udid="$(xcrun simctl create "ovis-relay-ios-$(basename "$r")" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-0)"
+udid="$(xcrun simctl create "pastir-relay-ios-$(basename "$r")" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-0)"
 echo "$udid" >"$r/udid"
 xcrun simctl bootstatus "$udid" -b >/dev/null
 echo "eamac: Simulator $udid booted" >&2
@@ -251,15 +251,15 @@ echo "WDA $port"
 # on "launch": the app with its console attached; Capacitor prints "WebView loaded" as each page finishes
 while read -r command; do
   case "$command" in
-    launch) xcrun simctl launch --console-pty --terminate-running-process "$udid" sh.ovis.app -AppleLanguages "(en)" -AppleLocale en_US 2>&1 \
+    launch) xcrun simctl launch --console-pty --terminate-running-process "$udid" sh.pastir.app -AppleLanguages "(en)" -AppleLocale en_US 2>&1 \
       | awk -v logfile="$r/app.log" '{ print > logfile; fflush(logfile) } /WebView loaded/ { print "LOADED"; fflush() }' & ;;
     *) break;;
   esac
 done
 pkill -f "$r/wdadd" || true
-xcrun simctl terminate "$udid" sh.ovis.app 2>/dev/null || true
+xcrun simctl terminate "$udid" sh.pastir.app 2>/dev/null || true
 EOF
-scp -q "$run/ovis.bundle" "$run/remote.sh" "eamac:$remote/"
+scp -q "$run/pastir.bundle" "$run/remote.sh" "eamac:$remote/"
 say "eamac: fresh clone in $remote"
 ssh -o BatchMode=yes eamac "bash $(printf '%q ' "$remote/remote.sh" "$remote" "$app_url")" <&5 >&4 &
 remote_pid=$!
@@ -293,7 +293,7 @@ launch() {
   await_event 4 LOADED 120 >/dev/null || { ssh -o BatchMode=yes eamac "tail -n 30 $(printf '%q' "$remote/app.log")" >&2; return 1; }
 }
 attach() {
-  curl -s --max-time 300 -H 'content-type: application/json' -X POST "$wda/session" -d '{"capabilities":{"alwaysMatch":{"bundleId":"sh.ovis.app","forceAppLaunch":false}}}'
+  curl -s --max-time 300 -H 'content-type: application/json' -X POST "$wda/session" -d '{"capabilities":{"alwaysMatch":{"bundleId":"sh.pastir.app","forceAppLaunch":false}}}'
 }
 # The first accessibility query after the app's install starts accessibility for it and answers
 # before the web content is in the tree. That query is made once, a request that returns when the
@@ -306,7 +306,7 @@ launch
 answer="$(attach)"
 session="$(python3 -c 'import json,sys; d = json.loads(sys.argv[1]); print(d.get("sessionId") or d["value"]["sessionId"])' "$answer")" || { say "no WebDriverAgent session: $answer"; exit 1; }
 say "WebDriverAgent session $session: ${answer:0:300}"
-# the app opens on Connect a PC's three tabs (Ovis relay, Tailscale, SSH): the Tailscale tab's address field opens
+# the app opens on Connect a PC's three tabs (Pastir relay, Tailscale, SSH): the Tailscale tab's address field opens
 # a pairing link of this app at its PC's page, as any address field there does
 way="$(find '{"using":"predicate string","value":"type IN {\"XCUIElementTypeButton\", \"XCUIElementTypeToggle\"} AND label == \"Tailscale\""}' "the Tailscale tab")"
 json -X POST "$wda/session/$session/element/$way/click" -d '{}' >/dev/null

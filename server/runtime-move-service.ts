@@ -6,7 +6,7 @@ import type { HerdrRuntimeFacts, RuntimeName } from "../shared/machines.ts";
 import type { PaneInfo, PaneProcessInfo, SessionSnapshot } from "../shared/herdr-api.generated.ts";
 import type { MovePlan, MovePlanResponse, MoveStatus, MoveStopAllOffer } from "../shared/runtime-move.ts";
 import { agentLaunch, browserDoorFor, builtInBrowserFor, dropBuiltInBrowserLaunch, holdBuiltInBrowserLaunch, withBrowserTool } from "./agent-launch.ts";
-import { beginPersonResume, OVIS_AGENT_LAUNCH_LABEL } from "./agent-tools/launch.ts";
+import { beginPersonResume, PASTIR_AGENT_LAUNCH_LABEL } from "./agent-tools/launch.ts";
 import { freeAgentName } from "./agent-name.ts";
 import { agentPrompt, agentStart, HerdrError, layoutSetSplitRatio, paneGet, paneProcessInfo, paneRename, paneSendKeys, paneSplitForMove, sessionSnapshot, tabCreate, tabRename, workspaceCreate } from "./herdr/client.ts";
 import { MOVE_LABEL, startHerdrCoreAdapter } from "./herdr-core/adapter.ts";
@@ -103,7 +103,7 @@ export function herdrSource(
     },
     holdsPending,
     inputEmpty,
-    // in the pane's input lane, behind anything typed or sent through Ovis before it and ahead of anything
+    // in the pane's input lane, behind anything typed or sent through Pastir before it and ahead of anything
     // after. There the input box is read again, then the agent last of all (its status is what the lane
     // wait leaves stale), and the queue is asked once more at herdr's write. Still typed into: work or a
     // draft that starts between those reads and herdr's Enter, 300 ms after its paste, from outside the
@@ -168,7 +168,7 @@ export async function coreDestination(stateDir: string, id: string): Promise<Mov
       const resume = session ? await beginPersonResume(kind, session, () => sessionSnapshot(socket)) : null;
       if (resume && "error" in resume) throw new HerdrError(resume.error.code, resume.error.message);
       try {
-        if (process.platform === "linux") await hc.call("terminal.label", { terminal: paneId, labels: { [OVIS_AGENT_LAUNCH_LABEL]: "1" } });
+        if (process.platform === "linux") await hc.call("terminal.label", { terminal: paneId, labels: { [PASTIR_AGENT_LAUNCH_LABEL]: "1" } });
         const builtIn = builtInBrowserFor(kind, paneId);
         // the source runtime's snapshots never list the destination pane: its token is held until the switch restarts this
         // server, whose snapshots of the destination do, or until the start fails
@@ -393,7 +393,7 @@ export function moveService(options: MoveServiceOptions): MoveService {
     if (tried && (tried.group !== front.group || tried.shell !== front.shell)) tries.delete(paneId);
     if (!tried || tried.group !== front.group || tried.shell !== front.shell || Date.now() - tried.at < FORCE_AFTER_MS) return "not_tried";
     // herdr's ids must be this PC's: the shell's terminal here must report that group in front, read
-    // last, or Ovis and herdr see different pid spaces (a container) and nothing is signalled
+    // last, or Pastir and herdr see different pid spaces (a container) and nothing is signalled
     const local = await deps.terminalGroup(front.shell);
     if (local !== front.group) return "not_local";
     if (!stillWaiting(wait)) return "not_waiting";

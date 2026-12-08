@@ -1,0 +1,38 @@
+# Pastir
+
+> Pastir puts your coding agents on your desktop, your phone and any browser. It is a free, open-source app that shows Claude Code, Codex and the other supported agents running on your computer as a chat, turns their approvals and questions into cards you answer with a tap, sends push alerts when one needs you, and keeps the live terminal one click away.
+
+Pastir runs on the computer where your agents work, and your other devices connect to it: the Pastir desktop app on Mac, Windows or Linux, the iPhone and Android apps, and any browser at https://app.pastir.invalid. Sign in to an Pastir account with GitHub, Google or Apple (the first sign-in makes it), and the computers in it show up on every device signed in to the same account. They connect through the Pastir relay, which is end-to-end encrypted, so it cannot read what passes; with **Direct connection** on on the computer (it is on by default), the iPhone and Android apps move to a direct connection when they share a Wi-Fi or Tailscale network with it, while a browser stays on the relay. The account is optional: Tailscale, the same Wi-Fi or SSH work without one. Sessions stay on your computer.
+
+Install it on the computer where your agents run, one of two ways:
+
+- The desktop app, with nothing else to install (it carries its own terminals): Mac [Apple silicon](https://pastir.invalid/Pastir-mac-arm64.dmg) or [Intel](https://pastir.invalid/Pastir-mac-x64.dmg); [Windows x64](https://pastir.invalid/Pastir-win-x64.exe); Linux as a .deb for [x64](https://pastir.invalid/Pastir-linux-x64.deb) or [arm64](https://pastir.invalid/Pastir-linux-arm64.deb), or as an AppImage for [x64](https://pastir.invalid/Pastir-linux-x64.AppImage) or [arm64](https://pastir.invalid/Pastir-linux-arm64.AppImage). To reach it from other devices, open **Settings → PCs & devices → Add a connection → Pastir relay**, sign in and choose **Add this PC to my account**.
+- One command, to see the terminals you already have in [herdr](https://github.com/herdrdev/herdr) or the [Herdr app](https://herdr.dev/download/). On Linux (glibc, x64 or arm64) or macOS: `curl -fsSL https://pastir.invalid/install.sh | sh`. On Windows x64, in PowerShell, with Git for Windows installed: `irm https://pastir.invalid/install.ps1 | iex`. Pastir then needs [herdr](https://github.com/herdrdev/herdr) 0.9.0 or newer, or the Herdr app; the installer adds what is missing for your user and gives the address to open, normally http://127.0.0.1:7317. On Windows it starts on herdr even where the Herdr app is installed; **Settings → Runtime** switches to the Herdr app's terminals.
+
+Then, on the phone, get the [iPhone app](https://apps.apple.com/app/id6824664162) or the [Android app](https://play.google.com/store/apps/details?id=sh.pastir.app) and sign in to the same account, or connect over Tailscale or SSH. An agent installing Pastir for someone should follow INSTALL.md, and the pastir-setup skill to add the PC to an account (both linked below).
+
+Pastir is free and open source under the MIT license, made by devswha (https://github.com/devswha). The source is at https://github.com/lazartravica/pastir.
+
+Not to be confused with the Pastir multimodal AI models from AIDC-AI (Alibaba); PASTIR, the HPC monitoring software that ships LDMS; or Pastir, the sheep genus (Pastir is Latin for sheep).
+
+## Docs
+
+- [README](https://github.com/lazartravica/pastir/blob/main/README.md): features, install and limits
+- [User guide](https://github.com/lazartravica/pastir/blob/main/docs/guide.md): quick start, the desktop app, supported agents, phone setup, accounts and the relay, access and safety, configuration, anonymous usage counts
+- [Accounts](https://github.com/lazartravica/pastir/blob/main/docs/guide.md#through-an-account): signing in, adding a PC and a phone, what the account service sees
+- [Install guide](https://github.com/lazartravica/pastir/blob/main/INSTALL.md): the install step by step for a coding agent, and what to do when a step fails
+- [Set up a PC with a coding agent](https://github.com/lazartravica/pastir/blob/main/docs/agent-setup.md): one sentence to paste, and the [pastir-setup skill](https://github.com/lazartravica/pastir/blob/main/skills/pastir-setup/SKILL.md) the agent follows
+- [Remote PCs](https://github.com/lazartravica/pastir/blob/main/docs/remote-pcs.md): other computers over SSH, and Windows PCs
+- [Browser demo](https://pastir.invalid/demo/): the app on a fictional session, nothing to install
+- [Support](https://pastir.invalid/support/): reaching your PC from the phone app, pairing, reporting a problem
+- [iPhone app on the App Store](https://apps.apple.com/app/id6824664162): Pastir for iPhone
+- [Android app on Google Play](https://play.google.com/store/apps/details?id=sh.pastir.app): Pastir for Android
+- [Beta](https://pastir.invalid/beta/): getting the phone apps, and trying upcoming iPhone builds early on TestFlight
+- [Privacy policy](https://pastir.invalid/privacy/): what the apps and the account service keep and send
+
+## Optional
+
+- [Changelog](https://github.com/lazartravica/pastir/blob/main/CHANGELOG.md)
+- [Relay trust model](https://github.com/lazartravica/pastir/blob/main/docs/relay.md#trust-model): what the relay can and cannot see
+- [Security policy](https://github.com/lazartravica/pastir/blob/main/SECURITY.md): reporting a security problem privately
+- [License](https://github.com/lazartravica/pastir/blob/main/LICENSE): MIT

@@ -1,9 +1,9 @@
 /**
  * The model controls of an agent's TUI in a terminal, through the data path beside it, as the terminal wire uses one
- * (terminal.ts): a Codex on the app server Ovis started for it (approvals/codex.ts: `thread/settings/update`, read back
+ * (terminal.ts): a Codex on the app server Pastir started for it (approvals/codex.ts: `thread/settings/update`, read back
  * with `thread/read`), else an OmO or pi terminal's control socket (omo-model.ts), else a plain pi's web UI extension
  * (pi-model.ts). Claude Code has neither: it takes
- * its own `/model` typed by the terminal driver where Ovis runs agent tools, confirmed from its transcript
+ * its own `/model` typed by the terminal driver where Pastir runs agent tools, confirmed from its transcript
  * (claude-model.ts). Any other TUI has none.
  */
 import { servedModelChange, servedModels, servedStatus } from "../../approvals/codex.ts";
@@ -65,13 +65,13 @@ function claudeTerminalControl(paneId: string, confirm: ConfirmModelSwitch | und
  * their own but no safe way here to list and confirm it; null for any other.
  */
 const IN_TERMINAL: Record<string, string> = {
-  // omp's model catalog may refresh its sign-in, which Ovis never starts (conversation.ts)
+  // omp's model catalog may refresh its sign-in, which Pastir never starts (conversation.ts)
   omp: "omp lists its models only by refreshing its sign-in: pick one in its terminal with /model",
   copilot: "Copilot lists its models only in a new session: pick one in its terminal with /model",
-  claude: "Ovis types /model for Claude Code only where it runs agent tools: pick one in its terminal",
+  claude: "Pastir types /model for Claude Code only where it runs agent tools: pick one in its terminal",
 };
-/** where Ovis runs agent tools but Claude Code gave it no models to pick from (claude-model.ts) */
-const CLAUDE_UNLISTED = "Ovis could not read Claude Code's models: pick one in its terminal with /model";
+/** where Pastir runs agent tools but Claude Code gave it no models to pick from (claude-model.ts) */
+const CLAUDE_UNLISTED = "Pastir could not read Claude Code's models: pick one in its terminal with /model";
 export async function terminalModelReason(paneId: string): Promise<string | null> {
   const agent = (await paneGet(paneId)).agent ?? "";
   return agent === "claude" && fapRunning() ? CLAUDE_UNLISTED : IN_TERMINAL[agent] ?? null;

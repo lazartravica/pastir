@@ -47,9 +47,9 @@ describe("a paired watch device", () => {
     const devices = new DeviceStore(root);
     const paired = devices.pair(devices.startPairing().code, "Watch", "watch")!;
     expect(devices.match(paired.token)).not.toBeNull();
-    cookie = `ovis_device=${encodeURIComponent(paired.token)}`;
+    cookie = `pastir_device=${encodeURIComponent(paired.token)}`;
     const driver = devices.pair(devices.startPairing().code, "Driver", "drive")!;
-    interactCookie = `ovis_device=${encodeURIComponent(driver.token)}`;
+    interactCookie = `pastir_device=${encodeURIComponent(driver.token)}`;
     server = createServer({ port: 0, stateDir: root });
     base = `http://127.0.0.1:${server.port}`;
   });
@@ -181,7 +181,7 @@ describe("a token set: guessing it", () => {
   it("counts a paired watch device's guesses, so it cannot guess its way up to drive", async () => {
     const watcher = (bearer: string): Promise<Response> => fetch(`${base}/api/push/test`, {
       method: "POST",
-      headers: { cookie: `ovis_device=${encodeURIComponent(watchToken)}`, authorization: `Bearer ${bearer}`, origin: base, "content-type": "application/json", "x-forwarded-for": "100.64.0.5" },
+      headers: { cookie: `pastir_device=${encodeURIComponent(watchToken)}`, authorization: `Bearer ${bearer}`, origin: base, "content-type": "application/json", "x-forwarded-for": "100.64.0.5" },
       body: "{}",
     });
     for (let attempt = 0; attempt < 5; attempt += 1) expect((await watcher(`guess-${attempt}`)).status).toBe(403);
@@ -194,7 +194,7 @@ describe("a token set: guessing it", () => {
   });
 
   it("lets the owner sign in while their cookie's wait runs, and the sign-in spends it", async () => {
-    const cookie = { cookie: "ovis_token=stale-token", "x-forwarded-for": "100.64.0.3" };
+    const cookie = { cookie: "pastir_token=stale-token", "x-forwarded-for": "100.64.0.3" };
     for (let attempt = 0; attempt < 6; attempt += 1) await fetch(`${base}/api/health`, { headers: cookie });
     const signIn = await fetch(`${base}/api/auth`, { method: "POST", headers: { origin: base, "content-type": "application/json", "x-forwarded-for": "100.64.0.3" }, body: JSON.stringify({ token: TOKEN }) });
     expect(signIn.status).toBe(204);
@@ -312,7 +312,7 @@ describe("a Portal that signs its visitors in", () => {
     // The same Portal headers do not restrict a request authenticated by the owner's token.
     const owner = await redeem({ ...visitor, ...portal.owner }, code);
     expect(owner.status).toBe(204);
-    const cookie = owner.headers.getSetCookie().find((value) => value.startsWith("ovis_device="))?.split(";")[0];
+    const cookie = owner.headers.getSetCookie().find((value) => value.startsWith("pastir_device="))?.split(";")[0];
     expect(cookie).toBeDefined();
     if (!cookie) throw new Error("Pairing did not return a device cookie");
     // A paired driving device takes precedence too.
@@ -396,7 +396,7 @@ describe("a Portal that signs its visitors in", () => {
     expect(await ingress(portal.main, { ...forwarded, host: SHORT })).toBe("portal");
     expect(await ingress(portal.main, { ...forwarded, host: `${HOST}:443` })).toBe("portal");
     // another address, Portal's name on another port, or Portal's without the shape Portal forwards, is some other proxy
-    expect(await ingress(portal.main, { ...forwarded, host: "ovis.example.com" })).toBe("proxy");
+    expect(await ingress(portal.main, { ...forwarded, host: "pastir.example.com" })).toBe("proxy");
     expect(await ingress(portal.main, { ...forwarded, host: `${HOST}:8443` })).toBe("proxy");
     expect(await ingress(portal.main, { ...forwarded, host: `${SHORT}:8443` })).toBe("proxy");
     expect(await ingress(portal.main, { ...portal.owner, host: HOST })).toBe("proxy");

@@ -49,7 +49,7 @@ async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions
   } };
   let localRelay = startBunRelay(hostOptions);
   cleanup.push(() => localRelay.stop());
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-service-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-service-"));
   cleanup.push(() => rmSync(stateDir, { recursive: true, force: true }));
   let synced = deferred<void>();
   let controlLost = deferred<void>();
@@ -203,7 +203,7 @@ async function client(f: Awaited<ReturnType<typeof fixture>>, offer: RelayOffer,
   });
   const engine = mux;
   engine.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0,
-    payload: { protocol: "ovis-mux", versions: [1], features: [], required_features: [] } });
+    payload: { protocol: "pastir-mux", versions: [1], features: [], required_features: [] } });
   const greeting = (await bounded(welcome.promise)).payload;
   const keys = device?.keys ?? await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   if (pair) {
@@ -213,7 +213,7 @@ async function client(f: Awaited<ReturnType<typeof fixture>>, offer: RelayOffer,
   } else {
     if (!device) throw new Error("Device required");
     const signature = Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, keys.privateKey,
-      Buffer.concat([Buffer.from("ovis-relay-auth/1"), Buffer.from(greeting.nonce, "base64url"), Buffer.from(offer.server_id)]))).toString("base64url");
+      Buffer.concat([Buffer.from("pastir-relay-auth/1"), Buffer.from(greeting.nonce, "base64url"), Buffer.from(offer.server_id)]))).toString("base64url");
     engine.sendSession({ type: FrameType.AUTH, flags: 0, stream_id: 0, payload: { scheme: "device-key", device_id: device.id, signature } });
   }
   const principal = (await bounded(admitted.promise)).payload;
@@ -285,7 +285,7 @@ async function squatter(f: Awaited<ReturnType<typeof fixture>>, offer: RelayOffe
     onSession: (frame) => { if (frame.type === FrameType.WELCOME) welcome.resolve(); },
   });
   mux.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0,
-    payload: { protocol: "ovis-mux", versions: [1], features: [], required_features: [] } });
+    payload: { protocol: "pastir-mux", versions: [1], features: [], required_features: [] } });
   await bounded(welcome.promise);
   return { socket, mux, error: error.promise, frames, closed: closed.promise };
 }
@@ -298,7 +298,7 @@ it("relay off makes no connection", async () => {
 });
 
 it("serves the sidebar auto-link opt-in on the next relay status request", async () => {
-  const key = "OVIS_SIDEBAR_AUTO_LINK_ACCOUNT_PCS";
+  const key = "PASTIR_SIDEBAR_AUTO_LINK_ACCOUNT_PCS";
   const before = process.env[key];
   const f = await fixture();
   try {
@@ -389,7 +389,7 @@ it("makes the relay tab's QR code only once an account was named for the PC, say
   await f.start();
   const devices = f.app.context.services.devices;
   const ask = (noAccountOnly: boolean) => fetch(`${f.base}/api/relay/offer`, { method: "POST",
-    headers: { origin: f.base, "x-herdr-update": "1", ...(noAccountOnly ? { "x-ovis-no-account-only": "1" } : {}) } });
+    headers: { origin: f.base, "x-herdr-update": "1", ...(noAccountOnly ? { "x-pastir-no-account-only": "1" } : {}) } });
   const named = async () => (await (await f.request()).json() as RelayStatus).account_named;
   // a code another place shows as digits is pending
   const pending = devices.startPairing().code;
@@ -402,7 +402,7 @@ it("makes the relay tab's QR code only once an account was named for the PC, say
   expect([started, devices.activePairing()?.code]).toEqual([0, pending]);
   const plain = await ask(false);
   expect([plain.status, decodeOffer((await plain.json() as { url: string }).url)?.code, started]).toEqual([200, pending, 0]);
-  // the owner names the account, as adding the PC on its own page or `ovis add` does
+  // the owner names the account, as adding the PC on its own page or `pastir add` does
   const naming = await fetch(`${f.base}/api/account/relay-account`, { method: "POST",
     headers: { origin: f.base, "x-herdr-machine": "1", "content-type": "application/json" }, body: JSON.stringify({ account: "acct_1" }) });
   expect(naming.status).toBe(204);
@@ -422,7 +422,7 @@ it("makes the relay tab's QR code only for a PC in no account, and takes it back
   // an account was named for the PC, as that QR code needs (the test above)
   expect(f.service.setRelayAccount("acct_1")).toBe(true);
   const ask = (noAccountOnly: boolean) => fetch(`${f.base}/api/relay/offer`, { method: "POST",
-    headers: { origin: f.base, "x-herdr-update": "1", ...(noAccountOnly ? { "x-ovis-no-account-only": "1" } : {}) } });
+    headers: { origin: f.base, "x-herdr-update": "1", ...(noAccountOnly ? { "x-pastir-no-account-only": "1" } : {}) } });
   const codeOf = async (response: Response) => {
     expect(response.status).toBe(200);
     return decodeOffer((await response.json() as { url: string }).url)!.code;
@@ -447,7 +447,7 @@ it("makes the relay tab's QR code only for a PC in no account, and takes it back
   // the PC is in an account: the code is taken back, and a page that still shows the QR code is refused a new one
   expect(devices.activePairing()).toBeNull();
   const refused = await ask(true);
-  expect([refused.status, await refused.json()]).toEqual([409, { error: { code: "in_account", message: "This PC is already in an Ovis account. Sign in to that account on the device to add it." } }]);
+  expect([refused.status, await refused.json()]).toEqual([409, { error: { code: "in_account", message: "This PC is already in an Pastir account. Sign in to that account on the device to add it." } }]);
   expect(devices.activePairing()).toBeNull();
   expect(await codeOf(await ask(false))).toMatch(/^\d{6}$/);
 });
@@ -506,7 +506,7 @@ it("ends the relay tab's QR code, and the rows that wait to link under it, when 
   await noMember(f);
   expect(await ended(device.session)).toBe("auth_revoked");
   // the QR code asked for again is a new one, for the account named now
-  const again = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-no-account-only": "1" } });
+  const again = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-no-account-only": "1" } });
   expect(again.body.account).toBe("acct_b");
   expect((again.body.pairing as { id: string }).id).not.toBe(pairing);
 });
@@ -578,14 +578,14 @@ it("refuses after the approval too when another is named, past a saved account t
   expect(f.devices.provisionalStands(device.id)).toBe(false);
 });
 
-it("names the PC in the relay offer as Ovis lists it", async () => {
+it("names the PC in the relay offer as Pastir lists it", async () => {
   const f = await fixture();
   await f.start();
   const offer = await f.offer();
   expect(offer.name).toBe(hostname().slice(0, 64));
 });
 
-it("names the PC in the pairing link without a code as Ovis lists it", async () => {
+it("names the PC in the pairing link without a code as Pastir lists it", async () => {
   const f = await fixture();
   await f.start();
   const response = await f.request("/link", "POST");
@@ -616,7 +616,7 @@ it("closes the pairing window on request, and keeps it closed for the next start
 it("keeps the pairing window, local-only as it was opened, across a restart", async () => {
   const f = await fixture();
   await f.start();
-  const linked = await fetch(f.base + "/api/relay/link", { method: "POST", headers: { origin: f.base, "x-herdr-update": "1", "x-ovis-local-only": "1" } });
+  const linked = await fetch(f.base + "/api/relay/link", { method: "POST", headers: { origin: f.base, "x-herdr-update": "1", "x-pastir-local-only": "1" } });
   expect(linked.status).toBe(200);
   await f.restart();
   expect(f.service.approvals.windowOpen()).toBe(true);
@@ -766,16 +766,16 @@ it("resumes enabled state after restart", async () => {
 });
 
 it("refuses relay on a serve-only installation", async () => {
-  const previous = process.env["OVIS_TAILSCALE_SERVE_ONLY"];
-  process.env["OVIS_TAILSCALE_SERVE_ONLY"] = "1";
+  const previous = process.env["PASTIR_TAILSCALE_SERVE_ONLY"];
+  process.env["PASTIR_TAILSCALE_SERVE_ONLY"] = "1";
   try {
     const f = await fixture();
     expect((await f.request("/start", "POST")).status).toBe(409);
     expect(f.service.status()).toMatchObject({ phase: "off", blocked: "serve_only" });
     expect(f.attempts).toBe(0);
   } finally {
-    if (previous === undefined) delete process.env["OVIS_TAILSCALE_SERVE_ONLY"];
-    else process.env["OVIS_TAILSCALE_SERVE_ONLY"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_TAILSCALE_SERVE_ONLY"];
+    else process.env["PASTIR_TAILSCALE_SERVE_ONLY"] = previous;
   }
 });
 
@@ -1062,9 +1062,9 @@ async function regionalFixture({ rtt = { global: 130, regional: 13 } as Record<s
     lost[key] = deferred<void>();
   }
   cleanup.push(...Object.values(relays).map((relay) => () => relay.stop()));
-  const dir = stateDir ?? mkdtempSync(join(tmpdir(), "ovis-relay-region-"));
+  const dir = stateDir ?? mkdtempSync(join(tmpdir(), "pastir-relay-region-"));
   if (!stateDir) cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
-  const globalHost = named ? "relay.ovis.sh" : "global.test";
+  const globalHost = named ? "relay.pastir.invalid" : "global.test";
   const probed: string[] = [];
   const signals: AbortSignal[] = [];
   const service = new RelayService({
@@ -1174,17 +1174,17 @@ it("names the global relay in new offers while the regional link is down, and re
   expect(f.service.status().phase).toBe("error");
 });
 
-it("keeps a PC whose OVIS_RELAY_URL names a regional relay on the global relay too, without measuring", async () => {
-  const f = await regionalFixture({ named: "wss://relay-ap.ovis.sh" });
+it("keeps a PC whose PASTIR_RELAY_URL names a regional relay on the global relay too, without measuring", async () => {
+  const f = await regionalFixture({ named: "wss://relay-ap.pastir.invalid" });
   expect((await f.post("/start")).status).toBe(200);
   await bounded(Promise.all([f.synced.global.promise, f.synced.regional.promise]));
   expect(f.probed).toEqual([]);
-  expect((await f.offer()).relay).toBe("wss://relay-ap.ovis.sh");
+  expect((await f.offer()).relay).toBe("wss://relay-ap.pastir.invalid");
   expect(existsSync(join(f.dir, "relay", "region.json"))).toBe(false);
 });
 
 it("opens the regional link and keeps running when the choice cannot be saved", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-relay-region-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-relay-region-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, "relay", "region.json"), { recursive: true });
   const f = await regionalFixture({ stateDir: dir });
@@ -1348,7 +1348,7 @@ it("a new six-digit code takes the typed code off the relay", async () => {
 it("a typed code made for an account: its answer names the account and the code, the offer for that account carries the same code, and the device that types it waits to link", async () => {
   const f = await fixture(false, { pairCodeRelay: "wss://pair.test" });
   await f.start();
-  const ask = (path: string, account?: string) => fetch(`${f.base}/api/relay${path}`, { method: "POST", headers: { origin: f.base, "x-herdr-update": "1", ...(account ? { "x-ovis-expect-account": account } : {}) } });
+  const ask = (path: string, account?: string) => fetch(`${f.base}/api/relay${path}`, { method: "POST", headers: { origin: f.base, "x-herdr-update": "1", ...(account ? { "x-pastir-expect-account": account } : {}) } });
   // without the header the answer is what it always was, and names its code by its id
   expect(Object.keys(await mintCode(f)).sort()).toEqual(["app", "code", "expires_at", "pairing", "relay", "server_id"]);
   const minted = await (await ask("/code", "acct_owner")).json() as { code: string; expect_account: string; pairing: { id: string } };
@@ -1365,15 +1365,15 @@ it("a typed code made for an account: its answer names the account and the code,
   expect((await paired.http("/api/health")).status).toBe(403);
 });
 
-it("a relay that is not Ovis's own has no codes to type while the app is Ovis's, which looks for them on Ovis's relay", async () => {
-  // named, since OVIS_RELAY_APP_URL is read when the options leave it out; a regional copy of Ovis's app looks on Ovis's relay too
-  for (const app of [GLOBAL_APP, "https://app-ap.ovis.sh"]) {
+it("a relay that is not Pastir's own has no codes to type while the app is Pastir's, which looks for them on Pastir's relay", async () => {
+  // named, since PASTIR_RELAY_APP_URL is read when the options leave it out; a regional copy of Pastir's app looks on Pastir's relay too
+  for (const app of [GLOBAL_APP, "https://app-ap.pastir.invalid"]) {
     const f = await fixture(false, { app });
     await f.start();
     const response = await f.request("/code", "POST");
     expect(response.status).toBe(409);
     // the refusal names the setting a self-hosted relay is missing
-    expect(await response.json()).toMatchObject({ error: { code: "code_unavailable", message: expect.stringContaining("OVIS_RELAY_APP_URL") } });
+    expect(await response.json()).toMatchObject({ error: { code: "code_unavailable", message: expect.stringContaining("PASTIR_RELAY_APP_URL") } });
   }
 });
 
@@ -1389,8 +1389,8 @@ it("a relay of its own beside an app of its own: the code meets on that relay, t
   expect((await paired.http("/api/health")).status).toBe(200);
 });
 
-it("Ovis's relay beside an app of its own: the code meets on Ovis's relay, where a shell built with no relay of its own looks", async () => {
-  // the PC is on Ovis's relay; its app is not Ovis's, and still finds the code there
+it("Pastir's relay beside an app of its own: the code meets on Pastir's relay, where a shell built with no relay of its own looks", async () => {
+  // the PC is on Pastir's relay; its app is not Pastir's, and still finds the code there
   const f = await fixture(false, { relay: GLOBAL_RELAY, app: "https://app.example.test" });
   await f.start();
   const minted = await mintCode(f) as Awaited<ReturnType<typeof mintCode>> & { relay?: string };
@@ -1399,10 +1399,10 @@ it("Ovis's relay beside an app of its own: the code meets on Ovis's relay, where
 });
 
 it("end to end: the hosted app's code screen finds the PC through the relay and the phone pairs with what it gets", async () => {
-  const f = await fixture(false, { pairCodeRelay: "wss://relay.ovis.sh" });
+  const f = await fixture(false, { pairCodeRelay: "wss://relay.pastir.invalid" });
   await f.start();
   const minted = await mintCode(f);
-  const offer = await offerFromCode(minted.code, { connect: (url) => new WebSocket(url.replace("wss://relay.ovis.sh", `ws://127.0.0.1:${f.localRelay.port}`)) });
+  const offer = await offerFromCode(minted.code, { connect: (url) => new WebSocket(url.replace("wss://relay.pastir.invalid", `ws://127.0.0.1:${f.localRelay.port}`)) });
   expect(offer.server_id).toBe(minted.server_id);
   const paired = await client(f, offer);
   expect((await paired.http("/api/health")).status).toBe(200);
@@ -1434,7 +1434,7 @@ it.each(["an ordinary server", "the machine profile"])("pairing codes on %s in n
   const pending = devices.startPairing().code;
   let started = 0;
   devices.onPairingStarted(() => { started++; });
-  const plain = { "x-ovis-no-account-only": "1" };
+  const plain = { "x-pastir-no-account-only": "1" };
   const answers: [string, number, string | undefined][] = [];
   for (const [path, headers] of [["/offer", {}], ["/offer", plain], ["/code", {}], ["/code", plain]] as const) {
     const response = await f.request(path, "POST", true, headers);
@@ -1449,12 +1449,12 @@ it.each(["an ordinary server", "the machine profile"])("pairing codes on %s in n
     // nothing was made, and the code pending stays as it was
     expect([started, devices.activePairing()?.code]).toEqual([0, pending]);
   } else {
-    expect(answers).toEqual([['/offer {}', 200, undefined], ['/offer {"x-ovis-no-account-only":"1"}', 409, "no_account_named"], ['/code {}', 200, undefined],
-      ['/code {"x-ovis-no-account-only":"1"}', 200, undefined], ["pair/start on this PC", 200, undefined], ["pair/start through the relay", 200, undefined]]);
+    expect(answers).toEqual([['/offer {}', 200, undefined], ['/offer {"x-pastir-no-account-only":"1"}', 409, "no_account_named"], ['/code {}', 200, undefined],
+      ['/code {"x-pastir-no-account-only":"1"}', 200, undefined], ["pair/start on this PC", 200, undefined], ["pair/start through the relay", 200, undefined]]);
   }
   // a code for an account is made as on any PC
   for (const path of ["/offer", "/code"]) {
-    const named = await f.request(path, "POST", true, { "x-ovis-expect-account": "acct_owner" });
+    const named = await f.request(path, "POST", true, { "x-pastir-expect-account": "acct_owner" });
     expect([path, named.status, (await named.json() as { expect_account?: string }).expect_account]).toEqual([path, 200, "acct_owner"]);
   }
 });
@@ -1464,7 +1464,7 @@ it("machine profile refuses a code for no account while its relay reconnects, an
   const f = await machineFixture({}, { clock, random: () => 0.5, pairCodeRelay: "wss://pair.test" });
   await f.start();
   const devices = f.app.context.services.devices;
-  const named = await f.request("/offer", "POST", true, { "x-ovis-expect-account": "acct_owner" });
+  const named = await f.request("/offer", "POST", true, { "x-pastir-expect-account": "acct_owner" });
   expect(named.status).toBe(200);
   const pending = decodeOffer((await named.json() as { url: string }).url)!.code;
   expect(devices.activePairing()?.code).toBe(pending);
@@ -1499,8 +1499,8 @@ it("machine profile takes a device in with a code made for its account: the devi
   const f = await machineFixture();
   await f.start();
   const devices = f.app.context.services.devices;
-  // the call `ovis add` makes on the machine's socket
-  const made = await f.request("/offer", "POST", true, { "x-ovis-expect-account": "acct_owner" });
+  // the call `pastir add` makes on the machine's socket
+  const made = await f.request("/offer", "POST", true, { "x-pastir-expect-account": "acct_owner" });
   expect(made.status).toBe(200);
   const offer = decodeOffer((await made.json() as { url: string }).url)!;
   const paired = await client(f, offer);
@@ -1511,7 +1511,7 @@ it("machine profile takes a device in with a code made for its account: the devi
   expect(offer.admission).toBe(1);
   const token = f.account.issueToken("acct_owner");
   const accountCall = (path: string, method: string, body: unknown) => f.account.fetch(new Request(`https://account.test${path}`, { method, headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }));
-  expect((await accountCall(`/v1/pcs/${offer.server_id}`, "PUT", { label: "Machine", public_key: bytesToHex(importPublicKey(offer.server_public_key)), relay: "wss://relay.ovis.sh" })).status).toBe(200);
+  expect((await accountCall(`/v1/pcs/${offer.server_id}`, "PUT", { label: "Machine", public_key: bytesToHex(importPublicKey(offer.server_public_key)), relay: "wss://relay.pastir.invalid" })).status).toBe(200);
   expect((await accountCall("/v1/admissions", "POST", { server_id: offer.server_id, label: "Phone", key })).status).toBe(200);
   const record = await signAccountRecord({ v: 1, kind: "link", account: "acct_owner", key, server_id: offer.server_id, device_id: paired.device.id,
     old_key: key, issued_at: new Date().toISOString(), id: newRecordId(), signer: key }, paired.device.keys.privateKey);
@@ -1543,7 +1543,7 @@ it.each(["missing HTTP", "missing WS", "wrong"])("machine profile refuses %s pro
 });
 
 it.each(["HTTP", "WS", "the PC list"])("machine profile filters secret-bearing snapshots over %s even when bridge-only was requested", async (surface) => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-machine-secret-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-machine-secret-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const config = join(dir, "config.toml");
   writeFileSync(config, '[ui.sidebar.agents]\nrows = [["agent", { token = "$quota", rules = [{ starts_with = "off", hide = true }] }, "$eta"]]\n');
@@ -1606,7 +1606,7 @@ class MemoryStore implements RelayDeviceStore {
 }
 
 it("machine profile lists itself alone, with its terminals, to the app reading its PCs through the relay", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-machine-list-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-machine-list-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const made = await workspaceCreate({ cwd: dir, label: "machine-list" });
   cleanup.push(() => workspaceClose(made.workspace.workspace_id));

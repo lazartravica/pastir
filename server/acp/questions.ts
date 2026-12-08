@@ -18,7 +18,7 @@ type Reply = { action: "cancel" } | { action: "accept"; content: Record<string, 
 const WINDOW_MS = 30_000;
 
 /** Only `from-agent` elicitation/create rows enter here. Replayed questions go to the
- * person immediately: restarting Ovis never gives a passed question back to an agent. */
+ * person immediately: restarting Pastir never gives a passed question back to an agent. */
 export class KeeperQuestions {
   private readonly pending = new Map<string, Pending>();
   private readonly settled = new Map<string, "answered" | "cancelled">();

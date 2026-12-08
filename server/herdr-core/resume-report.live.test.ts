@@ -7,16 +7,16 @@ import { HcConnection } from "./connection.ts";
 import { platformProcesses, RESUME_REPORT_MIN_VERSION, type ResumeProcesses, ResumeReports } from "./resume-report.ts";
 
 /**
- * A report Ovis writes into a kept terminal's pty, against a real hc in a core of its own: from 0.1.23 hc takes it, and
+ * A report Pastir writes into a kept terminal's pty, against a real hc in a core of its own: from 0.1.23 hc takes it, and
  * after its holder is killed (as the OOM killer ended every terminal of one) brings the terminal back running the
- * reported command; an older hc is reported nothing. Linux and macOS, where Ovis reports (platformProcesses); runs where
- * OVIS_TEST_HC_BIN names an hc.
+ * reported command; an older hc is reported nothing. Linux and macOS, where Pastir reports (platformProcesses); runs where
+ * PASTIR_TEST_HC_BIN names an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 
 const WAIT_MS = 10_000;
 const TEST_MS = 60_000;
-const MARK = "RESUMED-BY-OVIS";
+const MARK = "RESUMED-BY-PASTIR";
 /** a program that waits, and none of Apple's own: macOS shows no other process the environment of those, the token in it included */
 const IDLE = `'${process.execPath}' -e 'setInterval(() => {}, 1 << 30)'`;
 

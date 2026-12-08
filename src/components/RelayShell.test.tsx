@@ -24,7 +24,7 @@ afterEach(async () => {
 
 const render = (shown: RelayShellProps): string => {
   if (staticPage === undefined) {
-    staticPage = openPage("https://app.ovis.sh/");
+    staticPage = openPage("https://app.pastir.invalid/");
     staticPage.window.happyDOM.setViewport({ width: 390, height: 844 });
   }
   return renderToStaticMarkup(createElement(SettingsProvider, { children: createElement(RelayShell, shown) }));
@@ -52,14 +52,14 @@ describe("the front page's account part", () => {
   const rowsOf = (html: string) => [...html.matchAll(/<a class="relay-add-saved-pc" href="([^"]+)">([\s\S]*?)<\/a>/g)].map(([, href, inner]) => [href, inner!.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").trim().replace(/\s+/g, " ")]);
   const ways = (html: string) => [...html.matchAll(/<button type="button" class="relay-add-way" data-action="([\w-]+)"/g)].map(([, action]) => action);
 
-  it("says on Connect a PC that this browser cleared what Ovis saved here, and not over My PCs", () => {
+  it("says on Connect a PC that this browser cleared what Pastir saved here, and not over My PCs", () => {
     const signedOut = { ...props({ kind: "empty", account: { kind: "signed-out", error: null } }), scoped: false, onSignIn: none };
-    expect(render({ ...signedOut, wiped: true })).toContain('<p class="relay-shell-wiped" role="status">This browser no longer has your Ovis sign-in or pairings');
+    expect(render({ ...signedOut, wiped: true })).toContain('<p class="relay-shell-wiped" role="status">This browser no longer has your Pastir sign-in or pairings');
     expect(render(signedOut)).not.toContain("relay-shell-wiped");
     expect(render({ ...props({ kind: "list", devices: [saved(EXPECTED, "Desk")], account: { kind: "signed-out", error: null } }), scoped: false, onSignIn: none, wiped: true })).not.toContain("relay-shell-wiped");
   });
 
-  it("opens signed out with no PC saved here on Connect a PC: the three tabs, Ovis relay chosen, the sign-in inside it and no list", () => {
+  it("opens signed out with no PC saved here on Connect a PC: the three tabs, Pastir relay chosen, the sign-in inside it and no list", () => {
     const html = render({ ...props({ kind: "empty", account: { kind: "signed-out", error: null } }), scoped: false, onSignIn: none, accountProviders: ["github", "apple"] });
     expect(html).toContain('data-account-state="signed-out"');
     expect(viewOf(html)).toBe("add-pc");
@@ -67,7 +67,7 @@ describe("the front page's account part", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     // the front page itself: nothing to go back to
     expect(html).not.toContain('aria-label="Back"');
-    expect(tabsOf(html)).toEqual([["relay", "Ovis relay", "true"], ["tailscale", "Tailscale", "false"], ["ssh", "SSH", "false"]]);
+    expect(tabsOf(html)).toEqual([["relay", "Pastir relay", "true"], ["tailscale", "Tailscale", "false"], ["ssh", "SSH", "false"]]);
     const relay = panelOf(html, "relay");
     const buttons = [...relay.matchAll(/<button type="button" class="([^"]+)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?(Continue with [^<]+)</g)].map(([, kind, label]) => [kind, label]);
     expect(buttons).toEqual([["btn account-provider", "Continue with GitHub"], ["btn account-provider", "Continue with Apple"]]);
@@ -76,7 +76,7 @@ describe("the front page's account part", () => {
     expect(ways(relay)).toEqual([]);
     expect(relay).toMatch(/<button type="button" class="connect-address-link" data-action="add-code" aria-expanded="false">Pair with a code<\/button>/);
     expect(html).not.toContain("Your PCs, anywhere.");
-    expect(html).not.toContain("Sign in to your Ovis account");
+    expect(html).not.toContain("Sign in to your Pastir account");
     expect(html).not.toContain("Start without signing in");
     expect(html).not.toContain("relay-shell-pc");
     expect(html).not.toContain("relay-add-saved");
@@ -121,13 +121,13 @@ describe("the front page's account part", () => {
     expect(titleOf(html)).toBe("Your PCs");
     expect(shownOf(html).match(/<h1/g)).toHaveLength(1);
     expect(shownOf(html)).not.toContain("data-tab=");
-    expect(html).toContain("Sign in with the same account on the PC where Ovis runs");
+    expect(html).toContain("Sign in with the same account on the PC where Pastir runs");
     expect(rowsOf(html)).toEqual([]);
     expect(html).toContain('data-action="add-pc"');
     expect(shownOf(html)).not.toContain("Continue with");
   });
 
-  it("says of a PC what this device found first: its Ovis too old, a check that found it off or on, then the account's word", () => {
+  it("says of a PC what this device found first: its Pastir too old, a check that found it off or on, then the account's word", () => {
     const join = { server_public_key: "k", relay: "wss://relay.example" };
     const outdated = Object.assign(saved("a".repeat(32), "old-desk"), { observed_version: { version: "0.4.0", outdated: true } });
     const pcStatus = new Map([["a".repeat(32), { kind: "answered", route: "relay", rttMs: 40 }], ["c".repeat(32), { kind: "offline", reason: "pc" }], ["d".repeat(32), { kind: "answered", route: "relay", rttMs: 40 }]] as const);
@@ -168,14 +168,14 @@ describe("the front page's account part", () => {
     expect(html).toContain('data-relay-state="confirm"');
     expect(html).toContain("Pair with Desk?");
     expect(html).not.toContain("Continue with GitHub");
-    expect(html).not.toContain("Sign in to your Ovis account");
+    expect(html).not.toContain("Sign in to your Pastir account");
   });
 
   it("says how each saved PC answered the latest check, with Check now on the title's line above the list", () => {
     const device = (server_id: string, name: string) => ({ server_id, server_public_key: "k", relay: "wss://relay.example", name, device_id: "0".repeat(16), label: "Phone" }) as unknown as Extract<RelayShellProps["state"], { kind: "list" }>["devices"][number];
     const pcStatus = new Map([
       ["a".repeat(32), { kind: "answered", route: "lan", rttMs: 9 }],
-      ["b".repeat(32), { kind: "answered", route: "relay", relay: "wss://relay-ap.ovis.sh", rttMs: 148 }],
+      ["b".repeat(32), { kind: "answered", route: "relay", relay: "wss://relay-ap.pastir.invalid", rttMs: 148 }],
       ["c".repeat(32), { kind: "offline", reason: "pc", at: Date.now() }],
     ] as const);
     const html = render({ ...props({ kind: "list", devices: [device("a".repeat(32), "home"), device("b".repeat(32), "office"), device("c".repeat(32), "laptop")] }), scoped: false, pcStatus, onCheckPcs: none });
@@ -203,8 +203,8 @@ describe("the front page's account part", () => {
 
 describe("the hosted front page", () => {
   const device = (server_id: string, name: string, relay: string) => ({ server_id, server_public_key: "k", relay, name, device_id: "0".repeat(16), label: "Phone" }) as unknown as Extract<RelayShellProps["state"], { kind: "list" }>["devices"][number];
-  const AP = "wss://relay-ap.ovis.sh";
-  const GLOBAL = "wss://relay.ovis.sh";
+  const AP = "wss://relay-ap.pastir.invalid";
+  const GLOBAL = "wss://relay.pastir.invalid";
   const ids = { desk: "a".repeat(32), mac: "b".repeat(32), mini: "c".repeat(32), home: "d".repeat(32) };
   const four = (): MyPc[] => [
     pc(ids.desk, "Desk PC", { paired: true, linked: true, last_seen_at: new Date().toISOString() }),
@@ -220,7 +220,7 @@ describe("the hosted front page", () => {
     const descriptors = new Map<string, PropertyDescriptor | undefined>();
 
     beforeEach(() => {
-      browser = openPage("https://app.ovis.sh/");
+      browser = openPage("https://app.pastir.invalid/");
       descriptors.set("Capacitor", Object.getOwnPropertyDescriptor(globalThis, "Capacitor"));
       browser.window.happyDOM.settings.navigation.disableMainFrameNavigation = true;
       Object.defineProperty(browser.window.navigator, "onLine", { configurable: true, writable: true, value: true });
@@ -559,7 +559,7 @@ describe("the hosted front page", () => {
       let refreshed = 0;
       await mount({ ...props({ kind: "empty", account: { kind: "signed-in", provider: "google", error: null, pcs: [] } }), scoped: false, onSignIn: none, onRefreshAccount: () => { refreshed += 1; } });
       expect(refreshed).toBe(0);
-      await act(async () => { browser.window.dispatchEvent(new browser.window.Event("ovis:account-pcs-changed")); });
+      await act(async () => { browser.window.dispatchEvent(new browser.window.Event("pastir:account-pcs-changed")); });
       expect(refreshed).toBe(1);
     });
 
@@ -573,7 +573,7 @@ describe("the hosted front page", () => {
       expect(panel()).toBe("relay");
       // what to do on the PC comes first, the code under it
       const relayText = textOf(element('[data-tab-panel="relay"]'));
-      expect(relayText.indexOf("Turn on Ovis on the PC and sign in with the same account.")).toBe(0);
+      expect(relayText.indexOf("Turn on Pastir on the PC and sign in with the same account.")).toBe(0);
       expect(relayText).toContain("Pair with a code");
       await typeCode("ABCDE-12345");
       expect(calls).toEqual(["start", "submit ABCDE-12345"]);
@@ -591,7 +591,7 @@ describe("the hosted front page", () => {
     it("opens an account with no PC yet on My PCs' empty state, whose Add PC opens the tabs and comes back to it", async () => {
       await mount({ ...props({ kind: "empty", account: { kind: "signed-in", provider: "google", error: null, pcs: [] } }), scoped: false, onSignIn: none });
       expect(all("[data-approval-wait]")).toHaveLength(0);
-      expect(textOf(element('[data-view="my-pcs"]'))).toContain("Sign in with the same account on the PC where Ovis runs");
+      expect(textOf(element('[data-view="my-pcs"]'))).toContain("Sign in with the same account on the PC where Pastir runs");
       await openAdd();
       await act(async () => { back()[0]!.click(); });
       expect(view()).toBe("my-pcs");
@@ -771,7 +771,7 @@ describe("the hosted front page", () => {
           }
           expect(all("[data-tailscale-off]")).toHaveLength(0);
           if (mode === "no-open") {
-            expect(all('[role="alert"]').filter(shown).map(textOf)).toContain("This app cannot open a PC by its address. Update the Ovis app.");
+            expect(all('[role="alert"]').filter(shown).map(textOf)).toContain("This app cannot open a PC by its address. Update the Pastir app.");
             expect(called.some((call) => call.startsWith("HerdrShell.open "))).toBe(false);
           } else expect(called).toContain("HerdrShell.open https://desk.tail1e211e.ts.net/");
           await browser.render(null);
@@ -857,7 +857,7 @@ describe("the hosted front page", () => {
         const alerts = () => all('[role="alert"]').map(textOf);
         expect(alerts().join(" ")).toContain("Another app on this phone took the address the SSH PC opens on (127.0.0.1:41234)");
         await act(async () => { element<HTMLButtonElement>('button[class="relay-add-saved-pc"]').click(); });
-        expect(alerts()).toContain("desk.tail1e211e.ts.net was not found. Check the name, or open the address Ovis shows under Settings → PCs & devices on the PC. This is a Tailscale address, and Tailscale may be off on this phone: turn it on in the Tailscale app.");
+        expect(alerts()).toContain("desk.tail1e211e.ts.net was not found. Check the name, or open the address Pastir shows under Settings → PCs & devices on the PC. This is a Tailscale address, and Tailscale may be off on this phone: turn it on in the Tailscale app.");
         expect(alerts()).not.toContain("unknown-host");
       } finally {
         if (capacitor) Object.defineProperty(globalThis, "Capacitor", capacitor);
@@ -991,14 +991,14 @@ describe("the hosted front page", () => {
       };
 
       // a Galaxy Z Flip6's WebView said navigator.onLine === false all along on working Wi-Fi (app 1.0.7); a shell built
-      // with no account service (OVIS_ACCOUNT_SERVICE_URL=off) asks its own origin instead, under /api/, which no worker answers
+      // with no account service (PASTIR_ACCOUNT_SERVICE_URL=off) asks its own origin instead, under /api/, which no worker answers
       for (const [asked, service, url] of [
         ["the account service", "https://account.example", "https://account.example/v1/providers"],
-        ["its own origin, with no account service,", null, "https://app.ovis.sh/api/health"],
+        ["its own origin, with no account service,", null, "https://app.pastir.invalid/api/health"],
       ] as const) it(`believes ${asked} over a WebView that says offline: its answer takes the line away and a row opens, asked again on each open`, async () => {
         if (service !== null) {
           const meta = document.createElement("meta");
-          meta.setAttribute("name", "ovis-account-service");
+          meta.setAttribute("name", "pastir-account-service");
           meta.setAttribute("content", service);
           document.head.append(meta);
         }
@@ -1085,7 +1085,7 @@ describe("the hosted front page", () => {
           await act(async () => { for (let turn = 0; turn < 3; turn++) await Promise.resolve(); });
           expect(held).toBe(1);
           expect(alerts()).toContain("Connect this device to the internet to open the PC.");
-          expect([new Set(asked), assigned]).toEqual([new Set(["https://app.ovis.sh/api/health"]), []]);
+          expect([new Set(asked), assigned]).toEqual([new Set(["https://app.pastir.invalid/api/health"]), []]);
           // online, a row opens its page as before
           await act(async () => { offline(false); });
           await act(async () => { if (clickLink(element<HTMLAnchorElement>("a", element('li[data-pc-way="relay"]')))) held++; });
@@ -1098,7 +1098,7 @@ describe("the hosted front page", () => {
     });
 
     it("goes back to the PC the phone app still has open while the person chooses another, marking it In use now, whatever way it connects", async () => {
-      for (const [current, mark, canGoBack] of [["https://desk.tail1e211e.ts.net", "DeskTailscale", true], [`https://app.ovis.sh/s/${ids.home}/`, "Home serverRelay", true], ["https://desk.tail1e211e.ts.net", "DeskTailscale", false]] as const) {
+      for (const [current, mark, canGoBack] of [["https://desk.tail1e211e.ts.net", "DeskTailscale", true], [`https://app.pastir.invalid/s/${ids.home}/`, "Home serverRelay", true], ["https://desk.tail1e211e.ts.net", "DeskTailscale", false]] as const) {
         const called: string[] = [];
         const capacitor = Object.getOwnPropertyDescriptor(globalThis, "Capacitor");
         Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
@@ -1330,7 +1330,7 @@ describe("the hosted front page", () => {
     it("goes back from My PCs to the relay PC the app keeps open while the person chooses, signed out with nothing saved in this browser", async () => {
       const called: string[] = [];
       const capacitor = Object.getOwnPropertyDescriptor(globalThis, "Capacitor");
-      const scope = `https://app.ovis.sh/s/${ids.home}/`;
+      const scope = `https://app.pastir.invalid/s/${ids.home}/`;
       Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
         isNativePlatform: () => true, getPlatform: () => "android",
         PluginHeaders: [{ name: "HerdrShell", methods: ["getState", "open", "backToCurrent"].map((name) => ({ name })) }],
@@ -1646,7 +1646,7 @@ describe("the hosted front page", () => {
           called.push(`${plugin}.${method}${typeof options.url === "string" ? ` ${options.url}` : ""}`);
           if (method === "getState") return { saved: ["https://desk.tail1e211e.ts.net", "http://192.168.0.5:7317", "http://100.101.1.2:7317"], names: { "https://desk.tail1e211e.ts.net": "Desk" } };
           if (method === "tailscale") return { on: tailscaleOn };
-          if (method === "scanBarcode") return { ScanResult: `https://app.ovis.sh/s/${ids.mini}/#offer=abc` };
+          if (method === "scanBarcode") return { ScanResult: `https://app.pastir.invalid/s/${ids.mini}/#offer=abc` };
           return {};
         },
       } });
@@ -1658,7 +1658,7 @@ describe("the hosted front page", () => {
         // the code line too, beside the QR way: the PC offers both
         expect(all<HTMLButtonElement>('button[data-action="add-code"]')).toHaveLength(1);
         await act(async () => { action("scan-qr").click(); });
-        expect(assigned).toEqual([`https://app.ovis.sh/s/${ids.mini}/#offer=abc`]);
+        expect(assigned).toEqual([`https://app.pastir.invalid/s/${ids.mini}/#offer=abc`]);
         await act(async () => { tab("tailscale").click(); });
         expect(all<HTMLInputElement>("input")).toHaveLength(1);
         expect(all("[data-tailnet-pc]").filter(shown)).toHaveLength(0);
@@ -1698,21 +1698,21 @@ describe("the hosted front page", () => {
           await act(async () => { element<HTMLButtonElement>('button[data-action="scan-qr"]').click(); });
           return all('[role="alert"]').map(textOf).join("");
         };
-        expect(await scan(signInLink("https://app.ovis.sh", ids.mini, "github"))).toBe("");
-        expect(await scan(signInLink("https://app.ovis.sh", ids.desk, null))).toBe("");
-        expect(assigned).toEqual([`https://app.ovis.sh/s/${ids.mini}/#sign-in=github`, `https://app.ovis.sh/s/${ids.desk}/`]);
+        expect(await scan(signInLink("https://app.pastir.invalid", ids.mini, "github"))).toBe("");
+        expect(await scan(signInLink("https://app.pastir.invalid", ids.desk, null))).toBe("");
+        expect(assigned).toEqual([`https://app.pastir.invalid/s/${ids.mini}/#sign-in=github`, `https://app.pastir.invalid/s/${ids.desk}/`]);
         expect(await scan(`https://other.example/s/${ids.mini}/#offer=abc`)).toBe("This pairing link is not this app's. Scan the QR code your PC shows.");
-        expect(await scan("https://app.ovis.sh/#sign-in=github")).toBe("That is not an http or https address.");
-        expect(await scan(`https://app.ovis.sh/s/${ids.mini}/#pcs`)).toBe("That is not an http or https address.");
+        expect(await scan("https://app.pastir.invalid/#sign-in=github")).toBe("That is not an http or https address.");
+        expect(await scan(`https://app.pastir.invalid/s/${ids.mini}/#pcs`)).toBe("That is not an http or https address.");
         // only the PC's own page: none of the files under its scope, no deeper path, no query, no other fragment
         for (const other of [`/s/${ids.mini}/sw.js`, `/s/${ids.mini}/manifest.webmanifest#sign-in=github`, `/s/${ids.mini}/x/`, `/s/${ids.mini}//`, `/s/${ids.mini}/%2F`, `/s/${ids.mini}`,
           `/s/${ids.mini}/?pcs`, `/s/${ids.mini}/?next=1#sign-in=github`, `/s/${ids.mini}/#sign-in=`, `/s/${ids.mini}/#sign-in=unknown`, `/s/${ids.mini}/#sign-in=github&pcs`]) {
-          expect(await scan(`https://app.ovis.sh${other}`)).toBe("That is not an http or https address.");
+          expect(await scan(`https://app.pastir.invalid${other}`)).toBe("That is not an http or https address.");
         }
         expect(assigned).toHaveLength(2);
         // what opens is the PC's page built from its scope, not the address as scanned
-        expect(await scan(`https://someone@app.ovis.sh/s/${ids.mini}/#sign-in=google`)).toBe("");
-        expect(assigned.at(-1)).toBe(`https://app.ovis.sh/s/${ids.mini}/#sign-in=google`);
+        expect(await scan(`https://someone@app.pastir.invalid/s/${ids.mini}/#sign-in=google`)).toBe("");
+        expect(assigned.at(-1)).toBe(`https://app.pastir.invalid/s/${ids.mini}/#sign-in=google`);
       } finally {
         if (capacitor) Object.defineProperty(globalThis, "Capacitor", capacitor);
         else Reflect.deleteProperty(globalThis, "Capacitor");
@@ -1734,11 +1734,11 @@ describe("the hosted front page", () => {
         // a page with no account service named (a build with accounts off): the link is known by its shape alone
         await mount({ ...props({ kind: "empty", account: { kind: "signed-in", provider: "google", error: null, pcs: [] } }), scoped: false, onSignIn: none });
         await openAdd();
-        for (const [qr, offline] of [["https://account.ovis.sh/link?code=ABCD-EFGH", false], ["https://account-staging.example.workers.dev/link?code=WXYZ-2345", true]] as const) {
+        for (const [qr, offline] of [["https://account.pastir.invalid/link?code=ABCD-EFGH", false], ["https://account-staging.example.workers.dev/link?code=WXYZ-2345", true]] as const) {
           scanned = qr;
           Object.defineProperty(window.navigator, "onLine", { configurable: true, writable: true, value: !offline });
           await act(async () => { element<HTMLButtonElement>('button[data-action="scan-qr"]').click(); });
-          expect([qr, all('[role="alert"]').map(textOf)]).toEqual([qr, ["That QR code signs a PC in to an Ovis account, and adds no PC here. To finish that sign-in, scan it with the phone's camera app."]]);
+          expect([qr, all('[role="alert"]').map(textOf)]).toEqual([qr, ["That QR code signs a PC in to an Pastir account, and adds no PC here. To finish that sign-in, scan it with the phone's camera app."]]);
         }
         expect(called).toEqual(["CapacitorBarcodeScanner.scanBarcode", "CapacitorBarcodeScanner.scanBarcode"]);
         expect(assigned).toEqual([]);
@@ -1765,7 +1765,7 @@ describe("the hosted front page", () => {
       const capacitor = Object.getOwnPropertyDescriptor(globalThis, "Capacitor");
       Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
         isNativePlatform: () => true, getPlatform: () => "android",
-        PluginHeaders: [{ name: "HerdrShell", methods: [{ name: "open" }, { name: "openSshSetup" }] }, { name: "OvisSsh", methods: [{ name: "add" }] }],
+        PluginHeaders: [{ name: "HerdrShell", methods: [{ name: "open" }, { name: "openSshSetup" }] }, { name: "PastirSsh", methods: [{ name: "add" }] }],
         nativePromise: async (plugin: string, method: string, options: Record<string, unknown> = {}) => {
           called.push(`${plugin}.${method}${typeof options.target === "string" ? ` ${options.target}` : ""}`);
           return {};
@@ -1780,7 +1780,7 @@ describe("the hosted front page", () => {
         await submitSsh("pi@192.168.0.20:2222");
         expect(called.filter((call) => call !== "HerdrShell.getState")).toEqual(["HerdrShell.openSshSetup pi@192.168.0.20:2222"]);
         // the hosted page never adds an SSH PC itself: the app's own page does, after the person confirms there
-        expect(called.some((line) => line.startsWith("OvisSsh."))).toBe(false);
+        expect(called.some((line) => line.startsWith("PastirSsh."))).toBe(false);
       } finally {
         if (capacitor) Object.defineProperty(globalThis, "Capacitor", capacitor);
         else Reflect.deleteProperty(globalThis, "Capacitor");
@@ -1924,7 +1924,7 @@ describe("the hosted front page", () => {
       const end = after === null ? "" : textOf(after);
       return [line.getAttribute("data-way-line"), textOf(line), end];
     });
-    const tail = "https://macbookpro.tail1e211e.ts.net:17317", scope = `https://app.ovis.sh/s/${ids.mac}/`, desk = "https://desk.tail1e211e.ts.net", sshMac = "http://127.0.0.1:47317";
+    const tail = "https://macbookpro.tail1e211e.ts.net:17317", scope = `https://app.pastir.invalid/s/${ids.mac}/`, desk = "https://desk.tail1e211e.ts.net", sshMac = "http://127.0.0.1:47317";
 
     it("lists a PC saved by the relay and by its Tailscale address as one row, both ways tagged, always opened by the relay whatever loaded last", async () => {
       await withApp(async () => {
@@ -2214,8 +2214,8 @@ describe("the hosted front page", () => {
       await mount({ ...props({ kind: "empty", account: { kind: "signed-out", error: null } }), scoped: false, onSignIn: none });
       const relay = textOf(element('[data-tab-panel="relay"]'));
       const at = (words: string) => relay.indexOf(words);
-      expect(at("Reach your PCs from anywhere with your Ovis account")).toBeGreaterThanOrEqual(0);
-      expect(at("Reach your PCs from anywhere with your Ovis account")).toBeLessThan(at("Continue with GitHub"));
+      expect(at("Reach your PCs from anywhere with your Pastir account")).toBeGreaterThanOrEqual(0);
+      expect(at("Reach your PCs from anywhere with your Pastir account")).toBeLessThan(at("Continue with GitHub"));
       expect(at("Tailscale and SSH need no sign-in.")).toBeGreaterThan(at("Pair with a code"));
       await browser.render(null);
       // signed in, neither: there is no sign-in to explain
@@ -2295,7 +2295,7 @@ describe("pairing with a typed code", () => {
     expect(html).toMatch(/<input[^>]*name="code"/);
     expect(html).not.toMatch(/<input[^>]*name="code"[^>]*value=/);
     expect(html).toContain("Settings → PCs &amp; devices");
-    expect(html).not.toContain("older Ovis");
+    expect(html).not.toContain("older Pastir");
     expect(html).toContain("No PC shows this code");
   });
 });
@@ -2315,7 +2315,7 @@ describe("Back from Add a PC opened by its address", () => {
     const opened = history();
     leaveAddEntry(`/s/${"a".repeat(32)}/`, opened);
     expect(opened.calls).toEqual(["back"]);
-    const state = { ovisRoute: { visited: true } };
+    const state = { pastirRoute: { visited: true } };
     const linked = { ...history(), state, replaceState(next: unknown, _title: string, url?: string | URL | null) { expect(next).toEqual(state); this.calls.push(`replace ${String(url)}`); } };
     leaveAddEntry(null, linked);
     expect(linked.calls).toEqual(["replace /"]);
@@ -2364,7 +2364,7 @@ describe("#16 sweep, folded into My PCs: a signed-in front page with nothing on 
     expect(rows(html)).toEqual(["Mac Relay Off"]);
     expect(html).toContain("data-none-online");
     expect(html.indexOf("Check again")).toBeLessThan(html.indexOf("relay-add-saved-pc"));
-    expect(html).not.toContain("Sign in with the same account on the PC where Ovis runs");
+    expect(html).not.toContain("Sign in with the same account on the PC where Pastir runs");
     expect(asked).toBe(0);
   });
 
@@ -2382,7 +2382,7 @@ describe("#16 sweep, folded into My PCs: a signed-in front page with nothing on 
     expect(plain(html)).toBeNull();
     expect(html).toContain('data-view="my-pcs"');
     expect(rows(html)).toEqual([]);
-    expect(html).toContain("Sign in with the same account on the PC where Ovis runs");
+    expect(html).toContain("Sign in with the same account on the PC where Pastir runs");
     expect(html).toContain('data-action="add-pc"');
     expect(shownOf(html)).not.toContain("data-tab=");
     expect(html).not.toContain("Other ways to connect");

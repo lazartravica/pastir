@@ -3,7 +3,7 @@
  * with no screen"). Both ways are the ones its own Settings page offers, through the same routes:
  *
  * - `link` (also `add` and `login`, scripts/plugin-runtime.ts COMMAND_ALIASES): sign in to the account with a device code (as a PC's own page does,
- *   src/lib/account/deviceSignIn.ts): the Ovis link page's where the service has it, else, or with
+ *   src/lib/account/deviceSignIn.ts): the Pastir link page's where the service has it, else, or with
  *   `--github` / `--google`, the provider's own device flow. Then list this PC in the account (src/lib/account/addThisPc.ts),
  *   once the person here confirmed the account that signed in (typed yes at its name, or named it with `--account`, the
  *   only way without a terminal: whoever signs in with the code picks the account), and wait until a device signed in to
@@ -58,7 +58,7 @@ export interface LinkOptions {
   readonly lines: AsyncIterator<string>;
   /**
    * `lines` is a terminal a person types at. Anything else (a pipe, a file, a closed stdin) answers nothing, whenever
-   * its lines come: nobody compared the digits a line of `yes | ovis add` arrives under. Unset counts as not one.
+   * its lines come: nobody compared the digits a line of `yes | pastir add` arrives under. Unset counts as not one.
    */
   readonly terminal?: boolean;
   /** discards what the terminal holds unread (`AnswerInput.discard`); the command passes `discardTyped` (scripts/libc.ts) */
@@ -172,8 +172,8 @@ export class LocalError extends Error {
 export class AwayError extends Error {}
 
 /**
- * What `add` reads of a code it asked for for the account that signed in (`x-ovis-expect-account`; docs/account.md,
- * "A code made for an account"): the account the PC made it for, and the code's id. An Ovis from before that answers
+ * What `add` reads of a code it asked for for the account that signed in (`x-pastir-expect-account`; docs/account.md,
+ * "A code made for an account"): the account the PC made it for, and the code's id. An Pastir from before that answers
  * neither field.
  */
 interface ForAccount { readonly expect_account?: string; readonly pairing?: { readonly id: string } }
@@ -193,8 +193,8 @@ const CODE_ENDED: Readonly<Record<string, string>> = {
   guessed: "a wrong code was typed for it five times.",
 };
 
-/** What `add` says of a code from an Ovis that makes its codes for no account: on its QR code's screen, or once with --print. */
-const OLDER_PC = "The Ovis on this PC is older than this command. Update it in Settings → Updates on this PC before you pair a new device.";
+/** What `add` says of a code from an Pastir that makes its codes for no account: on its QR code's screen, or once with --print. */
+const OLDER_PC = "The Pastir on this PC is older than this command. Update it in Settings → Updates on this PC before you pair a new device.";
 
 /**
  * What a run takes back of the code it made (endCode): the code's id (`pairing.id`) and the six digits its QR code
@@ -221,7 +221,7 @@ export function localApi(options: LinkOptions) {
       });
     } catch (error) {
       if (options.signal.aborted) throw error;
-      throw new AwayError(`${path}: the Ovis on this PC did not answer (${error instanceof Error ? error.message : String(error)})`);
+      throw new AwayError(`${path}: the Pastir on this PC did not answer (${error instanceof Error ? error.message : String(error)})`);
     }
     if (!response.ok) {
       let message = `${response.status}`;
@@ -252,20 +252,20 @@ async function relayOnline(options: LinkOptions, api: Api): Promise<void> {
   let status = await relayOn(options, api);
   const deadline = now() + ONLINE_MS;
   while (status.phase !== "online") {
-    if (now() >= deadline) throw new LocalError("The Ovis relay did not come online in 30 seconds. Check this PC's internet connection and try again.");
+    if (now() >= deadline) throw new LocalError("The Pastir relay did not come online in 30 seconds. Check this PC's internet connection and try again.");
     await wait(500, options.signal);
     status = await api<{ phase: string; blocked: string | null }>("GET", "/api/relay");
   }
 }
 
-/** The relay turned on (not yet online): an Ovis relay that asks for a pass comes online only once this PC names its account. */
+/** The relay turned on (not yet online): an Pastir relay that asks for a pass comes online only once this PC names its account. */
 export async function relayOn(options: LinkOptions, api: Api): Promise<{ phase: string; blocked: string | null }> {
   let status = await api<{ phase: string; blocked: string | null }>("GET", "/api/relay");
-  if (status.blocked) throw new LocalError(`The Ovis relay cannot run here (${status.blocked}).`);
+  if (status.blocked) throw new LocalError(`The Pastir relay cannot run here (${status.blocked}).`);
   if (status.phase === "off") {
-    options.out("Turning on the Ovis relay (Settings → PCs & devices → Ovis relay turns it off again).\n");
+    options.out("Turning on the Pastir relay (Settings → PCs & devices → Pastir relay turns it off again).\n");
     status = await api<{ phase: string; blocked: string | null }>("POST", "/api/relay/start");
-    if (status.blocked) throw new LocalError(`The Ovis relay cannot run here (${status.blocked}).`);
+    if (status.blocked) throw new LocalError(`The Pastir relay cannot run here (${status.blocked}).`);
   }
   return status;
 }
@@ -375,7 +375,7 @@ export interface AnswerInput {
   readonly lines: AsyncIterator<string>;
   /**
    * `lines` is a terminal a person types at. Anything else (a pipe, a file, a closed stdin) answers nothing, whenever
-   * its lines come: nobody compared the digits a line of `yes | ovis add` arrives under. Unset counts as not one.
+   * its lines come: nobody compared the digits a line of `yes | pastir add` arrives under. Unset counts as not one.
    */
   readonly terminal?: boolean;
   /**
@@ -391,7 +391,7 @@ export interface AnswerInput {
 
 
 /**
- * The one who asks about requests at a terminal, one at a time, and tells which line answers which: `ovis add` and
+ * The one who asks about requests at a terminal, one at a time, and tells which line answers which: `pastir add` and
  * `pair --approve` both ask through it. Only a line typed under the prompt of the request asked about, once that was
  * on the screen long enough to compare its digits (DWELL_MS), answers it. Every other line is dropped and said to
  * be, and none of them is ever kept for a later request.
@@ -523,7 +523,7 @@ function asking(input: AnswerInput) {
      * nothing, whichever request is asked about by then (that one again, or another when the server took the answer).
      */
     lost(): void {
-      held = "the answer before it may not have reached the Ovis on this PC, and it may have been typed meanwhile.";
+      held = "the answer before it may not have reached the Pastir on this PC, and it may have been typed meanwhile.";
     },
     get ended(): boolean { return keys.ended; },
     show(): void {
@@ -558,7 +558,7 @@ function asking(input: AnswerInput) {
   };
 }
 
-/** What `ovis approve` says when its input is no terminal: it answers nothing, and declines nothing either. */
+/** What `pastir approve` says when its input is no terminal: it answers nothing, and declines nothing either. */
 const NOT_A_TERMINAL = "This is not run in a terminal, so no request can be answered here. Nothing was declined: the requests keep waiting. Run this in a terminal to answer them (over ssh, run ssh -t).\n";
 
 export interface ApproveOptions extends AnswerInput {
@@ -572,14 +572,14 @@ export interface ApproveOptions extends AnswerInput {
 }
 
 /**
- * `pair --approve`: asks about each request that waits, one by one, as `ovis add` does (`asking`): a line counts only
+ * `pair --approve`: asks about each request that waits, one by one, as `pastir add` does (`asking`): a line counts only
  * for the request whose prompt it was typed under, and only once that was on the screen long enough to compare its
  * digits, so a line typed ahead or twice answers none of the requests that follow. The exit code.
  */
 export async function approveWaiting(pairings: readonly WaitingDevice[], options: ApproveOptions): Promise<number> {
   const { out, signal } = options;
   // What is not a terminal answers nothing, so nothing is sent for it either: the requests keep waiting, the person's
-  // own phone among them, for a run at a terminal or the app. (A decline ends a request for good; `ovis add --approve`,
+  // own phone among them, for a run at a terminal or the app. (A decline ends a request for good; `pastir add --approve`,
   // whose run opened the window those requests came through, declines them as they show.)
   if (options.terminal !== true) {
     out(NOT_A_TERMINAL);
@@ -591,7 +591,7 @@ export async function approveWaiting(pairings: readonly WaitingDevice[], options
     for (;;) {
       desk.look();
       // Three digits approve a request only while no other waiting one ends in them: one may have come since the
-      // command read the list, so it is read once more before such an approval is sent (as `ovis add --approve` does)
+      // command read the list, so it is read once more before such an approval is sent (as `pastir add --approve` does)
       if (desk.byThree && options.list !== undefined) {
         let waiting: readonly WaitingDevice[] | null = null;
         try { waiting = await options.list(); } catch {}
@@ -609,9 +609,9 @@ export async function approveWaiting(pairings: readonly WaitingDevice[], options
         if (sent === "taken") out(answer.decision === "approve" ? "Approved.\n" : "Declined.\n");
         else if (sent === "gone") out(`${answer.label} is no longer waiting.\n`);
         else {
-          if (desk.ended) { out("Your answer may not have reached the Ovis on this PC. Run this again once it answers.\n"); return 1; }
+          if (desk.ended) { out("Your answer may not have reached the Pastir on this PC. Run this again once it answers.\n"); return 1; }
           // asked about again, never answered by itself, and not by a line typed meanwhile
-          out(`Your answer may not have reached the Ovis on this PC. ${answer.label} is asked about again.\n`);
+          out(`Your answer may not have reached the Pastir on this PC. ${answer.label} is asked about again.\n`);
           desk.lost();
           desk.ask(pairing, pairings);
           continue;
@@ -643,7 +643,7 @@ export function lockRefusal(code: "locked" | "strict"): string {
  * A first join (`digits`: asked while this PC had no member to approve it, as a PC added in one press has) comes with
  * them, for the own window's card to show; this terminal never shows them, and asks for them typed all the same.
  */
-/** `list_held`: a block here keeps it out, as an Ovis from before `held_why` says it. */
+/** `list_held`: a block here keeps it out, as an Pastir from before `held_why` says it. */
 export interface OwnJoin { readonly id: string; readonly label: string; readonly asked_at?: string; readonly digits?: string; readonly list_held?: boolean; readonly held_why?: string }
 
 /**
@@ -661,16 +661,16 @@ const HELD_WHY: Readonly<Record<string, CannotSign>> = {
  * What a terminal says once this PC took the approval of `label`: it is let in at once. `cannot`: why the approval
  * here lets nobody in: this PC keeps that very device out (CannotSign). `command`: how this command is typed here.
  */
-function approvedWords(label: string, cannot: CannotSign | null = null, command = "ovis"): string {
+function approvedWords(label: string, cannot: CannotSign | null = null, command = "pastir"): string {
   switch (cannot) {
     case "held":
       return `${label} was not let in here: a device was blocked on this PC, and until that block is lifted this PC keeps out every device that came after it. Lift the block on a device of your account that is older than it and signs in with two-step sign-in, or run ${command} recover on this PC, which lists the block with the command that lifts it. ${label} can open this PC after that.\n`;
     case "freeze":
-      return `${label} was not let in here: your Ovis account keeps out every device that came after a device it blocked, and this PC keeps to that. Lift the block on a device of your account that is older than it and signs in with two-step sign-in, or run ${command} recover on this PC, which lists the block with the command that lifts it. ${label} can open this PC after that.\n`;
+      return `${label} was not let in here: your Pastir account keeps out every device that came after a device it blocked, and this PC keeps to that. Lift the block on a device of your account that is older than it and signs in with two-step sign-in, or run ${command} recover on this PC, which lists the block with the command that lifts it. ${label} can open this PC after that.\n`;
     case "account_hold":
-      return `${label} was not let in here: your Ovis account holds new devices or this one back on this PC for now, and approving it here does not change that.\n`;
+      return `${label} was not let in here: your Pastir account holds new devices or this one back on this PC for now, and approving it here does not change that.\n`;
     case "account_removed":
-      return `${label} was not let in here: its key was removed from your Ovis account, and this PC lets no removed key in, whoever approves it here.\n`;
+      return `${label} was not let in here: its key was removed from your Pastir account, and this PC lets no removed key in, whoever approves it here.\n`;
     case "untrusted":
       return `${label} was not let in here: this PC holds an earlier pairing of its key whose time it cannot trust, and keeps that key out.\n`;
     case "closed":
@@ -691,7 +691,7 @@ const cannotSign = (join: OwnJoin): CannotSign | null => join.held_why !== undef
 /**
  * What `POST /api/relay/join` made of the six digits typed: `away` when its answer did not come. An approval this PC
  * took names what keeps that device out as it was taken (`held_why`, null: nothing), in place of `approved`, which
- * an Ovis that does not say it answers.
+ * an Pastir that does not say it answers.
  */
 export type JoinOutcome = "approved" | { readonly held_why: string | null } | "wrong_digits" | "gone" | "locked" | "strict" | "away";
 
@@ -718,12 +718,12 @@ const clockTime = (at: number): string => new Date(at).toLocaleTimeString("en-GB
 /** How a first join is named at this terminal: its device, the account its admission came from, and when it asked. */
 function firstJoinLead(join: OwnJoin, account: string | null | undefined): string {
   const asked = join.asked_at === undefined ? Number.NaN : Date.parse(join.asked_at);
-  const about = [...typeof account === "string" ? [`from Ovis account ${shortAccount(account)}`] : [], ...Number.isFinite(asked) ? [`asked at ${clockTime(asked)}`] : []];
+  const about = [...typeof account === "string" ? [`from Pastir account ${shortAccount(account)}`] : [], ...Number.isFinite(asked) ? [`asked at ${clockTime(asked)}`] : []];
   return `${plainLabel(join.label)} asks to open this PC${about.length === 0 ? "" : ` (${about.join(", ")})`}.`;
 }
 
 /**
- * `ovis approve` for the account joins this PC's own window lists: the PC's terminal is the PC itself, so it asks as
+ * `pastir approve` for the account joins this PC's own window lists: the PC's terminal is the PC itself, so it asks as
  * that window does (src/components/OwnJoins.tsx OwnJoinCard). A join a member could also approve (#28) and a first
  * join, which nobody but this PC may let in (docs/account.md, "Who may admit a device"), are both let in only by all six
  * digits the new device shows, typed here: none are shown, three are not enough. The PC compares them
@@ -733,7 +733,7 @@ function firstJoinLead(join: OwnJoin, account: string | null | undefined): strin
  */
 export async function approveJoins(joins: readonly OwnJoin[], options: JoinOptions): Promise<number> {
   const { out } = options;
-  const command = options.command ?? "ovis approve";
+  const command = options.command ?? "pastir approve";
   if (options.terminal !== true) {
     for (const join of joins) {
       if (join.digits !== undefined) out(`${firstJoinLead(join, options.account)} Run ${command} in a terminal on this PC and type the six digits ${plainLabel(join.label)} shows.\n`);
@@ -755,7 +755,7 @@ export async function approveJoins(joins: readonly OwnJoin[], options: JoinOptio
       const answer = await options.approve(join.id, typed);
       const outcome = typeof answer === "string" ? answer : "approved";
       if (outcome === "locked" || outcome === "strict") { out(lockRefusal(outcome)); return 1; }
-      if (outcome === "away") { out("Your answer may not have reached the Ovis on this PC. Run this again once it answers.\n"); return 1; }
+      if (outcome === "away") { out("Your answer may not have reached the Pastir on this PC. Run this again once it answers.\n"); return 1; }
       const answered = outcome === "approved" ? answeredJoin(join, typeof answer === "string" ? {} : answer) : join;
       out(outcome === "approved" ? first || cannotSign(answered) !== null ? approvedWords(label, cannotSign(answered), command.replace(/ approve$/, "")) : `Approved: ${label} joins your account once it confirms.\n`
         : outcome === "wrong_digits" ? first ? `That is not the number ${label} shows, so it was not let in. To try again, have ${label} ask again, then run ${command} again.\n`
@@ -770,13 +770,13 @@ export async function approveJoins(joins: readonly OwnJoin[], options: JoinOptio
 const groups = (id: string): string => id.match(/.{1,4}/g)?.join(" ") ?? id;
 
 export function linkSettings(env: Readonly<Record<string, string | undefined>>): Pick<LinkOptions, "preview" | "cliName" | "app"> {
-  const cliName = env["OVIS_CLI_NAME"];
-  const app = env["OVIS_RELAY_APP_URL"];
+  const cliName = env["PASTIR_CLI_NAME"];
+  const app = env["PASTIR_RELAY_APP_URL"];
   return { preview: fleetPreview(env), ...cliName ? { cliName } : {}, ...app ? { app } : {} };
 }
 
 export function cli(options: LinkOptions): string {
-  return (options.preview === true && options.cliName) || "ovis";
+  return (options.preview === true && options.cliName) || "pastir";
 }
 
 /**
@@ -810,7 +810,7 @@ export async function askLine(options: AnswerInput, prompt: string): Promise<str
 const PROVIDER_NAMES: Readonly<Record<AccountProvider, string>> = { github: "GitHub", google: "Google", apple: "Apple" };
 
 function appHost(options: LinkOptions, url: string): string {
-  if (options.preview !== true) return "app.ovis.sh";
+  if (options.preview !== true) return "app.pastir.invalid";
   try { return new URL(url.includes("://") ? url : `https://${url}`).host; } catch { return url; }
 }
 
@@ -834,17 +834,17 @@ async function linkWithCode(options: LinkOptions, api: Api): Promise<number> {
       try {
         try {
           code = await api<{ code: string; expires_at: string; server_id: string; app?: string } & ForAccount>("POST", "/api/relay/code");
-          // this run's from here on, by its id. One from an Ovis that names none is told only by the QR code that carries it
+          // this run's from here on, by its id. One from an Pastir that names none is told only by the QR code that carries it
           mine = mineOf(undefined, code.pairing?.id);
         } catch (error) {
           if (!(error instanceof LocalError) || onMachine(error)) throw error;
           refused = error.reason;
         }
         // the QR code carries this round's code while it is pending, else one of its own: never one made elsewhere
-        offer = await api<{ url: string; expires_at: string } & ForAccount>("POST", "/api/relay/offer", { headers: { "x-ovis-pairing": code?.pairing?.id ?? "new" } });
+        offer = await api<{ url: string; expires_at: string } & ForAccount>("POST", "/api/relay/offer", { headers: { "x-pastir-pairing": code?.pairing?.id ?? "new" } });
       } catch (error) {
         if (!onMachine(error)) throw error;
-        out(`This PC runs the machine profile, which takes devices through its Ovis account, not with a code. Run ${cli(options)} add to add this machine to your Ovis account; every device of that account can then use it.\n`);
+        out(`This PC runs the machine profile, which takes devices through its Pastir account, not with a code. Run ${cli(options)} add to add this machine to your Pastir account; every device of that account can then use it.\n`);
         return 1;
       }
       const decoded = decodeOffer(offer.url);
@@ -888,7 +888,7 @@ async function takeBack(api: Api, out: (text: string) => void, mine: Mine): Prom
   const ended = await endCode(api, mine);
   if (ended === "both") out("Stopped: the code and the QR code no longer work.\n");
   else if (ended === "gone") out("Stopped: the code had already ended on this PC.\n");
-  else if (ended === "typed") out("Stopped: the code no longer works. The QR code works until it runs out, as this Ovis cannot take it back.\n");
+  else if (ended === "typed") out("Stopped: the code no longer works. The QR code works until it runs out, as this Pastir cannot take it back.\n");
   else out(`Stopped, but taking the code back was not confirmed (${ended.failed}): it may work until it runs out.\n`);
 }
 
@@ -940,7 +940,7 @@ async function listThisPc(api: Api, service: AccountService, now: () => number, 
 }
 
 export async function openedListing(api: Api): Promise<Listing> {
-  const { url } = await api<{ url: string }>("POST", "/api/relay/link", { headers: { "x-ovis-local-only": "1" } });
+  const { url } = await api<{ url: string }>("POST", "/api/relay/link", { headers: { "x-pastir-local-only": "1" } });
   const offer = decodeOffer(url);
   if (offer === null) throw new LocalError("This PC's pairing link did not parse.");
   const label = (offer.name ?? offer.server_id.slice(0, 8)).slice(0, 48);
@@ -951,14 +951,14 @@ export async function openedListing(api: Api): Promise<Listing> {
 
 /**
  * Tells this PC the account it is listed under, which its relay pass is asked under (docs/relay.md,
- * "Relay pass"). An Ovis from before relay passes has no such route; this runs again with every relist.
+ * "Relay pass"). An Pastir from before relay passes has no such route; this runs again with every relist.
  */
 async function nameRelayAccount(api: Api, service: AccountService): Promise<void> {
   const session = await service.session();
   if (session) await api("POST", "/api/account/relay-account", { body: { account: session.account } }).catch(() => undefined);
 }
 
-/** Lists this PC with its own proof (ownPcProof), which alone lists it again after `ovis logout` left the account. */
+/** Lists this PC with its own proof (ownPcProof), which alone lists it again after `pastir logout` left the account. */
 async function putListing(api: Api, service: AccountService, listing: Listing): Promise<boolean> {
   try { await service.putPc(listing.serverId, { ...listing.entry, ...await ownPcProof(listing.serverId, (path) => api("POST", path)) }); return true; } catch { return false; }
 }
@@ -980,7 +980,7 @@ interface Device {
  * Who put this PC in `account`: the member that linked itself, never a device that only holds the code, nor one of
  * the account's devices that member then brought in (`added_by`), whose rows are the newer ones. The one that came
  * since `known` was read; without one, the one paired before (it linked itself meanwhile). Null when that is not one
- * device: no row is a member, several linked themselves, or this Ovis does not tell who brought a member in.
+ * device: no row is a member, several linked themselves, or this Pastir does not tell who brought a member in.
  */
 function addedBy(devices: readonly Device[], known: ReadonlySet<string>, account: string): Device | null {
   const linked = devices.filter((device) => device.account === account && device.added_by === undefined);
@@ -1022,12 +1022,12 @@ interface Joining {
  * the run ends; three codes at most; and never shown again once a device paired. It ends well only once this PC is
  * in the account that signed in, with that account's other devices in, and names the device that added it.
  *
- * The code is asked for for the account that signed in (`x-ovis-expect-account`; docs/account.md, "A code made for an
+ * The code is asked for for the account that signed in (`x-pastir-expect-account`; docs/account.md, "A code made for an
  * account"), and is taken only when the PC's answer repeats that account. A device that pairs with such a code is in
  * no list until it linked itself into that account (one of another account, or signed in to none, is turned away),
  * and the PC ends the code itself once it is in the account: so a device that shows in the list did not come by that
  * code, and ends nothing. The code's id tells, at every look, whether it is still the pending one; one that ended
- * otherwise ends the run, which says why. With an older Ovis on this PC the command says so on each QR code's screen
+ * otherwise ends the run, which says why. With an older Pastir on this PC the command says so on each QR code's screen
  * (once with --print), and keeps what follows.
  *
  * The code admits whoever holds it, through the relay or at this PC's own address, so every device that came since
@@ -1070,13 +1070,13 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
   // renewed nor taken back for the 30 minutes until it is not
   let linking = false;
   // this PC makes its codes for the account that signed in (`ForAccount`), and the id of the one out; `lost`: the id of
-  // one this PC no longer knew, which was said. `older`: an Ovis from before that, said once with --print (each of
+  // one this PC no longer knew, which was said. `older`: an Pastir from before that, said once with --print (each of
   // its QR codes says it on its own screen otherwise)
   let tied = false;
   let pinned: string | null = null;
   let lost: string | null = null;
   let older = false;
-  const forAccount = { headers: { "x-ovis-expect-account": joining.signedIn } };
+  const forAccount = { headers: { "x-pastir-expect-account": joining.signedIn } };
   let card: { readonly url: string; readonly typed: string | null; readonly typedApp: string; readonly refused: string; readonly serverId: string; readonly until: number } | null = null;
   let screen = false;
   let drawnFor = "";
@@ -1090,7 +1090,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
     const left = remaining(Math.max(0, card.until - now()));
     const code = qr(card.url).replace(/\n+$/, "").split("\n");
     const width = Math.max(...code.map((row) => row.length));
-    const head = ["2/2  Let this PC in", "", "Scan this QR code with a device that is signed in to this Ovis account. It adds this PC to the account; there is no number to type.", ...!tied && !joining.plain ? [OLDER_PC] : [], ""];
+    const head = ["2/2  Let this PC in", "", "Scan this QR code with a device that is signed in to this Pastir account. It adds this PC to the account; there is no number to type.", ...!tied && !joining.plain ? [OLDER_PC] : [], ""];
     const tail = [
       ...card.typed !== null
         ? [`Code to type: ${card.typed}   (works once, expires in ${left})`, `Or, on that device, open ${card.typedApp}, choose Pair with a code and type it.`]
@@ -1128,7 +1128,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
     if (ended === null) return;
     if (ended === "both") { if (!used) tell("The code and the QR code no longer work.\n"); }
     else if (ended === "gone") { if (!used) tell("The code had already ended on this PC.\n"); }
-    else if (ended === "typed") tell("The code no longer works. The QR code works until it runs out, as this Ovis cannot take it back.\n");
+    else if (ended === "typed") tell("The code no longer works. The QR code works until it runs out, as this Pastir cannot take it back.\n");
     else tell(`Taking the code back was not confirmed (${ended.failed}): it may work until it runs out.\n`);
   };
   /** The code back from the PC, then off the screen: once a device got in (`used`), or however the run ends. */
@@ -1137,7 +1137,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
   const refusal = (error: LocalError): LocalError => error.code === "pairing_gone"
     ? new LocalError(`Another pairing code was made on this PC (in Settings, by ${cli(options)} pair, or by another run) after this run's: it is left as it is, and no QR code is shown. Run ${cli(options)} add again.`, error.status, error.code)
     : error.code !== "invalid_account" ? error
-    : new LocalError(`The Ovis on this PC did not take the id of the account you signed in to (${shortAccount(joining.signedIn)}) for its code (${error.message})`, error.status, error.code);
+    : new LocalError(`The Pastir on this PC did not take the id of the account you signed in to (${shortAccount(joining.signedIn)}) for its code (${error.message})`, error.status, error.code);
   const mint = async (): Promise<void> => {
     minted++;
     pinned = null;
@@ -1150,14 +1150,14 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
       refused = error.reason;
     }
     // the typed code is this run's from here on, and is taken back by its id however the run ends, shown or not. One
-    // from an Ovis that names none is told only by the QR code that carries it
+    // from an Pastir that names none is told only by the QR code that carries it
     const made = typed?.pairing?.id;
     if (made !== undefined) mine = { id: made };
-    // the QR code carries this round's typed code, named by its id, else a fresh one (`x-ovis-pairing`). An id no
-    // longer pending (another run, Settings or `ovis pair` made a code since) is refused, and nothing is started
+    // the QR code carries this round's typed code, named by its id, else a fresh one (`x-pastir-pairing`). An id no
+    // longer pending (another run, Settings or `pastir pair` made a code since) is refused, and nothing is started
     let offer: { url: string; expires_at: string } & ForAccount;
     try {
-      offer = await api<{ url: string; expires_at: string } & ForAccount>("POST", "/api/relay/offer", { headers: { ...forAccount.headers, "x-ovis-pairing": made ?? "new" } });
+      offer = await api<{ url: string; expires_at: string } & ForAccount>("POST", "/api/relay/offer", { headers: { ...forAccount.headers, "x-pastir-pairing": made ?? "new" } });
     } catch (error) {
       if (!(error instanceof LocalError)) throw error;
       // the offer started nothing of its own: this round's typed code, or the code shown before, is what stays to take back
@@ -1166,17 +1166,17 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
     const decoded = decodeOffer(offer.url);
     if (decoded === null) throw new LocalError("The relay's pairing link did not parse.");
     // The QR code's code is shown and taken back only when the PC's answer names it as the code asked for: this round's
-    // typed code, or with none a fresh one. Any other is left as it is. An older Ovis names none: its code is shown
+    // typed code, or with none a fresh one. Any other is left as it is. An older Pastir names none: its code is shown
     // with OLDER_PC, and taken back by its six digits
     const own = offer.pairing === undefined ? made === undefined : made === undefined || offer.pairing.id === made;
     if (!own) throw new LocalError(`This PC's QR code carries a code made elsewhere (in Settings, by ${cli(options)} pair, or by another run): it is not shown, and is left as it is. Run ${cli(options)} add again.`);
     mine = mineOf(decoded.code, offer.pairing?.id) ?? mine;
     offered = true;
-    // the QR code's code is the one the PC made for the account that signed in, or one from an older Ovis
+    // the QR code's code is the one the PC made for the account that signed in, or one from an older Pastir
     tied = offer.expect_account !== undefined;
     for (const answer of [offer, typed]) {
       if (answer?.expect_account !== undefined && answer.expect_account !== joining.signedIn) {
-        throw new LocalError(`The Ovis on this PC made its code for another Ovis account (${shortAccount(answer.expect_account)}) than the one you signed in to (${shortAccount(joining.signedIn)}). Run ${cli(options)} add again.`);
+        throw new LocalError(`The Pastir on this PC made its code for another Pastir account (${shortAccount(answer.expect_account)}) than the one you signed in to (${shortAccount(joining.signedIn)}). Run ${cli(options)} add again.`);
       }
     }
     pinned = offer.pairing?.id ?? null;
@@ -1204,14 +1204,14 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
   const unvouched = (list: readonly Device[]): Device[] => list.filter((device) => !known.has(device.id) && !settled.has(device.id) && device.account !== joining.signedIn);
   /**
    * Removes devices nobody vouched for, each unless the account that signed in vouches for it by now
-   * (`x-ovis-unless-account`, which the PC checks as it removes): one that linked itself since the list was read
+   * (`x-pastir-unless-account`, which the PC checks as it removes): one that linked itself since the list was read
    * stays. `within`: as the run ends, with a signal of its own (Ctrl+C aborted the command's); nothing is thrown then.
    */
   const remove = async (targets: readonly Device[], within?: AbortSignal): Promise<Outcome[]> => {
     const outcomes: Outcome[] = [];
     for (const device of targets) {
       try {
-        await api("DELETE", `/api/devices/${encodeURIComponent(device.id)}`, { headers: { "x-ovis-unless-account": joining.signedIn }, ...within === undefined ? {} : { signal: within } });
+        await api("DELETE", `/api/devices/${encodeURIComponent(device.id)}`, { headers: { "x-pastir-unless-account": joining.signedIn }, ...within === undefined ? {} : { signal: within } });
         outcomes.push({ device, result: "removed" });
       } catch (error) {
         if (within === undefined && signal.aborted) throw error;
@@ -1354,7 +1354,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
           }
           if (read.state === "unknown" && lost !== id) {
             lost = id;
-            say("The Ovis on this PC no longer knows the code shown (it restarted), so that code does not work. A new one comes when it would have run out.\n");
+            say("The Pastir on this PC no longer knows the code shown (it restarted), so that code does not work. A new one comes when it would have run out.\n");
           }
         }
         for (const device of fresh) {
@@ -1370,7 +1370,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
           // device paired before to do it. Whoever came since the first code goes, with no question: nobody here
           // vouches for that account, and this PC is out of it again once its members here are gone
           const { outcomes, open } = await clear(list);
-          const said = `This PC joined another Ovis account (${shortAccount(account)})${label === null ? "" : `, added by ${label}`}, not the one you signed in to (${shortAccount(joining.signedIn)}).${removals(outcomes, false)}`;
+          const said = `This PC joined another Pastir account (${shortAccount(account)})${label === null ? "" : `, added by ${label}`}, not the one you signed in to (${shortAccount(joining.signedIn)}).${removals(outcomes, false)}`;
           // where that leaves this PC. When its devices or its account cannot be read, more of that account's devices
           // may be paired than were removed: that is said, with the way to end them, rather than left to the next run
           let unread = open !== null && open !== "more" ? open.unread : null;
@@ -1511,7 +1511,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
       }
       if (now() >= stopAt && !linking) {
         return await stop(added
-          ? `Stopped waiting after 30 minutes: this PC is in your account, but its other devices are not in yet. Open the Ovis app on the device that added it, then run ${cli(options)} add again.`
+          ? `Stopped waiting after 30 minutes: this PC is in your account, but its other devices are not in yet. Open the Pastir app on the device that added it, then run ${cli(options)} add again.`
           : `Stopped after 30 minutes. Run ${cli(options)} add again.`);
       }
       // A code only after a look that was answered and found no device and no account: none is made once a device got in,
@@ -1531,8 +1531,8 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
             if (codeless !== why) {
               codeless = why;
               say(why === "relay"
-                ? "This PC's Ovis relay is off or not online just now, so it gave no code. Asking again…\n"
-                : "The Ovis on this PC gave no code just now (is it restarting?). Asking again…\n");
+                ? "This PC's Pastir relay is off or not online just now, so it gave no code. Asking again…\n"
+                : "The Pastir on this PC gave no code just now (is it restarting?). Asking again…\n");
             }
           }
         }
@@ -1579,7 +1579,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
  * Whether this PC takes the account's admission from this terminal (POST /api/account/one-press): asked with no
  * account, which it refuses as `invalid_account` before it asks the account service anything. `not-own`: it does not
  * count this terminal as the PC itself (`owner_only`: a forwarded port, say). `off`: anything else (its Step 2 off, an
- * Ovis from before the route).
+ * Pastir from before the route).
  */
 export async function takesPress(api: Api): Promise<"press" | "off" | "not-own"> {
   try {
@@ -1610,11 +1610,11 @@ export interface Pressing {
   readonly named: () => Promise<void>;
   /** ends the sign-in, which nothing needs once this PC is added, after a listing a renewal took away went back */
   readonly signOut: () => Promise<void>;
-  /** how the run names itself and what led to it: `ovis add`'s sign-in when unset (`ovis join` has an invite instead) */
+  /** how the run names itself and what led to it: `pastir add`'s sign-in when unset (`pastir join` has an invite instead) */
   readonly words?: PressWords;
-  /** told how the run ended, before it returns (`ovis join --json`) */
+  /** told how the run ended, before it returns (`pastir join --json`) */
   readonly report?: (end: PressEnd) => void;
-  /** when the account's devices stop offering Add for this PC, by the account service's own word (`ovis join`'s card_until) */
+  /** when the account's devices stop offering Add for this PC, by the account service's own word (`pastir join`'s card_until) */
   readonly until?: number;
   /** with `confirmed`: how many asks find no admission before the run gives up (1 when unset) */
   readonly noneTries?: number;
@@ -1660,7 +1660,7 @@ const FIRST_JOIN_MS = 10 * 60_000;
 /**
  * The end of `add` at a terminal, once this PC is in the account. A PC added in one press has no member yet, so the
  * first device that opens it sends a first join, which nobody but this PC may let in (docs/account.md, "Who may admit
- * a device"), and a PC with no screen has no window to do that in: its terminal stands in, as `ovis approve` does.
+ * a device"), and a PC with no screen has no window to do that in: its terminal stands in, as `pastir approve` does.
  * For up to ten minutes it reads this PC's waiting joins (GET /api/relay/joins), asks about each first join by its
  * device, the account and when it asked, and lets it in once the six digits that device shows are typed here (POST
  * /api/relay/join, which compares them and ends that join at one wrong entry; the device may ask again). It never shows
@@ -1669,7 +1669,7 @@ const FIRST_JOIN_MS = 10 * 60_000;
  * the input ending, Ctrl+C and the ten minutes end it, as does a device that got in through the account meanwhile (a
  * member or a row of the account's list that GET /api/devices did not show before, or such a row it showed that signs
  * in during the wait); each end says how to let a device in later. False, with nothing shown, where
- * this PC lists no joins to its terminal (an Ovis from before the route), or the run stopped before the first question.
+ * this PC lists no joins to its terminal (an Pastir from before the route), or the run stopped before the first question.
  */
 async function watchFirstJoins(options: LinkOptions, api: Api, watched: { readonly name: string; readonly account: string; readonly hint: string }): Promise<boolean> {
   const { out, signal } = options;
@@ -1758,8 +1758,8 @@ async function watchFirstJoins(options: LinkOptions, api: Api, watched: { readon
           if (error instanceof AwayError) {
             // asked about again while it still waits, never answered by itself, nor by a line typed meanwhile
             seen.delete(id);
-            held = "the answer before it may not have reached the Ovis on this PC, and it may have been typed meanwhile.";
-            say(`Your answer may not have reached the Ovis on this PC. ${label} is asked about again if it is still waiting.\n`);
+            held = "the answer before it may not have reached the Pastir on this PC, and it may have been typed meanwhile.";
+            say(`Your answer may not have reached the Pastir on this PC. ${label} is asked about again if it is still waiting.\n`);
           } else if (error.code === "locked" || error.code === "strict") {
             say(`${lockRefusal(error.code)}${hint}`);
             return true;
@@ -1773,7 +1773,7 @@ async function watchFirstJoins(options: LinkOptions, api: Api, watched: { readon
       if (keys.ended) { say(`The terminal's input ended. ${hint}`); return true; }
       try {
         const waiting = (await joins()).filter((join) => join.digits !== undefined);
-        if (away) { away = false; say("The Ovis on this PC answers again.\n"); }
+        if (away) { away = false; say("The Pastir on this PC answers again.\n"); }
         if (asked !== null && !waiting.some((join) => join.id === asked!.id)) {
           say(`${asked.label} is no longer waiting.\n`);
           if (asked.shownAt !== null) held = "a request went away while it may have been typed.";
@@ -1793,7 +1793,7 @@ async function watchFirstJoins(options: LinkOptions, api: Api, watched: { readon
       } catch (error) {
         if (signal.aborted) break;
         if (error instanceof AwayError) {
-          if (!away) say("The Ovis on this PC is not answering (is it restarting?). Waiting for it…\n");
+          if (!away) say("The Pastir on this PC is not answering (is it restarting?). Waiting for it…\n");
           away = true;
         } else if (error instanceof LocalError) {
           say(`${error.code === "locked" || error.code === "strict" ? lockRefusal(error.code) : `Could not read which devices ask to open this PC: ${error.reason}\n`}${hint}`);
@@ -1851,7 +1851,7 @@ export async function addByPress(options: LinkOptions, api: Api, press: Pressing
       kept: `${none ? "This PC is in no account yet, but your account still lists it." : "Your account still lists this PC."} ${finish}`,
       failed: `This PC${none ? " is in no account, but it" : ""} could not be taken off your account's list just now: choose No on its card on a device of your account, or run ${command} again.`,
     }[off];
-    return none ? said : `${said} The Ovis on this PC did not say whether it is in an account: ${cli(options)} status says.`;
+    return none ? said : `${said} The Pastir on this PC did not say whether it is in an account: ${cli(options)} status says.`;
   };
   // the account this PC is in, read on a signal of its own (Ctrl+C aborted the run's): null for none, undefined when it did not answer
   const where = async (ms = 5_000): Promise<string | null | undefined> => {
@@ -1874,7 +1874,7 @@ export async function addByPress(options: LinkOptions, api: Api, press: Pressing
     // terminal, they are typed in the same run; elsewhere it is said where to type them
     const hint = `If your phone asks for six digits when you open ${name}, run ${cli(options)} approve on this PC and type them.\n`;
     if (!online) {
-      out(`Added: this PC is in your account (${mine}), but its Ovis relay did not come online within 30 seconds. Your devices can open ${name} from My PCs once it does (${cli(options)} status says when).\n${hint}${words.closing}`);
+      out(`Added: this PC is in your account (${mine}), but its Pastir relay did not come online within 30 seconds. Your devices can open ${name} from My PCs once it does (${cli(options)} status says when).\n${hint}${words.closing}`);
       return ended({ kind: "added", online: false }, 0);
     }
     out("Added. ");
@@ -1885,7 +1885,7 @@ export async function addByPress(options: LinkOptions, api: Api, press: Pressing
   // in another account than the one this PC was to join: taken off that one's list, and both named
   const elsewhere = async (account: string): Promise<number> => {
     const off = await press.unlist();
-    tell(`This PC joined another Ovis account (${shortAccount(account)}), not the one ${chosen} (${mine}). ${off === "removed" || off === "gone" ? `It is not on the list of the account ${chosen}.` : `It could not be taken off the list of the account ${chosen}; remove it there.`} If that was not you, open Settings → PCs & devices on this PC and choose Revoke all.\n`);
+    tell(`This PC joined another Pastir account (${shortAccount(account)}), not the one ${chosen} (${mine}). ${off === "removed" || off === "gone" ? `It is not on the list of the account ${chosen}.` : `It could not be taken off the list of the account ${chosen}; remove it there.`} If that was not you, open Settings → PCs & devices on this PC and choose Revoke all.\n`);
     return ended({ kind: "elsewhere", account }, 1);
   };
   // one ask: `added` once this PC took the admission, `none` while there is none, `slow` when the account service did
@@ -1931,8 +1931,8 @@ export async function addByPress(options: LinkOptions, api: Api, press: Pressing
         const end = await joined();
         if (end !== null) return end;
       }
-      if (got === "away" && !away) out("The Ovis on this PC is not answering (is it restarting?). Waiting for it…\n");
-      if (got !== "away" && away) out("The Ovis on this PC answers again.\n");
+      if (got === "away" && !away) out("The Pastir on this PC is not answering (is it restarting?). Waiting for it…\n");
+      if (got !== "away" && away) out("The Pastir on this PC answers again.\n");
       away = got === "away";
       if (got === "slow" && !slow) out("The account service did not answer this PC just now. Still waiting…\n");
       slow = got === "slow";
@@ -1968,7 +1968,7 @@ export async function addByPress(options: LinkOptions, api: Api, press: Pressing
     if (signal.aborted && press.stopFast) {
       const account = bound ? press.signedIn : await where(1_000);
       if (account === press.signedIn) {
-        tell(`Stopped. This PC is in Ovis account ${mine} all the same: your devices can open ${name} from My PCs once its relay is online. If that is not your account, run ${cli(options)} logout now.\n`);
+        tell(`Stopped. This PC is in Pastir account ${mine} all the same: your devices can open ${name} from My PCs once its relay is online. If that is not your account, run ${cli(options)} logout now.\n`);
         return ended({ kind: "added", online: false }, 0);
       }
       if (account !== null && account !== undefined) return await elsewhere(account);
@@ -1981,7 +1981,7 @@ export async function addByPress(options: LinkOptions, api: Api, press: Pressing
     // this PC may have taken the admission meanwhile (a Ctrl+C as an ask answered, or during the relay's wait)
     const account = await where();
     if (account === press.signedIn) {
-      tell(`${lead} This PC is in Ovis account ${mine} all the same: your devices can open ${name} from My PCs once its relay is online. If that is not your account, run ${cli(options)} logout now.\n`);
+      tell(`${lead} This PC is in Pastir account ${mine} all the same: your devices can open ${name} from My PCs once its relay is online. If that is not your account, run ${cli(options)} logout now.\n`);
       return ended({ kind: "added", online: false }, 0);
     }
     if (account !== null && account !== undefined) return await elsewhere(account);
@@ -1992,7 +1992,7 @@ export async function addByPress(options: LinkOptions, api: Api, press: Pressing
   }
 }
 
-/** `ovis add`'s words for the press: a sign-in on this PC chose the account. */
+/** `pastir add`'s words for the press: a sign-in on this PC chose the account. */
 function addWords(options: LinkOptions): PressWords {
   const command = `${cli(options)} add`;
   return {
@@ -2001,21 +2001,21 @@ function addWords(options: LinkOptions): PressWords {
       ...step([`This PC is listed in your account as ${name}.`]),
       "",
       "2/2  Press Add on a device of your account",
-      ...step([`Open Ovis on your phone or another PC and press Add for ${name}.`, `Waiting… (up to ${lasts}, Ctrl+C to stop)`]),
+      ...step([`Open Pastir on your phone or another PC and press Add for ${name}.`, `Waiting… (up to ${lasts}, Ctrl+C to stop)`]),
       "",
     ].join("\n"),
-    noneWaiting: `Your account lists this PC already, so your devices offer no Add for it, and no Add pressed in the last 10 minutes waits for it. Run ${command} --approve, then choose Add on this PC in Ovis on a device of your account and compare its number here.\n`,
+    noneWaiting: `Your account lists this PC already, so your devices offer no Add for it, and no Add pressed in the last 10 minutes waits for it. Run ${command} --approve, then choose Add on this PC in Pastir on a device of your account and compare its number here.\n`,
   };
 }
 
 /**
  * What `add --account` and `join` say of a PC in another account than the one they were given: it is never moved, and
- * that account is named by its start only, as `ovis status` names it.
+ * that account is named by its start only, as `pastir status` names it.
  */
 export const inAnotherAccount = (options: LinkOptions, account: string, command: string): string =>
-  `This PC is in another Ovis account (${shortAccount(account)}). Run ${cli(options)} logout to take it out of that one first, then run ${command} again.`;
+  `This PC is in another Pastir account (${shortAccount(account)}). Run ${cli(options)} logout to take it out of that one first, then run ${command} again.`;
 
-/** `--account`'s id names `account`: all of it, or its start as `ovis status` shows it (12 characters at least). */
+/** `--account`'s id names `account`: all of it, or its start as `pastir status` shows it (12 characters at least). */
 export const pins = (pinned: string, account: string): boolean => pinned === account || (pinned.length >= 12 && account.startsWith(pinned));
 
 /**
@@ -2026,9 +2026,9 @@ export const pins = (pinned: string, account: string): boolean => pinned === acc
 function accountQuestion(options: LinkOptions, provider: AccountProvider, account: string, pcs: readonly DirectoryPc[]): string[] {
   const listed = pcs.slice(0, 6).map((pc) => `  - ${plainLabel(pc.label)}${Number.isFinite(Date.parse(pc.added_at)) ? ` (added ${pc.added_at.slice(0, 10)})` : ""}`);
   return [
-    `Ovis account ${shortAccount(account)} (signed in with ${PROVIDER_NAMES[provider]}).`,
+    `Pastir account ${shortAccount(account)} (signed in with ${PROVIDER_NAMES[provider]}).`,
     "Compare this ID with Settings → Manage account → Account ID in your",
-    `Ovis app, or with ${cli(options)} status on a PC you already use.`,
+    `Pastir app, or with ${cli(options)} status on a PC you already use.`,
     ...pcs.length === 0 ? ["That account lists no PCs yet."]
       : ["That account lists:", ...listed, ...pcs.length > listed.length ? [`  and ${pcs.length - listed.length} more`] : []],
   ];
@@ -2042,7 +2042,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
   let first: { account: string | null; enrolling?: boolean };
   try { first = await status(); } catch (error) {
     if (!(error instanceof LocalError && error.status === 404)) throw error;
-    out("The Ovis running on this PC is older than link needs. Update it in Settings → Updates (or reinstall the plugin), then run this again.\n");
+    out("The Pastir running on this PC is older than link needs. Update it in Settings → Updates (or reinstall the plugin), then run this again.\n");
     return 1;
   }
   if (first.account !== null) {
@@ -2052,10 +2052,10 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
       return 1;
     }
     if (first.enrolling !== true) {
-      out(`This PC is already in an Ovis account (${shortAccount(first.account)}).\n`);
+      out(`This PC is already in an Pastir account (${shortAccount(first.account)}).\n`);
       return 0;
     }
-    out(`This PC is already in an Ovis account (${shortAccount(first.account)}), but its account's other devices are not in yet. Open the Ovis app on the phone that added it. Waiting for them; press Ctrl+C to stop.\n`);
+    out(`This PC is already in an Pastir account (${shortAccount(first.account)}), but its account's other devices are not in yet. Open the Pastir app on the phone that added it. Waiting for them; press Ctrl+C to stop.\n`);
     const stopAt = now() + WAITING_MS;
     for (;;) {
       await wait(POLL_MS, signal);
@@ -2068,17 +2068,17 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
         return 1;
       }
       if (again !== null && again.enrolling !== true) {
-        out(`This PC is in an Ovis account (${shortAccount(again.account ?? first.account)}): every device of that account can use it.\n`);
+        out(`This PC is in an Pastir account (${shortAccount(again.account ?? first.account)}): every device of that account can use it.\n`);
         return 0;
       }
       if (now() >= stopAt) {
-        out("Stopped waiting after 30 minutes: this PC is in the account, but its other devices are not in yet. Open the Ovis app on the phone that added it, then run this again.\n");
+        out("Stopped waiting after 30 minutes: this PC is in the account, but its other devices are not in yet. Open the Pastir app on the phone that added it, then run this again.\n");
         return 1;
       }
     }
   }
   if (options.accountService === null) {
-    out("The account service is off on this PC (OVIS_ACCOUNT_SERVICE_URL=off). Link it with a code instead: run this again with --code.\n");
+    out("The account service is off on this PC (PASTIR_ACCOUNT_SERVICE_URL=off). Link it with a code instead: run this again with --code.\n");
     return 1;
   }
   // Without --qr (or --print, which is about the QR code), a device of the account adds this PC by pressing Add, and
@@ -2111,8 +2111,8 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
   }
   if (byQr && takes !== null) {
     out(takes === "not-own"
-      ? "The Ovis on this PC does not count this terminal as the PC itself, so it cannot take an Add pressed on your phone from here: a device of your account adds it by scanning a QR code.\n"
-      : "The Ovis on this PC cannot take an Add pressed on your phone (its Step 2 is off, or it is older), so a device of your account adds it by scanning a QR code.\n");
+      ? "The Pastir on this PC does not count this terminal as the PC itself, so it cannot take an Add pressed on your phone from here: a device of your account adds it by scanning a QR code.\n"
+      : "The Pastir on this PC cannot take an Add pressed on your phone (its Step 2 is off, or it is older), so a device of your account adds it by scanning a QR code.\n");
   }
   await relayOn(options, api);
   const store = memoryAccountStore();
@@ -2141,7 +2141,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
   try {
     if (session === undefined || signedIn === null) throw new LocalError("The sign-in did not last. Run this again.");
     if (mode.account !== undefined && !pins(mode.account, signedIn)) {
-      out(`Signed in to Ovis account ${shortAccount(signedIn)}, not the one --account names (${shortAccount(mode.account)}), so this PC was not listed in it. Run ${cli(options)} add again and sign in with that account.\n`);
+      out(`Signed in to Pastir account ${shortAccount(signedIn)}, not the one --account names (${shortAccount(mode.account)}), so this PC was not listed in it. Run ${cli(options)} add again and sign in with that account.\n`);
       return 1;
     }
     // the account's own PCs and the ones it waits to add, read before anything is listed: named in the question, and
@@ -2155,13 +2155,13 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
           out(`This PC was not listed in that account. Run ${cli(options)} add again and sign in with your own account.\n`);
           return 1;
         }
-      } else out(`${STEP_INDENT}Ovis account ${shortAccount(signedIn)} (signed in with ${PROVIDER_NAMES[session.provider]}) is the one --account names.\n`);
+      } else out(`${STEP_INDENT}Pastir account ${shortAccount(signedIn)} (signed in with ${PROVIDER_NAMES[session.provider]}) is the one --account names.\n`);
     }
     if (preview && byQr) {
       // The account as the service's token answer names it: its id and the provider it signed in with (the service
       // keeps no login or email to name it by). It is named before this PC is listed in it or any QR code is shown,
       // and the QR code waits for Enter under that name
-      const line = await askLine(options, `Signed in as Ovis account ${signedIn} (signed in with ${PROVIDER_NAMES[session.provider]}). Press Enter to show the QR code for this account's phone, or press Ctrl+C if that is not your account: `);
+      const line = await askLine(options, `Signed in as Pastir account ${signedIn} (signed in with ${PROVIDER_NAMES[session.provider]}). Press Enter to show the QR code for this account's phone, or press Ctrl+C if that is not your account: `);
       if (line === null || line.normalize("NFKC").trim() !== "") {
         out(`The QR code was not shown, and this PC was not listed in that account. Run ${cli(options)} add again and sign in with your own account.\n`);
         return 1;
@@ -2193,7 +2193,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
     }
     try { await relayOnline(options, api); } catch (error) {
       if (!(error instanceof LocalError)) throw error;
-      throw new LocalError(`This PC stays listed in your account, but its Ovis relay is not online yet (${error.message}) Run this again once it is.`);
+      throw new LocalError(`This PC stays listed in your account, but its Pastir relay is not online yet (${error.message}) Run this again once it is.`);
     }
     const name = first.entry.label;
     if (!mode.approve) {
@@ -2217,7 +2217,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
       `${STEP_INDENT}Signed in. This PC is listed in your account as ${name}.`,
       "",
       "2/2  Approve the device that adds this PC",
-      `On a device already signed in to this account (the Ovis app or ${appHost(options, options.app ?? "https://app.ovis.sh")}), choose Add on ${name}.`,
+      `On a device already signed in to this account (the Pastir app or ${appHost(options, options.app ?? "https://app.pastir.invalid")}), choose Add on ${name}.`,
       "If it shows Join there instead, choose Join, then Ask to join or Type the number.",
       "Its request shows here to approve. Press Ctrl+C to stop.",
       "",
@@ -2231,7 +2231,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
       pending.listing = null;
       const unlistedThere = await service.deletePc(first.serverId).then(() => true, () => false);
       await api("POST", "/api/account/relay-account", { body: { account } }).catch(() => undefined);
-      say(`This PC joined another Ovis account (${shortAccount(account)}), not the one you signed in to (${shortAccount(signedIn)}). ${unlistedThere ? "It was taken off the list of the account you signed in to." : "It could not be taken off the list of the account you signed in to; remove it there."} If that was not you, open Settings → PCs & devices on this PC and choose Revoke all.\n`);
+      say(`This PC joined another Pastir account (${shortAccount(account)}), not the one you signed in to (${shortAccount(signedIn)}). ${unlistedThere ? "It was taken off the list of the account you signed in to." : "It could not be taken off the list of the account you signed in to; remove it there."} If that was not you, open Settings → PCs & devices on this PC and choose Revoke all.\n`);
       return 1;
     };
     let lastListed = false;
@@ -2246,7 +2246,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
           }
           if (back === null || back.account === null) {
             // a server that restarted has no window, and this run may not open one that would outlive it
-            say("The Ovis on this PC stopped answering, too close to this run's 30 minutes to open its approval window again. Run this again once it is back.\n");
+            say("The Pastir on this PC stopped answering, too close to this run's 30 minutes to open its approval window again. Run this again once it is back.\n");
             return 1;
           }
           added = back.account === signedIn;
@@ -2254,11 +2254,11 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
         }
         desk.look();
         if (away) {
-          if (!added) await api("POST", "/api/relay/link", { headers: { "x-ovis-local-only": "1" } });
+          if (!added) await api("POST", "/api/relay/link", { headers: { "x-pastir-local-only": "1" } });
           else await status();
           openedAt = now();
           away = false;
-          say("The Ovis on this PC answers again.\n");
+          say("The Pastir on this PC answers again.\n");
         }
         // Three digits approve a request only while no other waiting one ends in them: one may have come since the
         // last look, so the list is read once more before such an approval is sent
@@ -2275,7 +2275,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
               asked.delete(id);
               // nor by a line typed meanwhile, whichever request is asked about next
               desk.lost();
-              out(`Your answer may not have reached the Ovis on this PC. ${label} is asked about again if it is still waiting.\n`);
+              out(`Your answer may not have reached the Pastir on this PC. ${label} is asked about again if it is still waiting.\n`);
             }
             if (!(error instanceof LocalError)) throw error;
             out(`${label} is no longer waiting.\n`);
@@ -2324,7 +2324,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
           // every one of the last looks asks too, so the last window ends with the run, not up to 30 seconds before it,
           // whichever of them turns out to be the last in time
           if (!opened && mayOpen() && (now() - openedAt >= REOPEN_MS || last)) {
-            await api("POST", "/api/relay/link", { headers: { "x-ovis-local-only": "1" } });
+            await api("POST", "/api/relay/link", { headers: { "x-pastir-local-only": "1" } });
             openedAt = now();
           }
         }
@@ -2333,12 +2333,12 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
         if (!(error instanceof AwayError)) throw error;
         if (!away) {
           away = true;
-          say("The Ovis on this PC is not answering (is it restarting?). Waiting for it…\n");
+          say("The Pastir on this PC is not answering (is it restarting?). Waiting for it…\n");
         }
       }
       if (now() >= stopAt) {
         say(added
-          ? "Stopped waiting after 30 minutes: this PC is in your account, but its other devices are not in yet. Open the Ovis app on the phone that added it, then run this again.\n"
+          ? "Stopped waiting after 30 minutes: this PC is in your account, but its other devices are not in yet. Open the Pastir app on the phone that added it, then run this again.\n"
           : "Stopped waiting after 30 minutes. Run this again to keep waiting.\n");
         return 1;
       }
@@ -2368,7 +2368,7 @@ export const STEP_INDENT = "     ";
 export const step = (lines: readonly string[]): string[] => lines.map((line) => line === "" ? "" : STEP_INDENT + line);
 
 /**
- * Step 1 of `ovis login`, laid out as `codex login` is: on a desktop the sign-in page opens by itself, with the code
+ * Step 1 of `pastir login`, laid out as `codex login` is: on a desktop the sign-in page opens by itself, with the code
  * filled in where the service gives one, and the address stays on screen for another device; anywhere else (SSH,
  * --no-browser, no desktop) the address and the code to type are the screen, with a QR code of the filled-in page.
  */
@@ -2378,7 +2378,7 @@ function signInSteps(
 ): string {
   const page = signIn.verificationUriComplete ?? signIn.verificationUri;
   // a test copy of the service may ask for another sign-in there
-  const there = signIn.provider !== "ovis" ? `Sign in with ${signIn.provider === "github" ? "GitHub" : "Google"} there.`
+  const there = signIn.provider !== "pastir" ? `Sign in with ${signIn.provider === "github" ? "GitHub" : "Google"} there.`
     : options.accountService === DEFAULT_ACCOUNT_SERVICE ? "Then continue with GitHub or Google there." : "Then sign in there.";
   const opened = options.openBrowser?.(page) === true;
   // the QR code keeps the left edge: a scanner needs its quiet zone, not an indent
@@ -2396,10 +2396,10 @@ function signInSteps(
       ...signIn.verificationUriComplete === null ? [] : [...step(["Or scan this to open the page with the code filled in:"]), qr(signIn.verificationUriComplete).replace(/\n+$/, "")],
       ...step([there, "", `Enter the code only if you started ${cli(options)} login yourself.`, "Waiting for the sign-in… (Ctrl+C to cancel)"]),
     ];
-  return ["", `Add this PC (${options.label}) to your Ovis account`, "", "1/2  Sign in", ...body, ""].join("\n");
+  return ["", `Add this PC (${options.label}) to your Pastir account`, "", "1/2  Sign in", ...body, ""].join("\n");
 }
 
-/** What `ovis login` ends with once this PC is in the account. */
+/** What `pastir login` ends with once this PC is in the account. */
 export function loginClosing(options: LinkOptions): string {
   return `The sign-in was only for this and ends with it; nothing of it is kept on this PC.\nCheck: ${cli(options)} status      Undo: ${cli(options)} logout\n`;
 }
@@ -2420,7 +2420,7 @@ export async function link(args: readonly string[], options: LinkOptions): Promi
   let host: string;
   try { host = new URL(options.origin).host; } catch { host = ""; }
   if (!isLoopbackHost(host)) {
-    options.out(`The server at ${options.origin} is not on a loopback address. Run link only on the PC itself, with Ovis listening on 127.0.0.1 (HOST unset).\n`);
+    options.out(`The server at ${options.origin} is not on a loopback address. Run link only on the PC itself, with Pastir listening on 127.0.0.1 (HOST unset).\n`);
     return 1;
   }
   const provider = DEVICE_PROVIDERS.find((name) => args.includes(`--${name}`));
@@ -2428,7 +2428,7 @@ export async function link(args: readonly string[], options: LinkOptions): Promi
   try {
     const pinned = flagValue(args, "--account");
     if (pinned !== undefined && !ACCOUNT_SHAPE.test(pinned)) {
-      options.out(`--account takes your Ovis account's id, or its start as ${cli(options)} status shows it.\n`);
+      options.out(`--account takes your Pastir account's id, or its start as ${cli(options)} status shows it.\n`);
       return 1;
     }
     return args.includes("--code") ? await linkWithCode(options, api)
@@ -2437,10 +2437,10 @@ export async function link(args: readonly string[], options: LinkOptions): Promi
     if (options.signal.aborted) { options.out("Stopped.\n"); return 1; }
     // the account's list refused this PC for want of room (409 directory_full): its code alone says nothing to a person
     const full = error instanceof AccountServiceError && error.code === "directory_full";
-    // 409 pc_left: this PC left that account with ovis logout, and its own proof did not come with the listing
+    // 409 pc_left: this PC left that account with pastir logout, and its own proof did not come with the listing
     const left = error instanceof AccountServiceError && error.code === "pc_left";
-    options.out(`Could not link this PC: ${full ? `Your account holds as many PCs as it can. Remove one in the Ovis app, then run ${cli(options)} add again.`
-      : left ? `This PC left that account (${cli(options)} logout), and the Ovis running on it did not prove it is this PC, which listing it again takes. Update Ovis on this PC (Settings → Updates), then run ${cli(options)} login again.`
+    options.out(`Could not link this PC: ${full ? `Your account holds as many PCs as it can. Remove one in the Pastir app, then run ${cli(options)} add again.`
+      : left ? `This PC left that account (${cli(options)} logout), and the Pastir running on it did not prove it is this PC, which listing it again takes. Update Pastir on this PC (Settings → Updates), then run ${cli(options)} login again.`
       : error instanceof Error ? error.message : String(error)}\n`);
     return 1;
   }

@@ -150,7 +150,7 @@ async function fixture(pairing: boolean, attack?: "welcome" | "nonce" | "ping" |
     }
   });
   void daemonOpening.catch(() => {});
-  const welcome = () => ({ protocol: "ovis-mux" as const, version: 1 as const, features: pc.features ?? (attack === "features" ? ["unoffered"] : attack === "account" ? ["account"] : []),
+  const welcome = () => ({ protocol: "pastir-mux" as const, version: 1 as const, features: pc.features ?? (attack === "features" ? ["unoffered"] : attack === "account" ? ["account"] : []),
     limits: { ...LIMITS_V1, max_streams: 2 }, nonce: attack === "nonce" ? base64url(nonce.slice(1)) : base64url(nonce),
     server_version: "test", relay_protocol: attack === "protocol" ? 2 : 1, min_supported_client: "0.0.0" });
   const raw = (type: number, payload: unknown): Uint8Array => {
@@ -619,7 +619,7 @@ it("T34, G5: offers the account-opens-all mux feature in HELLO only when asked, 
   await asking.opening;
 });
 
-it("offers none of the signed list's features an Ovis from 0.5.10 to 0.5.13 offered, signing in or pairing", async () => {
+it("offers none of the signed list's features an Pastir from 0.5.10 to 0.5.13 offered, signing in or pairing", async () => {
   const plain = await fixture(false);
   await plain.authSeen.promise;
   expect(plain.offered.filter((feature) => feature.startsWith("account-list-"))).toEqual([]);
@@ -659,7 +659,7 @@ for (const attack of ["welcome", "nonce", "ping", "auth-ok", "features", "assign
   });
 }
 
-const REGIONAL = "wss://relay-ap.ovis.sh";
+const REGIONAL = "wss://relay-ap.pastir.invalid";
 
 for (const pairing of [false, true]) {
   it(`offers relay hints and saves the regional relay the PC names${pairing ? " when pairing" : ""}`, async () => {
@@ -681,7 +681,7 @@ it("keeps a self-hosted relay whatever relays the PC names", async () => {
   channel.close();
 });
 
-it("keeps Ovis's relay when the PC names one that is not Ovis's", async () => {
+it("keeps Pastir's relay when the PC names one that is not Pastir's", async () => {
   const f = await fixture(false, undefined, undefined, { relay: GLOBAL_RELAY, hints: ["wss://relay.attacker.example", GLOBAL_RELAY] });
   f.allowAuth.resolve();
   const channel = await f.opening;
@@ -867,7 +867,7 @@ it("tells the comparison which PC approves it on its own screen, any PC it canno
     });
     void openDaemonSecureChannel(daemon, { daemonKeyPair: keys, events: { onmessage: (data) => {
       const frame = decodeFrame(new Uint8Array(data as ArrayBuffer));
-      if (frame.type === FrameType.HELLO) void send({ type: FrameType.WELCOME, flags: 0, stream_id: 0, payload: { protocol: "ovis-mux", version: 1,
+      if (frame.type === FrameType.HELLO) void send({ type: FrameType.WELCOME, flags: 0, stream_id: 0, payload: { protocol: "pastir-mux", version: 1,
         features: ["pair-sas"], limits: LIMITS_V1, nonce: base64url(new Uint8Array(32)), server_version: "0.4.21", relay_protocol: 1, min_supported_client: "0.4.20" } });
       if (frame.type === FrameType.PAIR_REQUEST) void send({ type: FrameType.PAIR_CHALLENGE, flags: 0, stream_id: 0, payload: { nonce: base64url(new Uint8Array(32).fill(7)) } }, sent === undefined ? {} : { approve_on: sent });
     } } }).then((channel) => ready.resolve(channel), () => {});
@@ -895,7 +895,7 @@ it("does not take AUTH_OK from a PC before this phone said the digits match", as
   // a PC endpoint that skips the comparison: it admits the phone as soon as the phone reveals its nonce
   void openDaemonSecureChannel(daemon, { daemonKeyPair: keys, events: { onmessage: (data) => {
     const frame = decodeFrame(new Uint8Array(data as ArrayBuffer));
-    if (frame.type === FrameType.HELLO) void send({ type: FrameType.WELCOME, flags: 0, stream_id: 0, payload: { protocol: "ovis-mux", version: 1,
+    if (frame.type === FrameType.HELLO) void send({ type: FrameType.WELCOME, flags: 0, stream_id: 0, payload: { protocol: "pastir-mux", version: 1,
       features: ["pair-sas"], limits: LIMITS_V1, nonce: base64url(new Uint8Array(32)), server_version: "0.4.21", relay_protocol: 1, min_supported_client: "0.4.20" } });
     if (frame.type === FrameType.PAIR_REQUEST) void send({ type: FrameType.PAIR_CHALLENGE, flags: 0, stream_id: 0, payload: { nonce: base64url(new Uint8Array(32).fill(7)) } });
     if (frame.type === FrameType.PAIR_REVEAL) void send({ type: FrameType.AUTH_OK, flags: 0, stream_id: 0, payload: { session_id: "ab".repeat(16), device_id: "cd".repeat(8), role: "drive" } });

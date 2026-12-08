@@ -9,10 +9,10 @@ import { type CoreLink, type LinkNotice, openLink } from "./link.ts";
 /**
  * The link against a real hc, in cores of the test's own (IsolatedCore): it comes up, follows a
  * terminal it started, goes Offline when its core is stopped and starts none while it retries, and
- * comes up again in a new epoch on a new core at the same socket. Runs only where OVIS_TEST_HC_BIN
+ * comes up again in a new epoch on a new core at the same socket. Runs only where PASTIR_TEST_HC_BIN
  * names an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 
 const WAIT_MS = 5000;
 /** above twice the helper's own 10 s wait for a stopped core */
@@ -66,10 +66,10 @@ describe.skipIf(!bin || process.platform === "win32")("the core link against a r
     await until("Online", () => link!.state.kind === "Online");
     expect(link.state).toEqual({ kind: "Online", epoch: 1 });
     expect(notices.find((notice) => notice.type === "snapshot")).toMatchObject({ cause: "connect", epoch: 1, terminals: [] });
-    expect(notices.filter((notice) => notice.type === "doc").map((notice) => (notice as { name: string }).name)).toEqual(["herdr-app", "ovis-layout"]);
+    expect(notices.filter((notice) => notice.type === "doc").map((notice) => (notice as { name: string }).name)).toEqual(["herdr-app", "pastir-layout"]);
 
     // a terminal the link starts, whose program reports its status when told to
-    const report = (state: string) => `printf '\\033]7501;state=${state}:app=ovis-test\\033\\\\'`;
+    const report = (state: string) => `printf '\\033]7501;state=${state}:app=pastir-test\\033\\\\'`;
     const record = await link.call("terminal.run", { argv: ["bash", "-c", `stty -echo; while IFS= read -r line; do case "$line" in w) ${report("working")};; d) ${report("done")};; esac; done`] });
     await until("created", () => notices.some((notice) => notice.type === "event" && notice.event.type === "created" && notice.event.terminal === record.address));
     const closes: unknown[] = [];

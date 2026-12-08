@@ -21,7 +21,7 @@ afterEach(() => {
 interface Key { keys: CryptoKeyPair; spki: string }
 
 function pc() {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-notice-answer-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-notice-answer-"));
   dirs.push(dir);
   const devices = new DeviceStore(dir, null, null, { pc: PcAccountState.open(dir) });
   return { dir, devices };

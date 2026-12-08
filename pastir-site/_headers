@@ -1,0 +1,14 @@
+# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
+# The pages.dev hosts serve the same files as https://pastir.invalid: the production copy at
+# pastir.pages.dev and every preview at <branch or hash>.pastir.pages.dev. Keep them out of search so
+# pastir.invalid is the only copy indexed. A host placeholder stops at a dot, so neither rule reaches
+# pastir.invalid.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+# The deploy notes are served too, but they are not a page.
+/README.md
+  X-Robots-Tag: noindex

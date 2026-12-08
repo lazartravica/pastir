@@ -21,13 +21,13 @@ export type PressOutcome = { readonly account: string } | { readonly refused: Pr
 /** A take over SSH: in `account`, with this PC's relay as it stood when the take answered. */
 export type TakeOutcome = { readonly account: string; readonly relay: AccountAddRelay } | { readonly refused: PressRefusal };
 
-/** How long a PC added over SSH waits for its relay to come online before it answers: as long as `ovis add` waits. */
+/** How long a PC added over SSH waits for its relay to come online before it answers: as long as `pastir add` waits. */
 export const ADDED_RELAY_ONLINE_MS = 30_000;
 const RELAY_POLL_MS = 250;
 
 const refuse = (code: string, message: string, status: number): { readonly refused: PressRefusal } => ({ refused: { code, message, status } });
-/** Said where the account service refuses a one-press add because the account keeps a signed list, which this Ovis no longer follows. */
-export const LIST_ADD_ONLY = "This account keeps a signed list of its devices, which this Ovis no longer follows, so it cannot add this PC.";
+/** Said where the account service refuses a one-press add because the account keeps a signed list, which this Pastir no longer follows. */
+export const LIST_ADD_ONLY = "This account keeps a signed list of its devices, which this Pastir no longer follows, so it cannot add this PC.";
 const SET_UP_FOR_ANOTHER = "This PC was set up for another account. Sign in to that one, or add this PC again.";
 
 export async function pressOnce(services: PressServices, account: string): Promise<PressOutcome> {
@@ -78,7 +78,7 @@ export const WAITING_FOR_ADD_MS = 30_000;
 const lastWaits = new WeakMap<DeviceStore, number>();
 
 /**
- * Notes what a one-press ask from this PC's window or CLI (`ovis add`, `ovis join`) got: no admission yet, or the
+ * Notes what a one-press ask from this PC's window or CLI (`pastir add`, `pastir join`) got: no admission yet, or the
  * account service not answering, means it is still waiting for Add on a device of the account (they ask every 6 to 15
  * seconds); anything else ends that.
  */
@@ -118,7 +118,7 @@ export async function takeForAccount(services: PressServices, account: string, s
 
 /**
  * A PC added over SSH is opened through its relay, and one installed over SSH never had it turned on (its own page was
- * never opened), so the add ends as `ovis add` ends: named for the account again (a relay pass refused while this PC was
+ * never opened), so the add ends as `pastir add` ends: named for the account again (a relay pass refused while this PC was
  * unlisted is asked for again), its relay turned on when it is off, as its own Settings switch does (RelayService.start:
  * the switch's state is saved, and a device gate still open closes), then waited for until it is online, `within` at most.
  * A PC already in the account (`firstBind` false) whose owner set that switch keeps it as set: only one whose switch was

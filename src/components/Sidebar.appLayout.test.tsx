@@ -20,7 +20,7 @@ import { Sidebar } from "./Sidebar.tsx";
 
 const TUI = appLayoutOf({ version: "0.9.5", protocol: 22 });
 const APP_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core" });
-const OVIS_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core", layout: { rename: true, split: true, move: true, arrange: true, worktrees: true } });
+const PASTIR_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core", layout: { rename: true, split: true, move: true, arrange: true, worktrees: true } });
 
 const worktree = (linked: boolean) => ({ is_linked_worktree: linked, repo_key: "r", repo_name: "r", checkout_path: "/test-project" }) as WorkspaceInfo["worktree"];
 const workspace = (id: string, tree: WorkspaceInfo["worktree"] = null): WorkspaceInfo =>
@@ -100,7 +100,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
   });
 
   it("offers no close or delete for a workspace, or its repository's group, holding a locked pinned agent (#2432)", async () => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:child:p"] }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:child:p"] }));
     setSidebarPins(["local:child:p"]);
     await draw(roster([workspace("root", worktree(false)), workspace("child", worktree(true)), workspace("other")]), TUI);
     expect(await menuOf("root")).toEqual(["pin-workspace", "rename-workspace", "session-history", "new-worktree", "open-worktree", "fold"]);
@@ -130,10 +130,10 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       await confirmAfter(roster(group));
       expect(closes).toEqual([{ workspace_id: "root", close_group: true }]);
       closes.length = 0;
-      page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:late:p"] }));
+      page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:late:p"] }));
       setSidebarPins(["local:late:p"]);
       await confirmAfter(roster([...group, workspace("late", worktree(true))]));
-      page.window.localStorage.setItem("ovis:settings", JSON.stringify({}));
+      page.window.localStorage.setItem("pastir:settings", JSON.stringify({}));
       setSidebarPins([]);
       await confirmAfter(roster([...group, workspace("late", worktree(true))]));
       expect(closes).toEqual([]);
@@ -145,7 +145,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
   it("deletes the checkout the confirmation named, even when a later snapshot draws the workspace on another (#4211)", async () => {
     const at = (path: string, git_id: string) => ({ is_linked_worktree: true, repo_key: "r", repo_name: "r", repo_root: "/repo", checkout_path: path, git_id }) as WorkspaceInfo["worktree"];
     const view = (shown: SessionSnapshot) => createElement(SettingsProvider, null, createElement(SidebarFilterProvider, { value: { filter: inactiveSidebarFilter(), reportBranches: () => {} } },
-      createElement(AppLayoutContext.Provider, { value: OVIS_CORE }, createElement(ReorderContext.Provider, { value: new ReorderCoordinator() },
+      createElement(AppLayoutContext.Provider, { value: PASTIR_CORE }, createElement(ReorderContext.Provider, { value: new ReorderCoordinator() },
         createElement(Sidebar, { snapshot: shown, online: false, selectedPaneId: "root:p", actions })))));
     const removes: unknown[] = [];
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (input: string | URL | Request, init?: RequestInit) => {
@@ -156,7 +156,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       return Response.json({ ok: true });
     }, { preconnect: globalThis.fetch.preconnect }));
     try {
-      await draw(roster([workspace("root", worktree(false)), workspace("child", at("/checkouts/a", "1:2:3"))]), OVIS_CORE);
+      await draw(roster([workspace("root", worktree(false)), workspace("child", at("/checkouts/a", "1:2:3"))]), PASTIR_CORE);
       await menuOf("child");
       await pressMenu("delete-worktree");
       await page.render(view(roster([workspace("root", worktree(false)), workspace("child", at("/checkouts/b", "1:2:4"))])));
@@ -177,14 +177,14 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
     expect(await menuOf("child")).toEqual(["pin-workspace", "session-history", "close"]);
   });
 
-  it("offers a core PC's rows their rename and worktree items where Ovis keeps its layout", async () => {
-    await draw(roster([workspace("root", worktree(false)), workspace("child", worktree(true))]), OVIS_CORE);
+  it("offers a core PC's rows their rename and worktree items where Pastir keeps its layout", async () => {
+    await draw(roster([workspace("root", worktree(false)), workspace("child", worktree(true))]), PASTIR_CORE);
     expect(await menuOf("root")).toEqual(["pin-workspace", "rename-workspace", "session-history", "close", "new-worktree", "open-worktree", "fold"]);
     expect(await menuOf("child")).toEqual(["pin-workspace", "rename-workspace", "session-history", "close", "delete-worktree"]);
   });
 
   it("offers no rename for a core's Other terminals, which has no name to change (#2806)", async () => {
-    await draw(roster([workspace("root"), { ...workspace(HC_OTHER_WORKSPACE_ID), label: "Other terminals" }]), OVIS_CORE);
+    await draw(roster([workspace("root"), { ...workspace(HC_OTHER_WORKSPACE_ID), label: "Other terminals" }]), PASTIR_CORE);
     expect(await menuOf("root")).toEqual(["pin-workspace", "rename-workspace", "session-history", "close"]);
     expect(await menuOf("Other terminals")).toEqual(["pin-workspace", "session-history", "close"]);
   });
@@ -233,7 +233,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
   });
 
   it("leaves a folded repository's saved fold alone when New tab with agent… runs while Agents under workspaces is off", async () => {
-    page.window.localStorage.setItem("ovis:worktree-group-collapsed:local:r", "1");
+    page.window.localStorage.setItem("pastir:worktree-group-collapsed:local:r", "1");
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
     try {
       const opened: unknown[] = [];
@@ -242,7 +242,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       expect(await menuOf("root")).toContain("new-tab");
       await pressMenu("new-tab");
       expect(opened).toEqual([{ machineId: "local", workspaceId: "root" }]);
-      expect(page.window.localStorage.getItem("ovis:worktree-group-collapsed:local:r")).toBe("1");
+      expect(page.window.localStorage.getItem("pastir:worktree-group-collapsed:local:r")).toBe("1");
       expect(await menuOf("root")).toContain("fold");
       expect(menuItem("fold").textContent?.trim()).toBe("Expand");
     } finally {
@@ -251,8 +251,8 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
   });
 
   it("unfolds a workspace whose fold outlived its agents when New tab with agent… makes a new one there", async () => {
-    page.window.localStorage.setItem("ovis:sidebar-agent-tree", "true");
-    page.window.localStorage.setItem("ovis:workspace-agents-folded:local", JSON.stringify(["a"]));
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
+    page.window.localStorage.setItem("pastir:workspace-agents-folded:local", JSON.stringify(["a"]));
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
     try {
       const opened: unknown[] = [];
@@ -261,15 +261,15 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       await menuOf("a");
       await pressMenu("new-tab");
       expect(opened).toEqual([{ machineId: "local", workspaceId: "a" }]);
-      expect(page.window.localStorage.getItem("ovis:workspace-agents-folded:local")).toBe(JSON.stringify([]));
+      expect(page.window.localStorage.getItem("pastir:workspace-agents-folded:local")).toBe(JSON.stringify([]));
     } finally {
       fetch.mockRestore();
     }
   });
 
   it("drops a workspace's saved fold when New tab with agent… makes an agent there while the sidebar filter is on", async () => {
-    page.window.localStorage.setItem("ovis:sidebar-agent-tree", "true");
-    page.window.localStorage.setItem("ovis:workspace-agents-folded:local", JSON.stringify(["a"]));
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
+    page.window.localStorage.setItem("pastir:workspace-agents-folded:local", JSON.stringify(["a"]));
     const kept = new Set(["a"]);
     const filter: SidebarFilter = { query: "a", active: true, matches: 1, machines: new Map([["local", { shown: true, matched: false, workspaces: kept, matchedWorkspaces: kept, revealedWorkspaces: kept, panes: new Set(["a:p"]), matchedPanes: new Set() }]]) };
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
@@ -280,14 +280,14 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       await menuOf("a");
       await pressMenu("new-tab");
       expect(opened).toEqual([{ machineId: "local", workspaceId: "a" }]);
-      expect(page.window.localStorage.getItem("ovis:workspace-agents-folded:local")).toBe(JSON.stringify([]));
+      expect(page.window.localStorage.getItem("pastir:workspace-agents-folded:local")).toBe(JSON.stringify([]));
     } finally {
       fetch.mockRestore();
     }
   });
 
   it("offers Collapse and Expand for a row's agents while Agents under workspaces is on, one fold per row (#3771)", async () => {
-    page.window.localStorage.setItem("ovis:sidebar-agent-tree", "true");
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
     const withAgents = (shown: SessionSnapshot): SessionSnapshot => ({ ...shown, panes: shown.panes.map((entry) => ({ ...entry, agent: "claude" })) });
     await draw(withAgents(roster([workspace("a"), workspace("root", worktree(false)), workspace("child", worktree(true))])), TUI, true);
@@ -295,11 +295,11 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
     const fold = () => menuItem("fold");
     expect(fold().textContent?.trim()).toBe("Collapse");
     await pressMenu("fold");
-    expect(page.window.localStorage.getItem("ovis:workspace-agents-folded:local")).toBe(JSON.stringify(["a"]));
+    expect(page.window.localStorage.getItem("pastir:workspace-agents-folded:local")).toBe(JSON.stringify(["a"]));
     expect((await menuOf("a")).filter((id) => id === "fold")).toEqual(["fold"]);
     expect(fold().textContent?.trim()).toBe("Expand");
     await pressMenu("new-tab");
-    expect(page.window.localStorage.getItem("ovis:workspace-agents-folded:local")).toBe(JSON.stringify([]));
+    expect(page.window.localStorage.getItem("pastir:workspace-agents-folded:local")).toBe(JSON.stringify([]));
     expect((await menuOf("root")).filter((id) => id === "fold")).toEqual(["fold"]);
     fetch.mockRestore();
   });
@@ -315,7 +315,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
   ];
   for (const [name, pins, filter] of cases) {
     it(`folds and unfolds a repository row's agents from its menu as from its row when ${name} (#3884)`, async () => {
-      page.window.localStorage.setItem("ovis:sidebar-agent-tree", "true");
+      page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
       setSidebarPins(pins);
       const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
       try {
@@ -332,7 +332,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
         await menuOf("root");
         await pressMenu("new-tab");
         expect(agentsUnder("root")).toEqual(["root:p"]);
-        expect(page.window.localStorage.getItem("ovis:worktree-group-collapsed:local:r")).toBeNull();
+        expect(page.window.localStorage.getItem("pastir:worktree-group-collapsed:local:r")).toBeNull();
       } finally {
         fetch.mockRestore();
       }
@@ -340,8 +340,8 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
   }
 
   it("says a folded repository row is open while the filter shows its own agents (#3884)", async () => {
-    page.window.localStorage.setItem("ovis:sidebar-agent-tree", "true");
-    page.window.localStorage.setItem("ovis:worktree-group-collapsed:local:r", "1");
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
+    page.window.localStorage.setItem("pastir:worktree-group-collapsed:local:r", "1");
     const kept = new Set(["root", "child"]);
     const filter: SidebarFilter = { query: "root", active: true, matches: 1, machines: new Map([["local", { shown: true, matched: false, workspaces: kept, matchedWorkspaces: new Set(["root"]), revealedWorkspaces: new Set<string>(), panes: new Set(["root:p", "child:p"]), matchedPanes: new Set(["root:p"]) }]]) };
     const withAgents = (shown: SessionSnapshot): SessionSnapshot => ({ ...shown, panes: shown.panes.map((entry) => ({ ...entry, agent: "claude" })) });
@@ -364,7 +364,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
 
   it("keeps the workspace header highlighted when a selected agent's workspace or repository row is folded (#3884)", async () => {
     loadSidebarCss();
-    page.window.localStorage.setItem("ovis:sidebar-agent-tree", "true");
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
     try {
       const api = workspace("api");
@@ -422,11 +422,11 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
   });
 
   for (const [mode, configure] of [
-    ["Agents under workspaces", () => { page.window.localStorage.setItem("ovis:sidebar-agent-tree", "true"); }],
+    ["Agents under workspaces", () => { page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true"); }],
     ["the sidebar switch's Workspaces view", () => {
-      page.window.localStorage.setItem("ovis:sidebar-agent-tree", "false");
-      page.window.localStorage.setItem("ovis:sidebar-list-switch", "true");
-      page.window.localStorage.setItem("ovis:sidebar-lists", JSON.stringify("workspaces"));
+      page.window.localStorage.setItem("pastir:sidebar-agent-tree", "false");
+      page.window.localStorage.setItem("pastir:sidebar-list-switch", "true");
+      page.window.localStorage.setItem("pastir:sidebar-lists", JSON.stringify("workspaces"));
     }],
   ] as const) {
     it(`keeps non-agent shell panes reachable under foldable workspace rows in ${mode} (#3884)`, async () => {
@@ -520,7 +520,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
         expect(agentsUnder("api")).toEqual(["api:claude", "api:codex", "api:shell"]);
 
         // filter matching only a sibling shell pane still renders that shell row and unfolds its workspace (#5438)
-        page.window.localStorage.setItem("ovis:workspace-agents-folded:local", JSON.stringify(["api"]));
+        page.window.localStorage.setItem("pastir:workspace-agents-folded:local", JSON.stringify(["api"]));
         const shellOnlyMatchFilter: SidebarFilter = {
           query: "zsh", active: true, matches: 1,
           machines: new Map([["local", { shown: true, matched: false, workspaces: new Set(["api", "ops"]), matchedWorkspaces: new Set<string>(), revealedWorkspaces: new Set(["api"]), panes: new Set(["api:shell", "ops:shell"]), matchedPanes: new Set(["api:shell"]) }]]),
@@ -553,14 +553,14 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
         { pane_id: "ops:shell", workspace_id: "ops", tab_id: "ops:t1", terminal_id: "t3", revision: 1, focused: true, agent_status: "idle", label: "Deploy scripts" },
       ],
     };
-    const machine = { id: "local", kind: "local", name: "Desk", enabled: true, state: "connected", snapshot, error: null, action_required: null, remote_ovis: null } as unknown as Machine;
+    const machine = { id: "local", kind: "local", name: "Desk", enabled: true, state: "connected", snapshot, error: null, action_required: null, remote_pastir: null } as unknown as Machine;
     const frames: FrameRequestCallback[] = [];
     Object.defineProperty(page.window, "requestAnimationFrame", { configurable: true, value: (cb: FrameRequestCallback) => { frames.push(cb); return frames.length; } });
     const mountSidebar = async (stored: Record<string, string>) => {
       await page.render(null);
       frames.length = 0;
       page.window.localStorage.clear();
-      page.window.localStorage.setItem("ovis:sidebar-filter-shown", "true");
+      page.window.localStorage.setItem("pastir:sidebar-filter-shown", "true");
       for (const [key, value] of Object.entries(stored)) page.window.localStorage.setItem(key, value);
       await page.render(createElement(SettingsProvider, null, createElement(ReorderContext.Provider, { value: new ReorderCoordinator() },
         createElement(MachineSidebar, {
@@ -575,8 +575,8 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
 
     try {
       const treeConfigs: Record<string, string>[] = [
-        { "ovis:sidebar-agent-tree": "true" },
-        { "ovis:sidebar-agent-tree": "false", "ovis:sidebar-list-switch": "true", "ovis:sidebar-lists": JSON.stringify("workspaces") },
+        { "pastir:sidebar-agent-tree": "true" },
+        { "pastir:sidebar-agent-tree": "false", "pastir:sidebar-list-switch": "true", "pastir:sidebar-lists": JSON.stringify("workspaces") },
       ];
       for (const stored of treeConfigs) {
         await mountSidebar(stored);
@@ -599,13 +599,13 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       }
 
       // Tree off: shell rows are not shown, so filtering by shell title or tab name reports no match.
-      await mountSidebar({ "ovis:sidebar-agent-tree": "false", "ovis:sidebar-list-switch": "false" });
+      await mountSidebar({ "pastir:sidebar-agent-tree": "false", "pastir:sidebar-list-switch": "false" });
       expect(suggestionValues()).not.toContain("Tag v1.4.0");
       await page.type(filterField(), "Tag v1.4.0");
       expect(emptyMessage()[0]).toContain("No workspaces or agents match");
 
       // Agents-only switch view hides the workspace tree even if sidebarAgentTree is on.
-      await mountSidebar({ "ovis:sidebar-agent-tree": "true", "ovis:sidebar-list-switch": "true", "ovis:sidebar-lists": JSON.stringify("agents") });
+      await mountSidebar({ "pastir:sidebar-agent-tree": "true", "pastir:sidebar-list-switch": "true", "pastir:sidebar-lists": JSON.stringify("agents") });
       expect(suggestionValues()).not.toContain("Tag v1.4.0");
       await page.type(filterField(), "Tag v1.4.0");
       expect(emptyMessage()[0]).toContain("No agents match");
@@ -721,12 +721,12 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
     }
   });
 
-  it("offers Sort workspaces by name in a PC's menu, the head of its workspaces, where Ovis arranges them and the device drives", async () => {
+  it("offers Sort workspaces by name in a PC's menu, the head of its workspaces, where Pastir arranges them and the device drives", async () => {
     const activity = { seqs: () => new Map<string, number>(), status: () => undefined };
     const sorted: string[] = [];
     const pcMenu = async (offer: LayoutOffer, given: { watching?: boolean; sort?: AppActions["sortWorkspacesByName"]; workspaces?: number } = {}): Promise<(string | null)[]> => {
       const shown = roster([workspace("a"), workspace("b")].slice(0, given.workspaces ?? 2));
-      const pc = (id: string, name: string) => ({ id, kind: id === "local" ? "local" : "ssh", name, enabled: true, state: "connected", snapshot: shown, error: null, action_required: null, remote_ovis: null }) as unknown as Machine;
+      const pc = (id: string, name: string) => ({ id, kind: id === "local" ? "local" : "ssh", name, enabled: true, state: "connected", snapshot: shown, error: null, action_required: null, remote_pastir: null }) as unknown as Machine;
       const sorting = new Proxy({ sortWorkspacesByName: given.sort === undefined ? (machineId: string) => { sorted.push(machineId); } : given.sort }, { get: (own, key) => key in own ? own[key as keyof typeof own] : () => {} }) as unknown as AppActions;
       await page.render(null);
       await page.render(createElement(SettingsProvider, null, createElement(ReorderContext.Provider, { value: new ReorderCoordinator() },
@@ -740,7 +740,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
     expect(await pcMenu(TUI)).toContain("sort-workspaces");
     await pressMenu("sort-workspaces");
     expect(sorted).toEqual(["far"]);
-    expect(await pcMenu(OVIS_CORE)).toContain("sort-workspaces");
+    expect(await pcMenu(PASTIR_CORE)).toContain("sort-workspaces");
     expect(await pcMenu(APP_CORE)).not.toContain("sort-workspaces");
     expect(await pcMenu(TUI, { watching: true })).not.toContain("sort-workspaces");
     expect(await pcMenu(TUI, { sort: null })).not.toContain("sort-workspaces");

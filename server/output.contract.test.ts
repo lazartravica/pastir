@@ -29,7 +29,7 @@ async function until(check: () => boolean, label: string, timeout = 10_000): Pro
 
 async function pane(): Promise<string> {
   const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-    "workspace.create", { label: "ovis-test-output", cwd: root, focus: false },
+    "workspace.create", { label: "pastir-test-output", cwd: root, focus: false },
   );
   workspaces.push(created.workspace.workspace_id);
   return created.root_pane.pane_id;
@@ -74,20 +74,20 @@ async function connect(paneId: string, ack = true, observer = false, port = serv
 function breakPath(): () => void {
   const previous = process.env["PATH"];
   const previousHome = process.env["HOME"];
-  const previousHerdr = process.env["OVIS_HERDR_BIN"];
-  const previousHost = process.env["OVIS_PTY_SIDECAR_BIN"];
-  process.env["OVIS_HERDR_BIN"] = Bun.which(previousHerdr || "herdr", { PATH: previous ?? "" }) ?? previousHerdr ?? "herdr";
-  process.env["OVIS_PTY_SIDECAR_BIN"] = "/nonexistent/ovis-pty-sidecar";
+  const previousHerdr = process.env["PASTIR_HERDR_BIN"];
+  const previousHost = process.env["PASTIR_PTY_SIDECAR_BIN"];
+  process.env["PASTIR_HERDR_BIN"] = Bun.which(previousHerdr || "herdr", { PATH: previous ?? "" }) ?? previousHerdr ?? "herdr";
+  process.env["PASTIR_PTY_SIDECAR_BIN"] = "/nonexistent/pastir-pty-sidecar";
   process.env["HOME"] = mkdtempSync(join(root, "home-"));
   process.env["PATH"] = "/nonexistent";
   return () => {
     process.env["PATH"] = previous;
     if (previousHome === undefined) delete process.env["HOME"];
     else process.env["HOME"] = previousHome;
-    if (previousHerdr === undefined) delete process.env["OVIS_HERDR_BIN"];
-    else process.env["OVIS_HERDR_BIN"] = previousHerdr;
-    if (previousHost === undefined) delete process.env["OVIS_PTY_SIDECAR_BIN"];
-    else process.env["OVIS_PTY_SIDECAR_BIN"] = previousHost;
+    if (previousHerdr === undefined) delete process.env["PASTIR_HERDR_BIN"];
+    else process.env["PASTIR_HERDR_BIN"] = previousHerdr;
+    if (previousHost === undefined) delete process.env["PASTIR_PTY_SIDECAR_BIN"];
+    else process.env["PASTIR_PTY_SIDECAR_BIN"] = previousHost;
   };
 }
 
@@ -219,7 +219,7 @@ for i in itertools.count(): sys.stdout.write("".join("\\033[%d;1H%s" % (r, str((
 type AttachStep = { kind: "eof" | "read-race" | "real"; gate?: string; exitGate?: string; text?: string };
 
 function scriptedAttachHerdr(steps: AttachStep[]): { path: string; attempts: () => number; release: (gate: string) => void; dir: string } {
-  const real = process.env["OVIS_HERDR_BIN"] || Bun.which("herdr") || "herdr";
+  const real = process.env["PASTIR_HERDR_BIN"] || Bun.which("herdr") || "herdr";
   const dir = mkdtempSync(join(root, "reattach-herdr-"));
   const path = join(dir, "herdr.mjs");
   copyFileSync(join(import.meta.dir, "../scripts/fixtures/attach-sequence.mjs"), path);
@@ -234,11 +234,11 @@ function scriptedAttachHerdr(steps: AttachStep[]): { path: string; attempts: () 
 }
 
 async function withAttachHerdr<T>(herdr: { path: string; dir: string }, run: () => Promise<T>): Promise<T> {
-  const previous = { binary: process.env["OVIS_HERDR_BIN"], dir: process.env["HERDR_ATTACH_TEST_DIR"] };
-  process.env["OVIS_HERDR_BIN"] = herdr.path;
+  const previous = { binary: process.env["PASTIR_HERDR_BIN"], dir: process.env["HERDR_ATTACH_TEST_DIR"] };
+  process.env["PASTIR_HERDR_BIN"] = herdr.path;
   process.env["HERDR_ATTACH_TEST_DIR"] = herdr.dir;
   try { return await run(); } finally {
-    for (const [key, value] of [["OVIS_HERDR_BIN", previous.binary], ["HERDR_ATTACH_TEST_DIR", previous.dir]]) {
+    for (const [key, value] of [["PASTIR_HERDR_BIN", previous.binary], ["HERDR_ATTACH_TEST_DIR", previous.dir]]) {
       if (value === undefined) delete process.env[key!]; else process.env[key!] = value;
     }
   }
@@ -383,15 +383,15 @@ describe("a herdr the server cannot start (#925)", () => {
     const logged: string[] = [];
     const log = console.error;
     console.error = (...args: unknown[]) => { logged.push(args.map(String).join(" ")); };
-    const previous = process.env["OVIS_HERDR_BIN"];
-    process.env["OVIS_HERDR_BIN"] = missing;
+    const previous = process.env["PASTIR_HERDR_BIN"];
+    process.env["PASTIR_HERDR_BIN"] = missing;
     try {
       ws.send(JSON.stringify({ type: "attach", pane_id: paneId, cols: 100, rows: 30, flow_control: "ack" } satisfies ClientMessage));
       await until(() => errors.includes("attach_failed"), "the missing herdr is reported", 3_000);
     } finally {
       console.error = log;
-      if (previous === undefined) delete process.env["OVIS_HERDR_BIN"];
-      else process.env["OVIS_HERDR_BIN"] = previous;
+      if (previous === undefined) delete process.env["PASTIR_HERDR_BIN"];
+      else process.env["PASTIR_HERDR_BIN"] = previous;
     }
     expect(errors).toEqual(["attach_failed"]);
     expect(errorPanes).toEqual([paneId]);
@@ -409,7 +409,7 @@ describe("an attach herdr refuses over a read in progress", () => {
    * pane read of the same terminal, then attaches for real.
    */
   function refusingHerdr(refusals: number): { path: string; attempts: () => number } {
-    const real = process.env["OVIS_HERDR_BIN"] || Bun.which("herdr") || "herdr";
+    const real = process.env["PASTIR_HERDR_BIN"] || Bun.which("herdr") || "herdr";
     const dir = mkdtempSync(join(root, "refusing-herdr-"));
     const count = join(dir, "count");
     const path = join(dir, "herdr");
@@ -426,11 +426,11 @@ describe("an attach herdr refuses over a read in progress", () => {
   }
 
   async function withHerdr<T>(path: string, run: () => Promise<T>): Promise<T> {
-    const previous = process.env["OVIS_HERDR_BIN"];
-    process.env["OVIS_HERDR_BIN"] = path;
+    const previous = process.env["PASTIR_HERDR_BIN"];
+    process.env["PASTIR_HERDR_BIN"] = path;
     try { return await run(); } finally {
-      if (previous === undefined) delete process.env["OVIS_HERDR_BIN"];
-      else process.env["OVIS_HERDR_BIN"] = previous;
+      if (previous === undefined) delete process.env["PASTIR_HERDR_BIN"];
+      else process.env["PASTIR_HERDR_BIN"] = previous;
     }
   }
 
@@ -510,7 +510,7 @@ describe("an attach herdr refuses over a read in progress", () => {
 
 describe("herdr's attach-time terminal queries", () => {
   it("answers them in the bridge and keeps them out of every client's terminal", async () => {
-    const real = process.env["OVIS_HERDR_BIN"] || Bun.which("herdr") || "herdr";
+    const real = process.env["PASTIR_HERDR_BIN"] || Bun.which("herdr") || "herdr";
     const dir = mkdtempSync(join(root, "probing-herdr-"));
     const replies = join(dir, "replies");
     const path = join(dir, "herdr");
@@ -527,8 +527,8 @@ describe("herdr's attach-time terminal queries", () => {
       "",
     ].join("\n"));
     chmodSync(path, 0o755);
-    const previous = process.env["OVIS_HERDR_BIN"];
-    process.env["OVIS_HERDR_BIN"] = path;
+    const previous = process.env["PASTIR_HERDR_BIN"];
+    process.env["PASTIR_HERDR_BIN"] = path;
     try {
       const paneId = await pane();
       const first = await connect(paneId);
@@ -546,8 +546,8 @@ describe("herdr's attach-time terminal queries", () => {
         } finally { second.ws.close(); }
       } finally { first.ws.close(); }
     } finally {
-      if (previous === undefined) delete process.env["OVIS_HERDR_BIN"];
-      else process.env["OVIS_HERDR_BIN"] = previous;
+      if (previous === undefined) delete process.env["PASTIR_HERDR_BIN"];
+      else process.env["PASTIR_HERDR_BIN"] = previous;
     }
   }, 30_000);
 });

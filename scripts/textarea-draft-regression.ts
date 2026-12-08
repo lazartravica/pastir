@@ -6,8 +6,8 @@ export async function checkTextareaDrafts(browser: Browser, origin: string, pane
   try {
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
     await context.addInitScript((ids) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
-      for (const id of ids) localStorage.setItem(`ovis:view:${id}`, "chat");
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
+      for (const id of ids) localStorage.setItem(`pastir:view:${id}`, "chat");
     }, [pane, otherPane]);
     const page = await context.newPage();
     const sent: string[] = [];

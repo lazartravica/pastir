@@ -11,7 +11,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 async function keeper(answer: () => Response | Promise<Response>) {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-pass-keeper-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-pass-keeper-"));
   dirs.push(stateDir);
   const identity = loadRelayIdentity(stateDir);
   const clock = new TestClock();
@@ -177,7 +177,7 @@ test("the account proof is never sent on to the origin a redirect names", async 
     ? Response.json({ challenge_id: "0".repeat(32), frame: JSON.stringify({ type: "server_challenge", public_key: "9".repeat(64), nonce: "1".repeat(64) }) })
     : new Response(null, { status: 307, headers: { location: `http://127.0.0.1:${other.port}/steal` } }) });
   try {
-    const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-pass-keeper-"));
+    const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-pass-keeper-"));
     dirs.push(stateDir);
     const identity = loadRelayIdentity(stateDir);
     const made = new RelayPassKeeper({ stateDir, identity: () => identity, account: () => "acct_1", service: `http://127.0.0.1:${service.port}`, clock: new TestClock(), onPass: () => {} });
@@ -202,7 +202,7 @@ test("an early refresh waits out the service's Retry-After", async () => {
 });
 
 test("a refusal held back by the keeper's own limit never delays the ask a newly named account makes", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-pass-keeper-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-pass-keeper-"));
   dirs.push(stateDir);
   const identity = loadRelayIdentity(stateDir);
   const clock = new TestClock();
@@ -276,7 +276,7 @@ test("a pass for another PC is not kept", async () => {
 });
 
 test("a pass asked for under the account the PC left never replaces the one its move took", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-pass-keeper-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-pass-keeper-"));
   dirs.push(stateDir);
   const identity = loadRelayIdentity(stateDir);
   const clock = new TestClock();

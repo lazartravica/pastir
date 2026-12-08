@@ -11,18 +11,18 @@ const root = join(import.meta.dir, "..");
 const manifest = readFileSync(join(root, "public", "manifest.webmanifest"), "utf8");
 const shell = readFileSync(join(root, "index.html"), "utf8");
 
-describe("OVIS_APP_NAME", () => {
-  const previous = process.env["OVIS_APP_NAME"];
+describe("PASTIR_APP_NAME", () => {
+  const previous = process.env["PASTIR_APP_NAME"];
   afterEach(() => {
-    if (previous === undefined) delete process.env["OVIS_APP_NAME"]; else process.env["OVIS_APP_NAME"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_APP_NAME"]; else process.env["PASTIR_APP_NAME"] = previous;
   });
 
   it("is off when unset or blank", () => {
-    delete process.env["OVIS_APP_NAME"];
+    delete process.env["PASTIR_APP_NAME"];
     expect(appName()).toBeNull();
-    process.env["OVIS_APP_NAME"] = "   ";
+    process.env["PASTIR_APP_NAME"] = "   ";
     expect(appName()).toBeNull();
-    process.env["OVIS_APP_NAME"] = "  work laptop ";
+    process.env["PASTIR_APP_NAME"] = "  work laptop ";
     expect(appName()).toBe("work laptop");
   });
 
@@ -41,11 +41,11 @@ describe("OVIS_APP_NAME", () => {
   });
 
   it("relates the manifest after the rename, and without one", () => {
-    delete process.env["OVIS_APP_NAME"];
+    delete process.env["PASTIR_APP_NAME"];
     const plain = JSON.parse(manifestBody(manifest, "https://pc.example")) as Record<string, unknown>;
     expect(plain["name"]).toBe((JSON.parse(manifest) as Record<string, unknown>)["name"]);
     expect(plain["related_applications"]).toEqual([{ platform: "webapp", id: "https://pc.example/" }]);
-    process.env["OVIS_APP_NAME"] = "laptop";
+    process.env["PASTIR_APP_NAME"] = "laptop";
     const named = JSON.parse(manifestBody(manifest, "https://pc.example")) as Record<string, unknown>;
     expect(named).toMatchObject({ name: "laptop", short_name: "laptop", id: "/" });
     expect(named["related_applications"]).toEqual([{ platform: "webapp", id: "https://pc.example/" }]);
@@ -61,7 +61,7 @@ describe("OVIS_APP_NAME", () => {
   it("renames the iOS home-screen title in the shell and nothing else", () => {
     const renamed = renameShell(shell, "laptop");
     expect(renamed).toContain('<meta name="apple-mobile-web-app-title" content="laptop" />');
-    expect(renamed.replace("content=\"laptop\"", "content=\"Ovis\"")).toBe(shell);
+    expect(renamed.replace("content=\"laptop\"", "content=\"Pastir\"")).toBe(shell);
   });
 
   it("frames the other ports of the request's own host and no other host", () => {
@@ -97,7 +97,7 @@ describe("the hosted shell's policy", () => {
     expect([...hosted.keys()]).toEqual([...app.keys()]);
     const changed = [...app.keys()].filter((name) => app.get(name) !== hosted.get(name));
     expect(changed).toEqual(["connect-src", "media-src", "frame-src"]);
-    expect(hosted.get("connect-src")).toBe("connect-src 'self' wss: https://account.ovis.sh");
+    expect(hosted.get("connect-src")).toBe("connect-src 'self' wss: https://account.pastir.invalid");
     expect(hosted.get("media-src")).toBe("media-src 'self' blob:");
     expect(hosted.get("frame-src")).toBe("frame-src 'self' blob:");
   });
@@ -112,43 +112,43 @@ describe("the hosted shell's policy", () => {
 
 describe("the PC's own pages and the account service", () => {
   const connect = () => contentSecurityPolicy().split("; ").find((directive) => directive.startsWith("connect-src "));
-  const saved = process.env["OVIS_ACCOUNT_SERVICE_URL"];
-  const restore = () => { if (saved === undefined) delete process.env["OVIS_ACCOUNT_SERVICE_URL"]; else process.env["OVIS_ACCOUNT_SERVICE_URL"] = saved; };
+  const saved = process.env["PASTIR_ACCOUNT_SERVICE_URL"];
+  const restore = () => { if (saved === undefined) delete process.env["PASTIR_ACCOUNT_SERVICE_URL"]; else process.env["PASTIR_ACCOUNT_SERVICE_URL"] = saved; };
 
-  it("may reach account.ovis.sh by default, exactly the https origin OVIS_ACCOUNT_SERVICE_URL names, and nothing when it is off or not https", () => {
+  it("may reach account.pastir.invalid by default, exactly the https origin PASTIR_ACCOUNT_SERVICE_URL names, and nothing when it is off or not https", () => {
     try {
-      delete process.env["OVIS_ACCOUNT_SERVICE_URL"];
-      expect(connect()).toBe("connect-src 'self' https://account.ovis.sh");
-      process.env["OVIS_ACCOUNT_SERVICE_URL"] = "https://account.example.com/some/path";
+      delete process.env["PASTIR_ACCOUNT_SERVICE_URL"];
+      expect(connect()).toBe("connect-src 'self' https://account.pastir.invalid");
+      process.env["PASTIR_ACCOUNT_SERVICE_URL"] = "https://account.example.com/some/path";
       expect(connect()).toBe("connect-src 'self' https://account.example.com");
-      process.env["OVIS_ACCOUNT_SERVICE_URL"] = "off";
+      process.env["PASTIR_ACCOUNT_SERVICE_URL"] = "off";
       expect(connect()).toBe("connect-src 'self'");
-      process.env["OVIS_ACCOUNT_SERVICE_URL"] = "http://127.0.0.1:8787";
+      process.env["PASTIR_ACCOUNT_SERVICE_URL"] = "http://127.0.0.1:8787";
       expect(connect()).toBe("connect-src 'self'");
       expect(accountServiceOrigin("https://bad host")).toBeNull();
     } finally { restore(); }
   });
 
   it("names the same service in the shell's own meta as its policy admits, and none when it is off or not https", () => {
-    const meta = (html: string) => /<meta name="ovis-pc-account-service" content="([^"]*)" \/>\n<\/head>/.exec(html)?.[1] ?? null;
+    const meta = (html: string) => /<meta name="pastir-pc-account-service" content="([^"]*)" \/>\n<\/head>/.exec(html)?.[1] ?? null;
     try {
-      delete process.env["OVIS_ACCOUNT_SERVICE_URL"];
-      expect(meta(accountShell(shell))).toBe("https://account.ovis.sh");
-      process.env["OVIS_ACCOUNT_SERVICE_URL"] = "https://account.example.com/some/path";
+      delete process.env["PASTIR_ACCOUNT_SERVICE_URL"];
+      expect(meta(accountShell(shell))).toBe("https://account.pastir.invalid");
+      process.env["PASTIR_ACCOUNT_SERVICE_URL"] = "https://account.example.com/some/path";
       expect(meta(accountShell(shell))).toBe("https://account.example.com");
       for (const value of ["off", "http://127.0.0.1:8787"]) {
-        process.env["OVIS_ACCOUNT_SERVICE_URL"] = value;
+        process.env["PASTIR_ACCOUNT_SERVICE_URL"] = value;
         expect(accountShell(shell)).toBe(shell);
       }
     } finally { restore(); }
   });
 
-  it("collects the mailbox from account.ovis.sh by default, and from none when the service is off", () => {
+  it("collects the mailbox from account.pastir.invalid by default, and from none when the service is off", () => {
     try {
-      delete process.env["OVIS_ACCOUNT_SERVICE_URL"];
-      expect(accountServiceUrl()).toBe("https://account.ovis.sh");
+      delete process.env["PASTIR_ACCOUNT_SERVICE_URL"];
+      expect(accountServiceUrl()).toBe("https://account.pastir.invalid");
       expect(accountServiceUrl("http://127.0.0.1:8787/v1")).toBe("http://127.0.0.1:8787");
-      process.env["OVIS_ACCOUNT_SERVICE_URL"] = "off";
+      process.env["PASTIR_ACCOUNT_SERVICE_URL"] = "off";
       expect(() => accountServiceUrl()).toThrow("turned off");
       expect(() => accountServiceUrl(" OFF ")).toThrow("turned off");
     } finally { restore(); }
@@ -160,35 +160,35 @@ describe("a PC's render host for the desktop app's window", () => {
   it("answers /s/<id>/~render with the render host under the page's own sandboxed policy, and nothing else", async () => {
     const host = await serveStatic(`/s/${id}/~render`);
     expect(host.headers.get("content-security-policy")).toBe(pagePolicy(null));
-    expect(await host.text()).toContain("ovis-render");
+    expect(await host.text()).toContain("pastir-render");
     for (const path of [`/s/${id}/`, `/s/${id}/~render/x`, "/s/not-a-pc/~render", "/~render"]) {
       expect((await serveStatic(path)).headers.get("content-security-policy")).not.toBe(pagePolicy(null));
     }
   });
 });
 
-describe("OVIS_FRAME_ANCESTORS", () => {
+describe("PASTIR_FRAME_ANCESTORS", () => {
   const frameAncestors = (origin?: string, options?: { allowFrameAncestors?: boolean }) =>
     contentSecurityPolicy(origin, options).split("; ").find((directive) => directive.startsWith("frame-ancestors "));
-  const saved = process.env["OVIS_FRAME_ANCESTORS"];
+  const saved = process.env["PASTIR_FRAME_ANCESTORS"];
   afterEach(() => {
-    if (saved === undefined) delete process.env["OVIS_FRAME_ANCESTORS"];
-    else process.env["OVIS_FRAME_ANCESTORS"] = saved;
+    if (saved === undefined) delete process.env["PASTIR_FRAME_ANCESTORS"];
+    else process.env["PASTIR_FRAME_ANCESTORS"] = saved;
   });
 
   it("keeps frame-ancestors 'none' when unset or blank", () => {
     const warn = spyOn(console, "warn").mockImplementation(() => {});
     try {
-      delete process.env["OVIS_FRAME_ANCESTORS"];
+      delete process.env["PASTIR_FRAME_ANCESTORS"];
       expect(frameAncestors()).toBe("frame-ancestors 'none'");
-      process.env["OVIS_FRAME_ANCESTORS"] = "   \t ";
+      process.env["PASTIR_FRAME_ANCESTORS"] = "   \t ";
       expect(frameAncestors()).toBe("frame-ancestors 'none'");
       expect(warn).not.toHaveBeenCalled();
     } finally { warn.mockRestore(); }
   });
 
   it("allows listed https origins (hostnames, IPv4/IPv6 with ports) alongside 'self', normalized and deduplicated", () => {
-    process.env["OVIS_FRAME_ANCESTORS"] = "https://dashboard.example.ts.net https://192.168.1.10:8443 https://[::1]:8443 https://DASHBOARD.example.ts.net:443";
+    process.env["PASTIR_FRAME_ANCESTORS"] = "https://dashboard.example.ts.net https://192.168.1.10:8443 https://[::1]:8443 https://DASHBOARD.example.ts.net:443";
     expect(frameAncestors()).toBe("frame-ancestors 'self' https://dashboard.example.ts.net https://192.168.1.10:8443 https://[::1]:8443");
     // the hosted shell's static policy is unaffected by a PC's env var
     expect(shellContentSecurityPolicy()).toContain("frame-ancestors 'none'");
@@ -219,15 +219,15 @@ describe("OVIS_FRAME_ANCESTORS", () => {
     }
     const warn = spyOn(console, "warn").mockImplementation(() => {});
     try {
-      process.env["OVIS_FRAME_ANCESTORS"] = "https://good.ts.net http://bad.ts.net";
+      process.env["PASTIR_FRAME_ANCESTORS"] = "https://good.ts.net http://bad.ts.net";
       expect(frameAncestors()).toBe("frame-ancestors 'none'");
       expect(frameAncestors("https://pc.ts.net")).toBe("frame-ancestors 'none'");
       expect(warn).toHaveBeenCalledTimes(1);
     } finally { warn.mockRestore(); }
   });
 
-  it("keeps /callback and the render host out of OVIS_FRAME_ANCESTORS", async () => {
-    process.env["OVIS_FRAME_ANCESTORS"] = "https://dashboard.example.ts.net";
+  it("keeps /callback and the render host out of PASTIR_FRAME_ANCESTORS", async () => {
+    process.env["PASTIR_FRAME_ANCESTORS"] = "https://dashboard.example.ts.net";
     const id = "0123456789abcdef0123456789abcdef";
     const render = await serveStatic(`/s/${id}/~render`);
     expect(render.headers.get("content-security-policy")).toBe(pagePolicy(null));

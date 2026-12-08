@@ -1,5 +1,5 @@
 /**
- * The owner's animated Ovis mascot (owner-made, 2026-11; ported from his ovis-vector-kit engine): the
+ * The owner's animated Pastir mascot (owner-made, 2026-11; ported from his pastir-vector-kit engine): the
  * navy sheep and one of eight small performances, drawn as inline SVG and moved each animation frame.
  * Loaded on its own (SheepMascot imports it lazily) so no other screen carries it. Nothing external is
  * fetched: every path is in mascotData.ts.

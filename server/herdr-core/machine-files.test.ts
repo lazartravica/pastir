@@ -51,7 +51,7 @@ describe("the files of another machine of herdr-core (#4905, #4504)", () => {
   const paste = (ask: ReturnType<typeof serve>, body: Record<string, unknown>) => ask("/api/pane/image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "ovis-machine-files-"));
+    dir = mkdtempSync(join(tmpdir(), "pastir-machine-files-"));
     folder = join(dir, "project");
     mkdirSync(join(folder, "sub"), { recursive: true });
     mkdirSync(join(folder, ".hidden"));

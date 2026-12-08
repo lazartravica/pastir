@@ -1,5 +1,5 @@
 /**
- * How the screen tells the process that started it (`ovis tui`'s launcher, scripts/plugin-tui.ts) which of the
+ * How the screen tells the process that started it (`pastir tui`'s launcher, scripts/plugin-tui.ts) which of the
  * terminal's modes it holds. A screen that dies by a signal cannot give them back, and the launcher must undo exactly
  * what is held: nothing of a screen that never got as far as its modes, or that had undone them already (a stop from
  * its shell). The launcher makes a file of its own, saying "none", and names it in the screen's environment
@@ -11,7 +11,7 @@ import { openSync, readFileSync, writeFileSync, writeSync } from "node:fs";
 import type { Held } from "./guard.ts";
 
 /** Where the launcher hands the screen its hold file. */
-export const SCREEN_HOLD = "OVIS_TUI_HOLD";
+export const SCREEN_HOLD = "PASTIR_TUI_HOLD";
 
 /** What the file holds for each: one byte, so that saying it is one write. */
 export const HOLD_BYTES: Readonly<Record<Held, string>> = { none: "0", modes: "1", "modes+watch": "2" };

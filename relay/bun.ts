@@ -1,5 +1,5 @@
 /**
- * The Ovis relay as a plain Bun server, over the same core as the Cloudflare Worker: for the tests
+ * The Pastir relay as a plain Bun server, over the same core as the Cloudflare Worker: for the tests
  * and for anyone running their own relay (`bun relay/bun.ts --port 8787`, behind a TLS proxy;
  * README.md). It keeps everything in memory and stores nothing.
  */
@@ -280,7 +280,7 @@ if (import.meta.main) {
     port, hostname, limits: relayLimitsFromArgs(args, process.env), pass: await passPolicy(relayPassFromArgs(args, process.env)),
     ...(meter ? { meter } : {}), ...(trustedProxies.length > 0 ? { trustedProxies } : {}), ...(publicOrigin ? { publicOrigin } : {}),
   });
-  console.log(`Ovis relay listening on http://${hostname}:${relay.port}`);
+  console.log(`Pastir relay listening on http://${hostname}:${relay.port}`);
   const stop = () => { void relay.stop().then(() => process.exit(0)); };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);

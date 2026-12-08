@@ -43,18 +43,18 @@ const pcListLayout = (page: Page) => page.evaluate(() => {
   };
 });
 
-await withDemoBrowser({ tempPrefix: "ovis-sidebar-split-", prefix: "/" }, async ({ newContext, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-sidebar-split-", prefix: "/" }, async ({ newContext, baseUrl }) => {
   for (const width of [1280, 390]) for (const mode of ["light", "dark"] as const) for (const grouped of [false, true]) {
     const phone = width === 390;
     const label = `${width}/${mode}/${grouped ? "agents-first" : "pcs-first"}`;
-    const key = grouped ? "ovis:sidebar-split-agents-first" : "ovis:sidebar-split";
+    const key = grouped ? "pastir:sidebar-split-agents-first" : "pastir:sidebar-split";
     const context = await newContext({ viewport: { width, height: 844 }, colorScheme: mode, hasTouch: phone, isMobile: phone, deviceScaleFactor: 1 });
     try {
       await context.addInitScript(({ mode, grouped }) => {
         if (localStorage.getItem("split-fixture-initialized") !== "1") {
-          localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: mode, palette: "codex", defaultView: "chat" }));
-          localStorage.setItem("ovis:agents-collapsed", "0");
-          localStorage.setItem("ovis:agent-groups", String(grouped));
+          localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: mode, palette: "codex", defaultView: "chat" }));
+          localStorage.setItem("pastir:agents-collapsed", "0");
+          localStorage.setItem("pastir:agent-groups", String(grouped));
           localStorage.setItem("split-fixture-initialized", "1");
         }
       }, { mode, grouped });
@@ -211,7 +211,7 @@ await withDemoBrowser({ tempPrefix: "ovis-sidebar-split-", prefix: "/" }, async 
         await page.keyboard.press("Escape"); await open();
         assert.equal(await page.locator(".sidebar-shell").evaluate((shell) => shell.classList.contains("is-agents-first")), expected);
         assert.equal(await page.locator(".agent-section-toggle").getAttribute("aria-expanded"), "true", `${label} changing order preserves the caret's newer fold choice`);
-        const activeKey = expected ? "ovis:sidebar-split-agents-first" : "ovis:sidebar-split";
+        const activeKey = expected ? "pastir:sidebar-split-agents-first" : "pastir:sidebar-split";
         if (!saved[activeKey]) {
           await line.focus();
           for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowUp");

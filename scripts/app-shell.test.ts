@@ -13,7 +13,7 @@ import { SHELL_META, shellHeaders, shellPolicies } from "./shell-build.ts";
 import { encodeOffer } from "../shared/relay-offer.ts";
 
 const SERVER_ID = "0123456789abcdef0123456789abcdef";
-const offer = { v: 1 as const, server_id: SERVER_ID, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.ovis.sh", code: "123456", name: "Studio PC" };
+const offer = { v: 1 as const, server_id: SERVER_ID, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.pastir.invalid", code: "123456", name: "Studio PC" };
 const link = (text: string, appOrigin?: string) => relayLink(parseAddress(text), appOrigin);
 
 describe("the sign-in buttons", () => {
@@ -45,7 +45,7 @@ describe("the connect tabs (a bundled-home build)", () => {
     return page.slice(start, Math.min(...ends));
   };
 
-  it("are the Ovis relay, Tailscale and SSH, with no Direct tab", () => {
+  it("are the Pastir relay, Tailscale and SSH, with no Direct tab", () => {
     expect([...page.matchAll(/role="tab" id="tab-(\w+)" data-tab="(\w+)"/g)].map(([, id, tab]) => [id, tab])).toEqual([["relay", "relay"], ["tailscale", "tailscale"], ["ssh", "ssh"]]);
     expect(page).not.toContain("panel-direct");
   });
@@ -91,7 +91,7 @@ describe("the one column (a hosted-home build, where the hosted screen did not l
   const at = (needle: string) => page.indexOf(needle);
 
   it("has no tabs, no sign-in and no relay tab: those need the internet and the hosted page", () => {
-    for (const needle of ['role="tab"', "data-provider", "panel-relay", "Ovis relay", "Ovis 릴레이"]) expect([needle, page.includes(needle)]).toEqual([needle, false]);
+    for (const needle of ['role="tab"', "data-provider", "panel-relay", "Pastir relay", "Pastir 릴레이"]) expect([needle, page.includes(needle)]).toEqual([needle, false]);
   });
 
   it("puts the line and Try again first, then the address field, QR, SSH, the PCs an SSH PC knows and every PC this phone saved", () => {
@@ -175,8 +175,8 @@ describe("the SSH tab's one field", () => {
 });
 
 describe("each connect tab's saved PCs", () => {
-  const relayPc = `https://app.ovis.sh/s/${SERVER_ID}/`;
-  const saved = ["http://100.101.12.7:7317", "https://nas.tail1e211e.ts.net", "http://192.168.0.10:7317", relayPc, "https://app.ovis.sh", "http://127.0.0.1:41234", "not an address"];
+  const relayPc = `https://app.pastir.invalid/s/${SERVER_ID}/`;
+  const saved = ["http://100.101.12.7:7317", "https://nas.tail1e211e.ts.net", "http://192.168.0.10:7317", relayPc, "https://app.pastir.invalid", "http://127.0.0.1:41234", "not an address"];
   const names = { "http://100.101.12.7:7317": "home-server", "http://192.168.0.10:7317": "desk", [relayPc]: "Studio PC" };
   const ssh = { "http://127.0.0.1:41234": { label: "pi@nas" } };
 
@@ -212,15 +212,15 @@ describe("each connect tab's saved PCs", () => {
   it("lists each PC in one list at most, and every saved one but the app's own front page in some list", () => {
     const listed = ["relay", "tailscale", "ssh"].flatMap((tab) => tabPcs(saved, tab, names, ssh).map((pc: { origin: string }) => pc.origin));
     expect(new Set(listed).size).toBe(listed.length);
-    expect(new Set(listed)).toEqual(new Set(saved.filter((origin) => origin !== "https://app.ovis.sh")));
+    expect(new Set(listed)).toEqual(new Set(saved.filter((origin) => origin !== "https://app.pastir.invalid")));
   });
 });
 
 describe("relay pairing links", () => {
   it("opens an offer on the app's origin at its scope, the fragment kept, labelled from the offer", () => {
     const url = encodeOffer(offer, APP_ORIGIN);
-    expect(APP_ORIGIN).toBe("https://app.ovis.sh");
-    expect(link(url)).toEqual({ url, scope: `https://app.ovis.sh/s/${SERVER_ID}/`, name: "Studio PC" });
+    expect(APP_ORIGIN).toBe("https://app.pastir.invalid");
+    expect(link(url)).toEqual({ url, scope: `https://app.pastir.invalid/s/${SERVER_ID}/`, name: "Studio PC" });
   });
 
   it("takes the configured app origin, and an offer without a name or a scope without its slash", () => {
@@ -234,12 +234,12 @@ describe("relay pairing links", () => {
   });
 
   it("reopens a saved relay PC by its scope", () => {
-    const scope = `https://app.ovis.sh/s/${SERVER_ID}/`;
+    const scope = `https://app.pastir.invalid/s/${SERVER_ID}/`;
     expect(link(scope)).toEqual({ url: scope, scope, name: undefined });
   });
 
   it("opens a PC's page that asks for a provider's sign-in first, with that fragment kept, and no other fragment", () => {
-    const scope = `https://app.ovis.sh/s/${SERVER_ID}/`;
+    const scope = `https://app.pastir.invalid/s/${SERVER_ID}/`;
     expect(link(`${scope}#sign-in=github`)).toEqual({ url: `${scope}#sign-in=github`, scope, name: undefined });
     for (const text of [`${scope}#sign-in=`, `${scope}#sign-in=github&pane=w1`, `${scope}#sign-in=GitHub`]) {
       expect([text, link(text)]).toEqual([text, { error: "not-a-pc" }]);
@@ -251,18 +251,18 @@ describe("relay pairing links", () => {
     for (const text of [
       `https://evil.example/s/${SERVER_ID}/#${fragment}`,
       `https://evil.example/#${fragment}`,
-      `http://app.ovis.sh/s/${SERVER_ID}/#${fragment}`,
-      `https://app.ovis.sh.evil.example/s/${SERVER_ID}/#${fragment}`,
-      `https://app.ovis.sh:8443/s/${SERVER_ID}/#${fragment}`,
+      `http://app.pastir.invalid/s/${SERVER_ID}/#${fragment}`,
+      `https://app.pastir.invalid.evil.example/s/${SERVER_ID}/#${fragment}`,
+      `https://app.pastir.invalid:8443/s/${SERVER_ID}/#${fragment}`,
       `https://evil.example/#offer=`,
     ]) expect([text, link(text)]).toEqual([text, { error: "foreign-offer" }]);
   });
 
   it("says an account service's sign-in link, the QR code a PC shows while it signs in, is no PC, on any service", () => {
-    for (const text of ["https://account.ovis.sh/link?code=ABCD-EFGH", "https://account-staging.example.workers.dev/link?code=WXYZ-2345", "http://127.0.0.1:8787/link?code=ABCD"]) {
+    for (const text of ["https://account.pastir.invalid/link?code=ABCD-EFGH", "https://account-staging.example.workers.dev/link?code=WXYZ-2345", "http://127.0.0.1:8787/link?code=ABCD"]) {
       expect([text, link(text)]).toEqual([text, { error: "sign-in-code" }]);
     }
-    for (const text of ["https://account.ovis.sh/", "https://account.ovis.sh/link", "https://account.ovis.sh/link?code=abcd-efgh", "https://account.ovis.sh/link?code=ABCD&next=1"]) {
+    for (const text of ["https://account.pastir.invalid/", "https://account.pastir.invalid/link", "https://account.pastir.invalid/link?code=abcd-efgh", "https://account.pastir.invalid/link?code=ABCD&next=1"]) {
       expect([text, link(text)]).toEqual([text, null]);
     }
   });
@@ -272,15 +272,15 @@ describe("relay pairing links", () => {
     const other = "fedcba9876543210fedcba9876543210";
     const json = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     for (const text of [
-      `https://app.ovis.sh/s/${other}/#${fragment}`,
-      `https://app.ovis.sh/s/${SERVER_ID}/#offer=`,
-      `https://app.ovis.sh/s/${SERVER_ID}/#offer=not*base64`,
-      `https://app.ovis.sh/s/${SERVER_ID}/#offer=${json([1])}`,
-      `https://app.ovis.sh/s/${SERVER_ID}/#offer=${json({ ...offer, v: 2 })}`,
-      `https://app.ovis.sh/s/${SERVER_ID}/#offer=${json({ ...offer, name: "x".repeat(65) })}`,
-      `https://app.ovis.sh/s/${SERVER_ID}/#offer=${"A".repeat(2049)}`,
+      `https://app.pastir.invalid/s/${other}/#${fragment}`,
+      `https://app.pastir.invalid/s/${SERVER_ID}/#offer=`,
+      `https://app.pastir.invalid/s/${SERVER_ID}/#offer=not*base64`,
+      `https://app.pastir.invalid/s/${SERVER_ID}/#offer=${json([1])}`,
+      `https://app.pastir.invalid/s/${SERVER_ID}/#offer=${json({ ...offer, v: 2 })}`,
+      `https://app.pastir.invalid/s/${SERVER_ID}/#offer=${json({ ...offer, name: "x".repeat(65) })}`,
+      `https://app.pastir.invalid/s/${SERVER_ID}/#offer=${"A".repeat(2049)}`,
     ]) expect([text, link(text)]).toEqual([text, { error: "bad-offer" }]);
-    for (const text of ["https://app.ovis.sh/", `https://app.ovis.sh/s/${SERVER_ID.toUpperCase()}/`, `https://app.ovis.sh/s/${SERVER_ID}/sw.js`, `https://app.ovis.sh/s/${SERVER_ID}/#pair`]) {
+    for (const text of ["https://app.pastir.invalid/", `https://app.pastir.invalid/s/${SERVER_ID.toUpperCase()}/`, `https://app.pastir.invalid/s/${SERVER_ID}/sw.js`, `https://app.pastir.invalid/s/${SERVER_ID}/#pair`]) {
       expect([text, link(text)]).toEqual([text, { error: "not-a-pc" }]);
     }
   });
@@ -347,7 +347,7 @@ describe("why an address did not open", () => {
   it("says nothing for a cancelled open and something for every other refusal", () => {
     const url = parseAddress("192.168.77.20:7317");
     expect(openFailure(url, "cancelled", "Cancelled")).toBe("");
-    for (const code of ["not-ovis", "refused", "timeout", "unknown-host", "no-answer", undefined]) {
+    for (const code of ["not-pastir", "refused", "timeout", "unknown-host", "no-answer", undefined]) {
       expect([code, openFailure(url, code, "x").length > 0]).toEqual([code, true]);
     }
   });
@@ -358,7 +358,7 @@ describe("why an address did not open", () => {
       const url = parseAddress(address)!;
       return openFailure(url, code, message).replaceAll(url.host, "HOST").replaceAll(url.hostname, "HOST");
     };
-    const codes = ["not-ovis", "refused", "timeout", "unknown-host", "no-answer"];
+    const codes = ["not-pastir", "refused", "timeout", "unknown-host", "no-answer"];
     expect(new Set(codes.map((code) => said("192.168.77.20:7317", code))).size).toBe(codes.length);
     // an address of the phone itself: the plain refusal, then that it is not the PC (127.0.0.2, as the words name 127.0.0.1)
     const plain = said("192.168.77.20:7317", "refused");
@@ -370,10 +370,10 @@ describe("why an address did not open", () => {
       const tailnet = said("http://desk.tail1234.ts.net:7317", code);
       expect([code, tailnet.startsWith(home), tailnet.length > home.length]).toEqual([code, true, true]);
     }
-    // what only the failure itself tells: an unknown one's message, a not-Ovis answer's status (and nothing else)
+    // what only the failure itself tells: an unknown one's message, a not-Pastir answer's status (and nothing else)
     expect(said("192.168.77.20:7317", undefined, "socket hang up")).toContain("socket hang up");
-    expect(said("192.168.77.20:7317", "not-ovis", "HTTP 404")).toContain("HTTP 404");
-    expect(said("192.168.77.20:7317", "not-ovis", "socket hang up")).not.toContain("socket hang up");
+    expect(said("192.168.77.20:7317", "not-pastir", "HTTP 404")).toContain("HTTP 404");
+    expect(said("192.168.77.20:7317", "not-pastir", "socket hang up")).not.toContain("socket hang up");
   });
 });
 
@@ -435,43 +435,43 @@ describe("an SSH PC under Manage", () => {
 
 describe("the hosted origin a build gives the native apps", () => {
   const app = join(import.meta.dir, "../app");
-  const preview = "https://relay-0510.ovis-app.pages.dev";
+  const preview = "https://pastir.invalid";
 
-  it("takes OVIS_APP_URL only as an https origin with no path", () => {
+  it("takes PASTIR_APP_URL only as an https origin with no path", () => {
     expect(appOrigin(undefined)).toBeNull();
     expect(appOrigin("")).toBeNull();
     expect(appOrigin(preview)).toBe(preview);
     expect(appOrigin("https://shell.example.ts.net:8443")).toBe("https://shell.example.ts.net:8443");
-    for (const text of ["http://relay-0510.ovis-app.pages.dev", `${preview}/`, `${preview}/s/`, "https://Relay.example", "https://app.ovis.sh:443", "relay-0510.ovis-app.pages.dev"]) {
-      expect(() => appOrigin(text)).toThrow("OVIS_APP_URL must be an https origin with no path");
+    for (const text of ["http://pastir.invalid", `${preview}/`, `${preview}/s/`, "https://Relay.example", "https://app.pastir.invalid:443", "pastir.invalid"]) {
+      expect(() => appOrigin(text)).toThrow("PASTIR_APP_URL must be an https origin with no path");
     }
   });
 
   it("refuses a host that would read differently in the files the native builds take it from", () => {
     // a quote ends the Java string gradle writes; "$(...)" is a build setting an xcconfig expands
     for (const text of ['https://stage"blue.example', "https://stage$(channel).example", "https://[::1]", "https://stage_blue.example"]) {
-      expect(() => appOrigin(text)).toThrow("OVIS_APP_URL's host must be a DNS name or an IPv4 address");
+      expect(() => appOrigin(text)).toThrow("PASTIR_APP_URL's host must be a DNS name or an IPv4 address");
     }
     expect(appOrigin("https://100.64.0.1:8443")).toBe("https://100.64.0.1:8443");
   });
 
   it("fails an iOS build whose bundled pages name another hosted origin than the native code trusts", () => {
     const dir = mkdtempSync(join(tmpdir(), "hosted-origin-check-"));
-    const check = (shellJs: string, origin: string, home = "hosted") => spawnSync("sh", [join(app, "ios/check-hosted-origin.sh"), shellJs, origin, home, "hosted", join(dir, "no-shell"), "build", "sh.ovis.app"], { encoding: "utf8" });
+    const check = (shellJs: string, origin: string, home = "hosted") => spawnSync("sh", [join(app, "ios/check-hosted-origin.sh"), shellJs, origin, home, "hosted", join(dir, "no-shell"), "build", "sh.pastir.app"], { encoding: "utf8" });
     try {
       const shellJs = join(dir, "shell.js");
       writeFileSync(shellJs, `export const ACCOUNT_SIGN_IN = true;\nexport const APP_ORIGIN = ${JSON.stringify(preview)};\nexport const APP_HOME = "hosted";\n`);
       expect(check(shellJs, preview).status).toBe(0);
-      const mismatch = check(shellJs, "https://app.ovis.sh");
+      const mismatch = check(shellJs, "https://app.pastir.invalid");
       expect(mismatch.status).toBe(1);
-      expect(mismatch.stdout).toContain(`error: ${shellJs} names ${preview} and OVIS_APP_ORIGIN is https://app.ovis.sh`);
-      const missing = check(join(dir, "none.js"), "https://app.ovis.sh");
+      expect(mismatch.stdout).toContain(`error: ${shellJs} names ${preview} and PASTIR_APP_ORIGIN is https://app.pastir.invalid`);
+      const missing = check(join(dir, "none.js"), "https://app.pastir.invalid");
       expect(missing.status).toBe(1);
       expect(missing.stdout).toContain("names no hosted origin");
-      // and the first screen the pages were built for is the one the native code opens (OVIS_APP_HOME)
+      // and the first screen the pages were built for is the one the native code opens (PASTIR_APP_HOME)
       const otherHome = check(shellJs, preview, "bundled");
       expect(otherHome.status).toBe(1);
-      expect(otherHome.stdout).toContain(`error: ${shellJs} was built for the hosted first screen and OVIS_APP_HOME is bundled`);
+      expect(otherHome.stdout).toContain(`error: ${shellJs} was built for the hosted first screen and PASTIR_APP_HOME is bundled`);
       const bundled = join(dir, "bundled.js");
       writeFileSync(bundled, `export const APP_ORIGIN = ${JSON.stringify(preview)};\nexport const APP_HOME = "bundled";\n`);
       expect(check(bundled, preview, "bundled").status).toBe(0);
@@ -489,7 +489,7 @@ describe("the hosted origin a build gives the native apps", () => {
   /** A carried shell as packShell leaves it in app/bundled-shell, whole. */
   const carryShell = (carried: string, provenance: Record<string, unknown> = { source: "checkout" }) => {
     mkdirSync(join(carried, "shell/assets"), { recursive: true });
-    writeFileSync(join(carried, "shell/index.html"), '<!doctype html><html><head><meta name="ovis-shell" content="relay" />\n<script type="module" src="/assets/index-0123456789.js"></script>\n<link rel="stylesheet" href="/assets/index-abcdefghij.css"></head></html>');
+    writeFileSync(join(carried, "shell/index.html"), '<!doctype html><html><head><meta name="pastir-shell" content="relay" />\n<script type="module" src="/assets/index-0123456789.js"></script>\n<link rel="stylesheet" href="/assets/index-abcdefghij.css"></head></html>');
     writeFileSync(join(carried, "shell/assets/index-0123456789.js"), "export {};");
     writeFileSync(join(carried, "shell/assets/index-abcdefghij.css"), "");
     writeFileSync(join(carried, "shell/render.html"), "<!doctype html>");
@@ -502,13 +502,13 @@ describe("the hosted origin a build gives the native apps", () => {
     const dir = mkdtempSync(join(tmpdir(), "app-shell-check-"));
     const shellJs = join(dir, "shell.js");
     const carried = join(dir, "bundled-shell");
-    const check = (shell: string, action = "build", bundle = "sh.ovis.app", origin = "https://app.ovis.sh") => spawnSync("sh", [join(app, "ios/check-hosted-origin.sh"), shellJs, origin, "hosted", shell, carried, action, bundle], { encoding: "utf8" });
+    const check = (shell: string, action = "build", bundle = "sh.pastir.app", origin = "https://app.pastir.invalid") => spawnSync("sh", [join(app, "ios/check-hosted-origin.sh"), shellJs, origin, "hosted", shell, carried, action, bundle], { encoding: "utf8" });
     try {
-      writeFileSync(shellJs, 'export const APP_ORIGIN = "https://app.ovis.sh";\nexport const APP_HOME = "hosted";\n');
+      writeFileSync(shellJs, 'export const APP_ORIGIN = "https://app.pastir.invalid";\nexport const APP_HOME = "hosted";\n');
       // a bundled build needs the shell `bun run build:web` packed: the page, the render host's file and both policies
       const none = check("bundled");
       expect(none.status).toBe(1);
-      expect(none.stdout).toContain(`error: OVIS_APP_SHELL is bundled and ${carried} holds no shell/index.html`);
+      expect(none.stdout).toContain(`error: PASTIR_APP_SHELL is bundled and ${carried} holds no shell/index.html`);
       carryShell(carried);
       expect(check("bundled").stdout).toBe("");
       expect(check("bundled").status).toBe(0);
@@ -519,29 +519,29 @@ describe("the hosted origin a build gives the native apps", () => {
       expect(check("bundled").stdout).toContain("holds no shell-policy.json");
       // a hosted build that still holds another run's shell would ship it unused
       carryShell(carried);
-      const stale = check("hosted", "build", "sh.ovis.app.previewqa");
+      const stale = check("hosted", "build", "sh.pastir.app.previewqa");
       expect(stale.status).toBe(1);
-      expect(stale.stdout).toContain(`error: OVIS_APP_SHELL is hosted and ${carried} still holds a shell from another run`);
+      expect(stale.stdout).toContain(`error: PASTIR_APP_SHELL is hosted and ${carried} still holds a shell from another run`);
       rmSync(carried, { recursive: true });
       // a hosted build runs on a simulator or a phone under any bundle ID, and leaves the folder as it found it
       expect(check("hosted").status).toBe(0);
       expect(existsSync(carried)).toBe(false);
-      expect(check("hosted", "build", "sh.ovis.app.previewqa").status).toBe(0);
-      expect(check("hosted", "install", "sh.ovis.app.previewqa").status).toBe(0);
+      expect(check("hosted", "build", "sh.pastir.app.previewqa").status).toBe(0);
+      expect(check("hosted", "install", "sh.pastir.app.previewqa").status).toBe(0);
       // but is never archived as the store app
       const store = check("hosted", "install");
       expect(store.status).toBe(1);
-      expect(store.stdout).toContain("error: this archive of sh.ovis.app would load the shell from the network");
+      expect(store.stdout).toContain("error: this archive of sh.pastir.app would load the shell from the network");
       // the shell is served at the hosted origin's host on the app's own scheme, where localhost is the app's own pages
       writeFileSync(shellJs, 'export const APP_ORIGIN = "https://localhost:8443";\nexport const APP_HOME = "hosted";\n');
       carryShell(carried);
-      const own = check("bundled", "build", "sh.ovis.app", "https://localhost:8443");
+      const own = check("bundled", "build", "sh.pastir.app", "https://localhost:8443");
       expect(own.status).toBe(1);
       expect(own.stdout).toContain("the app's own pages are at that host");
       // and anything else is no build this script knows
-      const unset = check("", "build", "sh.ovis.app", "https://localhost:8443");
+      const unset = check("", "build", "sh.pastir.app", "https://localhost:8443");
       expect(unset.status).toBe(1);
-      expect(unset.stdout).toContain("error: OVIS_APP_SHELL is empty: it is bundled or hosted");
+      expect(unset.stdout).toContain("error: PASTIR_APP_SHELL is empty: it is bundled or hosted");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -551,7 +551,7 @@ describe("the hosted origin a build gives the native apps", () => {
     const dir = mkdtempSync(join(tmpdir(), "app-shell-whole-"));
     const shellJs = join(dir, "shell.js");
     const carried = join(dir, "bundled-shell");
-    const check = () => spawnSync("sh", [join(app, "ios/check-hosted-origin.sh"), shellJs, "https://app.ovis.sh", "hosted", "bundled", carried, "build", "sh.ovis.app.previewqa"], { encoding: "utf8" });
+    const check = () => spawnSync("sh", [join(app, "ios/check-hosted-origin.sh"), shellJs, "https://app.pastir.invalid", "hosted", "bundled", carried, "build", "sh.pastir.app.previewqa"], { encoding: "utf8" });
     const broken = (how: () => void, says: string) => {
       rmSync(carried, { recursive: true, force: true });
       carryShell(carried);
@@ -561,7 +561,7 @@ describe("the hosted origin a build gives the native apps", () => {
       expect(result.status).toBe(1);
     };
     try {
-      writeFileSync(shellJs, 'export const APP_ORIGIN = "https://app.ovis.sh";\nexport const APP_HOME = "hosted";\n');
+      writeFileSync(shellJs, 'export const APP_ORIGIN = "https://app.pastir.invalid";\nexport const APP_HOME = "hosted";\n');
       carryShell(carried);
       expect(check().status).toBe(0);
       // the app's own page packed in the shell's place, or a page from elsewhere
@@ -597,23 +597,23 @@ describe("the hosted origin a build gives the native apps", () => {
     const dir = mkdtempSync(join(tmpdir(), "app-shell-proof-"));
     const shellJs = join(dir, "shell.js");
     const carried = join(dir, "bundled-shell");
-    const check = (action: string, bundle: string) => spawnSync("sh", [join(app, "ios/check-hosted-origin.sh"), shellJs, "https://app.ovis.sh", "hosted", "bundled", carried, action, bundle], { encoding: "utf8" });
+    const check = (action: string, bundle: string) => spawnSync("sh", [join(app, "ios/check-hosted-origin.sh"), shellJs, "https://app.pastir.invalid", "hosted", "bundled", carried, action, bundle], { encoding: "utf8" });
     try {
-      writeFileSync(shellJs, 'export const APP_ORIGIN = "https://app.ovis.sh";\nexport const APP_HOME = "hosted";\n');
+      writeFileSync(shellJs, 'export const APP_ORIGIN = "https://app.pastir.invalid";\nexport const APP_HOME = "hosted";\n');
       carryShell(carried, released);
-      expect(check("install", "sh.ovis.app").status).toBe(0);
+      expect(check("install", "sh.pastir.app").status).toBe(0);
       for (const proof of [{ source: "checkout" }, { source: "folder" }, { source: "release", tag: "v0.5.10" }, { source: "release", tag: "main", sha256: "0".repeat(64) },
         { source: "release", tag: "v0.5.10", sha256: "abc" }]) {
         carryShell(carried, proof);
-        const refused = check("install", "sh.ovis.app");
+        const refused = check("install", "sh.pastir.app");
         expect(refused.status).toBe(1);
-        expect(refused.stdout).toContain("error: this archive of sh.ovis.app carries a shell that is no release's");
+        expect(refused.stdout).toContain("error: this archive of sh.pastir.app carries a shell that is no release's");
         // a build to run, and a test app's archive, take any shell
-        expect(check("build", "sh.ovis.app").status).toBe(0);
-        expect(check("install", "sh.ovis.app.previewqa").status).toBe(0);
+        expect(check("build", "sh.pastir.app").status).toBe(0);
+        expect(check("install", "sh.pastir.app.previewqa").status).toBe(0);
       }
       rmSync(join(carried, "shell-provenance.json"));
-      expect(check("install", "sh.ovis.app").status).toBe(1);
+      expect(check("install", "sh.pastir.app").status).toBe(1);
       // what packShell writes for a release is what the check reads
       const from = join(dir, "dist-shell"), packed = join(dir, "packed");
       mkdirSync(join(from, "assets"), { recursive: true });
@@ -625,7 +625,7 @@ describe("the hosted origin a build gives the native apps", () => {
       packShell(from, packed, { source: "release", tag: "v0.5.10", sha256: "f".repeat(64) }, { floor: 0 });
       rmSync(carried, { recursive: true });
       cpSync(packed, carried, { recursive: true });
-      const real = check("install", "sh.ovis.app");
+      const real = check("install", "sh.pastir.app");
       expect(real.stdout).toBe("");
       expect(real.status).toBe(0);
     } finally {
@@ -635,15 +635,15 @@ describe("the hosted origin a build gives the native apps", () => {
 
   it("carries the shell in the iOS app by default, as the Android app does, copied in by a build phase of its own", () => {
     const xcconfig = readFileSync(join(app, "ios/hosted-origin.xcconfig"), "utf8");
-    expect(xcconfig).toMatch(/^OVIS_APP_SHELL = bundled$/m);
+    expect(xcconfig).toMatch(/^PASTIR_APP_SHELL = bundled$/m);
     // the generated file comes last, so what a run wrote wins
-    expect(xcconfig.indexOf("OVIS_APP_SHELL = bundled")).toBeLessThan(xcconfig.indexOf("#include?"));
-    expect(readFileSync(join(app, "ios/App/App/Info.plist"), "utf8")).toMatch(/<key>OvisAppShell<\/key>\s*<string>\$\(OVIS_APP_SHELL\)<\/string>/);
+    expect(xcconfig.indexOf("PASTIR_APP_SHELL = bundled")).toBeLessThan(xcconfig.indexOf("#include?"));
+    expect(readFileSync(join(app, "ios/App/App/Info.plist"), "utf8")).toMatch(/<key>PastirAppShell<\/key>\s*<string>\$\(PASTIR_APP_SHELL\)<\/string>/);
     const project = readFileSync(join(app, "ios/App/App.xcodeproj/project.pbxproj"), "utf8");
     // both phases read the one folder build-web.ts packs for every platform (ios/App is the project's folder)
     expect(join("ios/App", "../..", SHELL_ASSETS)).toBe(SHELL_ASSETS);
-    expect(project).toContain(`check-hosted-origin.sh\\" \\"$SRCROOT/App/public/shell.js\\" \\"$OVIS_APP_ORIGIN\\" \\"$OVIS_APP_HOME\\" \\"$OVIS_APP_SHELL\\" \\"$SRCROOT/../../${SHELL_ASSETS}\\" \\"$ACTION\\" \\"$PRODUCT_BUNDLE_IDENTIFIER\\"`);
-    expect(project).toContain(`carry-shell.sh\\" \\"$OVIS_APP_SHELL\\" \\"$SRCROOT/../../${SHELL_ASSETS}\\" \\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\\"`);
+    expect(project).toContain(`check-hosted-origin.sh\\" \\"$SRCROOT/App/public/shell.js\\" \\"$PASTIR_APP_ORIGIN\\" \\"$PASTIR_APP_HOME\\" \\"$PASTIR_APP_SHELL\\" \\"$SRCROOT/../../${SHELL_ASSETS}\\" \\"$ACTION\\" \\"$PRODUCT_BUNDLE_IDENTIFIER\\"`);
+    expect(project).toContain(`carry-shell.sh\\" \\"$PASTIR_APP_SHELL\\" \\"$SRCROOT/../../${SHELL_ASSETS}\\" \\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\\"`);
     // after the resources, so the app is there, and among the phases that end before it is signed
     const phases = /504EC3031FED79650016851F \/\* App \*\/ = \{[^}]*buildPhases = \(([^)]*)\)/.exec(project)?.[1] ?? "";
     expect(phases.indexOf("/* Check the hosted origin */")).toBeLessThan(phases.indexOf("/* Sources */"));
@@ -661,10 +661,10 @@ describe("the hosted origin a build gives the native apps", () => {
       carryShell(join(dir, "bundled-shell"));
       mkdirSync(join(dir, "App.app"));
       expect(carry("bundled").status).toBe(0);
-      // the names ShellRoute.pageFile and renderFile read (app/ios/OvisHomeCore/Sources/OvisHomeCore/Shell.swift)
-      const route = readFileSync(join(app, "ios/OvisHomeCore/Sources/OvisHomeCore/Shell.swift"), "utf8");
+      // the names ShellRoute.pageFile and renderFile read (app/ios/PastirHomeCore/Sources/PastirHomeCore/Shell.swift)
+      const route = readFileSync(join(app, "ios/PastirHomeCore/Sources/PastirHomeCore/Shell.swift"), "utf8");
       expect(route).toContain('public static let documentExtension = "shellpage"');
-      expect(readFileSync(inApp("shell/index.shellpage"), "utf8")).toContain('<meta name="ovis-shell"');
+      expect(readFileSync(inApp("shell/index.shellpage"), "utf8")).toContain('<meta name="pastir-shell"');
       expect(readFileSync(inApp("shell/render.shellpage"), "utf8")).toBe("<!doctype html>");
       expect(existsSync(inApp("shell/index.html"))).toBe(false);
       expect(existsSync(inApp("shell/render.html"))).toBe(false);
@@ -721,8 +721,8 @@ chmod +x "$last"
       expect(passed.stdout.split("Executed 3 tests").length - 1).toBe(3);
       expect(passed.status).toBe(0);
       for (const [env, says] of [
-        [{ FAIL_PACKAGE: "OvisHomeCore" }, "error: OvisHomeCore's tests failed"],
-        [{ FAIL_PACKAGE: "OvisPushCore" }, "error: OvisPushCore's tests failed"],
+        [{ FAIL_PACKAGE: "PastirHomeCore" }, "error: PastirHomeCore's tests failed"],
+        [{ FAIL_PACKAGE: "PastirPushCore" }, "error: PastirPushCore's tests failed"],
         // a compile that fails: in front of `&&` it would be passed over, and the script would go on to say passed
         [{ FAIL_COMPILE: "scope" }, "error: compiling the ScopePath check failed"],
         [{ FAIL_COMPILE: "watch" }, "error: compiling the OpeningWatch check failed"],
@@ -743,7 +743,7 @@ chmod +x "$last"
   it("says on the app's own page that the app's own screens did not open, where that and not the internet is why", () => {
     const script = readFileSync(join(app, "web/connect.js"), "utf8");
     expect(script).toContain('const stuck = state.stuck === true;');
-    expect(script).toContain('t("Ovis\'s own screens did not open here", "Ovis 화면이 열리지 않았어요")');
+    expect(script).toContain('t("Pastir\'s own screens did not open here", "Pastir 화면이 열리지 않았어요")');
     // and offers no Try again for a copy the app will not serve
     expect(script).toContain('document.getElementById("try-home").hidden = stuck && !fallback;');
     expect(readFileSync(join(app, "ios/App/App/HerdrShellPlugin.swift"), "utf8")).toContain('"stuck": PCStore.shellStuck');
@@ -756,7 +756,7 @@ chmod +x "$last"
       mkdirSync(join(dir, "ios"), { recursive: true });
       writeNativeOrigin(dir, preview);
       expect(readFileSync(join(dir, "android/app/hosted-origin.properties"), "utf8")).toBe(`appOrigin=${preview}\n`);
-      expect(readFileSync(join(dir, "ios/hosted-origin.generated.xcconfig"), "utf8")).toBe("OVIS_APP_ORIGIN = https:/$()/relay-0510.ovis-app.pages.dev\n");
+      expect(readFileSync(join(dir, "ios/hosted-origin.generated.xcconfig"), "utf8")).toBe("PASTIR_APP_ORIGIN = https:/$()/pastir.invalid\n");
       writeNativeOrigin(dir, null);
       expect(existsSync(join(dir, "android/app/hosted-origin.properties"))).toBe(false);
       expect(existsSync(join(dir, "ios/hosted-origin.generated.xcconfig"))).toBe(false);
@@ -765,15 +765,15 @@ chmod +x "$last"
     }
   });
 
-  it("takes OVIS_APP_HOME as the first screen: the hosted one unless it says bundled, or the build has no account", () => {
+  it("takes PASTIR_APP_HOME as the first screen: the hosted one unless it says bundled, or the build has no account", () => {
     expect(appHome(undefined, true)).toBe("hosted");
     expect(appHome("", true)).toBe("hosted");
     expect(appHome("hosted", true)).toBe("hosted");
     expect(appHome("bundled", true)).toBe("bundled");
-    // OVIS_APP_ACCOUNT=0: no account, so no hosted screen to open first, unless the build asks for it by name
+    // PASTIR_APP_ACCOUNT=0: no account, so no hosted screen to open first, unless the build asks for it by name
     expect(appHome(undefined, false)).toBe("bundled");
     expect(appHome("hosted", false)).toBe("hosted");
-    for (const text of ["Bundled", "local", "0", "true"]) expect(() => appHome(text, true)).toThrow("OVIS_APP_HOME must be hosted or bundled");
+    for (const text of ["Bundled", "local", "0", "true"]) expect(() => appHome(text, true)).toThrow("PASTIR_APP_HOME must be hosted or bundled");
   });
 
   it("writes the first screen beside the origin, and nothing for a build that takes both defaults", () => {
@@ -783,10 +783,10 @@ chmod +x "$last"
       mkdirSync(join(dir, "ios"), { recursive: true });
       writeNativeOrigin(dir, preview, "bundled");
       expect(readFileSync(join(dir, "android/app/hosted-origin.properties"), "utf8")).toBe(`appOrigin=${preview}\nappHome=bundled\n`);
-      expect(readFileSync(join(dir, "ios/hosted-origin.generated.xcconfig"), "utf8")).toBe("OVIS_APP_ORIGIN = https:/$()/relay-0510.ovis-app.pages.dev\nOVIS_APP_HOME = bundled\n");
+      expect(readFileSync(join(dir, "ios/hosted-origin.generated.xcconfig"), "utf8")).toBe("PASTIR_APP_ORIGIN = https:/$()/pastir.invalid\nPASTIR_APP_HOME = bundled\n");
       writeNativeOrigin(dir, null, "bundled");
       expect(readFileSync(join(dir, "android/app/hosted-origin.properties"), "utf8")).toBe("appHome=bundled\n");
-      expect(readFileSync(join(dir, "ios/hosted-origin.generated.xcconfig"), "utf8")).toBe("OVIS_APP_HOME = bundled\n");
+      expect(readFileSync(join(dir, "ios/hosted-origin.generated.xcconfig"), "utf8")).toBe("PASTIR_APP_HOME = bundled\n");
       writeNativeOrigin(dir, preview, "hosted");
       expect(readFileSync(join(dir, "android/app/hosted-origin.properties"), "utf8")).toBe(`appOrigin=${preview}\n`);
       writeNativeOrigin(dir, null, "hosted");
@@ -802,19 +802,19 @@ chmod +x "$last"
     expect(gradle).toContain('getProperty("appHome", "hosted") != "bundled"');
     expect(gradle).toContain('buildConfigField "boolean", "HOME_HOSTED", "${homeHosted}"');
     const xcconfig = readFileSync(join(app, "ios/hosted-origin.xcconfig"), "utf8");
-    expect(xcconfig).toMatch(/^OVIS_APP_HOME = hosted\n#include\? "hosted-origin\.generated\.xcconfig"/m);
-    expect(readFileSync(join(app, "ios/App/App/Info.plist"), "utf8")).toMatch(/<key>OvisAppHome<\/key>\s*<string>\$\(OVIS_APP_HOME\)<\/string>/);
+    expect(xcconfig).toMatch(/^PASTIR_APP_HOME = hosted\n#include\? "hosted-origin\.generated\.xcconfig"/m);
+    expect(readFileSync(join(app, "ios/App/App/Info.plist"), "utf8")).toMatch(/<key>PastirAppHome<\/key>\s*<string>\$\(PASTIR_APP_HOME\)<\/string>/);
   });
 
   it("is what the native builds read, each with the pages' own default", () => {
-    expect(APP_ORIGIN).toBe("https://app.ovis.sh");
+    expect(APP_ORIGIN).toBe("https://app.pastir.invalid");
     const gradle = readFileSync(join(app, "android/app/build.gradle"), "utf8");
     expect(gradle).toContain('file("hosted-origin.properties")');
-    expect(gradle).toContain('getProperty("appOrigin", "https://app.ovis.sh")');
+    expect(gradle).toContain('getProperty("appOrigin", "https://app.pastir.invalid")');
     const xcconfig = readFileSync(join(app, "ios/hosted-origin.xcconfig"), "utf8");
-    expect(xcconfig).toContain("OVIS_APP_ORIGIN = https:/$()/app.ovis.sh\n");
+    expect(xcconfig).toContain("PASTIR_APP_ORIGIN = https:/$()/app.pastir.invalid\n");
     expect(xcconfig).toContain("\n#include? \"hosted-origin.generated.xcconfig\"");
-    expect(readFileSync(join(app, "ios/App/App/Info.plist"), "utf8")).toMatch(/<key>OvisAppOrigin<\/key>\s*<string>\$\(OVIS_APP_ORIGIN\)<\/string>/);
+    expect(readFileSync(join(app, "ios/App/App/Info.plist"), "utf8")).toMatch(/<key>PastirAppOrigin<\/key>\s*<string>\$\(PASTIR_APP_ORIGIN\)<\/string>/);
     // the App target's Debug and Release configurations both build on it
     const project = readFileSync(join(app, "ios/App/App.xcodeproj/project.pbxproj"), "utf8");
     const reference = /(\w+) \/\* hosted-origin\.xcconfig \*\/ = \{isa = PBXFileReference;[^}]*path = \.\.\/hosted-origin\.xcconfig;/.exec(project)?.[1];
@@ -828,6 +828,6 @@ chmod +x "$last"
     // both checks take the first screen too: the pages say which one they were built for (APP_HOME in shell.js)
     expect(APP_HOME).toBe("hosted");
     expect(gradle).toContain("export const APP_HOME = ");
-    expect(project).toContain('check-hosted-origin.sh\\" \\"$SRCROOT/App/public/shell.js\\" \\"$OVIS_APP_ORIGIN\\" \\"$OVIS_APP_HOME\\"');
+    expect(project).toContain('check-hosted-origin.sh\\" \\"$SRCROOT/App/public/shell.js\\" \\"$PASTIR_APP_ORIGIN\\" \\"$PASTIR_APP_HOME\\"');
   });
 });

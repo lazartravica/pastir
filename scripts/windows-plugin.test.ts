@@ -27,7 +27,7 @@ async function removeScratch(scratch: string): Promise<void> {
 }
 
 it.skipIf(process.platform !== "win32")("runs the Windows launcher with executable and npm shim installations in literal percent paths", async () => {
-  const scratch = mkdtempSync(join(tmpdir(), "ovis bun shim "));
+  const scratch = mkdtempSync(join(tmpdir(), "pastir bun shim "));
   const prefix = join(scratch, "npm %OS% !OS! ^x prefix");
   const bin = join(prefix, ".bun", "bin");
   mkdirSync(bin, { recursive: true });
@@ -194,9 +194,9 @@ it.skipIf(process.platform !== "win32")("starts after its launcher exits, stops 
   const env: Record<string, string | undefined> = { ...process.env, HOME: undefined, USERPROFILE: scratch, APPDATA: join(scratch, "appdata"),
     Path: ["taskkill", "powershell", "git"].map(tool => dirname(Bun.which(tool)!)).join(";"),
     HERDR_SOCKET: socket, HERDR_SOCKET_PATH: socket, HERDR_PLUGIN_ROOT: undefined,
-    HERDR_PLUGIN_STATE_DIR: state, HERDR_PLUGIN_CONFIG_DIR: config, OVIS_STATE_DIR: join(scratch, "app-state"),
-    OVIS_AUTO_UPDATE: "0", OVIS_TOKEN: "", HOST: "127.0.0.1", PORT: String(port),
-    OVIS_FROM_SOURCE: "1" };
+    HERDR_PLUGIN_STATE_DIR: state, HERDR_PLUGIN_CONFIG_DIR: config, PASTIR_STATE_DIR: join(scratch, "app-state"),
+    PASTIR_AUTO_UPDATE: "0", PASTIR_TOKEN: "", HOST: "127.0.0.1", PORT: String(port),
+    PASTIR_FROM_SOURCE: "1" };
   delete env["PATH"];
   const run = async (command: string, expectedCode = 0) => {
     const entry = command === "start" ? manifest.startup.find(entry => entry.platforms.includes("windows"))
@@ -267,7 +267,7 @@ it.skipIf(process.platform !== "win32")("starts after its launcher exits, stops 
       expect(() => process.kill(unrelated.pid, 0)).not.toThrow();
       expect(existsSync(join(state, "server.pid"))).toBe(true);
       rmSync(join(state, "server.pid"));
-      const staleLock = join(updateStateDir(root, port, env["OVIS_STATE_DIR"]), "supervisor.lock", "pid");
+      const staleLock = join(updateStateDir(root, port, env["PASTIR_STATE_DIR"]), "supervisor.lock", "pid");
       expect(existsSync(staleLock)).toBe(true);
       writeFileSync(staleLock, String(unrelated.pid));
       utimesSync(staleLock, new Date(0), new Date(0));
@@ -300,7 +300,7 @@ it.skipIf(process.platform !== "win32")("starts after its launcher exits, stops 
         const [out, err, code] = await Promise.all([new Response(stop.stdout).text(), new Response(stop.stderr).text(), stop.exited]);
         expect(out, "regression (fails on main): taskkill was sent to a number another process holds now").not.toContain("simulated tree termination");
         expect(code, out + err).toBe(1);
-        expect(err).toContain("could not stop Ovis: pid");
+        expect(err).toContain("could not stop Pastir: pid");
         expect(out, "a mismatch on the handle is never reported as a reused pid").not.toContain("belongs to another process");
         expect(() => process.kill(unrelated.pid, 0)).not.toThrow();
         expect(existsSync(join(state, "server.pid")), "the record is kept").toBe(true);

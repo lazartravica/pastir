@@ -228,7 +228,7 @@ await withDemoBrowser({ tempPrefix: "herdr-device-security-demo-" }, async ({ ne
     const about = (state: string) => ({ width, height, theme, language, state });
     const context = await newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 3 : 1, isMobile: phone, hasTouch: phone, locale: language === "ko" ? "ko-KR" : "en-US" });
     try {
-      await context.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), settingsOf(language, theme));
+      await context.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), settingsOf(language, theme));
       const press = async (target: Locator): Promise<void> => { if (phone) await target.tap(); else await target.click(); };
       const startCode = async (page: Page): Promise<void> => {
         await press(page.locator('.settings-dialog [data-section="devices"]').getByRole("button", { name: label("Add a connection"), exact: true }));
@@ -468,7 +468,7 @@ await withDemoBrowser({ tempPrefix: "herdr-device-security-demo-" }, async ({ ne
         if (phone) {
           const reduced = await newContext({ viewport: { width, height }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
           try {
-            await reduced.addInitScript((settings) => localStorage.setItem("ovis:settings", settings), settingsOf(language, theme));
+            await reduced.addInitScript((settings) => localStorage.setItem("pastir:settings", settings), settingsOf(language, theme));
             const still = await open(reduced, server.port, "");
             errorsOf.push(still.errors);
             const stillRow = still.page.locator(".devices-revoke-all");

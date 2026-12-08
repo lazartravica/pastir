@@ -52,9 +52,9 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-context-", prefix: "/", after
       ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: theme }
       : { viewport: { width: 1280, height: 900 }, colorScheme: theme });
     try {
-      await context.addInitScript((value) => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: value })), theme);
+      await context.addInitScript((value) => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: value })), theme);
       // the demo's opening turn would finish the api agent on its own timer, and a resting agent folds under +N resting
-      await context.addInitScript(() => Reflect.set(window, "__ovisDemoHoldTurn", true));
+      await context.addInitScript(() => Reflect.set(window, "__pastirDemoHoldTurn", true));
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -72,7 +72,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-context-", prefix: "/", after
       assert.equal(await page.locator(".agent-list .context-count").count(), 0, "off by default, no row draws a ring");
       const heightOff = (await row(page, panes.api).boundingBox())!.height;
 
-      await page.evaluate(() => localStorage.setItem("ovis:sidebar-context", "true"));
+      await page.evaluate(() => localStorage.setItem("pastir:sidebar-context", "true"));
       await open();
       await ring(page, panes.api).waitFor();
       assert.equal(await ring(page, panes.api).getAttribute("aria-label"), "Context 40% left · 120k of 200k tokens", "the composer's words");

@@ -7,7 +7,7 @@
 import type { AgentStatus } from "../../shared/herdr-api.generated.ts";
 import type { CoreStatusTime } from "../../shared/protocol.ts";
 import { titleStatus } from "../agent-identity.ts";
-import { OVIS_LAYOUT_DOC } from "./layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "./layout-doc.ts";
 import { agentOf, agentStatusOf, type CoreHost, coreStatusTime, type FirstTurn, foregroundOf, type HcForeground, type HcStatus, isRecord, LAYOUT_DOC, onOtherMachine, reportedFacts, shownStatusOf } from "./snapshot.ts";
 
 /**
@@ -167,7 +167,7 @@ export function coreModel({ firstTurn, host, observeSeen, noteSession }: CoreMod
       case "finished":
         // herdr says pane_exited only for a program that ended by itself; a pane someone closed is
         // pane_closed alone, so it raises no "terminal ended" alert. hc's `killed` is a
-        // terminal.kill (the Herdr app closing a tab, Ovis's pane.close, `hc kill`); a signal sent
+        // terminal.kill (the Herdr app closing a tab, Pastir's pane.close, `hc kill`); a signal sent
         // from anywhere else finishes as `exited`. A lost holder ends every terminal at once: that is one
         // notice for the PC (`holder_lost`), not a "terminal ended" alert per pane
         if (event.data?.["reason"] === HOLDER_LOST) return [changed("closed", paneId), { type: "holder_lost" }];
@@ -210,7 +210,7 @@ export function coreModel({ firstTurn, host, observeSeen, noteSession }: CoreMod
         return titleStatus(agent, title) !== before ? [changed("updated", paneId)] : [];
       }
       case "doc":
-        return event.data?.["name"] === LAYOUT_DOC || event.data?.["name"] === OVIS_LAYOUT_DOC ? [{ type: "layout" }] : [];
+        return event.data?.["name"] === LAYOUT_DOC || event.data?.["name"] === PASTIR_LAYOUT_DOC ? [{ type: "layout" }] : [];
       default:
         // size changes many times a second and shows in the next snapshot
         return [];

@@ -9,7 +9,7 @@ const name = fc.string({ unit: fc.constantFrom("é", "Å", "ñ", "ö", "한"), m
 
 test("an absolute file lookup matches a canonically equivalent spelling in every component (#1219)", async () => {
   const tmp = process.env["TMPDIR"] || tmpdir();
-  const root = mkdtempSync(join(tmp, "ovis-normalized-name-"));
+  const root = mkdtempSync(join(tmp, "pastir-normalized-name-"));
   try {
     await fc.assert(fc.asyncProperty(name, name, fc.boolean(), async (folder, stem, composed) => {
       // Use an initial accented letter so every sample exercises two different spellings.

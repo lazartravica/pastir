@@ -1425,7 +1425,7 @@ async function readKnownPrompt(
       return textarea ? publicPrompt(textarea) : null;
     }
     // a dialog the screen cannot show whole is a card of its own only while the hub holds its request; else it is left
-    // to the fallback card, as an agent Ovis did not start
+    // to the fallback card, as an agent Pastir did not start
     return heldOnly(parsed) && !approvalHub?.held(paneId).length ? null : parsed;
   };
   let prompt = piNative ? publicPrompt(piNative) : parseDrawn(screen);
@@ -1704,7 +1704,7 @@ export interface PromptRequestOptions {
 
 /**
  * The command approval on the screen that keeps a held hook request open (Claude's Bash approval, OmO's permission
- * dialog for a shell command, the one Ovis's pi extension draws like it): null for any other dialog.
+ * dialog for a shell command, the one Pastir's pi extension draws like it): null for any other dialog.
  */
 const approvalDialog = (prompt: InteractivePrompt | null): ApprovalDialog | null => {
   const parsed = prompt === null ? undefined : parsedByPublicPrompt.get(prompt);
@@ -1715,7 +1715,7 @@ const approvalDialog = (prompt: InteractivePrompt | null): ApprovalDialog | null
  * A command approval built from its held hook request: the agent's words and the whole command, where the screen may
  * have cut, wrapped or mixed them. Its id names that request, so that its Yes or No answers that request and no other
  * (heldRequestOf). The read is also what tells the hooks the screen no longer shows a request, which releases it. The
- * pane's requests are those of the agent Ovis started there, whatever herdr names it now (OmO waiting on its user is
+ * pane's requests are those of the agent Pastir started there, whatever herdr names it now (OmO waiting on its user is
  * pi to herdr).
  */
 function withHeldPermission(paneId: string, prompt: InteractivePrompt | null, approvals: ApprovalHub | undefined): InteractivePrompt | null {

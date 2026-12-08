@@ -243,7 +243,7 @@ export type TelemetrySurface = typeof TELEMETRY_SURFACES[number];
 
 /**
  * How a visit reached this server: the observed ingress /api/health reports (server/dispatch.ts
- * `requestIngress`), with the Ovis relay and Portal, and an unforwarded request split into one from
+ * `requestIngress`), with the Pastir relay and Portal, and an unforwarded request split into one from
  * this PC itself (`local`) and one from another device (`lan`). Only the word, never an address,
  * Portal name or relay id.
  */
@@ -256,8 +256,8 @@ export const TELEMETRY_COUNT_MAX = 9999;
 /**
  * How an answer to an agent's question or approval got to it: through a channel the agent offers
  * (`native`: its service, extension or bridge, never keys), as keys for a card read from the agent's own
- * session record (`record`), as keys for a card read off the screen (`screen`), or not from Ovis at all
- * (`terminal`: the agent stopped waiting with no answer sent from Ovis, so it was answered at the terminal
+ * session record (`record`), as keys for a card read off the screen (`screen`), or not from Pastir at all
+ * (`terminal`: the agent stopped waiting with no answer sent from Pastir, so it was answered at the terminal
  * or another client, or it moved on by itself).
  */
 export const TELEMETRY_ANSWER_WAYS = ["native", "record", "screen", "terminal"] as const;
@@ -274,13 +274,13 @@ export function telemetryAgentVersion(version: string | null | undefined): strin
 }
 
 /**
- * One kind of agent on one day: the most of its panes seen at one visit, those an Ovis server started
- * (`ovis`) and the rest (`other`, started by hand, by herdr or by a server that has restarted since), and
+ * One kind of agent on one day: the most of its panes seen at one visit, those an Pastir server started
+ * (`pastir`) and the rest (`other`, started by hand, by herdr or by a server that has restarted since), and
  * the major.minor versions its sessions named (sorted, at most TELEMETRY_VERSIONS_MAX; only agents whose
  * session record says its version: Claude, Codex, OpenCode).
  */
 export interface TelemetryAgentDay {
-  ovis: number;
+  pastir: number;
   other: number;
   versions: string[];
 }
@@ -337,15 +337,15 @@ function choiceRecord(choices: readonly string[], value: unknown): Record<string
 }
 
 function agentDay(value: unknown): TelemetryAgentDay | null {
-  const record = choiceRecord(["ovis", "other", "versions"], value);
+  const record = choiceRecord(["pastir", "other", "versions"], value);
   if (!record || Object.keys(record).length !== 3) return null;
   const count = integerBetween(0, TELEMETRY_COUNT_MAX);
   const versions = record["versions"];
-  if (!count(record["ovis"]) || !count(record["other"]) || !Array.isArray(versions) || versions.length > TELEMETRY_VERSIONS_MAX) return null;
+  if (!count(record["pastir"]) || !count(record["other"]) || !Array.isArray(versions) || versions.length > TELEMETRY_VERSIONS_MAX) return null;
   for (const [index, version] of versions.entries()) {
     if (typeof version !== "string" || !AGENT_VERSION.test(version) || (index > 0 && !(versions[index - 1] < version))) return null;
   }
-  return { ovis: record["ovis"] as number, other: record["other"] as number, versions: [...versions as string[]] };
+  return { pastir: record["pastir"] as number, other: record["other"] as number, versions: [...versions as string[]] };
 }
 
 /** The agents and answers exactly as TelemetryUsage allows them, each in its list's order, or null. */

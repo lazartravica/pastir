@@ -1,4 +1,4 @@
-//! ovis-acp-keeper: holds one ACP agent on pipes for any number of clients. Every JSON-RPC line in
+//! pastir-acp-keeper: holds one ACP agent on pipes for any number of clients. Every JSON-RPC line in
 //! either direction, plus the keeper's own `_keeper/*` notes, is numbered into ROOT/archive.jsonl;
 //! clients on ROOT/acp.sock (a named pipe on Windows) replay from any row and then follow live.
 //! Routing, approvals and the switch to the real TUI are in `hub`, the agent's process tree and the
@@ -201,7 +201,7 @@ async fn shutdown_signal() {
 }
 
 const USAGE: &str =
-    "Usage: ovis-acp-keeper ROOT [--cwd DIR] [--name NAME] [--resume 'CMD {session}' | '[\"CMD\",\"{session}\"]'] [--session-meta JSON] [--mcp-servers ARRAY] [--config-options ARRAY] [--announce-subagents] [--ask-every-time] [--load SESSION] [--headless] -- AGENT [ARGS...]";
+    "Usage: pastir-acp-keeper ROOT [--cwd DIR] [--name NAME] [--resume 'CMD {session}' | '[\"CMD\",\"{session}\"]'] [--session-meta JSON] [--mcp-servers ARRAY] [--config-options ARRAY] [--announce-subagents] [--ask-every-time] [--load SESSION] [--headless] -- AGENT [ARGS...]";
 
 fn default_resume(command: &str, args: &[String]) -> Option<String> {
     let base = |s: &str| Path::new(s).file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();

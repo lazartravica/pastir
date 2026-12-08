@@ -9,7 +9,7 @@ import { closeOpenCodeNative } from "./opencode-native.ts";
 import { forgetOpenCodeService, openCodeServiceOptions } from "./opencode-service.ts";
 import type { PanePromptResponse } from "../shared/protocol.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-opencode-first-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-opencode-first-"));
 const standIn = join(root, "bin", "opencode");
 const SESSION = "ses_firstMessage01";
 const workspaces: string[] = [];
@@ -82,7 +82,7 @@ async function paneProcesses(pane: string, cwd: string): Promise<string> {
 }
 
 async function openCodePane(label: string, session: string | null, cwd: string, state: "working" | "idle"): Promise<string> {
-  const created = await workspaceCreate({ cwd, label: `ovis-test-opencode-first-${label}` });
+  const created = await workspaceCreate({ cwd, label: `pastir-test-opencode-first-${label}` });
   workspaces.push(created.workspace.workspace_id);
   const pane = created.root_pane.pane_id;
   // herdr names the pane's agent from its foreground process: heard as it happens, not polled

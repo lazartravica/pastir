@@ -1,5 +1,5 @@
 /**
- * POST /api/access/tailscale/serve and /open: this PC's own window alone has Ovis served on the tailnet, or the Tailscale
+ * POST /api/access/tailscale/serve and /open: this PC's own window alone has Pastir served on the tailnet, or the Tailscale
  * app opened; any other caller is refused before the CLI is run. The CLI here is a fake `tailscale` handed to the server
  * (never the one on PATH: a real `serve` would change this PC's tailnet), and it writes down every call it gets.
  */
@@ -30,7 +30,7 @@ afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
  * writing it to stderr and exiting 1.
  */
 function fakeTailscale({ state = "Running", existing = {}, refuse }: { state?: string; existing?: Record<string, string>; refuse?: string }): Fake {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-fake-tailscale-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-fake-tailscale-"));
   const bin = join(dir, "bin");
   const log = join(dir, "calls");
   const config = join(dir, "serve.json");
@@ -62,7 +62,7 @@ exit 2
 
 /** this PC's own Tailscale login: null where it is not known (no status read named it) */
 function server(fake: Fake, owner: string | null = "owner@example.com") {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-tailscale-serve-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-tailscale-serve-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: TOKEN, tailscaleOwner: owner, machines: false, sidecar: false, tailscaleBinary: fake.bin,
     // the access check's own status reads stay off this PC's tailscale too
     tailnet: new TailnetIdentitySource(async () => null) });
@@ -126,7 +126,7 @@ describe.skipIf(process.platform === "win32")("POST /api/access/tailscale/serve"
     expect(fake.calls()).toEqual([]);
   });
 
-  it("never takes a port OVIS_TAILSCALE_HTTPS_PORT does not allow, and runs nothing while Tailscale is off", async () => {
+  it("never takes a port PASTIR_TAILSCALE_HTTPS_PORT does not allow, and runs nothing while Tailscale is off", async () => {
     withPorts("17317");
     const taken = fakeTailscale({ existing: { "17317": "http://127.0.0.1:3000" } });
     const app = server(taken);

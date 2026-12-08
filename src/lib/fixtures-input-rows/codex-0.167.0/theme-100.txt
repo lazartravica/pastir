@@ -1,6 +1,6 @@
 
   >_ OpenAI Codex (v0.167.0)
-     /home/tester0/.cache/ovis-tmp/codex-cap/work
+     /home/tester0/.cache/pastir-tmp/codex-cap/work
 
 
 

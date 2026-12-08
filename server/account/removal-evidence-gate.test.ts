@@ -19,7 +19,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-removal-gate-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-removal-gate-"));
   dirs.push(dir);
   return dir;
 }

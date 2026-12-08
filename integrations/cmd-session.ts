@@ -3,7 +3,7 @@
 //
 // Command Code reports its session to herdr itself, but herdr keeps only the sessions of its own
 // integrations, so `agent.get` never names one for a cmd pane. This writes
-// `~/.commandcode/ovis/<pid>.json` = {pid, sessionId} at every session start (startup,
+// `~/.commandcode/pastir/<pid>.json` = {pid, sessionId} at every session start (startup,
 // --continue, --resume, /clear, /resume) and on each turn; the bridge reads it for the pane's own
 // cmd process (server/cmd.ts).
 //
@@ -11,7 +11,7 @@
 // restart. herdr ignores a report from Command Code's source that is not numbered above its last
 // one, so this adds `command-code --session <id>` to Command Code's own state reports as they are
 // written to herdr's socket (resumeLine).
-// Install: cp integrations/cmd-session.ts ~/.commandcode/mods/ovis-session.ts
+// Install: cp integrations/cmd-session.ts ~/.commandcode/mods/pastir-session.ts
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { Socket } from "node:net";
 import { homedir } from "node:os";
@@ -48,7 +48,7 @@ export function resumeLine(line: string, state: { session: string | null }): str
 export default function sessionMod(cmd: ModApi, report?: (id: string | null) => void): void {
   // herdr sets HERDR_ENV in its panes, herdr-core (hc) HC_TERMINAL_ID in its terminals
   if (!report && process.env.HERDR_ENV !== "1" && !process.env.HC_TERMINAL_ID) return;
-  const dir = join(homedir(), ".commandcode", "ovis");
+  const dir = join(homedir(), ".commandcode", "pastir");
   const file = join(dir, `${process.pid}.json`);
   let published: string | null = null;
   const publish = (sessionId: unknown) => {
@@ -74,11 +74,11 @@ export default function sessionMod(cmd: ModApi, report?: (id: string | null) => 
 
   // ponytail: wraps every socket write in this process to reach Command Code's private reporter;
   // drop it once Command Code sends resume_argv itself
-  if (process.env.HERDR_ENV !== "1" || Object.hasOwn(Socket.prototype.write, "ovisCmdResume")) return;
+  if (process.env.HERDR_ENV !== "1" || Object.hasOwn(Socket.prototype.write, "pastirCmdResume")) return;
   const resume: { session: string | null } = { session: null };
   const write = Socket.prototype.write as (this: Socket, chunk: unknown, ...rest: unknown[]) => boolean;
   Socket.prototype.write = function (this: Socket, chunk: unknown, ...rest: unknown[]) {
     return write.call(this, typeof chunk === "string" ? resumeLine(chunk, resume) : chunk, ...rest);
   } as typeof Socket.prototype.write;
-  Object.defineProperty(Socket.prototype.write, "ovisCmdResume", { value: true });
+  Object.defineProperty(Socket.prototype.write, "pastirCmdResume", { value: true });
 }

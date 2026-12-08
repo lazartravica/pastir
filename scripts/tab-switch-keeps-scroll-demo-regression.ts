@@ -109,7 +109,7 @@ const newTab = (page: Page, paneId: string, label: string): Promise<string> => p
   const workspace = id.split(":")[0];
   const answer = await fetch("/api/tab/create", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ workspace_id: workspace, label: name, agent: { kind: "omp" } }) });
   const made = await answer.json() as { pane_id: string };
-  localStorage.setItem(`ovis:view:${made.pane_id}`, "chat");
+  localStorage.setItem(`pastir:view:${made.pane_id}`, "chat");
   return made.pane_id;
 }, { id: paneId, name: label });
 
@@ -145,8 +145,8 @@ await withDemoBrowser({ tempPrefix: "herdr-tab-switch-demo-", afterTransport: '\
     const context = await newContext({ viewport });
     try {
       await context.addInitScript((id) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", alertsOn: false }));
-        for (const pane of [id, "w1D:p1", "w1J:p1"]) localStorage.setItem(`ovis:view:${pane}`, "chat");
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", alertsOn: false }));
+        for (const pane of [id, "w1D:p1", "w1J:p1"]) localStorage.setItem(`pastir:view:${pane}`, "chat");
       }, PANE);
       const opened = await context.newPage();
       // a loaded CI runner measures the chat's rows late: the same slowness here, so the place is read as CI reads it

@@ -7,7 +7,7 @@ import { handlePreferencesRequest, PreferenceStore } from "./preferences.ts";
 function fixture(): string {
   const root = process.env["TMPDIR"];
   if (!root) throw new Error("Set TMPDIR for the isolated preferences fixture");
-  const dir = mkdtempSync(join(root, "ovis-property-preferences-"));
+  const dir = mkdtempSync(join(root, "pastir-property-preferences-"));
   writeFileSync(join(dir, "preferences-id.json"), JSON.stringify({ state_id: "a".repeat(32) }));
   return dir;
 }

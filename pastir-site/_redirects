@@ -1,0 +1,41 @@
+# The one-line installers and the browser demo are built with the app into GitHub Pages
+# (site/, herdrweb.dev); pastir.invalid hands the installers on, so every link can name pastir.invalid. The demo
+# is fetched from there by _worker.js instead (its routes are in _routes.json), so a visitor stays
+# on pastir.invalid/demo/.
+/install.sh https://herdrweb.dev/install.sh 302
+/install.ps1 https://herdrweb.dev/install.ps1 302
+# Pastir for Mac: the newest release's signed Pastir.dmg (.github/workflows/mac-dmg.yml attaches it).
+/Pastir.dmg https://github.com/lazartravica/pastir/releases/latest/download/Pastir.dmg 302
+# Pastir for Windows: the newest release's Pastir.exe (.github/workflows/windows-app.yml attaches it).
+/Pastir.exe https://github.com/lazartravica/pastir/releases/latest/download/Pastir.exe 302
+# The desktop app: the newest release's build for each OS and CPU (.github/workflows/release.yml
+# attaches them under these names). Pastir.dmg and Pastir.exe above stay for links to the apps before it.
+/Pastir-mac-arm64.dmg https://github.com/lazartravica/pastir/releases/latest/download/Pastir-mac-arm64.dmg 302
+/Pastir-win-x64.exe https://github.com/lazartravica/pastir/releases/latest/download/Pastir-win-x64.exe 302
+/Pastir-mac-x64.dmg https://github.com/lazartravica/pastir/releases/latest/download/Pastir-mac-x64.dmg 302
+/Pastir-linux-x64.deb https://github.com/lazartravica/pastir/releases/latest/download/Pastir-linux-x64.deb 302
+/Pastir-linux-arm64.deb https://github.com/lazartravica/pastir/releases/latest/download/Pastir-linux-arm64.deb 302
+/Pastir-linux-x64.AppImage https://github.com/lazartravica/pastir/releases/latest/download/Pastir-linux-x64.AppImage 302
+/Pastir-linux-arm64.AppImage https://github.com/lazartravica/pastir/releases/latest/download/Pastir-linux-arm64.AppImage 302
+# Addresses people guess for the docs, which live in the repository.
+/docs https://github.com/lazartravica/pastir/blob/main/docs/guide.md 302
+/docs/* https://github.com/lazartravica/pastir/blob/main/docs/guide.md 302
+/guide https://github.com/lazartravica/pastir/blob/main/docs/guide.md 302
+/guide/* https://github.com/lazartravica/pastir/blob/main/docs/guide.md 302
+/install https://github.com/lazartravica/pastir/blob/main/README.md#install 302
+/changelog https://github.com/lazartravica/pastir/blob/main/CHANGELOG.md 302
+/faq /#faq 302
+# The community Discord: one permanent invite, so every link names pastir.invalid/discord and a new invite
+# changes this line only.
+/discord https://discord.gg/MkK2aSe9Ct 302
+# The beta page has Japanese and Chinese pages of its own. Cloudflare follows a rule even where a
+# file matches, so these serve them before the /ja/* and /zh/* rules below send the address home.
+/ja/beta/ /ja/beta/ 200
+/ja/beta /ja/beta/ 301
+/zh/beta/ /zh/beta/ 200
+/zh/beta /zh/beta/ 301
+# The home page reads in Japanese and Chinese through ?lang=, like /ko/.
+/ja /?lang=ja 302
+/ja/* /?lang=ja 302
+/zh /?lang=zh 302
+/zh/* /?lang=zh 302

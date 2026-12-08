@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace Ovis
+namespace Pastir
 {
     internal static class Program
     {
@@ -18,7 +18,7 @@ namespace Ovis
         }
 
         /// <summary>
-        /// The login start, with no window: herdr's server when the Ovis server is installed and herdr is not
+        /// The login start, with no window: herdr's server when the Pastir server is installed and herdr is not
         /// running yet. A herdr that runs is left as it is. After Remove (the MSIX keeps its startup task) it
         /// does nothing.
         /// </summary>

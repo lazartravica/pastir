@@ -1,5 +1,5 @@
 // Copyright (c) The xterm.js authors. MIT License.
-// Adapted for Ovis.
+// Adapted for Pastir.
 
 export interface InputPlatform {
   readonly isMac: boolean;

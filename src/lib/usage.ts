@@ -259,7 +259,7 @@ export interface UsagePc { readonly id: string; readonly name: string }
 type KeptUsage = Pick<ProviderUsage, "id" | "plan" | "windows" | "resets" | "credits" | "recorded">;
 interface KeptReading { readonly pc: string; readonly name: string; readonly at: number; readonly usage: KeptUsage }
 
-const READINGS_KEY = "ovis.usage.readings";
+const READINGS_KEY = "pastir.usage.readings";
 const KEPT_READINGS = 50;
 const KEPT_FOR_MS = 7 * 24 * 60 * 60_000;
 

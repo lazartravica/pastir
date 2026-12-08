@@ -6,7 +6,7 @@ import { BackgroundTasks } from "./BackgroundTasks.tsx";
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
 });
 
 afterEach(async () => {

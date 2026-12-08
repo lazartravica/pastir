@@ -30,10 +30,10 @@ export function setRuntime(runtime: Runtime | null): void {
 
 export function runtime(): Runtime {
   if (chosen !== null) return chosen;
-  const value = process.env["OVIS_RUNTIME"];
+  const value = process.env["PASTIR_RUNTIME"];
   if (value === undefined || value === "" || value === "herdr") return "herdr";
   if (value === "herdr-core" || value === "alt-runtime") return value;
-  throw new Error(`OVIS_RUNTIME=${value} is not a runtime Ovis knows: use herdr (the default), herdr-core or alt-runtime`);
+  throw new Error(`PASTIR_RUNTIME=${value} is not a runtime Pastir knows: use herdr (the default), herdr-core or alt-runtime`);
 }
 
 let found: string | null = null;
@@ -63,7 +63,7 @@ export function hcBin(): string {
     }, () => {}).finally(() => { recovering = null; });
   }
   if (lost) return HC_MOVED;
-  return found ?? (process.env["OVIS_HC_BIN"] || "hc");
+  return found ?? (process.env["PASTIR_HC_BIN"] || "hc");
 }
 
 export function hcRecovery(): Promise<void> | null {
@@ -85,13 +85,13 @@ export class NoAltRuntimeError extends Error {
 }
 
 export function hcMachine(): { name: string; id: string } | null {
-  const name = process.env["OVIS_HC_MACHINE"];
-  const id = process.env["OVIS_HC_MACHINE_ID"];
+  const name = process.env["PASTIR_HC_MACHINE"];
+  const id = process.env["PASTIR_HC_MACHINE_ID"];
   return name && id ? { name, id } : null;
 }
 
 export function hcEnv(): Record<string, string | undefined> | undefined {
-  const kept = process.env["OVIS_HC_ENV"];
+  const kept = process.env["PASTIR_HC_ENV"];
   return kept ? { ...process.env, ...(JSON.parse(kept) as Record<string, string>) } : undefined;
 }
 
@@ -193,11 +193,11 @@ export async function coreRestoreScreen(on: boolean): Promise<void> {
 
 export async function startRuntime(stateDir: string, find: (onRefused?: (bin: string, reason: string) => void) => Promise<FoundHc | null> = (onRefused) => findHc(onRefused ? { onRefused } : {}),
   terminalEnv: () => Promise<Record<string, string>> = () => userTerminalEnv(hcEnv() ?? process.env)): Promise<HerdrCoreAdapter | null> {
-  if (runtime() === "alt-runtime") throw new NoAltRuntimeError("this Ovis cannot start alt-runtime yet");
+  if (runtime() === "alt-runtime") throw new NoAltRuntimeError("this Pastir cannot start alt-runtime yet");
   if (runtime() !== "herdr-core") return null;
   const platform = process.platform;
   if (platform !== "linux" && platform !== "darwin" && platform !== "win32") {
-    throw new Error(`OVIS_RUNTIME=herdr-core is served on Linux, macOS and Windows, not ${platform}`);
+    throw new Error(`PASTIR_RUNTIME=herdr-core is served on Linux, macOS and Windows, not ${platform}`);
   }
   // The terminals' environment is read while hc is looked for (both run a login shell); another machine's
   // terminals are not this PC's user's, and keep that machine's own.
@@ -212,11 +212,11 @@ export async function startRuntime(stateDir: string, find: (onRefused?: (bin: st
     const refused: string[] = [];
     const core = await find((bin, reason) => { refused.push(`${bin}: ${reason}`); });
     if (core === null) {
-      const passedOver = refused.length === 0 ? "" : ` Passed over as another account could change them: ${refused.join("; ")}. ${unix ? "Make the folder yours alone (`chmod g-w <folder>`)" : "Keep hc inside your profile folder"} or set OVIS_HC_BIN to the hc you trust.`;
-      const named = process.env["OVIS_HC_BIN"];
-      if (named && process.env["OVIS_HC_BIN_BUNDLED"] === "1") throw new NoHerdrCoreError(`no herdr-core found: the app's own hc (OVIS_HC_BIN=${named}) did not answer \`--version\` with \`hc …\` within ${BUNDLED_PROBE_TIMEOUT_MS / 1000}s, nor did herdr-core or hc in ~/.local/bin, /opt/homebrew/bin, /usr/local/bin, mise, Nix, cargo, the PATH or the login shell's PATH. Reinstall the app, or install herdr-core (https://herdr.dev/core).${passedOver}`);
-      if (named) throw new NoHerdrCoreError(`no herdr-core found: OVIS_HC_BIN (${named}) did not answer \`--version\` with \`hc …\`, and no other hc is run while it is set. Fix OVIS_HC_BIN or unset it.${passedOver}`);
-      throw new NoHerdrCoreError(`no herdr-core found: no OVIS_HC_BIN, nor herdr-core or hc in ~/.local/bin, /opt/homebrew/bin, /usr/local/bin, mise, Nix, cargo, the PATH or the login shell's PATH, answered \`--version\` with \`hc …\` (one in a folder another account can change is not run). Install herdr-core (https://herdr.dev/core) or set OVIS_HC_BIN to its full path.${passedOver}`);
+      const passedOver = refused.length === 0 ? "" : ` Passed over as another account could change them: ${refused.join("; ")}. ${unix ? "Make the folder yours alone (`chmod g-w <folder>`)" : "Keep hc inside your profile folder"} or set PASTIR_HC_BIN to the hc you trust.`;
+      const named = process.env["PASTIR_HC_BIN"];
+      if (named && process.env["PASTIR_HC_BIN_BUNDLED"] === "1") throw new NoHerdrCoreError(`no herdr-core found: the app's own hc (PASTIR_HC_BIN=${named}) did not answer \`--version\` with \`hc …\` within ${BUNDLED_PROBE_TIMEOUT_MS / 1000}s, nor did herdr-core or hc in ~/.local/bin, /opt/homebrew/bin, /usr/local/bin, mise, Nix, cargo, the PATH or the login shell's PATH. Reinstall the app, or install herdr-core (https://herdr.dev/core).${passedOver}`);
+      if (named) throw new NoHerdrCoreError(`no herdr-core found: PASTIR_HC_BIN (${named}) did not answer \`--version\` with \`hc …\`, and no other hc is run while it is set. Fix PASTIR_HC_BIN or unset it.${passedOver}`);
+      throw new NoHerdrCoreError(`no herdr-core found: no PASTIR_HC_BIN, nor herdr-core or hc in ~/.local/bin, /opt/homebrew/bin, /usr/local/bin, mise, Nix, cargo, the PATH or the login shell's PATH, answered \`--version\` with \`hc …\` (one in a folder another account can change is not run). Install herdr-core (https://herdr.dev/core) or set PASTIR_HC_BIN to its full path.${passedOver}`);
     }
     // the app's own hc did not answer: say which one runs instead, once, as the server starts
     if (core.insteadOf) console.warn(`[herdr-core] the app's own hc (${core.insteadOf}) did not answer \`--version\` within ${BUNDLED_PROBE_TIMEOUT_MS / 1000}s; using ${core.bin} (hc ${core.version}) instead`);

@@ -148,8 +148,8 @@ await withDemoBrowser({ tempPrefix: "terminal-images-demo-", afterTransport: `\n
   const context = await newContext({ viewport: { width: 1280, height: 900 } });
   // a PC on herdr-core: only there does Terminal offer the switch these steps turn off and on
   await context.addInitScript(() => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false }));
-    localStorage.setItem("ovis:terminal-pictures", "true");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false }));
+    localStorage.setItem("pastir:terminal-pictures", "true");
     window.imagesConfig = { core: true };
   });
   const page = await context.newPage();
@@ -196,8 +196,8 @@ await withDemoBrowser({ tempPrefix: "terminal-images-demo-", afterTransport: `\n
   for (const deviceScaleFactor of [1, 2]) {
     const hidpi = await newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor });
     await hidpi.addInitScript(() => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false }));
-      localStorage.setItem("ovis:terminal-pictures", "true");
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false }));
+      localStorage.setItem("pastir:terminal-pictures", "true");
       window.imagesConfig = { core: true };
     });
     const page = await hidpi.newPage();
@@ -224,7 +224,7 @@ await withDemoBrowser({ tempPrefix: "terminal-images-demo-", afterTransport: `\n
   for (const core of [true, false]) {
     const fresh = await newContext({ viewport: { width: 1280, height: 900 } });
     await fresh.addInitScript((config) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false }));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false }));
       window.imagesConfig = config;
     }, { core, first: `\x1b[H\x1b[2J${RED}FIRST-PRINTED\r\n` });
     const page = await fresh.newPage();

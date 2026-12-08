@@ -47,7 +47,7 @@ async function assertShell(page: Page, label: string, rowRoom = 60): Promise<voi
 
 async function openTabs(page: Page) {
   await page.locator(".app-header .header-tabs-sheet").tap();
-  const sheet = page.getByRole("dialog", { name: "Tabs of ovis-test-mobile-tabs", exact: true });
+  const sheet = page.getByRole("dialog", { name: "Tabs of pastir-test-mobile-tabs", exact: true });
   await sheet.waitFor();
   return sheet;
 }
@@ -61,7 +61,7 @@ async function cancelSheet(page: Page, sheet: Locator): Promise<void> {
   await sheet.waitFor({ state: "detached" });
   await page.waitForFunction(() => {
     const state: unknown = window.history.state;
-    return state === null || typeof state !== "object" || !("ovis:sheet" in state);
+    return state === null || typeof state !== "object" || !("pastir:sheet" in state);
   }, null, { timeout: 5_000 });
 }
 
@@ -148,7 +148,7 @@ async function checkHeaderLongPress(browser: Browser, origin: string, first: str
     viewport: { width: 360, height: 780 },
     contextOptions: { isMobile: true, hasTouch: true },
     language: "en",
-    storage: { "ovis:phone-tabs": JSON.stringify("header") },
+    storage: { "pastir:phone-tabs": JSON.stringify("header") },
     beforeGoto: async (page) => { await page.clock.install(); },
     url: `${origin}/?pane=${encodeURIComponent(second)}`,
     waitForLive: true,
@@ -218,19 +218,19 @@ async function checkHeaderLongPress(browser: Browser, origin: string, first: str
 }
 
 export async function checkMobileTabs(browser: Browser, origin: string): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-mobile-tabs-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-mobile-tabs-")));
   const evidence = ensureEvidenceDir();
   let workspaceId: string | null = null;
   let otherWorkspaceId: string | null = null;
   try {
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-mobile-tabs" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-mobile-tabs" });
     workspaceId = created.workspace.workspace_id;
     const first = created.root_pane.pane_id;
     // herdr keeps the first pane in front: the split one is seen only where the browser opens it
     const second = (await paneSplit(first, "right", false)).pane_id;
     // a shell's name is its pane's alone: the tab keeps herdr's number
     await paneRename(second, "split shell");
-    const other = await workspaceCreate({ cwd: root, label: "ovis-test-mobile-tabs-other" });
+    const other = await workspaceCreate({ cwd: root, label: "pastir-test-mobile-tabs-other" });
     otherWorkspaceId = other.workspace.workspace_id;
     const panes: string[] = [];
     for (const label of TAB_LABELS) panes.push((await tabCreate({ workspaceId, cwd: root, label })).root_pane.pane_id);
@@ -246,7 +246,7 @@ export async function checkMobileTabs(browser: Browser, origin: string): Promise
       preserveSettings: true,
       beforeGoto: async (_page, context) => {
         await context.addInitScript(() => {
-          if (localStorage.getItem("ovis:phone-tabs") === null) localStorage.setItem("ovis:phone-tabs", JSON.stringify("header"));
+          if (localStorage.getItem("pastir:phone-tabs") === null) localStorage.setItem("pastir:phone-tabs", JSON.stringify("header"));
           const viewport = window.visualViewport!;
           let height: number | null = null;
           Object.defineProperty(viewport, "height", { get: () => height ?? window.innerHeight });
@@ -412,5 +412,5 @@ export async function checkMobileTabs(browser: Browser, origin: string): Promise
 }
 
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-mobile-tabs-state-" }, ({ browser, origin }) => checkMobileTabs(browser, origin));
+  await withLiveBrowser({ tempPrefix: "pastir-mobile-tabs-state-" }, ({ browser, origin }) => checkMobileTabs(browser, origin));
 }

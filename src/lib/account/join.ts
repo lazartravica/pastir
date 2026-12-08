@@ -43,7 +43,7 @@ export async function post(fetch: PcFetch, path: string, body: unknown): Promise
 export interface PcAccountStatus {
   readonly pcAddFromAccount?: true | "unavailable";
   readonly account: string | null;
-  /** how the owner who added this PC to `account` signed in to it; absent when the PC does not know (an older Ovis, or no such naming) */
+  /** how the owner who added this PC to `account` signed in to it; absent when the PC does not know (an older Pastir, or no such naming) */
   readonly provider?: SignInMethod;
   readonly unlinked: readonly string[];
   /** the signed `remove`s behind its tombstones, as it says: unchecked until keepRemovals verifies them */
@@ -56,7 +56,7 @@ export interface PcAccountStatus {
   readonly fresh?: boolean;
   /** it holds every add back: it lost removal evidence, so `blocked` may not name every key it keeps out */
   readonly blockedAll?: boolean;
-  /** it waits for its first member's enrollment; absent from an Ovis from before enrollments */
+  /** it waits for its first member's enrollment; absent from an Pastir from before enrollments */
   readonly enrolling?: boolean;
   /** its account stopped listing it: only an add made at the PC brings it into one again, so a device sends it no link */
   readonly pcAddRequired?: true;
@@ -77,7 +77,7 @@ export async function pcAccountStatus(fetch: PcFetch, options: { fresh?: boolean
       ? { pcAddFromAccount: body.pc_add_from_account } : {}),
     removals: Array.isArray(body.removals) ? body.removals : [], adds: Array.isArray(body.adds) ? body.adds : [],
     blocked: Array.isArray(body.blocked) ? body.blocked.filter(isAccountKeyEncoding) : [],
-    // an Ovis from before enrollments sends no `fresh` at all
+    // an Pastir from before enrollments sends no `fresh` at all
     ...(options.fresh && "fresh" in body ? { fresh: (body as { fresh?: unknown }).fresh === true } : {}),
     ...((body as { blocked_all?: unknown }).blocked_all === true ? { blockedAll: true } : {}),
     ...(typeof (body as { enrolling?: unknown }).enrolling === "boolean" ? { enrolling: (body as { enrolling: boolean }).enrolling } : {}),
@@ -291,7 +291,7 @@ export async function enrollPc(options: {
       if (status.fresh !== true) { unvouched++; seen.push(status); return; }
       answered.push(peer);
       seen.push(status);
-    } catch (error) { console.warn("Ovis: a PC of the account was not checked before the enrollment", error instanceof Error ? error.name : error); }
+    } catch (error) { console.warn("Pastir: a PC of the account was not checked before the enrollment", error instanceof Error ? error.name : error); }
   }));
   if (others.length > 0 && answered.length === 0 && legacy === 0 && unvouched === 0) return { finished: false, checked: 0, of: others.length, admitted: [] };
   await keepRemovals({ store: options.store, account: options.account, removals: seen.flatMap((status) => status.removals) });
@@ -335,7 +335,7 @@ export async function enrollPc(options: {
     // a part with a remove the PC could not decide keeps its wait: this enrollment is sent again on the next connection
     let response: Response;
     try { response = await post(options.fetch, "/api/account/enroll", { account: options.account, records: batch, last: sent && start + ACCOUNT_ENROLL_MAX >= records.length, ...first }); } catch (error) {
-      // an Ovis from before enrollments takes adds only there: the removes go through records, as they did, and no add
+      // an Pastir from before enrollments takes adds only there: the removes go through records, as they did, and no add
       if (!(error instanceof AccountPcError) || error.code !== "record_invalid") throw error;
       return enrollLegacy({ ...options, removes });
     }
@@ -434,7 +434,7 @@ async function introduce(peer: AccountPeer, keys: readonly string[], pc: Introdu
       if (error instanceof DOMException && error.name === "AbortError") throw error;
       await peer.assertOwned?.();
       if (error instanceof AccountPcError && error.code === "introduction_unknown_key") continue;
-      console.warn("Ovis: a PC did not introduce the new PC yet", error instanceof AccountPcError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: a PC did not introduce the new PC yet", error instanceof AccountPcError ? error.code : error instanceof Error ? error.name : error);
       all = false;
     }
   }
@@ -468,7 +468,7 @@ export async function sendQueuedAdds(options: { service: AccountService; store: 
       for (let start = 0; start < entry.to.length; start += 32) {
         const batch = entry.to.slice(start, start + 32);
         try { await options.service.postRecord(batch, entry.record); sent.push(...batch); }
-        catch (error) { console.warn("Ovis: an approved device's add is kept for the next try", error instanceof Error ? error.name : error); }
+        catch (error) { console.warn("Pastir: an approved device's add is kept for the next try", error instanceof Error ? error.name : error); }
       }
     }
     const keep = now - Date.parse(entry.record.issued_at) <= QUEUED_ADD_MS;

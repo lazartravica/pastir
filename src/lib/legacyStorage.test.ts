@@ -23,8 +23,8 @@ describe("browser storage from before the rename", () => {
     storage.setItem("herdr-web-ui:composer-draft:local:w1:p1", "half a message");
     storage.setItem("other-app:key", "theirs");
     adoptLegacyStorage(storage);
-    expect(storage.getItem("ovis:settings")).toBe("{\"theme\":\"day\"}");
-    expect(storage.getItem("ovis:composer-draft:local:w1:p1")).toBe("half a message");
+    expect(storage.getItem("pastir:settings")).toBe("{\"theme\":\"day\"}");
+    expect(storage.getItem("pastir:composer-draft:local:w1:p1")).toBe("half a message");
     expect(storage.getItem("other-app:key")).toBe("theirs");
     expect(storage.getItem("herdr-web-ui:settings")).toBeNull();
     expect(storage.length).toBe(3);
@@ -33,9 +33,9 @@ describe("browser storage from before the rename", () => {
   it("keeps what the app already saved under the new name", () => {
     const storage = new MemoryStorage();
     storage.setItem("herdr-web-ui:settings", "old");
-    storage.setItem("ovis:settings", "new");
+    storage.setItem("pastir:settings", "new");
     adoptLegacyStorage(storage);
-    expect(storage.getItem("ovis:settings")).toBe("new");
+    expect(storage.getItem("pastir:settings")).toBe("new");
     // gone, so a draft cleared under the new name never comes back from the old one
     expect(storage.getItem("herdr-web-ui:settings")).toBeNull();
   });
@@ -44,6 +44,6 @@ describe("browser storage from before the rename", () => {
     const session = new MemoryStorage();
     session.setItem("herdr-web-ui:selection", "w1:p1");
     expect(() => adoptLegacyStores({ localStorage: null, sessionStorage: session })).not.toThrow();
-    expect(session.getItem("ovis:selection")).toBe("w1:p1");
+    expect(session.getItem("pastir:selection")).toBe("w1:p1");
   });
 });

@@ -34,7 +34,7 @@ class FakeSocket {
   async tell(data: string | ArrayBuffer) { await act(async () => { this.onmessage?.(new MessageEvent("message", { data })); }); }
 }
 
-const tab = { id: "T1", title: "Ovis test shop", address: "http://shop.localhost:47812/", owner: "p1", agent: "claude" };
+const tab = { id: "T1", title: "Pastir test shop", address: "http://shop.localhost:47812/", owner: "p1", agent: "claude" };
 const jpeg = () => new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer;
 const render = () => page.render(createElement(SettingsProvider, { children: createElement(ServerBrowserLive, { machineId: "p620", pcName: "P620", tab, onClose: () => {} }) }));
 

@@ -187,13 +187,13 @@ function groupLabel(group: AgentGroup, t: (key: string) => string): string {
 }
 
 const DRAWER_QUERY = "(max-width: 768px)";
-const FOLD_KEY = "ovis:agents-collapsed";
+const FOLD_KEY = "pastir:agents-collapsed";
 
-const RESTING_OPEN_KEY = "ovis:agents-resting-open";
+const RESTING_OPEN_KEY = "pastir:agents-resting-open";
 
-const BACKGROUND_FOLD_KEY = "ovis:agents-background-collapsed";
+const BACKGROUND_FOLD_KEY = "pastir:agents-background-collapsed";
 
-const HELPERS_OPEN_KEY = "ovis:agents-helpers-open";
+const HELPERS_OPEN_KEY = "pastir:agents-helpers-open";
 
 function foldControlAbove(item: Element): HTMLButtonElement | null {
   for (let above = item.previousElementSibling; above; above = above.previousElementSibling) {
@@ -212,7 +212,7 @@ function inPlaces(list: readonly AgentRow[], places: ReadonlyMap<AgentRow, numbe
   return sorted.every((row, index) => row === list[index]) ? list : sorted;
 }
 
-const STATE_FOLDS_KEY = "ovis:agent-state-folds";
+const STATE_FOLDS_KEY = "pastir:agent-state-folds";
 const FOLDED_AT_FIRST: readonly AgentGroup[] = ["idle"];
 
 function keptStateFolds(): AgentGroup[] | null {

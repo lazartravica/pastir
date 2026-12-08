@@ -243,7 +243,7 @@ test("the status says how the account named for this PC was signed in to, and a 
   expect(await provider()).toBeUndefined();
   expect((await post(link, "/api/account/relay-account", { account: ACCOUNT, provider: "github" })).status).toBe(204);
   expect(await provider()).toBe("github");
-  // an older Ovis names the account alone, and a value no Ovis sends is no word on it: the way said before stays
+  // an older Pastir names the account alone, and a value no Pastir sends is no word on it: the way said before stays
   expect((await post(link, "/api/account/relay-account", { account: ACCOUNT })).status).toBe(204);
   expect((await post(link, "/api/account/relay-account", { account: ACCOUNT, provider: "myspace" })).status).toBe(204);
   expect(await provider()).toBe("github");
@@ -306,7 +306,7 @@ test("a retry after an enrollment and a mailbox pull at the same time never lose
   writeFileSync(pendingPath, JSON.stringify([...fillers, await remove(stranger, target.spki)]), { mode: 0o600 });
   const token = service.issueToken(ACCOUNT);
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   await service.fetch(new Request("https://account.test/v1/records", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ server_ids: [identity.server_id], record: await add(key, target.spki) }) }));
   const mailbox = new AccountMailbox({ devices: f.app.context.services.devices, identity: () => identity, service: "https://account.test", fetch: service.fetch, pendingPath });
   await Promise.all([mailbox.settle(), mailbox.pull()]);
@@ -314,7 +314,7 @@ test("a retry after an enrollment and a mailbox pull at the same time never lose
 });
 
 test("a barrier file that cannot be read never lets the held keys be written over", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-holds-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-holds-"));
   try {
     const [enrollingPath, heldPath] = [join(dir, "account-enrolling.json"), join(dir, "account-held.json")];
     new AccountHolds({ heldPath }).hold([SPKI_HELD]);
@@ -370,7 +370,7 @@ test("fresh requests at the same time share one mailbox pull", async () => {
 });
 
 test("the first link that succeeds keeps the barrier: a later link cannot take it over", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-holds-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-holds-"));
   try {
     const enrollingPath = join(dir, "account-enrolling.json");
     const holds = new AccountHolds({ enrollingPath });
@@ -392,7 +392,7 @@ test("a watch device reaches none of the account routes", async () => {
 test("the PC selects the account feature for a client that offers it", async () => {
   const f = fixture();
   const link = await relayConnection(f);
-  link.mux.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0, payload: { protocol: "ovis-mux", versions: [1], features: [ACCOUNT_FEATURE], required_features: [] } });
+  link.mux.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0, payload: { protocol: "pastir-mux", versions: [1], features: [ACCOUNT_FEATURE], required_features: [] } });
   const welcome = await new Promise<string[]>((resolve) => { link.onFrame = (frame) => { if (frame.type === FrameType.WELCOME) resolve([...frame.payload.features]); }; });
   expect(welcome).toEqual([ACCOUNT_FEATURE]);
 });
@@ -405,7 +405,7 @@ test("the PC proves and collects its mailbox removals without asking for approva
   const identity = f.app.context.services.relay.currentIdentity()!;
   const service = new FakeAccountService();
   const token = service.issueToken(ACCOUNT);
-  await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }), headers: { authorization: `Bearer ${token}` } }));
+  await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }), headers: { authorization: `Bearer ${token}` } }));
   const stranger = await accountKey();
   for (const record of [await remove(stranger, key.spki), await remove(key, lost.spki)]) {
     await service.fetch(new Request("https://account.test/v1/records", { method: "POST", body: JSON.stringify({ server_ids: [identity.server_id], record }), headers: { authorization: `Bearer ${token}` } }));
@@ -531,7 +531,7 @@ test("a link that keeps the key a row was paired with here leaves it a pairing o
 });
 
 async function interrupted(rowCreated: string, removed: string) {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-account-interrupted-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-account-interrupted-"));
   const key = (await accountKey()).spki;
   const row = { id: "00112233445566aa", label: "Phone", role: "drive", token_hash: "0".repeat(64), relay_public_key: key, account: ACCOUNT, created_at: rowCreated, last_seen_at: null };
   writeFileSync(join(stateDir, "devices.json"), JSON.stringify({ gate_closed_at: rowCreated, devices: [row] }), { mode: 0o600 });
@@ -693,7 +693,7 @@ async function mailboxService(f: Fixture) {
   const identity = rotateRelayIdentity(f.stateDir);
   const token = service.issueToken(ACCOUNT);
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   const leave = async (record: AccountRecord) => {
     const response = await service.fetch(new Request("https://account.test/v1/records", { method: "POST", headers: { authorization: `Bearer ${token}` },
       body: JSON.stringify({ server_ids: [identity.server_id], record }) }));
@@ -891,11 +891,11 @@ test("a pull that fails after the sign-in stopped waiting for it gives the minut
 
 function introducedPc(name = "nuc") {
   const keys = generateKeyPair();
-  return { server_id: deriveServerId(keys.publicKey), server_public_key: exportPublicKey(keys.publicKey), relay: "wss://relay.ovis.sh", name };
+  return { server_id: deriveServerId(keys.publicKey), server_public_key: exportPublicKey(keys.publicKey), relay: "wss://relay.pastir.invalid", name };
 }
 
 test("introductions for a device merge by PC, outlast a restart, and go once they expire", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-introductions-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-introductions-"));
   try {
     const path = join(dir, "account-introductions.json");
     let now = 0;
@@ -993,7 +993,7 @@ test("an admission counts only for the account and relay identity it was made fo
   const service = new FakeAccountService();
   const token = service.issueToken(ACCOUNT);
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   const waiting = await accountKey();
   await service.fetch(new Request("https://account.test/v1/admissions", { method: "POST", headers: { authorization: `Bearer ${token}` },
     body: JSON.stringify({ server_id: identity.server_id, label: "Mac", key: waiting.spki }) }));
@@ -1010,7 +1010,7 @@ test("a remove that reaches the PC after its paired signer joins the account app
   const service = new FakeAccountService();
   const token = service.issueToken(ACCOUNT);
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   const paired = await relayDevice(f);
   const b = { keys: paired.keys, spki: paired.publicKey };
   const c = await accountKey();
@@ -1097,7 +1097,7 @@ test("a remove that reaches the PC a pull before its paired signer joins the acc
   const service = new FakeAccountService();
   const token = service.issueToken(ACCOUNT);
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   const paired = await relayDevice(f);
   const b = { keys: paired.keys, spki: paired.publicKey };
   const c = await accountKey();
@@ -1147,7 +1147,7 @@ test("a waiting remove survives a stop right after the service took its page's a
   const service = new FakeAccountService();
   const token = service.issueToken(ACCOUNT);
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   const paired = await relayDevice(f);
   const b = { keys: paired.keys, spki: paired.publicKey };
   const c = await accountKey();
@@ -1179,7 +1179,7 @@ test("a key paired again in one of two state dirs stays paired, without its tomb
   const first = store.pairRelay(store.startPairing().code, "Mac app", gone.spki);
   if (!first) throw new Error("Expected paired Mac");
   expect(store.revoke(first.device.id)).toBe(true);
-  const sibling = mkdtempSync(join(tmpdir(), "ovis-account-sibling-"));
+  const sibling = mkdtempSync(join(tmpdir(), "pastir-account-sibling-"));
   for (const name of ["devices.json", "account-tombstones.json"]) writeFileSync(join(sibling, name), readFileSync(join(f.stateDir, name)), { mode: 0o600 });
   const later = Date.now() + 1_000;
   expect(store.pairRelay(store.startPairing(later).code, "Mac app", gone.spki, later)).not.toBeNull();
@@ -1216,7 +1216,7 @@ test("a key revoked on this PC stays out when a sibling dir that missed the revo
   const store = f.app.context.services.devices;
   const gone = await accountKey();
   const id = await listedDevice(f, gone, "Sibling tablet");
-  const sibling = mkdtempSync(join(tmpdir(), "ovis-account-sibling-"));
+  const sibling = mkdtempSync(join(tmpdir(), "pastir-account-sibling-"));
   try {
     writeFileSync(join(sibling, "devices.json"), readFileSync(join(f.stateDir, "devices.json")), { mode: 0o600 });
     writeFileSync(join(sibling, "account-devices.json"), readFileSync(join(f.stateDir, "account-devices.json")), { mode: 0o600 });

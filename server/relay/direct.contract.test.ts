@@ -34,7 +34,7 @@ async function directFixture(clock?: TestClock, minSupportedClient?: string, fir
     ...(firewall ? { firewall } : {}) });
   await direct.start();
   cleanup.push(() => fixture.close(), () => direct.stop());
-  const offer: RelayOffer = { v: 1, server_id: identity.server_id, server_public_key: identity.public_key, relay: "wss://relay.ovis.example" };
+  const offer: RelayOffer = { v: 1, server_id: identity.server_id, server_public_key: identity.public_key, relay: "wss://relay.pastir.example" };
   const url = (): string => `ws://127.0.0.1:${direct.port}/v1/ws?v=1`;
   return { fixture, identity, direct, offer, url };
 }
@@ -274,7 +274,7 @@ describe("direct carrier", () => {
 
   it("refuses the app's own pages' origins alike, hosted or carried by the iOS app: only the plugin's socket, which names none, opens it", async () => {
     const { fixture, offer, url } = await directFixture();
-    for (const origin of ["https://app.ovis.sh", "capacitor://app.ovis.sh", "capacitor://localhost"]) {
+    for (const origin of ["https://app.pastir.invalid", "capacitor://app.pastir.invalid", "capacitor://localhost"]) {
       const page = new WebSocket(url(), { headers: { origin } } as never);
       cleanup.push(() => page.close());
       await expect(opened(page)).rejects.toThrow();
@@ -501,7 +501,7 @@ describe("signed-in sessions over every way in", () => {
   it("name a device's connection by the session it uses, not a racing carrier it may drop", () => {
     const sessions = new SignedInSessions(8, 4);
     const mux = { active: true, rttMs: 40, measure: async () => 40 };
-    sessions.admit("phone", () => {}, { route: "relay", relay: "wss://relay-ap.ovis.sh", since: 1_000, mux });
+    sessions.admit("phone", () => {}, { route: "relay", relay: "wss://relay-ap.pastir.invalid", since: 1_000, mux });
     sessions.candidate("phone", () => {}, { route: "lan", since: 2_000, mux });
     expect(sessions.connections().get("phone")?.route).toBe("relay");
   });
@@ -532,7 +532,7 @@ describe("signed-in sessions over every way in", () => {
   it("name each device's connection: its nearest way in, with the latest round trip, until released", () => {
     const sessions = new SignedInSessions(8, 4);
     const mux = (rttMs: number | undefined, active = true) => ({ active, rttMs, measure: async () => rttMs });
-    sessions.admit("phone", () => {}, { route: "relay", relay: "wss://relay-ap.ovis.sh", since: 1_000, mux: mux(48) });
+    sessions.admit("phone", () => {}, { route: "relay", relay: "wss://relay-ap.pastir.invalid", since: 1_000, mux: mux(48) });
     const direct = sessions.admit("phone", () => {}, { route: "lan", since: 2_000, mux: mux(undefined) });
     sessions.admit("laptop", () => {}, { route: "tailscale", since: 3_000, mux: mux(21) });
     sessions.admit("script", () => {});
@@ -542,14 +542,14 @@ describe("signed-in sessions over every way in", () => {
       laptop: { route: "tailscale", rtt_ms: 21, since: new Date(3_000).toISOString() },
     });
     direct();
-    expect(sessions.connections().get("phone")).toEqual({ route: "relay", relay: "wss://relay-ap.ovis.sh", rtt_ms: 48, since: new Date(1_000).toISOString() });
+    expect(sessions.connections().get("phone")).toEqual({ route: "relay", relay: "wss://relay-ap.pastir.invalid", rtt_ms: 48, since: new Date(1_000).toISOString() });
   });
 
   it("check every connection now, giving up on one that does not answer in time", async () => {
     const sessions = new SignedInSessions(8, 4);
     let fast: number | undefined;
     sessions.admit("phone", () => {}, { route: "lan", since: 0, mux: { active: true, get rttMs() { return fast; }, measure: async () => (fast = 9) } });
-    sessions.admit("laptop", () => {}, { route: "relay", relay: "wss://relay.ovis.sh", since: 0, mux: { active: true, rttMs: 300, measure: () => new Promise<number | undefined>(() => {}) } });
+    sessions.admit("laptop", () => {}, { route: "relay", relay: "wss://relay.pastir.invalid", since: 0, mux: { active: true, rttMs: 300, measure: () => new Promise<number | undefined>(() => {}) } });
     await sessions.check(20);
     expect(sessions.connections().get("phone")?.rtt_ms).toBe(9);
     expect(sessions.connections().get("laptop")?.rtt_ms).toBe(300);
@@ -923,7 +923,7 @@ describe("the gate in front of the direct carrier", () => {
     await direct.start();
     cleanup.push(() => fixture.close(), () => direct.stop());
     // When a request claims to come from elsewhere and to carry the gate's secret
-    const { answer } = await exchange(direct.port!, upgrade("x-ovis-direct-peer: 10.0.0.66\r\nx-ovis-direct-gate: guess\r\n"));
+    const { answer } = await exchange(direct.port!, upgrade("x-pastir-direct-peer: 10.0.0.66\r\nx-pastir-direct-gate: guess\r\n"));
     // Then the carrier saw only the real peer, and let it upgrade
     expect(answer.startsWith("HTTP/1.1 101")).toBe(true);
     expect(seen.includes("10.0.0.66")).toBe(false);

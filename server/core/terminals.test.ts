@@ -997,16 +997,16 @@ it("passes on a herdr-core attach's held output before pty-exit when the pane is
     .toEqual(["pty-data", "pty-exit"]);
 });
 
-it("attaches with herdr's own command where OVIS_RUNTIME names herdr-core but no runtime was started", async () => {
-  const previous = process.env["OVIS_RUNTIME"];
-  process.env["OVIS_RUNTIME"] = "herdr-core";
+it("attaches with herdr's own command where PASTIR_RUNTIME names herdr-core but no runtime was started", async () => {
+  const previous = process.env["PASTIR_RUNTIME"];
+  process.env["PASTIR_RUNTIME"] = "herdr-core";
   try {
     using pane = await resizableAttach();
     expect(pane.core).toBeUndefined();
     expect(pane.pty?.args).toEqual(["terminal", "attach", "term_0"]);
   } finally {
-    if (previous === undefined) delete process.env["OVIS_RUNTIME"];
-    else process.env["OVIS_RUNTIME"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_RUNTIME"];
+    else process.env["PASTIR_RUNTIME"] = previous;
   }
 });
 

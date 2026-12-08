@@ -30,7 +30,7 @@ const sdk: Foreground = { pid: PID + 2, name: "claude", argv: ["/opt/node_module
 
 /** A working OmO pane whose session holders are `holderPids`, all started at 1 000, with herdr giving no per-process cwd (macOS). */
 function omoPane(holderPids: number[], foreground: Foreground[]) {
-  const root = mkdtempSync(join(tmpdir(), "ovis-pending-omo-holder-")); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), "pastir-pending-omo-holder-")); roots.push(root);
   const cwd = join(root, "project");
   const agentDir = join(root, "agent");
   mkdirSync(cwd, { recursive: true });

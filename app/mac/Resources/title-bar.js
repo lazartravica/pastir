@@ -1,4 +1,4 @@
-// Ovis for Mac runs this in its main window's page as each page commits (TitleBar.swift): the window
+// Pastir for Mac runs this in its main window's page as each page commits (TitleBar.swift): the window
 // draws no title bar there, and the page takes its place. `height` is the bar's height and `inset` the
 // traffic lights' right edge, as AppKit laid them out. The page marks the lights' corner as an iPad
 // window's (`data-window-controls`, lib/viewport.ts), so each screen keeps clear of it, and the wide
@@ -7,7 +7,7 @@
 // window once the mouse moves (`drag`, with where the press was, so the app moves the window for that
 // press only), and a double click there does what a title bar's does (`zoom`). A window the page
 // opened keeps its title bar and runs none of this.
-function ovisTitleBar(document, height, inset, post) {
+function pastirTitleBar(document, height, inset, post) {
   const root = document.documentElement;
   // once per page: the app runs it as the page commits and again once the window's bar is folded
   if (!root || root.dataset.macTitleBar !== undefined) return;

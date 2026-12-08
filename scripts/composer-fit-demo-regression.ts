@@ -462,7 +462,7 @@ try {
         await ringTap(page, "320px");
       });
       console.log("PASS a tap opens a phone's context ring over its row and inside the card at 320, 350 and 390px, and a tap outside it only closes it");
-      // an agent that lists its models (a Codex Ovis started): the name is then a button, next to the ring. The Flip's
+      // an agent that lists its models (a Codex Pastir started): the name is then a button, next to the ring. The Flip's
       // cover screen is the shortest of the three
       for (const [width, height] of [[390, 844], [360, 800], [360, 374]] as const) await withCard(browser, width, { agent: "codex", model: "gpt-5.6", models: [{ id: "gpt-5.6", label: "GPT-5.6" }, { id: "gpt-5.6-mini", label: "GPT-5.6 mini" }], height }, async (page) => {
         await draft(page);

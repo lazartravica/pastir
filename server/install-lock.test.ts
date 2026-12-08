@@ -120,8 +120,8 @@ it("keeps both reclaim ages beyond the actual SSH install timeouts", async () =>
   const manifest = join(base, "manifest.json");
   const asset = { url: "bundle.tgz", sha256 };
   writeFileSync(manifest, JSON.stringify({ version: REMOTE_BUNDLE_VERSION, assets: { "win32-x64": asset, "linux-x64": asset } }));
-  const previous = process.env["OVIS_BUNDLE_MANIFEST"];
-  process.env["OVIS_BUNDLE_MANIFEST"] = manifest;
+  const previous = process.env["PASTIR_BUNDLE_MANIFEST"];
+  process.env["PASTIR_BUNDLE_MANIFEST"] = manifest;
   let uploadTimeout: number | undefined;
   let extractTimeout: number | undefined;
   let posixTimeout: number | undefined;
@@ -146,8 +146,8 @@ it("keeps both reclaim ages beyond the actual SSH install timeouts", async () =>
     expect(posixTimeout).toBeGreaterThan(0);
     expect(posixAge * 60_000).toBeGreaterThan(posixTimeout!);
   } finally {
-    if (previous === undefined) delete process.env["OVIS_BUNDLE_MANIFEST"];
-    else process.env["OVIS_BUNDLE_MANIFEST"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_BUNDLE_MANIFEST"];
+    else process.env["PASTIR_BUNDLE_MANIFEST"] = previous;
   }
 });
 

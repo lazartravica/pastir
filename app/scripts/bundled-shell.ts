@@ -3,11 +3,11 @@
  * app's assets, which the app serves at the hosted shell's own origin with no network (BundledShell.java), so a person
  * who updates from a build that loaded it from the network keeps that origin's storage: sign-in, keys and pairings.
  *
- * OVIS_APP_SHELL picks where the shell comes from: `bundled` (the app's assets) or `hosted` (the network, at
- * OVIS_APP_URL's origin, as every build did before: the owner's preview app and the QA twin). Which shell is carried,
- * written down in `shell-provenance.json` beside it: a release's (OVIS_APP_SHELL_ARCHIVE, the tag's dist-shell.tar.gz,
- * checked against OVIS_APP_SHELL_SHA256 before it is unpacked, and OVIS_APP_SHELL_TAG), the only kind a store build
- * takes; a folder (OVIS_APP_SHELL_DIR); or, with neither, one built from this checkout, as the demo is.
+ * PASTIR_APP_SHELL picks where the shell comes from: `bundled` (the app's assets) or `hosted` (the network, at
+ * PASTIR_APP_URL's origin, as every build did before: the owner's preview app and the QA twin). Which shell is carried,
+ * written down in `shell-provenance.json` beside it: a release's (PASTIR_APP_SHELL_ARCHIVE, the tag's dist-shell.tar.gz,
+ * checked against PASTIR_APP_SHELL_SHA256 before it is unpacked, and PASTIR_APP_SHELL_TAG), the only kind a store build
+ * takes; a folder (PASTIR_APP_SHELL_DIR); or, with neither, one built from this checkout, as the demo is.
  * android/app/build.gradle reads the choice from hosted-origin.properties (hosted-origin.ts), refuses to package a
  * hosted shell as the store app, and refuses a store build whose shell is not a release's.
  */
@@ -20,13 +20,13 @@ import { shellPoliciesOf } from "../../shared/web-policy.ts";
 export type AppShell = "bundled" | "hosted";
 
 /**
- * OVIS_APP_SHELL: `bundled` or `hosted`. Unset, a build of the production origin (no OVIS_APP_URL, what a store build
+ * PASTIR_APP_SHELL: `bundled` or `hosted`. Unset, a build of the production origin (no PASTIR_APP_URL, what a store build
  * is) carries the shell, and a build for another origin (`appUrl`, a preview shell, which exists to be loaded) loads
  * it from the network, as such builds always did.
  */
 export function appShell(value: string | undefined, appUrl: string | null): AppShell {
   if (!value) return appUrl === null ? "bundled" : "hosted";
-  if (value !== "bundled" && value !== "hosted") throw new Error(`OVIS_APP_SHELL must be bundled or hosted: ${value}`);
+  if (value !== "bundled" && value !== "hosted") throw new Error(`PASTIR_APP_SHELL must be bundled or hosted: ${value}`);
   return value;
 }
 
@@ -74,7 +74,7 @@ export function indexAssets(html: string): string[] {
 
 /** A release tag as release.yml makes them (`v0.5.10`, `v0.6.0-beta.2`), else it throws. */
 export function releaseTag(tag: string | undefined): string {
-  if (!tag || !/^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(tag)) throw new Error(`OVIS_APP_SHELL_TAG must be the release's tag, such as v0.5.10: ${tag ?? "(unset)"}`);
+  if (!tag || !/^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(tag)) throw new Error(`PASTIR_APP_SHELL_TAG must be the release's tag, such as v0.5.10: ${tag ?? "(unset)"}`);
   return tag;
 }
 
@@ -83,7 +83,7 @@ export function releaseTag(tag: string | undefined): string {
  * dist-shell.tar.gz.sha256 gives it), and only plain files and folders come out of it; anything else throws.
  */
 export function unpackRelease(archive: string, sha256: string, into: string): void {
-  if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error(`OVIS_APP_SHELL_SHA256 must be the archive's SHA-256 in hex: ${sha256}`);
+  if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error(`PASTIR_APP_SHELL_SHA256 must be the archive's SHA-256 in hex: ${sha256}`);
   const actual = createHash("sha256").update(readFileSync(archive)).digest("hex");
   if (actual !== sha256) throw new Error(`${archive} has SHA-256 ${actual}, not the release's ${sha256}`);
   mkdirSync(into, { recursive: true });
@@ -101,14 +101,14 @@ export type ShellSource =
   | { kind: "checkout" };
 
 /**
- * The shell `env` names: a release archive (OVIS_APP_SHELL_ARCHIVE, with OVIS_APP_SHELL_SHA256 and OVIS_APP_SHELL_TAG,
- * all three or none), a folder (OVIS_APP_SHELL_DIR), or neither, this checkout's. Two at once, or half a release, throws.
+ * The shell `env` names: a release archive (PASTIR_APP_SHELL_ARCHIVE, with PASTIR_APP_SHELL_SHA256 and PASTIR_APP_SHELL_TAG,
+ * all three or none), a folder (PASTIR_APP_SHELL_DIR), or neither, this checkout's. Two at once, or half a release, throws.
  */
 export function shellSource(env: Record<string, string | undefined>): ShellSource {
-  const archive = env["OVIS_APP_SHELL_ARCHIVE"], sha256 = env["OVIS_APP_SHELL_SHA256"], tag = env["OVIS_APP_SHELL_TAG"], dir = env["OVIS_APP_SHELL_DIR"];
-  if (archive && dir) throw new Error("OVIS_APP_SHELL_ARCHIVE and OVIS_APP_SHELL_DIR name two shells: give one");
+  const archive = env["PASTIR_APP_SHELL_ARCHIVE"], sha256 = env["PASTIR_APP_SHELL_SHA256"], tag = env["PASTIR_APP_SHELL_TAG"], dir = env["PASTIR_APP_SHELL_DIR"];
+  if (archive && dir) throw new Error("PASTIR_APP_SHELL_ARCHIVE and PASTIR_APP_SHELL_DIR name two shells: give one");
   if (archive || sha256 || tag) {
-    if (!archive || !sha256) throw new Error("a release's shell takes OVIS_APP_SHELL_ARCHIVE, OVIS_APP_SHELL_SHA256 and OVIS_APP_SHELL_TAG together");
+    if (!archive || !sha256) throw new Error("a release's shell takes PASTIR_APP_SHELL_ARCHIVE, PASTIR_APP_SHELL_SHA256 and PASTIR_APP_SHELL_TAG together");
     return { kind: "release", archive, sha256: sha256.toLowerCase(), tag: releaseTag(tag) };
   }
   return dir ? { kind: "folder", dir } : { kind: "checkout" };

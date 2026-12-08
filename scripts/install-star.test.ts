@@ -13,7 +13,7 @@ const ROOT = join(import.meta.dir, "..");
 const MENTION = "a GitHub star helps other herdr users find it";
 const QUESTION = "star it now with the GitHub account gh is signed in to? [y/N]";
 const CTRL_C = "\x03";
-const SHORT_GH_WAIT = { OVIS_STAR_GH_TIMEOUT_SECONDS: "1", OVIS_STAR_GH_KILL_GRACE_SECONDS: "1" };
+const SHORT_GH_WAIT = { PASTIR_STAR_GH_TIMEOUT_SECONDS: "1", PASTIR_STAR_GH_KILL_GRACE_SECONDS: "1" };
 /**
  * When a run of install.sh counts as hung: it ends in about a second alone, in many on a PC busy
  * with other checks. Each test waits for the installer's own end (and for its question before
@@ -31,24 +31,24 @@ type Gh = "starred" | "not" | "refuses" | "denied" | "upstream" | "signed-out" |
 const STAND_INS: Record<string, string> = {
   herdr: `case "$*" in
   --version) echo "herdr 0.9.3" ;;
-  "plugin list") [ ! -e "$SCRATCH/installed" ] || echo "devswha.ovis 0.0.0"; [ ! -e "$SCRATCH/legacy" ] || echo "devswha.herdr-web-ui 0.0.0" ;;
+  "plugin list") [ ! -e "$SCRATCH/installed" ] || echo "devswha.pastir 0.0.0"; [ ! -e "$SCRATCH/legacy" ] || echo "devswha.herdr-web-ui 0.0.0" ;;
   "plugin list --json")
     # a herdr whose list cannot be read: install.sh learns no plugin root
     [ ! -e "$SCRATCH/no-json" ] || exit 1
     printf '{"result":{"plugins":['
-    [ ! -e "$SCRATCH/installed" ] || printf '{"plugin_id":"devswha.ovis","plugin_root":"%s"},' "$SCRATCH/plugin"
+    [ ! -e "$SCRATCH/installed" ] || printf '{"plugin_id":"devswha.pastir","plugin_root":"%s"},' "$SCRATCH/plugin"
     [ ! -e "$SCRATCH/legacy" ] || printf '{"plugin_id":"devswha.herdr-web-ui","plugin_root":"%s"},' "$SCRATCH/legacy-plugin"
     printf '{"plugin_id":"someone.else","plugin_root":"/nowhere"}]}}\\n' ;;
   # under the id the ref's manifest names
   "plugin install "*)
-    printf '%s\n' "\${OVIS_FROM_SOURCE:-}" > "$SCRATCH/plugin-source"
+    printf '%s\n' "\${PASTIR_FROM_SOURCE:-}" > "$SCRATCH/plugin-source"
     if [ "$(cat "$SCRATCH/ref-id" 2>/dev/null)" = devswha.herdr-web-ui ]; then
       : > "$SCRATCH/legacy"
       mkdir -p "$SCRATCH/legacy-plugin/scripts"
       cp "$SCRATCH/plugin/scripts/plugin.ts" "$SCRATCH/legacy-plugin/scripts/plugin.ts"
       echo "Installed devswha.herdr-web-ui"
     else
-      : > "$SCRATCH/installed"; echo "Installed devswha.ovis"
+      : > "$SCRATCH/installed"; echo "Installed devswha.pastir"
     fi ;;
   "plugin config-dir "*) echo "$SCRATCH/herdr-config/$3" ;;
   "plugin uninstall devswha.herdr-web-ui") echo "$*" >> "$SCRATCH/herdr.calls"; rm "$SCRATCH/legacy" ;;
@@ -59,11 +59,11 @@ esac`,
   node: `case "$1" in -p) case "$(uname -m)" in aarch64 | arm64) echo "22 arm64" ;; *) echo "22 x64" ;; esac ;; *) echo v22.0.0 ;; esac`,
   curl: `echo "$*" >> "$SCRATCH/curl.calls"
 case "$*" in
-  *" https://raw.githubusercontent.com/ovis-sh/ovis/$OVIS_REF/herdr-plugin.toml")
+  *" https://raw.githubusercontent.com/lazartravica/pastir/$PASTIR_REF/herdr-plugin.toml")
     [ ! -e "$SCRATCH/manifest-blocked" ] || { echo "curl: (7) Failed to connect to raw.githubusercontent.com port 443" >&2; exit 7; }
-    printf 'id = "%s"\\nname = "Ovis"\\n' "$(cat "$SCRATCH/ref-id" 2>/dev/null || echo devswha.ovis)" ;;
-  # a release from before the compiled server: no ovis-server.json
-  *" https://github.com/ovis-sh/ovis/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
+    printf 'id = "%s"\\nname = "Pastir"\\n' "$(cat "$SCRATCH/ref-id" 2>/dev/null || echo devswha.pastir)" ;;
+  # a release from before the compiled server: no pastir-server.json
+  *" https://github.com/lazartravica/pastir/releases/download/$PASTIR_REF/pastir-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
   *) echo "unexpected curl $*" >&2; exit 1 ;;
 esac`,
   "xdg-open": `echo "$*" > "$SCRATCH/open.tmp" && mv "$SCRATCH/open.tmp" "$SCRATCH/open.calls"`,
@@ -109,7 +109,7 @@ class Pc {
       // Record the real terminal read's outcome before the installer goes on.
       writeFileSync(join(bin, "bash"), `#!/bin/sh
 case "$3" in
-  ovis-star)
+  pastir-star)
     '${real}' "$@"
     status=$?
     echo "$status" > "$SCRATCH/read.status"
@@ -136,7 +136,7 @@ exec '${real}' "$@"
       : `if (process.argv[2] === "stop") await Bun.write(process.env.SCRATCH + "/legacy-stopped", "");\n`);
     const config = join(this.scratch, "herdr-config", "devswha.herdr-web-ui");
     mkdirSync(config, { recursive: true });
-    writeFileSync(join(config, "env"), "OVIS_TOKEN=kept-secret\n", { mode: 0o600 });
+    writeFileSync(join(config, "env"), "PASTIR_TOKEN=kept-secret\n", { mode: 0o600 });
     return this;
   }
   async opened(wait: boolean): Promise<string | null> {
@@ -178,7 +178,7 @@ exec '${real}' "$@"
     return existsSync(file) ? Number(readFileSync(file, "utf8").trim()) : null;
   }
   private environment(extra: Record<string, string> = {}): Record<string, string> {
-    return { PATH: join(this.scratch, "bin"), HOME: this.scratch, TMPDIR: this.scratch, SCRATCH: this.scratch, SHELL: "/bin/sh", TERM: "xterm", OVIS_REF: "v0.0.0", OVIS_FROM_SOURCE: "1", ...extra };
+    return { PATH: join(this.scratch, "bin"), HOME: this.scratch, TMPDIR: this.scratch, SCRATCH: this.scratch, SHELL: "/bin/sh", TERM: "xterm", PASTIR_REF: "v0.0.0", PASTIR_FROM_SOURCE: "1", ...extra };
   }
 
   async unattended(extra?: Record<string, string>): Promise<{ out: string; exitCode: number }> {
@@ -258,10 +258,10 @@ describe.skipIf(platform() === "win32")("install.sh over an install under the ol
     const pc = new Pc().legacy();
     const { out, exitCode } = await pc.unattended();
     expect(exitCode, out).toBe(0);
-    expect(out).toContain("Installed devswha.ovis");
+    expect(out).toContain("Installed devswha.pastir");
     expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(true);
-    const moved = join(pc.scratch, "herdr-config", "devswha.ovis", "env");
-    expect(readFileSync(moved, "utf8")).toBe("OVIS_TOKEN=kept-secret\n");
+    const moved = join(pc.scratch, "herdr-config", "devswha.pastir", "env");
+    expect(readFileSync(moved, "utf8")).toBe("PASTIR_TOKEN=kept-secret\n");
     expect(statSync(moved).mode & 0o777).toBe(0o600);
     expect(readFileSync(join(pc.scratch, "herdr.calls"), "utf8")).toBe("plugin uninstall devswha.herdr-web-ui\n");
   });
@@ -272,16 +272,16 @@ describe.skipIf(platform() === "win32")("install.sh over an install under the ol
     const { out, exitCode } = await pc.unattended();
     expect(exitCode, out).not.toBe(0);
     expect(out).toContain("could not stop the server of the old id");
-    expect(out).not.toContain("Installed devswha.ovis");
+    expect(out).not.toContain("Installed devswha.pastir");
     expect(existsSync(join(pc.scratch, "herdr.calls"))).toBe(false);
-    expect(existsSync(join(pc.scratch, "herdr-config", "devswha.ovis", "env"))).toBe(false);
+    expect(existsSync(join(pc.scratch, "herdr-config", "devswha.pastir", "env"))).toBe(false);
   });
 });
 
 describe.skipIf(platform() === "win32")("install.sh with a release from before the rename", () => {
   const LEGACY = "devswha.herdr-web-ui";
-  const OLD_RELEASE = { OVIS_REF: "v0.4.13" };
-  const manifest = "https://raw.githubusercontent.com/ovis-sh/ovis/v0.4.13/herdr-plugin.toml";
+  const OLD_RELEASE = { PASTIR_REF: "v0.4.13" };
+  const manifest = "https://raw.githubusercontent.com/lazartravica/pastir/v0.4.13/herdr-plugin.toml";
 
   for (const blocked of [false, true]) {
     const how = blocked ? "by its version when its manifest cannot be read" : "by its manifest";
@@ -302,7 +302,7 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
       expect(exitCode, out).toBe(0);
       expect(out).toContain("already installed as a herdr plugin");
       expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(false);
-      expect(existsSync(join(pc.scratch, "herdr-config", "devswha.ovis", "env"))).toBe(false);
+      expect(existsSync(join(pc.scratch, "herdr-config", "devswha.pastir", "env"))).toBe(false);
       expect(existsSync(join(pc.scratch, "herdr.calls"))).toBe(false);
       expect(existsSync(join(pc.scratch, "legacy"))).toBe(true);
     });
@@ -310,16 +310,16 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
 
   it.concurrent("moves an install under the old id to a release after the rename, told by its version", async () => {
     const pc = new Pc().legacy().manifestBlocked();
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "v0.4.14" });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "v0.4.14" });
     expect(exitCode, out).toBe(0);
-    expect(out).toContain("Installed devswha.ovis");
+    expect(out).toContain("Installed devswha.pastir");
     expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(true);
     expect(readFileSync(join(pc.scratch, "herdr.calls"), "utf8")).toBe("plugin uninstall devswha.herdr-web-ui\n");
   });
 
   it.concurrent("stops nothing for a branch whose manifest cannot be read", async () => {
     const pc = new Pc().legacy().manifestBlocked();
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "main" });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "main" });
     expect(exitCode, out).toBe(0);
     expect(out).toContain("could not read the plugin id at main");
     expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(false);
@@ -328,11 +328,11 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
 
   it.concurrent("has herdr build a branch from its own sources, and a release without a compiled server as it is", async () => {
     const branch = new Pc();
-    const built = await branch.unattended({ OVIS_REF: "feat/x", OVIS_FROM_SOURCE: "" });
+    const built = await branch.unattended({ PASTIR_REF: "feat/x", PASTIR_FROM_SOURCE: "" });
     expect(built.exitCode, built.out).toBe(0);
     expect(readFileSync(join(branch.scratch, "plugin-source"), "utf8")).toBe("1\n");
     const release = new Pc();
-    const old = await release.unattended({ OVIS_REF: "v0.4.14", OVIS_FROM_SOURCE: "" });
+    const old = await release.unattended({ PASTIR_REF: "v0.4.14", PASTIR_FROM_SOURCE: "" });
     expect(old.exitCode, old.out).toBe(0);
     expect(old.out).toContain("ships no compiled server, so it is installed from source");
     expect(readFileSync(join(release.scratch, "plugin-source"), "utf8")).toBe("\n");
@@ -340,7 +340,7 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
 
   it.concurrent("finds the install of a branch whose manifest cannot be read under the old id it named", async () => {
     const pc = new Pc().refNames(LEGACY).manifestBlocked();
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "old-branch" });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "old-branch" });
     expect(exitCode, out).toBe(0);
     expect(out).toContain("Installed devswha.herdr-web-ui");
   });
@@ -350,7 +350,7 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
   it.concurrent("mentions the star with a link when the PC has no gh", async () => {
     const { out, exitCode } = await new Pc().unattended();
     expect(exitCode).toBe(0);
-    expect(out).toContain("Installed devswha.ovis");
+    expect(out).toContain("Installed devswha.pastir");
     expect(out).toContain(MENTION);
     expect(out).not.toContain(QUESTION);
     expect(out.trimEnd().split("\n").at(-1)).toContain(MENTION);
@@ -361,7 +361,7 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
     const { out, exitCode } = await pc.unattended();
     expect(exitCode).toBe(0);
     expect(out).not.toContain(MENTION);
-    expect(pc.ghCalls()).toEqual(["api --hostname github.com --include user/starred/ovis-sh/ovis"]);
+    expect(pc.ghCalls()).toEqual(["api --hostname github.com --include user/starred/lazartravica/pastir"]);
   });
 
   it.concurrent("gives the link and asks nothing when the account has not starred", async () => {
@@ -382,20 +382,20 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
     expect(pc.ghCalls()).toEqual([]);
   });
 
-  it.concurrent("says the installed commit on a rerun with OVIS_REF, and installs nothing", async () => {
+  it.concurrent("says the installed commit on a rerun with PASTIR_REF, and installs nothing", async () => {
     const pc = new Pc().installed();
     const plugin = join(pc.scratch, "plugin");
     for (const args of [["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "x"]]) {
       expect(await Bun.spawn(["git", "-C", plugin, ...args], { stdout: "ignore", stderr: "inherit" }).exited).toBe(0);
     }
     const head = (await new Response(Bun.spawn(["git", "-C", plugin, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout).text()).trim();
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "feat/x" });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "feat/x" });
     expect(exitCode, out).toBe(0);
     expect(out).toContain(head.slice(0, 12));
     expect(existsSync(join(pc.scratch, "plugin-source"))).toBe(false);
   });
 
-  it.concurrent("says the installed commit on a rerun with OVIS_REF also where mktemp cannot make a file for git's stderr", async () => {
+  it.concurrent("says the installed commit on a rerun with PASTIR_REF also where mktemp cannot make a file for git's stderr", async () => {
     const pc = new Pc().installed();
     const plugin = join(pc.scratch, "plugin");
     for (const args of [["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "x"]]) {
@@ -407,9 +407,9 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
     rmSync(mktemp);
     writeFileSync(mktemp, "#!/bin/sh\necho 'mktemp: failed to create file' >&2\nexit 1\n");
     chmodSync(mktemp, 0o755);
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "feat/x" });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "feat/x" });
     expect(exitCode, out).toBe(0);
-    expect(out).toContain(`the installed checkout is at commit ${head.slice(0, 12)}; OVIS_REF does not move`);
+    expect(out).toContain(`the installed checkout is at commit ${head.slice(0, 12)}; PASTIR_REF does not move`);
   });
 
   it.concurrent("says no commit when herdr names no plugin root, rather than the one of the directory it runs in", async () => {
@@ -419,7 +419,7 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
       expect(await Bun.spawn(["git", "-C", pc.scratch, ...args], { stdout: "ignore", stderr: "inherit" }).exited).toBe(0);
     }
     const here = (await new Response(Bun.spawn(["git", "-C", pc.scratch, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout).text()).trim();
-    const { out } = await pc.unattended({ OVIS_REF: "feat/x" });
+    const { out } = await pc.unattended({ PASTIR_REF: "feat/x" });
     expect(out).toContain("already installed as a herdr plugin");
     expect(out).not.toContain(here.slice(0, 12));
   });
@@ -430,9 +430,9 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
       expect(await Bun.spawn(["git", "-C", pc.scratch, ...args], { stdout: "ignore", stderr: "inherit" }).exited).toBe(0);
     }
     const around = (await new Response(Bun.spawn(["git", "-C", pc.scratch, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout).text()).trim();
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "feat/x" });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "feat/x" });
     expect(exitCode, out).toBe(0);
-    expect(out).toContain("OVIS_REF does not move an installed Ovis");
+    expect(out).toContain("PASTIR_REF does not move an installed Pastir");
     expect(out).not.toContain(around.slice(0, 12));
   });
 
@@ -444,7 +444,7 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
     }
     const head = (await new Response(Bun.spawn(["git", "-C", plugin, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout).text()).trim();
     // git refusing a repository it takes for another user's, with no config of this PC's that trusts every folder
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "feat/x", GIT_TEST_ASSUME_DIFFERENT_OWNER: "1", GIT_CONFIG_GLOBAL: join(pc.scratch, "no-config"), GIT_CONFIG_NOSYSTEM: "1" });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "feat/x", GIT_TEST_ASSUME_DIFFERENT_OWNER: "1", GIT_CONFIG_GLOBAL: join(pc.scratch, "no-config"), GIT_CONFIG_NOSYSTEM: "1" });
     expect(exitCode, out).toBe(0);
     expect(out).toContain("git could not read the installed checkout's commit (fatal: detected dubious ownership");
     expect(out).not.toContain(head.slice(0, 12));
@@ -462,18 +462,18 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
     rmSync(git);
     writeFileSync(git, `#!/bin/sh\necho "warning: unable to access '/nowhere/.config/git/config': Permission denied" >&2\nexec '${Bun.which("git")}' "$@"\n`);
     chmodSync(git, 0o755);
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "feat/x" });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "feat/x" });
     expect(exitCode, out).toBe(0);
-    expect(out).toContain(`the installed checkout is at commit ${head.slice(0, 12)}; OVIS_REF does not move`);
+    expect(out).toContain(`the installed checkout is at commit ${head.slice(0, 12)}; PASTIR_REF does not move`);
     expect(out).not.toContain("unable to access");
   });
 
   it.concurrent("says nothing of git for a plugin folder git says is no repository", async () => {
     const pc = new Pc().installed();
     // nothing above the scratch folder is read as the repository around it
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "feat/x", GIT_CEILING_DIRECTORIES: pc.scratch });
+    const { out, exitCode } = await pc.unattended({ PASTIR_REF: "feat/x", GIT_CEILING_DIRECTORIES: pc.scratch });
     expect(exitCode, out).toBe(0);
-    expect(out).toContain("OVIS_REF does not move an installed Ovis");
+    expect(out).toContain("PASTIR_REF does not move an installed Pastir");
     expect(out).not.toContain("git could not read");
   });
 
@@ -529,7 +529,7 @@ describe.skipIf(platform() === "win32")("install.sh and the browser", () => {
     expect(await pc.opened(false)).toBeNull();
   });
 
-  for (const [name, env] of [["OVIS_NO_OPEN", { OVIS_NO_OPEN: "1" }], ["CI", { CI: "1" }]] as const) {
+  for (const [name, env] of [["PASTIR_NO_OPEN", { PASTIR_NO_OPEN: "1" }], ["CI", { CI: "1" }]] as const) {
     it.concurrent(`opens nothing with ${name} set, and says where the app is`, async () => {
       const pc = new Pc().running();
       const { out, exitCode } = await pc.unattended({ DISPLAY: ":0", ...env });
@@ -647,7 +647,7 @@ describe.skipIf(platform() !== "linux" || !Bun.which("script"))("install.sh at a
 
   for (const observeAfterExit of [false, true]) it.concurrent(`goes on by itself when nobody is at the terminal${observeAfterExit ? ", even when its output is read after it exits" : ""}`, async () => {
     const pc = new Pc("not");
-    const { asked, exitCode } = await pc.atTerminal(null, { OVIS_STAR_READ_TIMEOUT_SECONDS: "0.1" }, undefined, false, observeAfterExit);
+    const { asked, exitCode } = await pc.atTerminal(null, { PASTIR_STAR_READ_TIMEOUT_SECONDS: "0.1" }, undefined, false, observeAfterExit);
     expect(asked).toBe(true);
     expect(exitCode).toBe(0);
     expect(pc.answerRead()).toBe(142);

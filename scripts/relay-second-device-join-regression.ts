@@ -4,7 +4,7 @@ import { visitPcList } from "./relay-qa-list.ts";
  * m1-box noted Seen recently (the account heard from it) and desk2 with no word (never heard from), never On by the account's word
  * alone nor Needs approval (its own page asks for that), and joins one from that PC's own page: m1-box, which the directory heard from, asks to
  * join (the join sheet); desk2, never seen and new in the account, takes the number its own screen shows (the new
- * sheet). Escape leaves the sheet for the front page. The shell is the real build on https://app.ovis.sh (routed
+ * sheet). Escape leaves the sheet for the front page. The shell is the real build on https://app.pastir.invalid (routed
  * here), the account service the in-memory fake with the directory answered here and no device-key route (404, as one
  * without device keys answers), so a PC's page offers its join sheet instead of opening by the account's key; no relay
  * or PC takes part (every WebSocket is closed at once), so nothing is paired.
@@ -28,7 +28,7 @@ import { closeMarked, whileOpen } from "./relay-qa-teardown.ts";
 // the page shows Korean in some runs: its dictionary loads on demand (src/lib/i18n.ts)
 await loadLanguage("ko");
 
-const APP = "https://app.ovis.sh";
+const APP = "https://app.pastir.invalid";
 const evidence = process.env["UI_EVIDENCE_DIR"] || null;
 if (evidence) mkdirSync(evidence, { recursive: true });
 const root = join(import.meta.dir, "..");
@@ -38,7 +38,7 @@ const machines = [{ label: "m1-box", seenAgo: 30_000 }, { label: "desk2", seenAg
   return { ...spec, server_id: deriveServerId(publicKey), public_key: Buffer.from(publicKey).toString("hex") };
 });
 const directory = () => machines.map((pc) => ({
-  server_id: pc.server_id, label: pc.label, public_key: pc.public_key, relay: "wss://relay.ovis.sh",
+  server_id: pc.server_id, label: pc.label, public_key: pc.public_key, relay: "wss://relay.pastir.invalid",
   added_at: new Date(Date.now() - 2 * 60_000).toISOString(),
   last_seen_at: pc.seenAgo === null ? null : new Date(Date.now() - pc.seenAgo).toISOString(),
 }));
@@ -49,7 +49,7 @@ const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnim
 
 const laneShell = join(root, "dist-shell");
 let shellDir = process.env["SHELL_DIR"] || (existsSync(join(laneShell, "index.html")) ? laneShell : null);
-const built = shellDir === null ? mkdtempSync(join(tmpdir(), "ovis-second-device-join-")) : null;
+const built = shellDir === null ? mkdtempSync(join(tmpdir(), "pastir-second-device-join-")) : null;
 let code = 0;
 try {
   if (built !== null) {
@@ -77,11 +77,11 @@ try {
         const fake = new FakeAccountService();
         const errors: string[] = [];
         await context.route(/.*/, async (route) => { errors.push(`unexpected request ${route.request().url()}`); await route.abort(); });
-        await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, async (route) => {
+        await context.route(/^https:\/\/app\.pastir\.sh\//, whileOpen(context, async (route) => {
           const url = new URL(route.request().url());
           await route.fulfill({ response: await route.fetch({ url: `http://127.0.0.1:${site.port}${url.pathname}${url.search}` }) });
         }));
-        await context.route(/^https:\/\/account\.ovis\.sh\//, async (route) => {
+        await context.route(/^https:\/\/account\.pastir\.sh\//, async (route) => {
           const request = route.request();
           const cors = { "access-control-allow-origin": APP, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };
           if (request.method() === "OPTIONS") { await route.fulfill({ status: 204, headers: cors }); return; }
@@ -100,7 +100,7 @@ try {
           await route.fulfill({ status: answer.status, headers: { ...Object.fromEntries(answer.headers), ...cors }, body: Buffer.from(await answer.arrayBuffer()) });
         });
         await context.routeWebSocket(/.*/, (ws) => { ws.close(); });
-        await context.addInitScript(({ theme, language }) => { localStorage.setItem("ovis:settings", JSON.stringify({ theme, language })); }, { theme, language });
+        await context.addInitScript(({ theme, language }) => { localStorage.setItem("pastir:settings", JSON.stringify({ theme, language })); }, { theme, language });
         const page = await context.newPage();
         page.setDefaultTimeout(20_000);
         page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));

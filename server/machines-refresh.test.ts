@@ -333,7 +333,7 @@ describe("machine snapshot refresh races", () => {
       });
     });
     const before = Date.now();
-    // the PC's own Ovis names a time of its own clock: it is dropped
+    // the PC's own Pastir names a time of its own clock: it is dropped
     let told = next();
     send({ type: "pane-status", pane_id: "fixture:p1", agent_status: "working", changed_at: 99 });
     expect(await told).not.toHaveProperty("changed_at");

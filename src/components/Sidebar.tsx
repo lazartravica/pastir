@@ -48,7 +48,7 @@ import { currentSidebarPins, pinnedGroupIds, pinnedWorkspaceIds, pruneWorkspaceP
 
 const ERROR_NOTE_MS = 5000;
 
-const worktreeCollapsedKey = (machineId: string, repoKey: string) => `ovis:worktree-group-collapsed:${machineId}:${repoKey}`;
+const worktreeCollapsedKey = (machineId: string, repoKey: string) => `pastir:worktree-group-collapsed:${machineId}:${repoKey}`;
 export function storedWorktreeCollapsed(machineId: string, repoKeys: string[]): Set<string> {
   const collapsed = new Set<string>();
   try {
@@ -57,7 +57,7 @@ export function storedWorktreeCollapsed(machineId: string, repoKeys: string[]): 
   return collapsed;
 }
 
-const agentsFoldKey = (machineId: string) => `ovis:workspace-agents-folded:${machineId}`;
+const agentsFoldKey = (machineId: string) => `pastir:workspace-agents-folded:${machineId}`;
 export function storedAgentsFolded(machineId: string): Set<string> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(agentsFoldKey(machineId)) ?? "[]");
@@ -65,7 +65,7 @@ export function storedAgentsFolded(machineId: string): Set<string> {
   } catch { return new Set(); }
 }
 
-const backgroundFoldKey = (machineId: string) => `ovis:workspaces-background-collapsed:${machineId}`;
+const backgroundFoldKey = (machineId: string) => `pastir:workspaces-background-collapsed:${machineId}`;
 export function storedBackgroundFolded(machineId: string): boolean {
   try {
     return localStorage.getItem(backgroundFoldKey(machineId)) !== "0";
@@ -255,7 +255,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   const machineId = useMachineId();
   const pressPane = useContext(PanePressContext);
   // what the PC's herdr answers for its workspaces (lib/machineContext.tsx): herdr-core has no worktrees, and
-  // renames and reorders them only where Ovis keeps its layout
+  // renames and reorders them only where Pastir keeps its layout
   const { rename: renameOffered, move: moveOffered, arrange, worktrees: worktreesOffered } = useAppLayout();
   const activity = useSidebarActivity();
   const { closeWorkspace, listWorktrees, moveWorkspace, readWorktreeInventory, removeWorktree, renameWorkspace } = useMachineApi();

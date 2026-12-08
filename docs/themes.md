@@ -2,7 +2,7 @@
 
 [← User guide](guide.md)
 
-Besides its built-in themes, Ovis draws a theme you import from a file: **Settings > Appearance >
+Besides its built-in themes, Pastir draws a theme you import from a file: **Settings > Appearance >
 Theme file > Import**. A theme file holds colors and nothing else. No code or CSS is read from
 it, so a file from someone else can change how the app looks and nothing more.
 
@@ -24,7 +24,7 @@ are the same name.
 A theme is the sixteen colors of a [Base16](https://github.com/chriskempson/base16) scheme,
 `base00` to `base0F`, each written `#rrggbb` (the `#` may be left out):
 
-| Color | What Ovis draws with it |
+| Color | What Pastir draws with it |
 |---|---|
 | `base00` | The background: the page, the sidebar and panels, the terminal |
 | `base01` | Raised surfaces: cards, menus, input fields |
@@ -44,7 +44,7 @@ A theme is the sixteen colors of a [Base16](https://github.com/chriskempson/base
 Every other color the app uses (hover steps, tints, shadows, a light theme's terminal colors) is
 derived from these.
 
-**Colors are adjusted until they can be read.** Ovis holds an imported theme to the same contrast
+**Colors are adjusted until they can be read.** Pastir holds an imported theme to the same contrast
 floors as its own themes: 4.5:1 for text, code and status colors on the surfaces they sit on, 3:1
 for the idle status dot. A color under its floor keeps its hue and is made lighter or darker by
 the smallest step that clears the floor. The text takes such a step to stay readable on the

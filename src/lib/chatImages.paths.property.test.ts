@@ -15,8 +15,8 @@ function paths(text: string): readonly string[] {
 
 test("spaced upload paths remain complete and separate in gallery order (#2640)", () => {
   fc.assert(fc.property(word, word, extension, (folder, stem, ext) => {
-    const first = `/docs/${folder} images/.ovis/${stem}-${stamp}.${ext}`;
-    const second = `D:\\${folder} images\\.ovis\\other-${stamp}.${ext}`;
+    const first = `/docs/${folder} images/.pastir/${stem}-${stamp}.${ext}`;
+    const second = `D:\\${folder} images\\.pastir\\other-${stamp}.${ext}`;
     expect(paths(`See @${first} and @${second} please`)).toEqual([first, second]);
   }));
 });

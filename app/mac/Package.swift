@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "OvisMac",
+    name: "PastirMac",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "OvisMac", path: "Sources/OvisMac"),
-        .testTarget(name: "OvisMacTests", dependencies: ["OvisMac"], path: "Tests/OvisMacTests"),
+        .executableTarget(name: "PastirMac", path: "Sources/PastirMac"),
+        .testTarget(name: "PastirMacTests", dependencies: ["PastirMac"], path: "Tests/PastirMacTests"),
     ]
 )

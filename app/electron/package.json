@@ -1,13 +1,13 @@
 {
-  "name": "ovis-desktop",
-  "productName": "Ovis",
-  "desktopName": "ovis.desktop",
+  "name": "pastir-desktop",
+  "productName": "Pastir",
+  "desktopName": "pastir.desktop",
   "private": true,
   "version": "0.0.0",
   "description": "Run your coding agents and follow them from this computer, a browser or your phone",
   "author": "devswha",
   "license": "MIT",
-  "homepage": "https://ovis.sh",
+  "homepage": "https://pastir.invalid",
   "main": "out/main.js",
   "scripts": {
     "stage": "bun scripts/build.ts stage",

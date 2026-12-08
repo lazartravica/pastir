@@ -112,9 +112,9 @@ describe("the admission before a first link", () => {
 
   async function pairing(options: Options = {}) {
     const identity = generateKeyPair();
-    const offer = { v: 1 as const, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.ovis.sh", name: "Desk", ...(options.codeless ? {} : { code: "123456" }), ...(options.mark ? { admission: 1 as const } : {}) };
+    const offer = { v: 1 as const, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.pastir.invalid", name: "Desk", ...(options.codeless ? {} : { code: "123456" }), ...(options.mark ? { admission: 1 as const } : {}) };
     const accountStore = memoryAccountStore();
-    const sessionOf = (account: string) => ({ service: "https://account.ovis.sh", account, provider: "github" as const, access_token: `access-${account}`, refresh_token: `refresh-${account}`, expires_at: Date.now() + 3_600_000 });
+    const sessionOf = (account: string) => ({ service: "https://account.pastir.invalid", account, provider: "github" as const, access_token: `access-${account}`, refresh_token: `refresh-${account}`, expires_at: Date.now() + 3_600_000 });
     if (!options.signedOut) await accountStore.set("session", sessionOf("acct-test"));
     const key = await accountStore.key();
     const { code: _code, admission: _mark, ...pairedOffer } = offer;
@@ -220,8 +220,8 @@ describe("the admission before a first link", () => {
     // the tab's memory of the reloads it made for a newer PC (skew.ts reloadOnce)
     if (options.pcVersion !== undefined) (window as unknown as { sessionStorage: Storage }).sessionStorage = sessionStorage;
     await mountRelayShell({
-      container: Object.create(null), entryUrl: options.reopen ? `https://app.ovis.sh/s/${offer.server_id}/` : encodeOffer(offer, "https://app.ovis.sh"), shellVersion: "1.0.0", store, accountStore,
-      accountService: "https://account.ovis.sh",
+      container: Object.create(null), entryUrl: options.reopen ? `https://app.pastir.invalid/s/${offer.server_id}/` : encodeOffer(offer, "https://app.pastir.invalid"), shellVersion: "1.0.0", store, accountStore,
+      accountService: "https://account.pastir.invalid",
       accountFetch: async (input, init) => {
         const path = new URL(String(input instanceof Request ? input.url : input)).pathname;
         const bearer = new Headers(init?.headers).get("authorization");
@@ -768,7 +768,7 @@ describe("the admission before a first link", () => {
     await run.markedReadHeld;
     // another tab forgets the PC, and the same link is opened again here: the first attempt ends, and the second pairs
     await run.store.remove(run.offer.server_id);
-    const link = new URL(encodeOffer(run.offer, "https://app.ovis.sh"));
+    const link = new URL(encodeOffer(run.offer, "https://app.pastir.invalid"));
     Object.assign(window.location, { href: link.href, hash: link.hash });
     window.dispatchEvent(new Event("hashchange"));
     await until(() => run.current().state.kind === "confirm" && (run.current().state as { account?: string }).account !== "checking");

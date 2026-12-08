@@ -1,5 +1,5 @@
 /**
- * The owner's own Ovis mascot (owner-made, 2026-11; source kit ovis-vector-kit): the navy sheep's
+ * The owner's own Pastir mascot (owner-made, 2026-11; source kit pastir-vector-kit): the navy sheep's
  * paths, its eight props and the expression tracks the engine in mascot.ts plays. The eye contours
  * keep every second pose and point, to one decimal, which the engine's cubic interpolation draws
  * the same at app sizes. Generated once from the kit; edit the kit, not these numbers.

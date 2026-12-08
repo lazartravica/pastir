@@ -22,7 +22,7 @@ async function server(accountOpensAll: boolean) {
   if (!identity) throw new Error("the fixture has no relay identity");
   const token = service.issueToken(ACCOUNT);
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   service.registerDevice(ACCOUNT, await exportAccountKey(pair.publicKey), "Laptop");
   return { service, services, member, identity, token, fixture };
@@ -39,7 +39,7 @@ describe("S2-24 the server wires the whole read only under the release flag (G1,
 
 
 
-  test("G1: with OVIS_ACCOUNT_OPENS_ALL on, the PC's mailbox reads and commits the account's snapshot", async () => {
+  test("G1: with PASTIR_ACCOUNT_OPENS_ALL on, the PC's mailbox reads and commits the account's snapshot", async () => {
     const { service, services } = await server(true);
     expect(services.devices.account()).toBe(ACCOUNT);
     expect(await services.accountMailbox.readSnapshot()).toMatchObject({ committed: true });

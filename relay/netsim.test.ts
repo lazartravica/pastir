@@ -32,7 +32,7 @@ function deviceStore(offer: RelayOffer, device: Awaited<ReturnType<typeof relayD
   };
 }
 
-/** Attaches a simulated direct listener speaking the same Noise + Ovis Mux v1 protocol as DirectCarrier. */
+/** Attaches a simulated direct listener speaking the same Noise + Pastir Mux v1 protocol as DirectCarrier. */
 function makeDirectSim(fixture: ReturnType<typeof relayFixture>, identity: ReturnType<typeof loadRelayIdentity>, profile: NetProfile) {
   const links: SimLink[] = [];
   cleanups.push(() => { for (const link of links) link.dispose(); });

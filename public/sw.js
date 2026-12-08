@@ -1,4 +1,4 @@
-// Service worker for Ovis. Policy: navigations are network-first (so a
+// Service worker for Pastir. Policy: navigations are network-first (so a
 // fresh build always wins when online) falling back to the cached shell when
 // offline; static assets (hashed bundles, icons, favicons) are cache-first since
 // they are content-addressed or rarely change. The web manifest is not: its URL
@@ -12,11 +12,11 @@
 // until this one holds a shell and the files it starts with: the page that brought this worker
 // was loaded through the old one, and its shell, bundles and font chunks are all there. Deleted
 // at activation, the first reload without a network would find no shell at all.
-const CACHE_NAME = "ovis-v5-mono";
+const CACHE_NAME = "pastir-v5-mono";
 const BUILD = "";
 const BUILD_FILES = null;
 const CACHE = BUILD ? `${CACHE_NAME}-${BUILD}` : CACHE_NAME;
-const FILES = "ovis-files-v1";
+const FILES = "pastir-files-v1";
 const buildFiles = BUILD_FILES ? new Set(BUILD_FILES) : null;
 
 function ofThisBuild(pathname) {
@@ -106,7 +106,7 @@ async function cachedShell() {
   return (await keptShell())?.response;
 }
 
-const FRESH_SHELL = "/__ovis-fresh-shell";
+const FRESH_SHELL = "/__pastir-fresh-shell";
 const KEPT_SHELL_MS = 24 * 60 * 60 * 1000;
 
 async function takeFreshRequest() {
@@ -130,7 +130,7 @@ async function keptShell() {
 const RELAY_RESOURCES = null;
 
 if (RELAY_RESOURCES) self.addEventListener("message", (event) => {
-  if (event.data?.type === "ovis-relay-resources-v1") event.ports[0]?.postMessage({ type: "ovis-relay-resources-v1" });
+  if (event.data?.type === "pastir-relay-resources-v1") event.ports[0]?.postMessage({ type: "pastir-relay-resources-v1" });
 });
 
 /** A page of this PC's app: its scope on this origin, not its render host or a file under `~`. */
@@ -159,7 +159,7 @@ async function relayResourceResponse(event, target) {
   const { request } = event;
   const scope = new URL(self.registration.scope).pathname;
   if (!(await askedByThisPc(event, scope))) {
-    return new Response("Open this file from Ovis.", { status: 403, headers: { "cache-control": "no-store" } });
+    return new Response("Open this file from Pastir.", { status: 403, headers: { "cache-control": "no-store" } });
   }
   const windows = await self.clients.matchAll({ type: "window" });
   for (const client of windows) {
@@ -222,13 +222,13 @@ async function relayResourceResponse(event, target) {
         if (!body) finish();
       };
       client.postMessage({
-        type: "ovis-relay-resource", id: crypto.randomUUID(), serverId: scope.split("/")[2],
+        type: "pastir-relay-resource", id: crypto.randomUUID(), serverId: scope.split("/")[2],
         target, headers: [...request.headers].filter(([name]) => RELAY_RESOURCES.requestHeaders.includes(name)),
       }, [channel.port2]);
     });
     if (answer) return answer;
   }
-  return new Response("Open this PC in Ovis to load its files.", { status: 503, headers: { "cache-control": "no-store" } });
+  return new Response("Open this PC in Pastir to load its files.", { status: 503, headers: { "cache-control": "no-store" } });
 }
 
 self.addEventListener("fetch", (event) => {
@@ -410,7 +410,7 @@ self.addEventListener("push", (event) => {
       const watching = windows.some((client) => client.visibilityState === "visible" && ofThisPc(client.url));
       const earlier = await earlierAlerts(tag);
       const answers = answerButtons(payload);
-      await self.registration.showNotification(payload.title || "Ovis", {
+      await self.registration.showNotification(payload.title || "Pastir", {
         body: payload.body || "",
         tag,
         renotify: !watching,
@@ -419,7 +419,7 @@ self.addEventListener("push", (event) => {
         data: {
           pane_id: payload.pane_id || null, machine_id: payload.machine_id || "local", workspace_id: payload.workspace_id || null, alert_id: alertId,
           ...(payload.kind ? { kind: payload.kind } : {}),
-          ...(answers ? { prompt_id: payload.prompt_id, actions: answers, title: payload.title || "Ovis", tag } : {}),
+          ...(answers ? { prompt_id: payload.prompt_id, actions: answers, title: payload.title || "Pastir", tag } : {}),
         },
         icon: "/icons/icon-192.png?v=mono1",
         // Android's status bar and small icon: white on transparent, or Chrome's bell
@@ -509,7 +509,7 @@ self.addEventListener("notificationclick", (event) => {
 
 function openRelayDatabase() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("ovis-relay", 2);
+    const request = indexedDB.open("pastir-relay", 2);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains("devices")) db.createObjectStore("devices", { keyPath: "server_id" });

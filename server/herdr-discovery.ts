@@ -22,7 +22,7 @@ const currentHost = (): HerdrDiscoveryHost => ({ home: process.env.HOME || homed
 
 /** The isolated herdr sessions this app's own tests and checks start (scripts/test-herdr.ts, scripts/check.ts, the demo). */
 export function testHerdrSession(name: string): boolean {
-  return /^(?:ovis-test(?:-[a-zA-Z0-9_-]*)?|ovis-demo|check-[0-9a-f]{6}(?:-\d+)?)$/.test(name);
+  return /^(?:pastir-test(?:-[a-zA-Z0-9_-]*)?|pastir-demo|check-[0-9a-f]{6}(?:-\d+)?)$/.test(name);
 }
 
 /**

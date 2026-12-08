@@ -792,7 +792,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         const onLink = term.element?.querySelector(".xterm-screen")?.classList.contains("xterm-cursor-pointer") === true;
         // OpenCode reads the mouse and selects inside the panel a drag starts in, as in a native terminal
         // (#2362). Codex selects through the history of its alternate screen and scrolls it while a drag is
-        // held past an edge, where Ovis's selection stops at the screen (#2384), but it copies only with OSC 52,
+        // held past an edge, where Pastir's selection stops at the screen (#2384), but it copies only with OSC 52,
         // which herdr's attach drops: a device hands it the drag only by choice (Settings, codexDrag). A plain
         // press is the program's, drags included, as a click is, and it clears a selection made here. herdr
         // reports which agent runs, never a program's mouse mode, so this goes by the agent.
@@ -886,7 +886,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
           programPress = null;
           if (press?.pane == null || press.pane !== paneRef.current) return;
           if (mayReserveCopy()) reserveCopy(press.pane);
-          // Codex's drag made Codex's own selection: on herdr its copy never reaches this device, and Ovis
+          // Codex's drag made Codex's own selection: on herdr its copy never reaches this device, and Pastir
           // cannot quote what it cannot read, so the way that does both is said where the drag ended
           if (press.codex && press.moved && socketRef.current?.hasTerminalHistory() !== true) {
             const t = tRef.current; // the language of now, not of the attach
@@ -1514,7 +1514,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
               onInputRowFrameRef.current();
               if (typeof __HERDR_TEST_HOOKS__ === "boolean" && __HERDR_TEST_HOOKS__ && stamp.synchronized && message.flow) {
                 // The write callback has parsed the complete synchronized update in this xterm grid.
-                host.dispatchEvent(new CustomEvent("ovis:test-terminal-frame", { bubbles: true,
+                host.dispatchEvent(new CustomEvent("pastir:test-terminal-frame", { bubbles: true,
                   detail: { pane: owner, cols: term.cols, rows: term.rows, replay: message.replay === true, stream: message.flow.stream_id } }));
               }
             }
@@ -1632,7 +1632,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
           if (message.code === "attach_failed") {
             if (message.pane_id !== undefined && message.pane_id !== paneRef.current) return;
             invalidateArrowModes();
-            setOutputError(t("herdr could not be started on the server, so this terminal cannot attach. Put herdr on the server's PATH or set OVIS_HERDR_BIN to its full path."));
+            setOutputError(t("herdr could not be started on the server, so this terminal cannot attach. Put herdr on the server's PATH or set PASTIR_HERDR_BIN to its full path."));
             setEnded(true);
             term.options.disableStdin = true;
             setConnected(socket.connected);
@@ -1662,7 +1662,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
             }
             return;
           }
-          writeOutput(`\r\n\u001b[31m[Ovis] ${message.code}: ${message.message}\u001b[0m\r\n`);
+          writeOutput(`\r\n\u001b[31m[Pastir] ${message.code}: ${message.message}\u001b[0m\r\n`);
         }
         setConnected(socket.connected);
         setConversationPushes(socket.conversationPushes());

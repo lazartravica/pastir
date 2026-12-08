@@ -106,9 +106,9 @@ describe("pairing with a typed code on the device", () => {
 });
 
 describe("the relay a copy of the hosted shell looks codes up on", () => {
-  const page = (content: string | null) => ({ querySelector: (selector: string) => selector === 'meta[name="ovis-relay"]' && content !== null ? { getAttribute: (name: string) => name === "content" ? content : null } : null });
+  const page = (content: string | null) => ({ querySelector: (selector: string) => selector === 'meta[name="pastir-relay"]' && content !== null ? { getAttribute: (name: string) => name === "content" ? content : null } : null });
 
-  it("is the page's ovis-relay meta when it is a wss origin, else none, and Ovis's global relay is used", () => {
+  it("is the page's pastir-relay meta when it is a wss origin, else none, and Pastir's global relay is used", () => {
     expect(shellRelayOf(page("wss://relay.example"))).toBe("wss://relay.example");
     for (const not of [null, "", "https://relay.example", "wss://relay.example/path"]) expect(shellRelayOf(page(not))).toBeUndefined();
   });

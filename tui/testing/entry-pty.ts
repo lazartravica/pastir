@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { settledWithin, type Tail } from "./drain.ts";
 import { answerQueries, gridText, runSupervised, screenOutput, type PtyRun, type SupervisedRun } from "./pty.ts";
 
-export const SOURCE_OVIS = [process.execPath, join(import.meta.dir, "../../scripts/plugin.ts")] as const;
+export const SOURCE_PASTIR = [process.execPath, join(import.meta.dir, "../../scripts/plugin.ts")] as const;
 /** The transcript an entry run keeps by default: past it the run is ended and every wait rejects. */
 export const ENTRY_MAX_OUTPUT_CHARS = 16 * 1024 * 1024;
 export const DETACH = "\x02q";
@@ -17,12 +17,12 @@ export const HOST_ANSWERS = [
 export function entryEnv(folder: { readonly root: string; readonly env: Record<string, string> }, bin?: string): Record<string, string> {
   return {
     ...folder.env,
-    ...(bin ? { OVIS_HC_BIN: bin } : {}),
+    ...(bin ? { PASTIR_HC_BIN: bin } : {}),
     TERM: "xterm-256color", COLORTERM: "truecolor", PORT: "1", TMPDIR: folder.root,
     HERDR_TEST_SESSION: `entry-${process.pid}`,
     HERDR_PLUGIN_CONFIG_DIR: join(folder.root, "plugin-config"),
     HERDR_PLUGIN_STATE_DIR: join(folder.root, "plugin-state"),
-    OVIS_TUI_STATE_DIR: join(folder.root, "tui-state"),
+    PASTIR_TUI_STATE_DIR: join(folder.root, "tui-state"),
   };
 }
 

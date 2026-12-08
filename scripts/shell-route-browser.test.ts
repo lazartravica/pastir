@@ -33,15 +33,15 @@ test("the browser carries a shell command across reload and returns to the list 
     await page.goto("https://fixture.test/");
     await page.locator("#go").click();
     await page.locator('body[data-path="/s/pc/"]').waitFor({ timeout: 3000 });
-    expect(await page.evaluate(() => history.state.ovisRoute)).toEqual({ visited: true, launchedPc: "pc" });
+    expect(await page.evaluate(() => history.state.pastirRoute)).toEqual({ visited: true, launchedPc: "pc" });
     await page.locator("#go").click();
     await page.locator('body[data-fragment="#join"]').waitFor({ timeout: 3000 });
     await page.goBack();
-    await page.waitForFunction(() => location.pathname === "/" && history.state?.ovisRoute?.visited === true, null, { timeout: 3000 });
+    await page.waitForFunction(() => location.pathname === "/" && history.state?.pastirRoute?.visited === true, null, { timeout: 3000 });
     expect(new URL(page.url()).hash).toBe("#my-pcs");
     await page.reload();
     await page.locator('body[data-path="/"]').waitFor({ timeout: 3000 });
-    expect(await page.evaluate(() => history.state.ovisRoute)).toEqual({ visited: true });
+    expect(await page.evaluate(() => history.state.pastirRoute)).toEqual({ visited: true });
   } finally { await browser.close(); }
 }, 15000);
 

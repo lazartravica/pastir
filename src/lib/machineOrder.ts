@@ -9,11 +9,11 @@ import { serverIdOfPath, shellMode } from "./shellMode.ts";
 interface HasId { id: string }
 
 /**
- * Kept in a key of its own, as the hidden PCs are (`ovis:hidden-pcs`), never in ovis:settings: a tab
+ * Kept in a key of its own, as the hidden PCs are (`pastir:hidden-pcs`), never in pastir:settings: a tab
  * still on an older version rewrites that record whole and would erase a field it does not know
  * (docs/development.md, Stored-format changes).
  */
-export const MACHINE_ORDER_KEY = "ovis:pc-order";
+export const MACHINE_ORDER_KEY = "pastir:pc-order";
 
 /**
  * The key of this page's order. The ids are the page's own (`local` is the PC whose page is open), so a

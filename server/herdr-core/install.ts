@@ -64,14 +64,14 @@ export async function installHc(options: InstallHcOptions): Promise<InstalledHc>
   if (options.home === "") throw new Error("no home folder to install herdr-core into (HOME is not set)");
   const bin = join(options.home, ".local", "bin");
   const dest = join(bin, "herdr-core");
-  if (present(dest)) throw new Error(`${dest} is already there; Ovis does not replace it`);
+  if (present(dest)) throw new Error(`${dest} is already there; Pastir does not replace it`);
 
   const response = await (options.fetch ?? fetch)(target.url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`downloading herdr-core failed (HTTP ${response.status})`);
   const archive = await boundedBody(response, ARCHIVE_LIMIT);
   if (createHash("sha256").update(archive).digest("hex") !== target.sha256) throw new Error("the herdr-core download does not match its checksum");
 
-  const work = mkdtempSync(join(tmpdir(), "ovis-hc-"));
+  const work = mkdtempSync(join(tmpdir(), "pastir-hc-"));
   let mark: string;
   try {
     // unzipped here: GNU tar would need a gzip on the PATH
@@ -92,7 +92,7 @@ export async function installHc(options: InstallHcOptions): Promise<InstalledHc>
     mkdirSync(bin, { recursive: true, mode: 0o755 });
     // copied in beside its place and asked again there (a home mounted noexec runs nothing), then linked
     // there: a herdr-core that appeared meanwhile is never replaced
-    const staged = join(bin, `.herdr-core.ovis-${randomUUID().slice(0, 8)}`);
+    const staged = join(bin, `.herdr-core.pastir-${randomUUID().slice(0, 8)}`);
     try {
       writeFileSync(staged, await Bun.file(unpacked).bytes(), { mode: 0o755 });
       chmodSync(staged, 0o755);

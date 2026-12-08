@@ -22,7 +22,7 @@ afterEach(() => {
 
 it("skips a check whose start this browser cannot record, rather than calling the PC unreachable", async () => {
   const pair = generateKeyPair();
-  const pc: ProbeTarget = { server_id: deriveServerId(pair.publicKey), server_public_key: exportPublicKey(pair.publicKey), relay: "wss://relay.ovis.sh" };
+  const pc: ProbeTarget = { server_id: deriveServerId(pair.publicKey), server_public_key: exportPublicKey(pair.publicKey), relay: "wss://relay.pastir.invalid" };
   const sockets: string[] = [];
   const found = await budgetedProbe({ id: pc.server_id, rotate: true, replacement: false, live: () => true, signal: new AbortController().signal,
     relay: dial => checkPc(pc, { relay: url => dial(() => { sockets.push(url); throw new Error("no relay in this test"); }) }) });

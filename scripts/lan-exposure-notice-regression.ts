@@ -50,7 +50,7 @@ async function read(browser: Browser, root: string, hostname: string): Promise<F
   const stateDir = join(root, hostname === "0.0.0.0" ? "exposed" : "loopback");
   mkdirSync(stateDir, { recursive: true });
   // no token and nothing paired in both cases: the only difference is where it is reachable.
-  // The token is pinned empty so a OVIS_TOKEN in the runner's environment cannot gate it.
+  // The token is pinned empty so a PASTIR_TOKEN in the runner's environment cannot gate it.
   const server = createServer({ port: 0, hostname, stateDir, token: "" });
   try {
     return await withBrowserPage(browser, {

@@ -17,7 +17,7 @@ describe("account carrier renewal", () => {
     const identity = generateKeyPair();
     const offer = { v: 1 as const, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.test", name: "Desk" };
     const accountStore = memoryAccountStore();
-    await accountStore.set("session", { service: "https://account.ovis.sh", account: "acct-test", provider: "github", access_token: "access", refresh_token: "refresh", expires_at: Date.now() + 3_600_000 });
+    await accountStore.set("session", { service: "https://account.pastir.invalid", account: "acct-test", provider: "github", access_token: "access", refresh_token: "refresh", expires_at: Date.now() + 3_600_000 });
     const key = await accountStore.key();
     let device: SavedDevice = { ...offer, device_id: "12".repeat(8), private_key: key.private_key, public_spki: key.public_spki, label: "Phone" };
     const store: ShellDeviceStore = {
@@ -49,8 +49,8 @@ describe("account carrier renewal", () => {
     }
     const opened = new LinkingTransport(offer);
     const controller = createAccountController({
-      container: Object.create(null), entryUrl: `https://app.ovis.sh/s/${offer.server_id}/`, store, accountStore,
-      accountService: "https://account.ovis.sh", accountFetch: async () => Response.json({ pcs: [] }),
+      container: Object.create(null), entryUrl: `https://app.pastir.invalid/s/${offer.server_id}/`, store, accountStore,
+      accountService: "https://account.pastir.invalid", accountFetch: async () => Response.json({ pcs: [] }),
       renderApp: () => ({ render() {}, unmount() {} }),
     }, { active: () => false, changed: async () => {}, outdated: () => new Set() });
     try {

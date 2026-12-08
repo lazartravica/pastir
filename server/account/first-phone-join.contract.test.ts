@@ -40,7 +40,7 @@ async function boundPc(platform: NodeJS.Platform): Promise<Pc> {
   if (named.status !== 204) throw new Error(`The account was not named: ${named.status} ${JSON.stringify(named.body)}`);
   const token = made.account.issueToken("acct_1", { twoStep: true });
   const call = (path: string, method: string) => made.account.fetch(new Request(`https://account.test${path}`, { method, headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify(method === "PUT" ? { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" } : {}) }));
+    body: JSON.stringify(method === "PUT" ? { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" } : {}) }));
   await call(`/v1/pcs/${identity.server_id}`, "PUT");
   await call(`/v1/pcs/${identity.server_id}/admit`, "POST");
   const pressed = await made.local("/api/account/one-press", { method: "POST", headers: { ...own, "x-herdr-machine": "1" }, body: { account: "acct_1" } });
@@ -169,10 +169,10 @@ test("#16: a members join waits in the PC's own window for the typed number, one
 
 });
 
-/** What `ovis approve` sends from this PC's terminal (scripts/plugin.ts approvePairings): loopback, the same origin, x-herdr-machine. */
+/** What `pastir approve` sends from this PC's terminal (scripts/plugin.ts approvePairings): loopback, the same origin, x-herdr-machine. */
 const terminal = (pc: Pc) => ({ ...own, "x-herdr-machine": "1", "x-herdr-update": "1", origin: `http://127.0.0.1:${pc.app.port}` });
 
-test("#28: ovis approve, at this PC's terminal, lists a members join without its digits and lets it in with the six digits typed", async () => {
+test("#28: pastir approve, at this PC's terminal, lists a members join without its digits and lets it in with the six digits typed", async () => {
   const pc = await startedPc("darwin", [(await memberRow("acct_1")).row]);
   await firstPairingRead(pc);
   const device = await phone();

@@ -22,16 +22,16 @@ export const nativeAssets = (asset: (build: PtyAsset) => ReleaseAsset): NativeAs
 });
 
 /**
- * A native binary signed beside the server but outside ovis-server.json, which stays byte-identical for every older
+ * A native binary signed beside the server but outside pastir-server.json, which stays byte-identical for every older
  * reader: its own document (`schema: 1, version, serverSha256, assets`) and `.sig`, by the same key.
  */
 export interface Companion<B extends string = string> { manifest: string; label: string; builds: readonly B[]; file(build: B): string }
 export const KEEPER: Companion<PtyAsset> = {
-  manifest: "ovis-acp-keeper-server.json", label: "keeper", builds: PTY_ASSETS, file: (build) => `ovis-acp-keeper-${build}`,
+  manifest: "pastir-acp-keeper-server.json", label: "keeper", builds: PTY_ASSETS, file: (build) => `pastir-acp-keeper-${build}`,
 };
 export const LAUNCHER: Companion<LauncherAsset> = {
-  manifest: "ovis-launcher-server.json", label: "launcher", builds: LAUNCHER_ASSETS,
-  file: (build) => `ovis-launcher-${build}${build === "windows-x64" ? ".exe" : ""}`,
+  manifest: "pastir-launcher-server.json", label: "launcher", builds: LAUNCHER_ASSETS,
+  file: (build) => `pastir-launcher-${build}${build === "windows-x64" ? ".exe" : ""}`,
 };
 export const KEEPER_MANIFEST = KEEPER.manifest;
 export const LAUNCHER_MANIFEST = LAUNCHER.manifest;

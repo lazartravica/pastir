@@ -41,7 +41,7 @@ function SidebarAccountRows({ check, hidden = false, tails }: SidebarAccountProp
   useEffect(() => {
     let live = true;
     const read = async () => {
-      const old: Record<string, string> = {}, prefix = "ovis:declined-pc:";
+      const old: Record<string, string> = {}, prefix = "pastir:declined-pc:";
       for (let i = 0; i < window.localStorage.length; i++) {
         const key = window.localStorage.key(i);
         if (key?.startsWith(prefix)) old[key.slice(prefix.length)] = window.localStorage.getItem(key) ?? "";

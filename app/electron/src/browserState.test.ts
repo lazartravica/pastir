@@ -10,7 +10,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function stateDir(files: Record<string, unknown>): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-browser-state-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-browser-state-"));
   dirs.push(dir);
   for (const [name, value] of Object.entries(files)) writeFileSync(join(dir, name), typeof value === "string" ? value : JSON.stringify(value));
   return dir;
@@ -35,9 +35,9 @@ describe("the built-in browser's state", () => {
     expect(policy.blocked).toEqual(["bank.example", "mail.example"]);
     const refused = (address: string) => { const decision = decide(address, policy); return decision.allowed ? null : decision.reason; };
     expect(refused("https://www.bank.example/")).toBe("blocked");
-    expect(refused("http://127.0.0.1:7317/")).toBe("ovis");
-    expect(refused("https://desk.example.ts.net/")).toBe("ovis");
-    expect(refused("http://10.0.0.5:7317/api/terminal")).toBe("ovis");
+    expect(refused("http://127.0.0.1:7317/")).toBe("pastir");
+    expect(refused("https://desk.example.ts.net/")).toBe("pastir");
+    expect(refused("http://10.0.0.5:7317/api/terminal")).toBe("pastir");
     expect(refused("https://desk.example.ts.net:8443/")).toBeNull();
   });
 
@@ -45,7 +45,7 @@ describe("the built-in browser's state", () => {
     const own = ownAddresses({ lo: [{ address: "127.0.0.1", internal: true }], eth0: [{ address: "192.168.1.20", internal: false }, { address: "FE80::1%eth0", internal: false }], tailscale0: [{ address: "100.70.1.2", internal: false }] });
     expect(own).toEqual(["192.168.1.20", "[fe80::1]", "100.70.1.2"]);
     const { policy } = readBrowserState(stateDir({}), 7317, false);
-    expect(policy.ovis).toEqual([{ host: "localhost", port: 7317 }]);
+    expect(policy.pastir).toEqual([{ host: "localhost", port: 7317 }]);
   });
 
 

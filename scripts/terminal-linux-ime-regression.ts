@@ -15,7 +15,7 @@ export async function checkLinuxIme(browser: Browser, origin: string, pane: stri
       userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
     },
     settings: { language: "en", terminalInputMode: "direct" },
-    storage: { [`ovis:view:${pane}`]: "terminal" },
+    storage: { [`pastir:view:${pane}`]: "terminal" },
     url: `${origin}/?pane=${encodeURIComponent(pane)}`,
     waitUntil: "domcontentloaded",
     beforeGoto: async (page, context) => {

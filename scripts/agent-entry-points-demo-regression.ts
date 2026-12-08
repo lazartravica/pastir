@@ -15,7 +15,7 @@ const INSTALLED = ["Claude Code", "Codex", "Oh My Pi", "pi", "Hermes"];
 const ADD_ROW = "Add another agent…";
 const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))).then(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
 
-await withDemoBrowser({ tempPrefix: "ovis-agent-entry-" }, async ({ newContext, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-agent-entry-" }, async ({ newContext, baseUrl }) => {
   const root = `${baseUrl}?pane=${encodeURIComponent(panes.api)}`;
   for (const width of [1280, 390] as const) {
     for (const theme of ["dark", "light"] as const) {
@@ -23,7 +23,7 @@ await withDemoBrowser({ tempPrefix: "ovis-agent-entry-" }, async ({ newContext, 
       const context = await newContext(width === 390
         ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: theme }
         : { viewport: { width: 1280, height: 800 }, colorScheme: theme });
-      await context.addInitScript((value) => { localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: value, palette: "codex", darkTheme: "codex", lightTheme: "codex" })); }, theme);
+      await context.addInitScript((value) => { localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: value, palette: "codex", darkTheme: "codex", lightTheme: "codex" })); }, theme);
       const page = await context.newPage();
       page.setDefaultTimeout(10_000);
       const errors: string[] = [];
@@ -84,13 +84,13 @@ await withDemoBrowser({ tempPrefix: "ovis-agent-entry-" }, async ({ newContext, 
         await page.evaluate(() => {
           const counted = window as unknown as { asked: number };
           counted.asked = 0;
-          window.addEventListener("ovis:open-setup-guide", () => { counted.asked += 1; });
+          window.addEventListener("pastir:open-setup-guide", () => { counted.asked += 1; });
         });
-        assert.equal(await page.getByRole("dialog", { name: "Set up Ovis", exact: true }).count(), 0, `an existing user's app shows no guide by itself ${at}`);
+        assert.equal(await page.getByRole("dialog", { name: "Set up Pastir", exact: true }).count(), 0, `an existing user's app shows no guide by itself ${at}`);
         await press(body.getByRole("button", { name: "Setup guide", exact: true }));
         await page.getByRole("dialog", { name: "Settings" }).waitFor({ state: "detached" });
         assert.equal(await page.evaluate(() => (window as unknown as { asked: number }).asked), 1, `Setup guide asks for the guide once ${at}`);
-        const guide = page.getByRole("dialog", { name: "Set up Ovis", exact: true });
+        const guide = page.getByRole("dialog", { name: "Set up Pastir", exact: true });
         await guide.waitFor();
         await guide.locator(".setup-found .setup-tile").first().waitFor();
         await shot("5-guide-reopened");
@@ -118,8 +118,8 @@ await withDemoBrowser({ tempPrefix: "ovis-agent-entry-" }, async ({ newContext, 
 
         // a device that turns into a watching one (its pairing changed) loses what was already open:
         // the next health answer says role "watch" (site/demo/transport.ts demoSecurity)
-        const becomeWatching = () => page.evaluate(() => { sessionStorage.setItem("ovis:demo-security", "watch"); document.dispatchEvent(new Event("visibilitychange")); });
-        const driveAgain = () => page.evaluate(() => sessionStorage.removeItem("ovis:demo-security"));
+        const becomeWatching = () => page.evaluate(() => { sessionStorage.setItem("pastir:demo-security", "watch"); document.dispatchEvent(new Event("visibilitychange")); });
+        const driveAgain = () => page.evaluate(() => sessionStorage.removeItem("pastir:demo-security"));
         await page.goto(`${base}&settings=agents`);
         await press(body.locator("[data-section='install'] > summary"));
         await body.locator(".settings-agent-tiles .setup-tile-install").first().waitFor();

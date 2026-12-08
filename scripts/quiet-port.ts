@@ -4,7 +4,7 @@ import { DEFAULT_PORT } from "../shared/protocol.ts";
 import { FALLBACK_PORTS } from "./plugin-port.ts";
 
 /**
- * Ports a real Ovis on this PC may be on, which a test never hands to a program: the app's own and the ones it falls
+ * Ports a real Pastir on this PC may be on, which a test never hands to a program: the app's own and the ones it falls
  * back to, and the maintainer's main preview (7421, served over Tailscale on 17421).
  */
 export const REAL_PORTS: readonly number[] = [DEFAULT_PORT, ...FALLBACK_PORTS, 7421, 17421];

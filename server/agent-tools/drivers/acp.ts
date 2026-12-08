@@ -28,7 +28,7 @@ interface AcpDriverOptions {
   readonly signInNeeded: Set<string>;
   readonly events?: FapEvents;
 }
-/** The ACP wire: the keeper in an hc terminal holds the agent, Ovis is its only ACP client (docs/harness-contract.md). */
+/** The ACP wire: the keeper in an hc terminal holds the agent, Pastir is its only ACP client (docs/harness-contract.md). */
 export class AcpDriver implements SessionDriver {
   readonly wire = "acp" as const;
   readonly turns: ChildTurns;
@@ -122,7 +122,7 @@ export class AcpDriver implements SessionDriver {
     const spec = acpSpec(kind, this.options.specsDir);
     const command = this.resolve(kind, spec);
     if (!command) return refuse("start_failed", "This harness has no supported ACP adapter.");
-    const launch = { ...command, cwd, env: { ...command.env, ...browser?.env, OVIS_AGENT_SOCKET: this.options.address, OVIS_AGENT_TOKEN_FILE: key.tokenFile } };
+    const launch = { ...command, cwd, env: { ...command.env, ...browser?.env, PASTIR_AGENT_SOCKET: this.options.address, PASTIR_AGENT_TOKEN_FILE: key.tokenFile } };
     let started: { id: string } | null = null;
     try {
       const executable = spec ? undefined : harnessVersionExecutable(kind, command);
@@ -183,7 +183,7 @@ export class AcpDriver implements SessionDriver {
       }
       if (error instanceof AcpStartFailed && error.agentCode === -32000) this.options.signInNeeded.add(kind);
       const live = await acp.terminals().catch(() => null);
-      if (live && !live.some(t => t.state === "live" && t.labels["ovis.run"] === key.id)) {
+      if (live && !live.some(t => t.state === "live" && t.labels["pastir.run"] === key.id)) {
         ledger.finish(key.id);
         if (error instanceof AcpStartFailed || error instanceof AcpUnavailable) runs.forgetFailedStart(run.id, key.id);
       }

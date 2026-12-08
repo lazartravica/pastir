@@ -51,12 +51,12 @@ const SUITE_DSI = utf8ToBytes("CPaceRistretto255");
 const ISK_DSI = utf8ToBytes("CPaceRistretto255_ISK");
 /** SHA-512's input block size (draft section 8.1, s_in_bytes) */
 const SHA512_BLOCK = 128;
-const CI_LABEL = utf8ToBytes("ovis-pair-code/1");
-const AD_PC = utf8ToBytes("ovis-pair-code/1 pc");
-const AD_DEVICE = utf8ToBytes("ovis-pair-code/1 device");
-const CONFIRM_INFO = utf8ToBytes("ovis-pair-code/1 device confirm");
-const OFFER_INFO = utf8ToBytes("ovis-pair-code/1 offer key");
-const OFFER_AAD = utf8ToBytes("ovis-pair-code/1 offer");
+const CI_LABEL = utf8ToBytes("pastir-pair-code/1");
+const AD_PC = utf8ToBytes("pastir-pair-code/1 pc");
+const AD_DEVICE = utf8ToBytes("pastir-pair-code/1 device");
+const CONFIRM_INFO = utf8ToBytes("pastir-pair-code/1 device confirm");
+const OFFER_INFO = utf8ToBytes("pastir-pair-code/1 offer key");
+const OFFER_AAD = utf8ToBytes("pastir-pair-code/1 offer");
 /** what M3 seals instead of an offer when the six-digit code it was bound to is gone; never valid offer JSON */
 const EXPIRED = "expired";
 const SID_BYTES = 16;

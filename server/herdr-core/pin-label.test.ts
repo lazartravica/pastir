@@ -63,7 +63,7 @@ afterEach(() => {
 });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-pins-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-pins-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -119,7 +119,7 @@ describe("bridgePins", () => {
     expect(core.written).toHaveLength(2);
   });
 
-  it("keeps an unpin made in the Herdr app while Ovis was stopped, and one made in Ovis while hc was away", async () => {
+  it("keeps an unpin made in the Herdr app while Pastir was stopped, and one made in Pastir while hc was away", async () => {
     const dir = stateDir();
     const terminals: Held[] = [
       { address: "t1", state: "live", labels: { "herdr.pinned": "1" } },
@@ -230,7 +230,7 @@ describe("bridgePins", () => {
     expect(core.written).toEqual([{ terminal: "t2", labels: { "herdr.pinned": "1" } }]);
   });
 
-  it("keeps the Herdr app's pin of a terminal that quit its agent while Ovis was stopped, once an agent runs there again", async () => {
+  it("keeps the Herdr app's pin of a terminal that quit its agent while Pastir was stopped, once an agent runs there again", async () => {
     const dir = stateDir();
     const terminals: Held[] = [
       { address: "t1", state: "live", labels: { "herdr.pinned": "1" } },
@@ -254,7 +254,7 @@ describe("bridgePins", () => {
     expect(core.written).toEqual([{ terminal: "t2", labels: { "herdr.pinned": "1" } }]);
   });
 
-  for (const when of ["while Ovis was stopped", "after Ovis came back"] as const) {
+  for (const when of ["while Pastir was stopped", "after Pastir came back"] as const) {
     it(`keeps an unpin made in the Herdr app ${when}, of a terminal that came back a shell, once an agent runs there again`, async () => {
       const dir = stateDir();
       const terminals: Held[] = [{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }];
@@ -264,12 +264,12 @@ describe("bridgePins", () => {
       await earlier.idle();
       earlier.stop();
       terminals[0]!.status = null;
-      if (when === "while Ovis was stopped") delete terminals[0]!.labels["herdr.pinned"];
+      if (when === "while Pastir was stopped") delete terminals[0]!.labels["herdr.pinned"];
       const preferences = new PreferenceStore(dir);
       const core = fakeCore(terminals);
       const pins = bridge(core, preferences, dir);
       await core.opened();
-      if (when === "after Ovis came back") core.tell({ type: "labels", terminal: "t1", data: { labels: {} } });
+      if (when === "after Pastir came back") core.tell({ type: "labels", terminal: "t1", data: { labels: {} } });
       core.tell({ type: "status", terminal: "t1", data: { status: AGENT } });
       await pins.idle();
       expect(preferences.get().pins).toEqual([]);
@@ -277,7 +277,7 @@ describe("bridgePins", () => {
     });
   }
 
-  it("keeps the Herdr app's pin of a terminal whose agent quit before Ovis stopped and came back while it was stopped", async () => {
+  it("keeps the Herdr app's pin of a terminal whose agent quit before Pastir stopped and came back while it was stopped", async () => {
     const dir = stateDir();
     const terminals: Held[] = [{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }, { address: "t2", state: "live", labels: {} }];
     const first = fakeCore(terminals);
@@ -336,7 +336,7 @@ describe("bridgePins", () => {
     expect(core.written).toEqual([{ terminal: "t1", labels: { "herdr.pinned": "1" } }, { terminal: "t2", labels: { "herdr.pinned": "1" } }]);
   });
 
-  it("keeps an unpin made in Ovis whose label write failed, of a terminal that came back a shell, once an agent runs there again", async () => {
+  it("keeps an unpin made in Pastir whose label write failed, of a terminal that came back a shell, once an agent runs there again", async () => {
     const dir = stateDir();
     const preferences = store(dir, ["local:t1"]);
     const terminals: Held[] = [{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }];
@@ -358,7 +358,7 @@ describe("bridgePins", () => {
     expect(core.written).toEqual([{ terminal: "t1", labels: { "herdr.pinned": "" } }]);
   });
 
-  it("keeps a pin the Herdr app made again after an Ovis unpin whose label write failed, while the terminal was a shell", async () => {
+  it("keeps a pin the Herdr app made again after an Pastir unpin whose label write failed, while the terminal was a shell", async () => {
     const dir = stateDir();
     const preferences = store(dir, ["local:t1"]);
     const terminals: Held[] = [{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }];
@@ -379,7 +379,7 @@ describe("bridgePins", () => {
     expect(core.written).toEqual([]);
   });
 
-  it("takes a pin whose write landed but whose answer failed for no pending change of Ovis's", async () => {
+  it("takes a pin whose write landed but whose answer failed for no pending change of Pastir's", async () => {
     const dir = stateDir();
     const preferences = store(dir, []);
     const core = fakeCore([{ address: "t1", state: "live", labels: {} }, { address: "t2", state: "live", labels: {} }]);
@@ -402,7 +402,7 @@ describe("bridgePins", () => {
     expect(preferences.get().pins).toEqual(["local:t2", "local:t1"]);
   });
 
-  it("takes an Ovis unpin that failed after Ovis pinned again for no pending change", async () => {
+  it("takes an Pastir unpin that failed after Pastir pinned again for no pending change", async () => {
     const dir = stateDir();
     const preferences = store(dir, ["local:t1"]);
     const core = fakeCore([{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }, { address: "t2", state: "live", labels: {} }]);
@@ -435,7 +435,7 @@ describe("bridgePins", () => {
     expect(preferences.get().pins).toEqual(["local:t2", "local:t1"]);
   });
 
-  it("keeps a pin made again in Ovis while the retry of its failed unpin waited, once the retry fails too", async () => {
+  it("keeps a pin made again in Pastir while the retry of its failed unpin waited, once the retry fails too", async () => {
     const dir = stateDir();
     const preferences = store(dir, ["local:t1"]);
     const core = fakeCore([{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }, { address: "t2", state: "live", labels: {} }]);
@@ -470,7 +470,7 @@ describe("bridgePins", () => {
   });
 
   for (const first of ["hangs", "fails and its retry hangs"] as const) {
-    it(`keeps a pin made again in Ovis when an unpin's write ${first}, and the shell's row is pruned before it fails`, async () => {
+    it(`keeps a pin made again in Pastir when an unpin's write ${first}, and the shell's row is pruned before it fails`, async () => {
       const dir = stateDir();
       const preferences = store(dir, ["local:t1"]);
       const core = fakeCore([{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }, { address: "t2", state: "live", labels: {} }]);
@@ -507,8 +507,8 @@ describe("bridgePins", () => {
     });
   }
 
-  for (const order of ["hangs", "fails and its retry hangs", "hangs while Ovis pins it again and unpins it once more"] as const) {
-    it(`keeps an unpin made in Ovis whose write ${order}, failing only after the agent quit, once an agent runs there again (#2787)`, async () => {
+  for (const order of ["hangs", "fails and its retry hangs", "hangs while Pastir pins it again and unpins it once more"] as const) {
+    it(`keeps an unpin made in Pastir whose write ${order}, failing only after the agent quit, once an agent runs there again (#2787)`, async () => {
       const dir = stateDir();
       const preferences = store(dir, ["local:t1"]);
       const terminals: Held[] = [{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }];
@@ -530,7 +530,7 @@ describe("bridgePins", () => {
       mode.now = order === "fails and its retry hangs" ? "fail" : "hang";
       preferences.set({ settings: {}, pins: [] });
       await reached.promise;
-      if (order === "hangs while Ovis pins it again and unpins it once more") {
+      if (order === "hangs while Pastir pins it again and unpins it once more") {
         preferences.set({ settings: {}, pins: ["local:t1"] });
         preferences.set({ settings: {}, pins: [] });
       }
@@ -548,7 +548,7 @@ describe("bridgePins", () => {
   }
 
   for (const quit of ["after", "before"] as const) {
-    it(`keeps a pin the Herdr app made again after an Ovis unpin that landed while Ovis stopped, with the agent quitting ${quit} Ovis stopped`, async () => {
+    it(`keeps a pin the Herdr app made again after an Pastir unpin that landed while Pastir stopped, with the agent quitting ${quit} Pastir stopped`, async () => {
       const dir = stateDir();
       const preferences = store(dir, ["local:t1"]);
       const terminals: Held[] = [{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }];
@@ -582,7 +582,7 @@ describe("bridgePins", () => {
   }
 
   for (const order of ["event first", "answer first"] as const) {
-    it(`keeps an unpin made in Ovis while its pin's write waited, when the pin lands after the agent quit (${order}) (#2913)`, async () => {
+    it(`keeps an unpin made in Pastir while its pin's write waited, when the pin lands after the agent quit (${order}) (#2913)`, async () => {
       const dir = stateDir();
       const preferences = store(dir, []);
       const terminals: Held[] = [{ address: "t1", state: "live", labels: {} }];
@@ -617,7 +617,7 @@ describe("bridgePins", () => {
     });
   }
 
-  it("keeps a pin made again in Ovis while its unpin's write waited, when the unpin lands after the agent quit and the row was pruned (#2913)", async () => {
+  it("keeps a pin made again in Pastir while its unpin's write waited, when the unpin lands after the agent quit and the row was pruned (#2913)", async () => {
     const dir = stateDir();
     const preferences = store(dir, ["local:t1"]);
     const terminals: Held[] = [{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }, { address: "t2", state: "live", labels: {} }];
@@ -650,7 +650,7 @@ describe("bridgePins", () => {
   });
 
   for (const order of ["another label changes while its unpin waits", "its pin's event comes before the agent quits"] as const) {
-    it(`keeps Ovis's last change after the agent quit when ${order} (#2913)`, async () => {
+    it(`keeps Pastir's last change after the agent quit when ${order} (#2913)`, async () => {
       const dir = stateDir();
       const unpinOnly = order === "another label changes while its unpin waits";
       const preferences = store(dir, unpinOnly ? ["local:t1"] : []);
@@ -700,7 +700,7 @@ describe("bridgePins", () => {
     });
   }
 
-  it("keeps a pin made again in Ovis when the agent starts again while its unpin's write still waits, after the row was pruned (#2913)", async () => {
+  it("keeps a pin made again in Pastir when the agent starts again while its unpin's write still waits, after the row was pruned (#2913)", async () => {
     const dir = stateDir();
     const preferences = store(dir, ["local:t1"]);
     const terminals: Held[] = [{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }, { address: "t2", state: "live", labels: {} }];
@@ -733,7 +733,7 @@ describe("bridgePins", () => {
     expect(terminals[0]!.labels).toEqual({ "herdr.pinned": "1" });
   });
 
-  it("keeps an Ovis unpin across a restart when its pin's event came before the agent quit and the answer after (#2913)", async () => {
+  it("keeps an Pastir unpin across a restart when its pin's event came before the agent quit and the answer after (#2913)", async () => {
     const dir = stateDir();
     const preferences = store(dir, []);
     const terminals: Held[] = [{ address: "t1", state: "live", labels: {} }];
@@ -773,7 +773,7 @@ describe("bridgePins", () => {
     expect(terminals[0]!.labels).toEqual({});
   });
 
-  it("saves the pending mark of a failed Ovis unpin on a later failed write when the first save failed", async () => {
+  it("saves the pending mark of a failed Pastir unpin on a later failed write when the first save failed", async () => {
     const dir = stateDir();
     const preferences = store(dir, ["local:t1"]);
     const core = fakeCore([{ address: "t1", state: "live", labels: { "herdr.pinned": "1" } }]);

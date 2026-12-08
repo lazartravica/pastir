@@ -24,7 +24,7 @@ export class AccountDeviceStore implements AccountRowSource {
   private legacy: boolean;
   /**
    * The day any PC of the account last used each key, as the newest whole read gave it: shown, never trusted, and kept
-   * in memory only (account-devices.json holds no such field, which an older Ovis reading the file would refuse), so
+   * in memory only (account-devices.json holds no such field, which an older Pastir reading the file would refuse), so
    * after a start it waits for the first read.
    */
   private accountDays = new Map<string, string>();

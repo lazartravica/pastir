@@ -281,7 +281,7 @@ const SHORTCUT_ACTIONS: Partial<Record<ShortcutId, TelemetryAction>> = {
   "toggle-sidebar": "sidebar", "new-session": "new_workspace", "new-tab": "new_tab", "split-right": "split", "split-down": "split", "close-pane": "close_pane", settings: "settings",
 };
 
-const SETTINGS_MENU_EVENT = "ovis:open-settings";
+const SETTINGS_MENU_EVENT = "pastir:open-settings";
 
 export function useShortcuts(actions: AppActions, enabled: boolean): void {
   const { settings } = useSettings();
@@ -374,7 +374,7 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
           break;
       }
     };
-    // Ovis for Mac's Settings… menu item (app/mac WebPage.swift): Settings opens whatever key it has, or none
+    // Pastir for Mac's Settings… menu item (app/mac WebPage.swift): Settings opens whatever key it has, or none
     const onSettingsMenu = (event: Event): void => {
       event.preventDefault();
       tally(() => actions.counted?.("settings", "menu"));

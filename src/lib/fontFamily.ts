@@ -4,19 +4,19 @@
 // It stays first, ahead of a chosen font too, so the icons draw even when that font has none.
 // The chrome's code stack (--font-mono, lib/typography.ts) opens with it for the same reason
 export const SYMBOLS_FONT = '"Symbols Nerd Font Mono"';
-// Ovis Hangul Mono is the app's own too (PaneTerminal.css): D2Coding's Hangul under a name of its
+// Pastir Hangul Mono is the app's own too (PaneTerminal.css): D2Coding's Hangul under a name of its
 // own, with no Latin in its range, so it never sizes a cell (xterm measures `W`). It stands after
 // the Korean coding fonts a device may have and before the generic monospace: Hangul that Menlo,
 // Consolas or a phone's monospace lacks is drawn in a coding face beside the Latin, the same on
-// every device, instead of the system's proportional Apple SD Gothic Neo or Malgun Gothic. In Ovis
+// every device, instead of the system's proportional Apple SD Gothic Neo or Malgun Gothic. In Pastir
 // for Mac's window it is the Hangul left when measurableFontStack drops an installed D2Coding.
-export const HANGUL_FAMILY = "Ovis Hangul Mono";
+export const HANGUL_FAMILY = "Pastir Hangul Mono";
 const HANGUL_FONT = `"${HANGUL_FAMILY}"`;
 // JetBrains Mono Web is the app's own Latin (fonts/fonts.css, regular and bold), first among the
-// text fonts: every device draws the terminal in the same face, so Chrome, Safari, Ovis for Mac,
+// text fonts: every device draws the terminal in the same face, so Chrome, Safari, Pastir for Mac,
 // Windows, Linux and a phone show the same cell, row and grid. The installed fonts after it stood
 // first before and differed by device (Menlo, Consolas, Noto Sans Mono CJK KR, or a JetBrains Mono
-// that Chrome draws and Safari and Ovis for Mac's canvas cannot see); they draw only if the face
+// that Chrome draws and Safari and Pastir for Mac's canvas cannot see); they draw only if the face
 // does not load. A font typed in Settings still goes ahead of it.
 export const MONO_FAMILY = "JetBrains Mono Web";
 const MONO_FONT = `"${MONO_FAMILY}"`;
@@ -129,7 +129,7 @@ function finds(width: (family: string) => number, name: string): boolean {
 
 /**
  * The stack without the families this page draws but its canvas cannot measure. WebKit in an
- * app's web view (Ovis for Mac's window) draws text in a font the user installed, while its
+ * app's web view (Pastir for Mac's window) draws text in a font the user installed, while its
  * canvas sees only the system's fonts; Safari hides an installed font from both, Chromium shows
  * it to both. xterm sizes its cells from a canvas (TextMetrics), and lib/terminalGlyphs.ts fits
  * wide glyphs from one: with JetBrains Mono and D2Coding installed, the app measured a grid in
@@ -203,7 +203,7 @@ const FONT_LOAD_SAMPLE = "Mg가";
 export async function loadFontStack(stack: string, sizePx: number, timeoutMs = FONT_LOAD_TIMEOUT_MS): Promise<void> {
   const fonts = typeof document === "undefined" ? undefined : document.fonts;
   if (!fonts || typeof fonts.load !== "function") return;
-  // CSS matches family names without regard to case: "ovis hangul mono" typed in Settings is the bundled face too
+  // CSS matches family names without regard to case: "pastir hangul mono" typed in Settings is the bundled face too
   const families = stack.split(",").map((name) => name.trim()).filter((name) => name.replace(QUOTES, "").toLowerCase() !== HANGUL_FAMILY.toLowerCase()).join(", ");
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

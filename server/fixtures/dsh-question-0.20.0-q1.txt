@@ -13,7 +13,7 @@
   █   █   █   █   █  █    █  ██   █           █       █
   █   █   █   █   █   █   █   █   █████   ████    ████
   dsh-deepseek-flash · High effort
-  /home/jimmy/.cache/ovis-tmp/dshq
+  /home/jimmy/.cache/pastir-tmp/dshq
   Tip: ```mermaid fences in replies are drawn as character diagrams; toggle in /settings · /tips mo…
 
     Explore the uncharted!

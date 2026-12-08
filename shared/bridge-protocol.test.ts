@@ -11,7 +11,7 @@ describe("the phone app's bridge protocols", () => {
   // protocol it knows (PCStore on both platforms): a server that moves BRIDGE_PROTOCOL moves the
   // app's range with it, or every installed app refuses that server's redirects
   it("reach this server's bridge protocol on Android and iOS", () => {
-    const java = readFileSync(join(app, "android/app/src/main/java/sh/ovis/app/PCStore.java"), "utf8");
+    const java = readFileSync(join(app, "android/app/src/main/java/sh/pastir/app/PCStore.java"), "utf8");
     const swift = readFileSync(join(app, "ios/App/App/HerdrBridgeViewController.swift"), "utf8");
     expect(Number(java.match(/MIN_BRIDGE_PROTOCOL = (\d+);/)?.[1])).toBeLessThanOrEqual(BRIDGE_PROTOCOL);
     expect(Number(java.match(/MAX_BRIDGE_PROTOCOL = (\d+);/)?.[1])).toBe(BRIDGE_PROTOCOL);

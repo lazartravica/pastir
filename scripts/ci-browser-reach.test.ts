@@ -78,8 +78,8 @@ describe("a pull request's reach into the browser jobs", () => {
   it.each([
     ["unit tests", ["server/relay/service.test.ts", "src/components/Sidebar.test.tsx", "scripts/ci-runner-route.test.ts", "integrations/gjc.test.ts"]],
     ["the terminal client", ["tui/main.ts", "tui/view/paint.ts"]],
-    ["the push worker and the site", ["push-relay/src/index.ts", "ovis-site/index.html"]],
-    ["the phone and native apps' own folders", ["app/android/app/build.gradle", "app/ios/App/Info.plist", "app/windows/Program.cs", "app/mac/Ovis.swift", "app/store/listing.json"]],
+    ["the push worker and the site", ["push-relay/src/index.ts", "pastir-site/index.html"]],
+    ["the phone and native apps' own folders", ["app/android/app/build.gradle", "app/ios/App/Info.plist", "app/windows/Program.cs", "app/mac/Pastir.swift", "app/store/listing.json"]],
     ["the installers", ["install.sh", "install.ps1"]],
     ["the runner launcher", ["scripts/self-hosted-runner/run.sh"]],
     ["another workflow", [".github/workflows/beta.yml", ".github/workflows/remote-bundles.yml"]],

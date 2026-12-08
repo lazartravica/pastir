@@ -1,5 +1,5 @@
 /**
- * Settings → Connect a device → PCs on your Tailscale: other PCs of this PC's own Tailscale login whose Ovis
+ * Settings → Connect a device → PCs on your Tailscale: other PCs of this PC's own Tailscale login whose Pastir
  * already lets this PC drive it, each added through the relay with one tap. Adding one asks that PC, over the
  * tailnet, for the code it would show under Connect a device, and spends it here as a typed code would
  * (MachineManager.addTailnet). Nothing new is trusted: the other PC answers only because `tailscale serve`
@@ -22,7 +22,7 @@ const MAX_PEERS = 32;
 const PHONE_OS = new Set(["ios", "android"]);
 /** a health or code answer is a few hundred bytes; anything past this is not one */
 const MAX_BODY_BYTES = 64 * 1024;
-const OVIS_RELAYS: readonly string[] = [GLOBAL_RELAY, ...Object.values(REGIONAL_RELAYS)];
+const PASTIR_RELAYS: readonly string[] = [GLOBAL_RELAY, ...Object.values(REGIONAL_RELAYS)];
 /** a relay's host name that does not resolve in this long is not looked at */
 const RESOLVE_MS = 5000;
 
@@ -55,7 +55,7 @@ export interface TailnetPc {
   url: string;
   /** that PC's relay phase: a code is asked only while it is online */
   relay: string | null;
-  /** that PC's Ovis predates typed codes (before 0.5): it is updated before one tap can add it */
+  /** that PC's Pastir predates typed codes (before 0.5): it is updated before one tap can add it */
   outdated: boolean;
   /** the relay ID that PC's own health names, so the page can tell a PC it already has or that is in its account; for display only, as that PC alone says it */
   server_id: string | null;
@@ -134,9 +134,9 @@ export class TailnetPcs {
     this.resolveMs = options.resolveMs ?? RESOLVE_MS;
   }
 
-  /** one of Ovis's relays, or a wss origin whose host is and resolves only to public addresses */
+  /** one of Pastir's relays, or a wss origin whose host is and resolves only to public addresses */
   private async publicRelay(relay: string): Promise<boolean> {
-    if (OVIS_RELAYS.includes(relay)) return true;
+    if (PASTIR_RELAYS.includes(relay)) return true;
     const host = new URL(relay).hostname.replace(/^\[|\]$/g, "");
     let addresses: string[];
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -148,7 +148,7 @@ export class TailnetPcs {
     });
   }
 
-  /** this PC's login drives that Ovis as its owner: what `tailscale serve` says, never an open LAN window; herdr there may be stopped */
+  /** this PC's login drives that Pastir as its owner: what `tailscale serve` says, never an open LAN window; herdr there may be stopped */
   private static drivable(health: Health): boolean {
     return health.auth?.authenticated === true && health.auth.via === "tailscale" && health.auth.role === "drive";
   }
@@ -160,8 +160,8 @@ export class TailnetPcs {
   }
 
   /**
-   * An Ovis before typed codes: its health names no relay ID while its relay is online. Both came in the same
-   * release (0.4.23), and an online relay always has its ID, so a current Ovis never looks like this.
+   * An Pastir before typed codes: its health names no relay ID while its relay is online. Both came in the same
+   * release (0.4.23), and an online relay always has its ID, so a current Pastir never looks like this.
    */
   private static outdated(health: Health): boolean {
     return health.relay?.phase === "online" && health.web_ui?.server_id === undefined;
@@ -223,13 +223,13 @@ export class TailnetPcs {
     const id = TailnetPcs.relayId(health);
     let response: Response;
     try {
-      response = await fetch(`${url}/api/relay/code`, { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-pc-add": "1" }, signal: AbortSignal.timeout(15_000), redirect: "error" });
+      response = await fetch(`${url}/api/relay/code`, { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-pc-add": "1" }, signal: AbortSignal.timeout(15_000), redirect: "error" });
     } catch {
       throw new TailnetPcError("unreachable", "That PC did not answer. Check that it is on, then try again.");
     }
     const body = await boundedJson(response) as { code?: unknown; server_id?: unknown; relay?: unknown; error?: { code?: unknown } } | null;
     if (!response.ok || typeof body?.code !== "string" || typeof body.server_id !== "string") {
-      // that PC's own words never reach the person. Its health named its relay ID, so it is a current Ovis: a 404 or
+      // that PC's own words never reach the person. Its health named its relay ID, so it is a current Pastir: a 404 or
       // 405 here comes from something in between, not from its version
       const refusal = body?.error?.code;
       if (refusal === "pc_add_target_bound") throw new TargetAccountPcError();
@@ -240,7 +240,7 @@ export class TailnetPcs {
     }
     // the code is that PC's own: the ID beside it is the one its health named to this PC, its owner over Tailscale
     if (body.server_id !== id) throw new TailnetPcError("mismatch", "That PC answered for a different PC than the one asked. Nothing was added.");
-    // a PC on a relay of its own holds the code there; one that names none (an older Ovis) holds it on Ovis's. This
+    // a PC on a relay of its own holds the code there; one that names none (an older Pastir) holds it on Pastir's. This
     // PC's server dials that relay, so one that leads inside a network is refused
     if (typeof body.relay !== "string" || !isWssOrigin(body.relay)) return { code: body.code, server_id: body.server_id };
     if (!await this.publicRelay(body.relay)) throw new TailnetPcError("code_unavailable", "That PC holds its codes on a relay that is not at a public address, so this PC does not look there. Add it with its QR code instead.");
@@ -248,7 +248,7 @@ export class TailnetPcs {
   }
 }
 
-const OUTDATED = "That PC runs an older Ovis. Update it to 0.5 to add it here in one tap.";
+const OUTDATED = "That PC runs an older Pastir. Update it to 0.5 to add it here in one tap.";
 
 export class TailnetPcError extends Error {
   constructor(readonly failure: "not_found" | "not_owner" | "already_added" | "relay_off" | "relay_offline" | "code_unavailable" | "outdated" | "unreachable" | "no_code" | "mismatch", message: string) { super(message); }

@@ -74,14 +74,14 @@ describe("browserPicker helpers", () => {
     // the shield covers the page while picking, so hit-testing lists it first and looks through it
     const stackAt = (target: unknown) => {
       (win.document as unknown as { elementsFromPoint: (x: number, y: number) => unknown[] }).elementsFromPoint = () =>
-        [win.document.querySelector("[data-ovis-picker='shield']"), target].filter(Boolean);
+        [win.document.querySelector("[data-pastir-picker='shield']"), target].filter(Boolean);
     };
 
     // 1. Picking the card skips all input/password/textarea values and hidden text while keeping safe heading/button text
     const scope1: Record<string, unknown> = {};
     stackAt(card);
     const pickedCardPromise = runScript(win, win.document, scope1, raf) as Promise<unknown>;
-    expect(win.document.querySelectorAll("[data-ovis-picker]").length).toBe(3);
+    expect(win.document.querySelectorAll("[data-pastir-picker]").length).toBe(3);
     win.dispatchEvent(new win.MouseEvent("mousemove", { clientX: 50, clientY: 50 }));
     win.dispatchEvent(new win.MouseEvent("click", { clientX: 50, clientY: 50, cancelable: true }));
     const pickedCard = parsePickedMeta(await pickedCardPromise);
@@ -95,7 +95,7 @@ describe("browserPicker helpers", () => {
     expect(pickedCard?.text).not.toContain("4111-1111");
     expect(pickedCard?.text).not.toContain("private-note");
     expect(pickedCard?.text).not.toContain("internal-only");
-    expect(win.document.querySelectorAll("[data-ovis-picker]").length).toBe(0);
+    expect(win.document.querySelectorAll("[data-pastir-picker]").length).toBe(0);
 
     // 2. Picking the password input directly never reads value or title
     const scope2: Record<string, unknown> = {};
@@ -111,10 +111,10 @@ describe("browserPicker helpers", () => {
     // 3. Pressing Escape cancels cleanly and removes overlay
     const scope3: Record<string, unknown> = {};
     const cancelledPromise = runScript(win, win.document, scope3, raf) as Promise<unknown>;
-    expect(win.document.querySelectorAll("[data-ovis-picker]").length).toBe(3);
+    expect(win.document.querySelectorAll("[data-pastir-picker]").length).toBe(3);
     win.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
     expect(await cancelledPromise).toBeNull();
-    expect(win.document.querySelectorAll("[data-ovis-picker]").length).toBe(0);
+    expect(win.document.querySelectorAll("[data-pastir-picker]").length).toBe(0);
 
     await win.happyDOM.close();
   });

@@ -12,8 +12,8 @@ import { MAX_COMPOSER_CHARS } from "../lib/compose.ts";
 import { formatChars } from "../lib/composerLength.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
-const pane = "paste-pane", draftKey = `ovis:composer-draft:${pane}`;
-const otherPane = "paste-other", otherKey = `ovis:composer-draft:${otherPane}`;
+const pane = "paste-pane", draftKey = `pastir:composer-draft:${pane}`;
+const otherPane = "paste-other", otherKey = `pastir:composer-draft:${otherPane}`;
 let page: Page;
 const frameGlobals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"] as const;
 const saved = new Map<string, PropertyDescriptor | undefined>();
@@ -23,7 +23,7 @@ let readText: (() => Promise<string>) | undefined;
 beforeEach(() => {
   pasteSend = true;
   readText = async () => "from the clipboard";
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   Object.defineProperty(page.window.navigator, "clipboard", { configurable: true, get: () => readText === undefined ? undefined : { readText } });
   for (const key of frameGlobals) saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
   Object.defineProperty(globalThis, "requestAnimationFrame", { configurable: true, value: () => 1 });

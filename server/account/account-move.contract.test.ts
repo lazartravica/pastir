@@ -20,7 +20,7 @@ const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); });
 
 const scratch = (name: string): string => {
-  const dir = mkdtempSync(join(tmpdir(), `ovis-move-${name}-`));
+  const dir = mkdtempSync(join(tmpdir(), `pastir-move-${name}-`));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
@@ -469,9 +469,9 @@ test("a denied binding-file replacement keeps W and the server retries without l
 test.skipIf(process.platform !== "win32")("a Windows read handle delays the binding switch without losing rows", async () => {
   const f = await fixture();
   await f.ready();
-  const command = "$f=[IO.File]::Open($env:OVIS_MOVE_TEST_FILE,'Open','Read','Read'); [Console]::WriteLine('held'); [Console]::ReadLine(); $f.Dispose()";
+  const command = "$f=[IO.File]::Open($env:PASTIR_MOVE_TEST_FILE,'Open','Read','Read'); [Console]::WriteLine('held'); [Console]::ReadLine(); $f.Dispose()";
   const child = Bun.spawn(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command], {
-    env: { ...process.env, OVIS_MOVE_TEST_FILE: join(f.pc.stateDir, "account-pc.json") }, stdin: "pipe", stdout: "pipe", stderr: "inherit",
+    env: { ...process.env, PASTIR_MOVE_TEST_FILE: join(f.pc.stateDir, "account-pc.json") }, stdin: "pipe", stdout: "pipe", stderr: "inherit",
   });
   try {
     const reader = child.stdout.getReader();

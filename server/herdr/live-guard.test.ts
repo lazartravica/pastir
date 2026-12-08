@@ -10,17 +10,17 @@ import { withTempDir } from "../../shared/fs-test-helpers.ts";
 // A script that names a test session but never ran scripts/test-herdr.ts (an import Bun drops
 // because its binding is unused) is left on herdr's default socket: the user's own session.
 // HOME is a temp folder here, so the default socket is nobody's and nothing live is reached.
-const NAMES = ["HOME", "XDG_CONFIG_HOME", "OVIS_TEST_USER_XDG_CONFIG_HOME", "HERDR_SOCKET", "HERDR_TEST_SESSION", "HERDR_TEST_LIVE", "OVIS_ALLOW_LIVE_HERDR", "HC_SOCKET", "HC_SESSION"] as const;
+const NAMES = ["HOME", "XDG_CONFIG_HOME", "PASTIR_TEST_USER_XDG_CONFIG_HOME", "HERDR_SOCKET", "HERDR_TEST_SESSION", "HERDR_TEST_LIVE", "PASTIR_ALLOW_LIVE_HERDR", "HC_SOCKET", "HC_SESSION"] as const;
 const saved = Object.fromEntries(NAMES.map((name) => [name, process.env[name]]));
-const home = mkdtempSync(join(tmpdir(), "ovis-live-guard-"));
+const home = mkdtempSync(join(tmpdir(), "pastir-live-guard-"));
 afterEach(() => {
   for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
 });
 const codeOf = (error: unknown): string | undefined => (error as { code?: string; kind?: string } | null)?.code ?? (error as { kind?: string } | null)?.kind;
 const isolatedIntent = () => {
   process.env["HOME"] = home;
-  for (const name of ["HERDR_SOCKET", "HERDR_TEST_LIVE", "OVIS_ALLOW_LIVE_HERDR", "HC_SOCKET", "HC_SESSION"]) delete process.env[name];
-  process.env["HERDR_TEST_SESSION"] = "ovis-test-guard";
+  for (const name of ["HERDR_SOCKET", "HERDR_TEST_LIVE", "PASTIR_ALLOW_LIVE_HERDR", "HC_SOCKET", "HC_SESSION"]) delete process.env[name];
+  process.env["HERDR_TEST_SESSION"] = "pastir-test-guard";
 };
 
 it("refuses herdr's default socket to a process that names a test session", async () => {
@@ -31,7 +31,7 @@ it("refuses herdr's default socket to a process that names a test session", asyn
     const spelled = await herdrRpc("ping", {}, join(home, ".config", "herdr", "..", "herdr", "herdr.sock")).then(() => null, (error: unknown) => error);
     expect(codeOf(spelled)).toBe(process.platform === "win32" ? codeOf(spelled) : "live_herdr_refused");
     // said out loud, the live session may be used
-    process.env["OVIS_ALLOW_LIVE_HERDR"] = "1";
+    process.env["PASTIR_ALLOW_LIVE_HERDR"] = "1";
     const reached = await herdrRpc("ping", {}, herdrSocketPath()).then(() => null, (error: unknown) => error);
     expect(codeOf(reached)).not.toBe("live_herdr_refused");
   } finally {
@@ -41,16 +41,16 @@ it("refuses herdr's default socket to a process that names a test session", asyn
 
 it("refuses herdr's socket under the run's own XDG_CONFIG_HOME, not under one a test chose later", async () => {
   isolatedIntent();
-  await withTempDir("ovis-live-guard-xdg-", async (temp) => {
+  await withTempDir("pastir-live-guard-xdg-", async (temp) => {
     const ping = (socket: string) => herdrRpc("ping", {}, socket).then(() => null, (error: unknown) => error);
     const users = join(temp, "user-config"), own = join(temp, "test-config");
-    process.env["OVIS_TEST_USER_XDG_CONFIG_HOME"] = users;
+    process.env["PASTIR_TEST_USER_XDG_CONFIG_HOME"] = users;
     process.env["XDG_CONFIG_HOME"] = own;
     expect(codeOf(await ping(join(own, "herdr", "herdr.sock")))).not.toBe("live_herdr_refused");
     // the user's stays refused, before anything connects
     expect(codeOf(await ping(join(users, "herdr", "herdr.sock")))).toBe("live_herdr_refused");
     // with no record (a script that never ran the preload), this process's own config counts as the user's
-    delete process.env["OVIS_TEST_USER_XDG_CONFIG_HOME"];
+    delete process.env["PASTIR_TEST_USER_XDG_CONFIG_HOME"];
     expect(codeOf(await ping(join(own, "herdr", "herdr.sock")))).toBe("live_herdr_refused");
   });
 });

@@ -8,7 +8,7 @@ export function withTestServer<T>(
   options: TestServerOptions & { prefix?: string },
   run: (server: TestServer) => T | Promise<T>,
 ): Promise<T> {
-  const { prefix = "ovis-server-test-", ...serverOptions } = options;
+  const { prefix = "pastir-server-test-", ...serverOptions } = options;
   return withTempDir(prefix, async (stateDir) => {
     const server = createServer({ token: "", ...serverOptions, hostname: "127.0.0.1", port: 0, stateDir });
     try {

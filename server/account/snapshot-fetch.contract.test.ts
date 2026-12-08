@@ -30,7 +30,7 @@ async function setup(opensAll: boolean, devices: number, wired = true) {
   // the service serves a snapshot only to a PC the account lists
   const token = service.issueToken(ACCOUNT);
   await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   for (let index = 0; index < devices; index++) service.registerDevice(ACCOUNT, await spki(), `Device ${index + 1}`);
   const committed: AccountSnapshot[] = [];
   const used = [{ key: await spki(), day: "2026-11-20" }];

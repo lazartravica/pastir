@@ -20,7 +20,7 @@ async function runStop(scratch: string, body: string, argv?: string[]): Promise<
   const newFolder = join(scratch, "new installation", "checkout");
   mkdirSync(newFolder, { recursive: true });
   const child = Bun.spawn([process.execPath, ...argv ?? [script]], {
-    env: { ...process.env, HERDR_PLUGIN_ROOT: newFolder, HERDR_PLUGIN_STATE_DIR: join(scratch, "state"), HERDR_PLUGIN_CONFIG_DIR: join(scratch, "config"), OVIS_PLUGIN_CHECKOUT: "" },
+    env: { ...process.env, HERDR_PLUGIN_ROOT: newFolder, HERDR_PLUGIN_STATE_DIR: join(scratch, "state"), HERDR_PLUGIN_CONFIG_DIR: join(scratch, "config"), PASTIR_PLUGIN_CHECKOUT: "" },
     stdout: "pipe", stderr: "pipe", windowsHide: true,
   });
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -28,7 +28,7 @@ async function runStop(scratch: string, body: string, argv?: string[]): Promise<
 }
 
 function scratchWithRecord(pid: number, birth?: { platform: string; value: string }): string {
-  const scratch = mkdtempSync(join(tmpdir(), "ovis stop identity "));
+  const scratch = mkdtempSync(join(tmpdir(), "pastir stop identity "));
   mkdirSync(join(scratch, "state")); mkdirSync(join(scratch, "config"));
   writeFileSync(join(scratch, "state", "server.pid"), `${pid}\n`);
   writeFileSync(join(scratch, "state", "server.owner"), `${JSON.stringify(birth ? { pid, birth } : { pid, birth_unknown: true })}\n`);
@@ -52,12 +52,12 @@ it("stops, from a new installation folder, the server another folder started: by
     expect(code, err).toBe(0);
     expect(JSON.parse(out.trim().split("\n").at(-1)!), err).toEqual({ result: 0, stopped: true });
     // install.ps1 takes a stdout line starting `stopped ` for "this stop stopped a server"
-    expect(out).toMatch(new RegExp(`^stopped Ovis \\(pid ${process.pid}\\)$`, "m"));
+    expect(out).toMatch(new RegExp(`^stopped Pastir \\(pid ${process.pid}\\)$`, "m"));
     expect(existsSync(join(scratch, "state", "server.pid")), "the next start finds no server recorded").toBe(false);
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }, 30_000);
 
-// Ovis for Windows' Start goes on to start for this line alone (it exits 0), and reports every failed stop
+// Pastir for Windows' Start goes on to start for this line alone (it exits 0), and reports every failed stop
 it("leaves alone a process that only holds the recorded pid, even one whose command line names this plugin's server, and says the pid is another process's", async () => {
   for (const commandLine of [oldFolderServer, `"${process.execPath}" "${join(root, "server", "managed.ts")}"`]) {
     const scratch = scratchWithRecord(process.pid, { platform: "win32", value: "1700000000000" });
@@ -65,14 +65,14 @@ it("leaves alone a process that only holds the recorded pid, even one whose comm
       const { code, out, err } = await runStop(scratch, windowsCase(1700000009999, commandLine));
       expect(code, err).toBe(0);
       expect(JSON.parse(out.trim().split("\n").at(-1)!)).toEqual({ result: 0, stopped: false });
-      expect(out).toMatch(new RegExp(`^Ovis is not running \\(pid ${process.pid} now belongs to another process\\)$`, "m"));
+      expect(out).toMatch(new RegExp(`^Pastir is not running \\(pid ${process.pid} now belongs to another process\\)$`, "m"));
       expect(err).not.toContain("could not verify");
       expect(existsSync(join(scratch, "state", "server.pid")), "the record of a server that is gone is forgotten").toBe(false);
     } finally { rmSync(scratch, { recursive: true, force: true }); }
   }
 }, 60_000);
 
-// the cases scripts/plugin.ts recordedServer calls replaced, where the start goes on: Ovis for Windows' Start must not
+// the cases scripts/plugin.ts recordedServer calls replaced, where the start goes on: Pastir for Windows' Start must not
 // stop at the stop before it, also with herdr down
 it("says a record without a creation time names another process now, when that process started after the record or the record is from before this boot (#4006)", async () => {
   for (const [shape, rowStarted, aged] of [["started after the record", Date.now() + 60_000, false], ["record from before this boot", 1, true]] as const) {
@@ -82,7 +82,7 @@ it("says a record without a creation time names another process now, when that p
       const { code, out, err } = await runStop(scratch, windowsCase(rowStarted, oldFolderServer));
       expect(code, err).toBe(0);
       expect(JSON.parse(out.trim().split("\n").at(-1)!), `${shape}\n${err}`).toEqual({ result: 0, stopped: false });
-      expect(out, shape).toMatch(new RegExp(`^Ovis is not running \\(pid ${process.pid} now belongs to another process\\)$`, "m"));
+      expect(out, shape).toMatch(new RegExp(`^Pastir is not running \\(pid ${process.pid} now belongs to another process\\)$`, "m"));
       expect(existsSync(join(scratch, "state", "server.pid")), shape).toBe(false);
     } finally { rmSync(scratch, { recursive: true, force: true }); }
   }
@@ -95,7 +95,7 @@ it("fails, keeping the record, when it cannot read who holds the recorded pid: n
     const { code, out, err } = await runStop(scratch, windowsCase(1700000000000, oldFolderServer).replace("terminated ? [] : rows", "[]"));
     expect(code, err).toBe(0);
     expect(JSON.parse(out.trim().split("\n").at(-1)!)).toEqual({ result: 1, stopped: false });
-    expect(err).toContain("could not verify the recorded Ovis process; it was left running and its pid file was kept");
+    expect(err).toContain("could not verify the recorded Pastir process; it was left running and its pid file was kept");
     expect(out, "regression: an identity it could not read was reported as a reused pid").not.toContain("belongs to another process");
     expect(existsSync(join(scratch, "state", "server.pid"))).toBe(true);
   } finally { rmSync(scratch, { recursive: true, force: true }); }
@@ -150,7 +150,7 @@ it("stops a real process recorded the way start records it, from another folder,
 }, 60_000);
 
 // install.ps1 decides whether the repair's stop stopped a server ($said -match '^stopped ') by this line, from the stop of
-// the checkout's sources and from the release binary's (`ovis-server plugin stop`, whose entry is server/main.ts)
+// the checkout's sources and from the release binary's (`pastir-server plugin stop`, whose entry is server/main.ts)
 it("says `stopped ` at the start of a stdout line for the server it stopped, and only then, from source and as the release binary runs it", async () => {
   for (const entry of [[join(root, "scripts", "plugin.ts"), "stop"], [join(root, "server", "main.ts"), "plugin", "stop"]]) {
     const server = spawn(process.execPath, ["-e", "setInterval(() => {}, 1 << 30)"], { detached: true, stdio: "ignore", windowsHide: true });
@@ -162,7 +162,7 @@ it("says `stopped ` at the start of a stdout line for the server it stopped, and
       scratch = scratchWithRecord(pid, birth.birth);
       const stopped = await runStop(scratch, "", entry);
       expect(stopped.code, `${entry[0]}\n${stopped.out}\n${stopped.err}`).toBe(0);
-      expect(stopped.out).toMatch(new RegExp(`^stopped Ovis \\(pid ${pid}\\)`, "m"));
+      expect(stopped.out).toMatch(new RegExp(`^stopped Pastir \\(pid ${pid}\\)`, "m"));
       const none = await runStop(scratch, "", entry);
       expect(none.code, none.err).toBe(0);
       expect(none.out).not.toMatch(/^stopped /m);

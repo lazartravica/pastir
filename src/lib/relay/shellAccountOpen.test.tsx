@@ -33,9 +33,9 @@ import { readRemovals } from "./removedPcs.ts";
 const removedMark = (serverId: string): "removed" | undefined => readRemovals().some((entry) => entry.server_id === serverId) ? "removed" : undefined;
 import { openRelayTransport, RelayTransport } from "./transport.ts";
 
-const SERVICE = "https://account.ovis.sh";
-const APP = "https://app.ovis.sh";
-const RELAY = "wss://relay.ovis.sh";
+const SERVICE = "https://account.pastir.invalid";
+const APP = "https://app.pastir.invalid";
+const RELAY = "wss://relay.pastir.invalid";
 const store: ShellDeviceStore = {
   get: async () => undefined, list: async () => [], remove: async () => {},
   removeRow: async () => false, update: async (_id, change) => change(undefined),
@@ -173,7 +173,7 @@ async function accountPc({ release = true, loseRegistrationReply = false, newUnt
     Object.assign(window.location, { href: url.href, pathname: url.pathname, search: url.search, hash: url.hash });
     for (const { load, listener } of fragmentListeners) if (load === loads) listener(new Event("hashchange"));
   };
-  if (legacyAdmission) localStorage.setItem("ovis:seen-pcs:acct_1", JSON.stringify({ v: 1, account: "acct_1", pcs: { [entry.public_key]: { since: 1, last: 1, how: "none" } } }));
+  if (legacyAdmission) localStorage.setItem("pastir:seen-pcs:acct_1", JSON.stringify({ v: 1, account: "acct_1", pcs: { [entry.public_key]: { since: 1, last: 1, how: "none" } } }));
   await mountAt(`${APP}/${new URL(returned).hash}`);
   const current = (): RelayShellProps => { if (props === undefined) throw new TypeError("Missing shell props"); return props; };
   // what the account's row lets this device do with the PC: open it by the account's key, or ask to join it
@@ -336,7 +336,7 @@ it("a launch's join card for a new PC asks the PC by a join and never by the acc
 it("clearing every cache leaves an imported join restriction waiting for a press", async () => {
   const attempts: string[] = [];
   const run = await accountPc({ open: async (offer) => { attempts.push(offer.server_id); throw new RangeError("Unexpected open"); } });
-  sessionStorage.setItem("ovis-launch-join", run.serverId);
+  sessionStorage.setItem("pastir-launch-join", run.serverId);
   for (const clear of [false, true]) {
     if (clear) { localStorage.clear(); sessionStorage.clear(); }
     await run.openPage();
@@ -367,7 +367,7 @@ it("shows removed when an older tab records admission after the new page starts 
   const opening = run.openPage();
   await waiting.promise;
   // The old tab records its completed session while the new tab is waiting for the PC's reply.
-  localStorage.setItem("ovis:seen-pcs:acct_1", JSON.stringify({ v: 1, account: "acct_1", pcs: { [run.endpoint]: { since: 1, last: 2, how: "paired" } } }));
+  localStorage.setItem("pastir:seen-pcs:acct_1", JSON.stringify({ v: 1, account: "acct_1", pcs: { [run.endpoint]: { since: 1, last: 2, how: "paired" } } }));
   refuse.resolve(); await opening;
   expect(run.current().state).toMatchObject({ kind: "failed", failure: "revoked" });
   expect(run.navigations).toEqual([]);

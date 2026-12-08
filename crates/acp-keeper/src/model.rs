@@ -1,6 +1,6 @@
 //! What the keeper knows about its session: the session id, the mode and model the agent runs with,
 //! whether a turn is running, and the agent requests waiting for an answer. The conversation itself
-//! is not kept: people read it in Ovis, and the archive has every line.
+//! is not kept: people read it in Pastir, and the archive has every line.
 
 use serde_json::{Map, Value};
 

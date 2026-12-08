@@ -78,11 +78,11 @@ it("tells a new connection its features before its snapshot, which waits on herd
   }
 });
 
-it("names the folder OVIS_PASTE_DIR sends uploads to in the features frame, and none for each pane's .ovis (#2771)", async () => {
-  const previous = process.env["OVIS_PASTE_DIR"];
+it("names the folder PASTIR_PASTE_DIR sends uploads to in the features frame, and none for each pane's .pastir (#2771)", async () => {
+  const previous = process.env["PASTIR_PASTE_DIR"];
   try {
     for (const [override, readOnly, told] of [[" /tmp/shots.png backup ", false, resolve("/tmp/shots.png backup")], [" /tmp/shots.png backup ", true, undefined], [undefined, false, undefined]] as const) {
-      if (override === undefined) delete process.env["OVIS_PASTE_DIR"]; else process.env["OVIS_PASTE_DIR"] = override;
+      if (override === undefined) delete process.env["PASTIR_PASTE_DIR"]; else process.env["PASTIR_PASTE_DIR"] = override;
       const handler = createSocket({
         clients: new Set(), present: new Set(), stopped: () => false, admit: () => true, setRole() {}, watchable: () => true, terminalHistory: () => false, terminalModes: () => false, watchPane() {}, unwatchPane() {},
         end() {}, holdPending() {}, attachments: new Map(),
@@ -95,15 +95,15 @@ it("names the folder OVIS_PASTE_DIR sends uploads to in the features frame, and 
       expect(frames[0]!.paste_dir).toBe(told);
     }
   } finally {
-    if (previous === undefined) delete process.env["OVIS_PASTE_DIR"]; else process.env["OVIS_PASTE_DIR"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_PASTE_DIR"]; else process.env["PASTIR_PASTE_DIR"] = previous;
   }
 });
 
-it("lists account-opens-all/1 by default but not with OVIS_ACCOUNT_OPENS_ALL=0", async () => {
-  const previous = process.env["OVIS_ACCOUNT_OPENS_ALL"];
+it("lists account-opens-all/1 by default but not with PASTIR_ACCOUNT_OPENS_ALL=0", async () => {
+  const previous = process.env["PASTIR_ACCOUNT_OPENS_ALL"];
   try {
     for (const [flag, listed] of [[undefined, true], ["0", false], ["1", true]] as const) {
-      if (flag === undefined) delete process.env["OVIS_ACCOUNT_OPENS_ALL"]; else process.env["OVIS_ACCOUNT_OPENS_ALL"] = flag;
+      if (flag === undefined) delete process.env["PASTIR_ACCOUNT_OPENS_ALL"]; else process.env["PASTIR_ACCOUNT_OPENS_ALL"] = flag;
       const handler = createSocket({
         clients: new Set(), present: new Set(), stopped: () => false, admit: () => true, setRole() {}, watchable: () => true, terminalHistory: () => false, terminalModes: () => false, watchPane() {}, unwatchPane() {},
         end() {}, holdPending() {}, attachments: new Map(),
@@ -115,7 +115,7 @@ it("lists account-opens-all/1 by default but not with OVIS_ACCOUNT_OPENS_ALL=0",
       expect({ flag, listed: frames[0]!.features!.includes("account-opens-all/1") }).toEqual({ flag, listed });
     }
   } finally {
-    if (previous === undefined) delete process.env["OVIS_ACCOUNT_OPENS_ALL"]; else process.env["OVIS_ACCOUNT_OPENS_ALL"] = previous;
+    if (previous === undefined) delete process.env["PASTIR_ACCOUNT_OPENS_ALL"]; else process.env["PASTIR_ACCOUNT_OPENS_ALL"] = previous;
   }
 });
 

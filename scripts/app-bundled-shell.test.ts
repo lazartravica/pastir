@@ -14,10 +14,10 @@ describe("where a build takes the shell from", () => {
   it("carries it for the production origin and loads it from the network for a preview's, unless told", () => {
     expect(appShell(undefined, null)).toBe("bundled");
     expect(appShell("", null)).toBe("bundled");
-    expect(appShell(undefined, "https://relay-0510.ovis-app.pages.dev")).toBe("hosted");
-    expect(appShell("bundled", "https://relay-0510.ovis-app.pages.dev")).toBe("bundled");
+    expect(appShell(undefined, "https://pastir.invalid")).toBe("hosted");
+    expect(appShell("bundled", "https://pastir.invalid")).toBe("bundled");
     expect(appShell("hosted", null)).toBe("hosted");
-    for (const text of ["Bundled", "network", "1"]) expect(() => appShell(text, null)).toThrow("OVIS_APP_SHELL must be bundled or hosted");
+    for (const text of ["Bundled", "network", "1"]) expect(() => appShell(text, null)).toThrow("PASTIR_APP_SHELL must be bundled or hosted");
   });
 
   it("is written for both apps, and only when it is hosted", () => {
@@ -29,10 +29,10 @@ describe("where a build takes the shell from", () => {
       const ios = join(dir, "ios/hosted-origin.generated.xcconfig");
       writeNativeOrigin(dir, null, "hosted", "hosted");
       expect(readFileSync(android, "utf8")).toBe("appShell=hosted\n");
-      expect(readFileSync(ios, "utf8")).toBe("OVIS_APP_SHELL = hosted\n");
-      writeNativeOrigin(dir, "https://relay-0510.ovis-app.pages.dev", "bundled", "hosted");
-      expect(readFileSync(android, "utf8")).toBe("appOrigin=https://relay-0510.ovis-app.pages.dev\nappHome=bundled\nappShell=hosted\n");
-      expect(readFileSync(ios, "utf8")).toBe("OVIS_APP_ORIGIN = https:/$()/relay-0510.ovis-app.pages.dev\nOVIS_APP_HOME = bundled\nOVIS_APP_SHELL = hosted\n");
+      expect(readFileSync(ios, "utf8")).toBe("PASTIR_APP_SHELL = hosted\n");
+      writeNativeOrigin(dir, "https://pastir.invalid", "bundled", "hosted");
+      expect(readFileSync(android, "utf8")).toBe("appOrigin=https://pastir.invalid\nappHome=bundled\nappShell=hosted\n");
+      expect(readFileSync(ios, "utf8")).toBe("PASTIR_APP_ORIGIN = https:/$()/pastir.invalid\nPASTIR_APP_HOME = bundled\nPASTIR_APP_SHELL = hosted\n");
       writeNativeOrigin(dir, null, "hosted", "bundled");
       expect(existsSync(android)).toBe(false);
       expect(existsSync(ios)).toBe(false);
@@ -131,12 +131,12 @@ describe("a release's shell", () => {
   it("is named by its archive, its SHA-256 and its tag together, a folder, or neither for this checkout's", () => {
     const sum = "a".repeat(64);
     expect(shellSource({})).toEqual({ kind: "checkout" });
-    expect(shellSource({ OVIS_APP_SHELL_DIR: "/x" })).toEqual({ kind: "folder", dir: "/x" });
-    expect(shellSource({ OVIS_APP_SHELL_ARCHIVE: "/a.tar.gz", OVIS_APP_SHELL_SHA256: sum.toUpperCase(), OVIS_APP_SHELL_TAG: "v0.5.10" })).toEqual({ kind: "release", archive: "/a.tar.gz", sha256: sum, tag: "v0.5.10" });
-    expect(() => shellSource({ OVIS_APP_SHELL_ARCHIVE: "/a.tar.gz", OVIS_APP_SHELL_DIR: "/x", OVIS_APP_SHELL_SHA256: sum, OVIS_APP_SHELL_TAG: "v1.0.0" })).toThrow("name two shells");
-    expect(() => shellSource({ OVIS_APP_SHELL_ARCHIVE: "/a.tar.gz", OVIS_APP_SHELL_TAG: "v1.0.0" })).toThrow("together");
-    expect(() => shellSource({ OVIS_APP_SHELL_SHA256: sum })).toThrow("together");
-    expect(() => shellSource({ OVIS_APP_SHELL_ARCHIVE: "/a.tar.gz", OVIS_APP_SHELL_SHA256: sum })).toThrow("OVIS_APP_SHELL_TAG must be the release's tag");
+    expect(shellSource({ PASTIR_APP_SHELL_DIR: "/x" })).toEqual({ kind: "folder", dir: "/x" });
+    expect(shellSource({ PASTIR_APP_SHELL_ARCHIVE: "/a.tar.gz", PASTIR_APP_SHELL_SHA256: sum.toUpperCase(), PASTIR_APP_SHELL_TAG: "v0.5.10" })).toEqual({ kind: "release", archive: "/a.tar.gz", sha256: sum, tag: "v0.5.10" });
+    expect(() => shellSource({ PASTIR_APP_SHELL_ARCHIVE: "/a.tar.gz", PASTIR_APP_SHELL_DIR: "/x", PASTIR_APP_SHELL_SHA256: sum, PASTIR_APP_SHELL_TAG: "v1.0.0" })).toThrow("name two shells");
+    expect(() => shellSource({ PASTIR_APP_SHELL_ARCHIVE: "/a.tar.gz", PASTIR_APP_SHELL_TAG: "v1.0.0" })).toThrow("together");
+    expect(() => shellSource({ PASTIR_APP_SHELL_SHA256: sum })).toThrow("together");
+    expect(() => shellSource({ PASTIR_APP_SHELL_ARCHIVE: "/a.tar.gz", PASTIR_APP_SHELL_SHA256: sum })).toThrow("PASTIR_APP_SHELL_TAG must be the release's tag");
     expect(provenanceOf({ kind: "release", archive: "/a", sha256: sum, tag: "v1.2.3" })).toEqual({ source: "release", tag: "v1.2.3", sha256: sum });
     expect(provenanceOf({ kind: "folder", dir: "/x" })).toEqual({ source: "folder" });
     for (const tag of ["v0.5.10", "v0.6.0-beta.2"]) expect(releaseTag(tag)).toBe(tag);
@@ -175,7 +175,7 @@ describe("a release's shell", () => {
 
 // The Android app that serves the carried shell (BundledShell.java, build.gradle)
 const app = join(import.meta.dir, "../app");
-const java = readFileSync(join(app, "android/app/src/main/java/sh/ovis/app/BundledShell.java"), "utf8");
+const java = readFileSync(join(app, "android/app/src/main/java/sh/pastir/app/BundledShell.java"), "utf8");
 const gradle = readFileSync(join(app, "android/app/build.gradle"), "utf8");
 
 /** A `static final String` of BundledShell.java as Java reads it: its literals and the constants before it, joined. */
@@ -211,7 +211,7 @@ describe("the Android build", () => {
     expect(gradle).toContain('getProperty("appShell", "bundled") != "hosted"');
     expect(gradle).toContain('buildConfigField "boolean", "SHELL_BUNDLED", "${shellBundled}"');
     expect(gradle).toContain(`main.assets.srcDirs += ['../../${SHELL_ASSETS}']`);
-    expect(gradle).toContain('(task.name ==~ /(assemble|bundle|install|package|sign)Release(Bundle)?/ && android.defaultConfig.applicationId == "sh.ovis.app")');
+    expect(gradle).toContain('(task.name ==~ /(assemble|bundle|install|package|sign)Release(Bundle)?/ && android.defaultConfig.applicationId == "sh.pastir.app")');
     // every app bundle, of any build type, and no other task: an .aab is what Google Play takes
     const bundles = /task\.name ==~ \/(.+?)\/ \|\|/.exec(gradle)?.[1];
     expect(bundles).toBe("bundle([A-Z][a-z]*)?|(package|sign)[A-Z][a-z]*Bundle");
@@ -235,22 +235,22 @@ describe("the Android build", () => {
 });
 
 describe("the bundled shell's boot page", () => {
-  async function boot(hash: string, { workers = [true, true], names = ["ovis-v4-sheep-abc", FILES_CACHE], hang = false, fail = false, failFirst = 0 } = {}) {
+  async function boot(hash: string, { workers = [true, true], names = ["pastir-v4-sheep-abc", FILES_CACHE], hang = false, fail = false, failFirst = 0 } = {}) {
     const replaced: string[] = [];
     const posted: string[] = [];
     const deleted: string[] = [];
     const unregistered: number[] = [];
-    const location = { hash, origin: "https://app.ovis.sh", replace: (to: string) => replaced.push(to) };
+    const location = { hash, origin: "https://app.pastir.invalid", replace: (to: string) => replaced.push(to) };
     const navigator = {
       serviceWorker: {
         getRegistrations: () => hang ? new Promise(() => {}) : fail || failFirst-- > 0 ? Promise.reject(new Error("no")) : Promise.resolve(workers.map((result, index) => ({ unregister: async () => { unregistered.push(index); return result; } }))),
       },
     };
     const caches = { keys: async () => names, delete: async (name: string) => { deleted.push(name); return true; } };
-    const OvisBoot = { postMessage: (message: string) => posted.push(message) };
+    const PastirBoot = { postMessage: (message: string) => posted.push(message) };
     // the three seconds pass at once for a clean-up that hangs, and never otherwise
     const timer = (done: () => void) => { if (hang) done(); };
-    new Function("location", "navigator", "caches", "window", "OvisBoot", "setTimeout", BOOT_JS)(location, navigator, caches, { OvisBoot }, OvisBoot, timer);
+    new Function("location", "navigator", "caches", "window", "PastirBoot", "setTimeout", BOOT_JS)(location, navigator, caches, { PastirBoot }, PastirBoot, timer);
     for (let turn = 0; turn < 200 && replaced.length === 0; turn++) await Promise.resolve();
     return { replaced, posted, deleted, unregistered };
   }
@@ -261,31 +261,31 @@ describe("the bundled shell's boot page", () => {
     const id = "0123456789abcdef0123456789abcdef";
     const run = await boot(`#${encoded(`/s/${id}/#offer=x`)}`);
     expect(run.unregistered).toEqual([0, 1]);
-    expect(run.deleted).toEqual(["ovis-v4-sheep-abc"]);
+    expect(run.deleted).toEqual(["pastir-v4-sheep-abc"]);
     expect(run.posted).toEqual(["cleaned"]);
-    expect(run.replaced).toEqual([`https://app.ovis.sh/s/${id}/#offer=x`]);
-    expect((await boot(`#${encoded("/#pcs")}`)).replaced).toEqual(["https://app.ovis.sh/#pcs"]);
-    expect((await boot("")).replaced).toEqual(["https://app.ovis.sh/"]);
+    expect(run.replaced).toEqual([`https://app.pastir.invalid/s/${id}/#offer=x`]);
+    expect((await boot(`#${encoded("/#pcs")}`)).replaced).toEqual(["https://app.pastir.invalid/#pcs"]);
+    expect((await boot("")).replaced).toEqual(["https://app.pastir.invalid/"]);
   });
 
   it("goes on to its own origin alone", async () => {
-    for (const target of ["https://evil.example/", "//evil.example/x", "/\\evil.example/", "javascript:alert(1)", "http://app.ovis.sh/"]) {
-      expect((await boot(`#${encoded(target)}`)).replaced).toEqual(["https://app.ovis.sh/"]);
+    for (const target of ["https://evil.example/", "//evil.example/x", "/\\evil.example/", "javascript:alert(1)", "http://app.pastir.invalid/"]) {
+      expect((await boot(`#${encoded(target)}`)).replaced).toEqual(["https://app.pastir.invalid/"]);
     }
-    expect((await boot("#%E0%A4%A")).replaced).toEqual(["https://app.ovis.sh/"]);
+    expect((await boot("#%E0%A4%A")).replaced).toEqual(["https://app.pastir.invalid/"]);
     // a path that starts with two slashes, written out or left by a dot segment, stays a path on this origin: going on to
     // it as a path alone would be a protocol-relative address of another host
-    for (const target of ["https://app.ovis.sh//evil.example/x", "/.//evil.example/x", "/s/..//evil.example/x"]) {
+    for (const target of ["https://app.pastir.invalid//evil.example/x", "/.//evil.example/x", "/s/..//evil.example/x"]) {
       const [went] = (await boot(`#${encoded(target)}`)).replaced;
-      expect(new URL(went ?? "").origin).toBe("https://app.ovis.sh");
-      expect(went).toBe("https://app.ovis.sh//evil.example/x");
+      expect(new URL(went ?? "").origin).toBe("https://app.pastir.invalid");
+      expect(went).toBe("https://app.pastir.invalid//evil.example/x");
     }
   });
 
   it("tries once more when the clean-up fails, and goes on as asked once that works", async () => {
     const second = await boot(`#${encoded("/s/abc/")}`, { failFirst: 1 });
     expect(second.posted).toEqual(["cleaned"]);
-    expect(second.replaced).toEqual(["https://app.ovis.sh/s/abc/"]);
+    expect(second.replaced).toEqual(["https://app.pastir.invalid/s/abc/"]);
   });
 
   it("never goes on to a PC's page after two failed clean-ups, only to one no worker controls, and says nothing", async () => {
@@ -293,14 +293,14 @@ describe("the bundled shell's boot page", () => {
       const run = await boot(`#${encoded("/s/abc/#pane=x")}`, options);
       expect(run.posted).toEqual([]);
       expect(run.deleted).toEqual([]);
-      expect(run.replaced).toEqual(["https://app.ovis.sh/"]);
+      expect(run.replaced).toEqual(["https://app.pastir.invalid/"]);
       // home is in no worker's scope: it opens as asked
-      expect((await boot(`#${encoded("/#pcs")}`, options)).replaced).toEqual(["https://app.ovis.sh/#pcs"]);
+      expect((await boot(`#${encoded("/#pcs")}`, options)).replaced).toEqual(["https://app.pastir.invalid/#pcs"]);
     }
   });
 
   it("lies outside every PC's scope, which a worker of the network's copy controls", () => {
-    expect(BOOT_PATH).toBe("/_ovis/boot");
+    expect(BOOT_PATH).toBe("/_pastir/boot");
     expect(BOOT_PATH.startsWith("/s/")).toBe(false);
   });
 
@@ -318,7 +318,7 @@ describe("the worker every sw.js answers in the app", () => {
     const unregister = mock(() => Promise.resolve(true));
     const deleted: string[] = [];
     const self = { addEventListener: (type: string, listener: (event: unknown) => void) => { listeners[type] = listener; }, skipWaiting, registration: { unregister } };
-    const caches = { keys: async () => ["ovis-v4-sheep-abc", FILES_CACHE, "ovis-v3"], delete: async (name: string) => { deleted.push(name); return true; } };
+    const caches = { keys: async () => ["pastir-v4-sheep-abc", FILES_CACHE, "pastir-v3"], delete: async (name: string) => { deleted.push(name); return true; } };
     new Function("self", "caches", RETIRING_WORKER)(self, caches);
     expect(Object.keys(listeners).sort()).toEqual(["activate", "install"]);
     listeners["install"]!({});
@@ -327,6 +327,6 @@ describe("the worker every sw.js answers in the app", () => {
     listeners["activate"]!({ waitUntil: (work: Promise<unknown>) => { done = work; } });
     await done;
     expect(unregister).toHaveBeenCalledTimes(1);
-    expect(deleted).toEqual(["ovis-v4-sheep-abc", "ovis-v3"]);
+    expect(deleted).toEqual(["pastir-v4-sheep-abc", "pastir-v3"]);
   });
 });

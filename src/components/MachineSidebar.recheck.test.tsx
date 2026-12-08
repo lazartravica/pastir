@@ -15,13 +15,13 @@ import { deriveServerId } from "../../shared/relay-server-proof.ts";
 
 const actions = new Proxy({}, { get: () => () => {} }) as AppActions;
 const activity = { seqs: () => new Map<string, number>(), status: () => undefined };
-const local = { id: "local", kind: "local", name: "Desk", enabled: true, state: "connected", snapshot: null, error: null, action_required: null, remote_ovis: null } as unknown as Machine;
+const local = { id: "local", kind: "local", name: "Desk", enabled: true, state: "connected", snapshot: null, error: null, action_required: null, remote_pastir: null } as unknown as Machine;
 const relayPc = (patch: Partial<Machine>): Machine =>
-  ({ id: "hh", kind: "relay", name: "HostHatch", enabled: true, state: "reconnecting", snapshot: null, error: "The PC did not answer through the relay", action_required: null, remote_ovis: null, ...patch }) as unknown as Machine;
+  ({ id: "hh", kind: "relay", name: "HostHatch", enabled: true, state: "reconnecting", snapshot: null, error: "The PC did not answer through the relay", action_required: null, remote_pastir: null, ...patch }) as unknown as Machine;
 
 // a PC this server reaches over SSH that refused: Check again asks it now; a relay PC is retried by the server alone
 const sshPc = (patch: Partial<Machine>): Machine =>
-  ({ id: "hh", kind: "ssh", name: "HostHatch", enabled: true, state: "reconnecting", snapshot: null, error: "ssh: connect to host hh.example port 22: Connection refused", action_required: null, remote_ovis: null, ...patch }) as unknown as Machine;
+  ({ id: "hh", kind: "ssh", name: "HostHatch", enabled: true, state: "reconnecting", snapshot: null, error: "ssh: connect to host hh.example port 22: Connection refused", action_required: null, remote_pastir: null, ...patch }) as unknown as Machine;
 
 let page: Page;
 let htmlElement: PropertyDescriptor | undefined;

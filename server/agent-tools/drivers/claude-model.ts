@@ -8,7 +8,7 @@
  *
  * What it offers is Claude's own list: the `models` of its SDK `initialize` answer (fixtures/claude-initialize-2.1.330.json),
  * asked of a headless Claude that sends no prompt and saves no session, with every hook and MCP server of the user's
- * off (each of them ran otherwise, measured), in the home folder, through hc as Ovis starts every agent. Each model there
+ * off (each of them ran otherwise, measured), in the home folder, through hc as Pastir starts every agent. Each model there
  * is named by the id the transcript reports (`resolvedModel`), which is the choice's id here and what `/model` is given:
  * an alias may name another model in a pane started with other settings, an id names one. Claude's `default` is left
  * out: it runs a model the list names again, and its answer ("Default (recommended)") names no model to confirm.
@@ -88,7 +88,7 @@ function modelInfo(model: unknown): ClaudeModelInfo[] {
 }
 
 async function askClaude(): Promise<ClaudeModelInfo[] | null> {
-  const request = `${JSON.stringify({ type: "control_request", request_id: "ovis-models", request: { subtype: "initialize" } })}\n`;
+  const request = `${JSON.stringify({ type: "control_request", request_id: "pastir-models", request: { subtype: "initialize" } })}\n`;
   const ran = await coreConnection().call("machine.exec", {
     argv: ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
       "--strict-mcp-config", "--settings", JSON.stringify({ disableAllHooks: true })],

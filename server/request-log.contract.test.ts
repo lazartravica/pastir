@@ -71,7 +71,7 @@ it("answers a pane's summary through the dispatch: 401 without a session, 200 fo
     const refused = await fetch(url);
     expect(refused.status).toBe(401);
     await refused.arrayBuffer();
-    const watched = await fetch(url, { headers: { cookie: `ovis_device=${watch.token}` } });
+    const watched = await fetch(url, { headers: { cookie: `pastir_device=${watch.token}` } });
     expect(watched.status).toBe(200);
     expect((await watched.json() as { summaries: unknown }).summaries).toEqual({ "w1:p1": { role: "assistant", text: "Done.", at: "2026-11-12T10:00:00Z", asked_at: null } });
     expect(read).toHaveBeenCalledTimes(1);
@@ -150,7 +150,7 @@ it("records exactly one completion for HTTP responses, early refusals, streams a
     check(await fetch(`${base}/api/devices/pair`, { method: "POST", body: "{}" }), 400);
     check(await fetch(`${base}/api/session`), 401);
     check(await fetch(`${base}/api/preferences`, { method: "PUT", headers: { ...auth, origin: "https://other.example" }, body: "{}" }), 403);
-    check(await fetch(`${base}/api/fs/file?path=/fictional-secret`, { headers: { cookie: `ovis_device=${watch.token}` } }), 403);
+    check(await fetch(`${base}/api/fs/file?path=/fictional-secret`, { headers: { cookie: `pastir_device=${watch.token}` } }), 403);
     check(await fetch(`${base}/api/fictional-secret?token=fictional-secret`, { headers: auth }), 404);
     const shell = await fetch(`${base}/`, { headers: { ...auth, "accept-encoding": "identity" } });
     check(shell, 200);

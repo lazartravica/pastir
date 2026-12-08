@@ -128,7 +128,7 @@ describe("relay sockets", () => {
     const control = await openServer(urls.control, id);
     await control.json("sync");
     const clients: Peer[] = [];
-    for (const origin of ["https://app.ovis.sh", "capacitor://app.ovis.sh", "capacitor://localhost", null]) {
+    for (const origin of ["https://app.pastir.invalid", "capacitor://app.pastir.invalid", "capacitor://localhost", null]) {
       const client = new Peer(new WebSocket(urls.client, (origin === null ? {} : { headers: { origin } }) as never));
       clients.push(client);
       const { connection_id } = await client.json(`assigned with ${origin ?? "no"} origin`) as { connection_id: string };

@@ -235,8 +235,8 @@ async function withScenario(browser: Awaited<ReturnType<typeof chromium.launch>>
   const errors: string[] = [];
   try {
     await context.addInitScript((setting) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: setting.language, theme: setting.theme, density: setting.density, defaultView: "chat" }));
-      if (setting.sidebarWidth !== null) localStorage.setItem("ovis:sidebar-width", String(setting.sidebarWidth));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: setting.language, theme: setting.theme, density: setting.density, defaultView: "chat" }));
+      if (setting.sidebarWidth !== null) localStorage.setItem("pastir:sidebar-width", String(setting.sidebarWidth));
     }, { language: scenario.language, theme: scenario.theme, density: scenario.density, sidebarWidth: scenario.desktopSidebar ? scenario.sidebarWidth ?? 240 : null });
     const page = await context.newPage();
     page.on("pageerror", (error) => errors.push(error.message));
@@ -376,7 +376,7 @@ async function withScenario(browser: Awaited<ReturnType<typeof chromium.launch>>
       assert.equal(await page.locator(".pcs-sidebar > :not(.machine-list)").count(), 0, "no PCs head or hidden count");
       await page.waitForFunction(() => document.activeElement?.closest(".machine-list") !== null, undefined, { timeout: 5000 })
         .catch(async () => assert.fail(`the focus fell to ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80) ?? "nothing")}`));
-      assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("ovis:hidden-pcs") ?? "[]")), ["sidebar-managed-fixture"], "the PC is hidden on this device only");
+      assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("pastir:hidden-pcs") ?? "[]")), ["sidebar-managed-fixture"], "the PC is hidden on this device only");
       console.log("PASS Manage PC menu: Disconnect/Connect, Rename… Enter and blur, Remove PC… confirm with busy suppression, failure recovery and one removal, Hide on this device");
     }
 

@@ -318,7 +318,7 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
   const startsWorktrees = selectedWorkspaceInfo !== undefined && (selectedWorkspaceInfo.worktree ? !selectedWorkspaceInfo.worktree.is_linked_worktree : repositoryWorkspaces.has(selectedWorkspaceInfo.workspace_id));
   const worktreeHere = online && actions.openWorktree !== undefined && worktreesOffered && !watching && startsWorktrees;
   const historyHere = online && selectedPaneId !== null && historyOffered && !watching;
-  // herdr's workspace order by name (App.tsx), on the open PC where Ovis arranges its workspaces and this device drives
+  // herdr's workspace order by name (App.tsx), on the open PC where Pastir arranges its workspaces and this device drives
   const sortWorkspaces = online && !watching && arrangeOffered && (snapshot?.workspaces.length ?? 0) > 1 ? actions.sortWorkspacesByName : null;
 
   const paletteActions = useMemo<PaletteAction[]>(() => [

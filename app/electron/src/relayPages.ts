@@ -1,7 +1,7 @@
 /**
- * The app's window opens the account's other PCs itself, through the Ovis relay, with the key its own sign-in registered
- * (src/lib/account/desktopPcs.ts, docs/account.md "The desktop app"): the same page code app.ovis.sh runs, on each PC's
- * page of this app's server (`/s/<id>/`). Its server's policy admits no relay, so this window's own session adds Ovis's
+ * The app's window opens the account's other PCs itself, through the Pastir relay, with the key its own sign-in registered
+ * (src/lib/account/desktopPcs.ts, docs/account.md "The desktop app"): the same page code app.pastir.invalid runs, on each PC's
+ * page of this app's server (`/s/<id>/`). Its server's policy admits no relay, so this window's own session adds Pastir's
  * relays to `connect-src` of that server's pages, and `blob:` to `media-src` and `frame-src` for the files such a page
  * fetches over the relay (shared/web-policy.ts, SHELL_SOURCES). The server's header is left as it is for any browser, LAN
  * device or Portal window, and a self-hosted relay is not added: only the relays named here.
@@ -9,11 +9,11 @@
 import { SERVER_ID_PATTERN } from "../../../shared/relay-id.ts";
 import { GLOBAL_RELAY, REGIONAL_RELAYS } from "../../../shared/relay-regions.ts";
 
-/** Ovis's relays, and the one OVIS_RELAY_URL names (a staging app's), when it is a wss origin. */
+/** Pastir's relays, and the one PASTIR_RELAY_URL names (a staging app's), when it is a wss origin. */
 export function desktopRelays(env: Record<string, string | undefined>): string[] {
   let own: string | null = null;
   try {
-    const url = new URL(env["OVIS_RELAY_URL"] ?? "");
+    const url = new URL(env["PASTIR_RELAY_URL"] ?? "");
     if (url.protocol === "wss:" && url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password) own = url.origin;
   } catch { own = null; }
   return [...new Set([GLOBAL_RELAY, ...REGIONAL_RELAYS, ...(own === null ? [] : [own])])];

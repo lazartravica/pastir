@@ -32,7 +32,7 @@ class SilentRelay {
 }
 
 it("waits as long for another PC of the account to answer as a device does, before it says nothing answered", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-account-pc-check-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-account-pc-check-"));
   let assigned = false;
   const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("local offline"); }, { relaySocket: () => {
     const socket = new SilentRelay();
@@ -59,8 +59,8 @@ it("waits as long for another PC of the account to answer as a device does, befo
 
 for (const action of ["status check after one second", "manual Add immediately"] as const) {
   it(`recovers an offline account PC through ${action}`, async () => {
-    const source = mkdtempSync(join(tmpdir(), "ovis-account-pc-source-"));
-    const target = mkdtempSync(join(tmpdir(), "ovis-account-pc-target-"));
+    const source = mkdtempSync(join(tmpdir(), "pastir-account-pc-source-"));
+    const target = mkdtempSync(join(tmpdir(), "pastir-account-pc-target-"));
     const relay = startBunRelay({ port: 0 });
     const origin = "wss://relay.test";
     const dial = (url: string): WebSocket => {
@@ -123,7 +123,7 @@ for (const action of ["status check after one second", "manual Add immediately"]
 }
 
 it("coalesces concurrent checks across tabs, reuses cached states within a minute, and caps relay probes per minute", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-account-pc-budget-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-account-pc-budget-"));
   let now = 1_000_000;
   const opened: string[] = [];
   const held: (() => void)[] = [];
@@ -179,7 +179,7 @@ it("coalesces concurrent checks across tabs, reuses cached states within a minut
 });
 
 it("keeps the probe budget and in-flight coalescing across window signer changes, reuses cached support in startAccountPc, and never returns expired states when throttled", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-account-pc-r3-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-account-pc-r3-"));
   let now = 2_000_000;
   const opened: string[] = [];
   const held: (() => void)[] = [];

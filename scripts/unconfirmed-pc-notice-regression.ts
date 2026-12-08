@@ -31,8 +31,8 @@ const ACCOUNT = "acct_unconfirmed_card";
 const ACCOUNT_SERVICE = "https://account.fixture.test";
 const PHONE = { width: 390, height: 844 } as const;
 const DESK = { width: 1280, height: 800 } as const;
-const previousService = process.env["OVIS_ACCOUNT_SERVICE_URL"];
-process.env["OVIS_ACCOUNT_SERVICE_URL"] = ACCOUNT_SERVICE;
+const previousService = process.env["PASTIR_ACCOUNT_SERVICE_URL"];
+process.env["PASTIR_ACCOUNT_SERVICE_URL"] = ACCOUNT_SERVICE;
 
 // each run starts from an account of its own; the PC's server and the page reach whichever is current
 let fake = new FakeAccountService();
@@ -44,7 +44,7 @@ async function listedByCode(label: string, at?: number): Promise<string> {
   const serverId = deriveServerId(key);
   const response = await fake.fetch(`${ACCOUNT_SERVICE}/v1/pcs/${serverId}`, { method: "PUT",
     headers: { authorization: `Bearer ${fake.issueToken(ACCOUNT, { device: true })}`, "content-type": "application/json" },
-    body: JSON.stringify({ label, public_key: bytesToHex(key), relay: "wss://relay.ovis.sh" }) });
+    body: JSON.stringify({ label, public_key: bytesToHex(key), relay: "wss://relay.pastir.invalid" }) });
   assert.ok(response.ok, `${label} is listed`);
   if (at !== undefined) fake.pcs(ACCOUNT).find((row) => row.server_id === serverId)!.added_at = new Date(at).toISOString();
   return serverId;
@@ -64,7 +64,7 @@ async function openManagePcs(page: Page, language: Language) {
 let code = 0;
 try {
   await withLiveBrowser({
-    tempPrefix: "ovis-unconfirmed-pc-",
+    tempPrefix: "pastir-unconfirmed-pc-",
     server: { sidecar: false, registerBridge: false, accountService, accountOpensAll: true, platform: "linux" },
   }, async ({ evidence, openPage, shot: takeShot }) => {
     const shot = (page: Page, name: string) => takeShot(page, `${name}.png`, { animations: "disabled" });
@@ -99,7 +99,7 @@ try {
         }, async ({ page }) => {
           // signed in with the app's own sign-in, as the PC's own window keeps it
           await page.evaluate(({ url, account, accessToken }) => new Promise<void>((resolve, reject) => {
-            const request = indexedDB.open("ovis-account", 1);
+            const request = indexedDB.open("pastir-account", 1);
             request.onupgradeneeded = () => { request.result.createObjectStore("account"); };
             request.onerror = () => reject(request.error);
             request.onsuccess = () => {
@@ -161,7 +161,7 @@ try {
   console.error(error);
   code = 1;
 } finally {
-  if (previousService === undefined) delete process.env["OVIS_ACCOUNT_SERVICE_URL"];
-  else process.env["OVIS_ACCOUNT_SERVICE_URL"] = previousService;
+  if (previousService === undefined) delete process.env["PASTIR_ACCOUNT_SERVICE_URL"];
+  else process.env["PASTIR_ACCOUNT_SERVICE_URL"] = previousService;
 }
 process.exit(code);

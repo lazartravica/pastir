@@ -1,4 +1,4 @@
-//! The pane's status line. People work with an ACP agent in Ovis (chat and cards); the pane only
+//! The pane's status line. People work with an ACP agent in Pastir (chat and cards); the pane only
 //! says that the agent runs over ACP and offers F4, which hands the pane to the agent's real TUI on
 //! the same conversation. Every other key is dropped, so nothing typed in the pane can answer an
 //! approval or reach the agent.
@@ -61,7 +61,7 @@ pub fn lines(model: &Model, mode: Mode) -> Vec<String> {
         head.push_str(" · 일하는 중");
     }
     if !model.pending.is_empty() {
-        head.push_str(&format!(" · 승인 대기 {} (Ovis에서 답하세요)", model.pending.len()));
+        head.push_str(&format!(" · 승인 대기 {} (Pastir에서 답하세요)", model.pending.len()));
     }
     let mut out = vec![head, format!("클라이언트 {} · F4: 진짜 TUI로 열기 · Ctrl+Q: 닫기", model.clients)];
     if let Some(gone) = &model.agent_gone {
@@ -186,7 +186,7 @@ mod tests {
         model.request("k".into(), json!("agent-1"), 3, ask.as_object().unwrap());
         model.note("line\u{1b}[2J");
         let lines = lines(&model, Mode::Acp);
-        assert_eq!(lines[0], "ACP로 실행 중 · gjc · 모델 Two · 승인 대기 1 (Ovis에서 답하세요)");
+        assert_eq!(lines[0], "ACP로 실행 중 · gjc · 모델 Two · 승인 대기 1 (Pastir에서 답하세요)");
         assert!(lines[1].contains("F4: 진짜 TUI로 열기"));
         assert!(!lines.concat().contains('\u{1b}'), "an escape reached the pane");
         assert!(super::lines(&model, Mode::Terminal).is_empty());

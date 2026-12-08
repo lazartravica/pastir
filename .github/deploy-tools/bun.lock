@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "ovis-deploy-tools",
+      "name": "pastir-deploy-tools",
       "dependencies": {
         "wrangler": "4.156.0",
       },

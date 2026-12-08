@@ -134,7 +134,7 @@ export function moveUnavailable(serving: RuntimeName, facts: HerdrRuntimeFacts |
   // and its lock refuses Windows (runtime-move-lock.ts): as locked there as before Settings switched
   if (!facts || facts.locked !== null || platform === "win32") return "runtime_locked";
   if (facts.switch_to !== "herdr-core") return "no_herdr_core";
-  // the Herdr app arranges a core it runs in a document of its own, which Ovis never writes
+  // the Herdr app arranges a core it runs in a document of its own, which Pastir never writes
   if (facts.app_installed) return "herdr_app";
   return null;
 }

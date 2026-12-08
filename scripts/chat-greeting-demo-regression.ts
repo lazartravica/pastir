@@ -84,7 +84,7 @@ const hold = `<script>(() => {
 
 await withDemoBrowser({ tempPrefix: "herdr-greeting-demo-", afterTransport: `\n    ${hold}` }, async ({ newContext, baseUrl }) => {
   const url = `${baseUrl}?pane=${encodeURIComponent(panes.omp)}`;
-  const settings = (): void => { localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })); };
+  const settings = (): void => { localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })); };
   const desktop = await newContext({ viewport: { width: 1440, height: 900 } });
   try {
     await desktop.addInitScript(settings);
@@ -169,10 +169,10 @@ await withDemoBrowser({ tempPrefix: "herdr-greeting-demo-", afterTransport: `\n 
     // after the click's frame: the greeting goes with the press, not with the grant.
     await page.evaluate(() => { (window as unknown as { heldSubmits: (() => void)[] | null }).heldSubmits = []; });
     await message.fill("Start with the README");
-    await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("ovis:composer-draft:") && localStorage.getItem(key) === "Start with the README"));
+    await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("pastir:composer-draft:") && localStorage.getItem(key) === "Start with the README"));
     const holdSendLock = (): Promise<void> => page.evaluate(() => new Promise<void>((granted, refused) => {
-      const key = Object.keys(localStorage).find((name) => name.startsWith("ovis:composer-draft:") && localStorage.getItem(name) === "Start with the README")!;
-      navigator.locks.request(`ovis-send:${key}`, () => new Promise<void>((release) => {
+      const key = Object.keys(localStorage).find((name) => name.startsWith("pastir:composer-draft:") && localStorage.getItem(name) === "Start with the README")!;
+      navigator.locks.request(`pastir-send:${key}`, () => new Promise<void>((release) => {
         (window as unknown as { releaseSendLock: () => void }).releaseSendLock = release;
         granted();
       })).catch(refused);

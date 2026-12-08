@@ -69,7 +69,7 @@ type MessageSource = { addEventListener: (type: string, listener: (event: Event)
  * as the worker's message is, and cancelled, so the app knows this page heard it and does not
  * dispatch it on the worker as well, as it does for an older page.
  */
-export const SELECT_PANE_EVENT = "ovis-select-pane";
+export const SELECT_PANE_EVENT = "pastir-select-pane";
 
 export function linkTarget(query: string): NotificationTarget | null {
   const link = readLink(query);

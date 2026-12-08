@@ -67,9 +67,9 @@ describe("SentWaitingList", () => {
   });
 
   test("hands its chips and thumbnails over to the sent turn as they were, a path in code, a code block or with Markdown's delimiters included", () => {
-    const odd = "/home/__tests__/.ovis/paste-20261103-065352-8f69b25b.png";
-    const other = "/work/.ovis/paste-20261202-080100-0a1b2c3e.png";
-    const third = "/work/.ovis/paste-20261202-080200-0a1b2c3f.png";
+    const odd = "/home/__tests__/.pastir/paste-20261103-065352-8f69b25b.png";
+    const other = "/work/.pastir/paste-20261202-080100-0a1b2c3e.png";
+    const third = "/work/.pastir/paste-20261202-080200-0a1b2c3f.png";
     const text = `Explain ${imageMention(odd)}against \` @${other} \` and **why**\n\n\`\`\`\nopen @${third}\n\`\`\``;
     const wrap = (child: ReturnType<typeof createElement>) => withEnglish(() => renderToStaticMarkup(createElement(SettingsProvider, { children: createElement(ChatPaneContext.Provider, { value: "p1", children: child }) })));
     setSystemTime(new Date(at));
@@ -82,7 +82,7 @@ describe("SentWaitingList", () => {
   });
 
   test("draws the images the words name as their numbered chips under their thumbnails, at once from this page's own copy, as the turn will", () => {
-    const shot = "/work/.ovis/paste-20261202-080000-0a1b2c3d.png";
+    const shot = "/work/.pastir/paste-20261202-080000-0a1b2c3d.png";
     rememberUploadedImage("local", "p1", shot, new Blob(["png"], { type: "image/png" }));
     const draw = (text: string) => {
       setSystemTime(new Date(at));

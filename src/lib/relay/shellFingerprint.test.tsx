@@ -20,10 +20,10 @@ import { openRelayTransport } from "./transport.ts";
 async function mountPairing(open: NonNullable<RelayShellMount["open"]>, pc = generateKeyPair(), onRender?: (props: RelayShellProps) => void) {
   const browser = createShellTestPage();
   browser.setVisibility("hidden");
-  const app = "https://app.ovis.sh";
+  const app = "https://app.pastir.invalid";
   const entryUrl = encodeOffer({
     v: 1, server_id: deriveServerId(pc.publicKey), server_public_key: exportPublicKey(pc.publicKey),
-    relay: "wss://relay.ovis.sh", code: "123456", name: "Desk",
+    relay: "wss://relay.pastir.invalid", code: "123456", name: "Desk",
   }, app);
   const store: ShellDeviceStore = {
     get: async () => undefined, list: async () => [], remove: async () => {}, removeRow: async () => false,

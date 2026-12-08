@@ -104,10 +104,10 @@ const fixture = `<script>(() => {
   };
 })();</script>`;
 
-await withDemoBrowser({ tempPrefix: "ovis-chat-reading-position-", afterTransport: `\n${fixture}` }, async ({ newContext, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-chat-reading-position-", afterTransport: `\n${fixture}` }, async ({ newContext, baseUrl }) => {
   const context = await newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   await context.addInitScript(() => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "chat", alertsOn: false }));
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "chat", alertsOn: false }));
   });
   const scenarios = ["tab", "workspace", "older", "following", "vanished", "outcome", "fits"] as const;
   const failures: unknown[] = [];
@@ -126,7 +126,7 @@ await withDemoBrowser({ tempPrefix: "ovis-chat-reading-position-", afterTranspor
           if (sessionStorage.getItem("fixture:placed") !== null) return;
           sessionStorage.setItem("fixture:placed", "1");
           if (outcome) sessionStorage.setItem("fixture:outcome", "1");
-          sessionStorage.setItem("ovis:chat-positions", JSON.stringify([[pane, { historyId: pane, turn, offset: 0, atEnd: false }]]));
+          sessionStorage.setItem("pastir:chat-positions", JSON.stringify([[pane, { historyId: pane, turn, offset: 0, atEnd: false }]]));
         }, { pane: panes.api, turn, outcome: scenario === "outcome" });
       }
       await page.goto(`${baseUrl}?pane=${encodeURIComponent(panes.api)}&view=chat`);

@@ -15,7 +15,7 @@ import { useAnnouncedText } from "../lib/useAnnouncedText.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { machineErrorText, previewVersion, setupErrorLines, setupStepText } from "../lib/userError.ts";
 import { describeProgress } from "../lib/bridgeProgress.ts";
-import { OwnOvisAddress, ownOvisAction } from "./MachineSidebar.tsx";
+import { OwnPastirAddress, ownPastirAction } from "./MachineSidebar.tsx";
 import "./Machines.css";
 import { useT } from "../lib/i18n.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
@@ -26,16 +26,16 @@ import { ProgressBar, StageProgress } from "./ProgressBar.tsx";
 /** A setup's stage among the four it may pass (connect, check, install, start), for its bar; none once it ended. */
 const SETUP_STAGES = 4;
 const SETUP_STAGE: Partial<Record<SetupPhase, number>> = { connecting: 1, authentication: 1, checking: 2, approval: 3, installing: 3, starting: 4 };
-/** An install over SSH's stage among its five (connect, check, put Ovis there, start it, connect to it) in its own words; null once it ended. */
+/** An install over SSH's stage among its five (connect, check, put Pastir there, start it, connect to it) in its own words; null once it ended. */
 const INSTALL_STAGES = 5;
 function installStage(phase: PcInstallJob["phase"], t: ReturnType<typeof useT>): { stage: number; label: string } | null {
   switch (phase) {
     case "connecting": return { stage: 1, label: t("Connecting to that PC…") };
     case "checking": return { stage: 2, label: t("Checking that PC…") };
-    case "stopping": return { stage: 3, label: t("Stopping that PC's Ovis…") };
+    case "stopping": return { stage: 3, label: t("Stopping that PC's Pastir…") };
     case "installing": return { stage: 3, label: t("Running the official installer…") };
-    case "starting": return { stage: 4, label: t("Starting Ovis there…") };
-    case "connecting_pc": return { stage: 5, label: t("Connecting to that PC's Ovis…") };
+    case "starting": return { stage: 4, label: t("Starting Pastir there…") };
+    case "connecting_pc": return { stage: 5, label: t("Connecting to that PC's Pastir…") };
     default: return null;
   }
 }
@@ -50,7 +50,7 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
   const [key, setKey] = useState(machine?.target?.identity_file ?? "");
   const [session, setSession] = useState(machine?.target?.session ?? "");
   const [herdrSocket, setHerdrSocket] = useState(machine?.target?.herdr_socket ?? "");
-  const [ownOvis, setOwnOvis] = useState(machine?.target?.own_ovis ?? "");
+  const [ownPastir, setOwnPastir] = useState(machine?.target?.own_pastir ?? "");
   const [startNewHerdr, setStartNewHerdr] = useState(machine?.target?.start_new_herdr === true);
   // Advanced settings' own choice: kept through edits of the address, unlike a choice answered for one address
   const [herdrInstead, setHerdrInstead] = useState(false);
@@ -70,10 +70,10 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
   const needsBridgeUpdate = job?.phase === "failed" && job.action_required === "update_bridge";
   const startupFailed = job?.phase === "starting" && job.action_required === "windows_start_failed";
   const waitingForLogin = job?.phase === "starting" && (job.action_required === "windows_login" || startupFailed);
-  const choosing = job?.action_required === "choose_herdr" && asksChoice(job.error, job.found_herdr_sessions ?? [], job.found_ovis ?? []);
+  const choosing = job?.action_required === "choose_herdr" && asksChoice(job.error, job.found_herdr_sessions ?? [], job.found_pastir ?? []);
   const choiceAfterFailure = job?.action_required === "choose_herdr" && !choosing;
-  const besideOvis = job?.action_required === "choose_herdr" && !!job.found_ovis?.length;
-  const own = job?.remote_ovis ?? (job || !machine ? null : ownOvisAction(machine));
+  const besidePastir = job?.action_required === "choose_herdr" && !!job.found_pastir?.length;
+  const own = job?.remote_pastir ?? (job || !machine ? null : ownPastirAction(machine));
   const ownUpdate = own?.updatable === true;
   // Add another PC to this PC's account over SSH (docs/account.md, "Adding a PC over SSH"): offered for a new PC only, in
   // this PC's own window signed in to the account this PC is in; nobody else gets the option
@@ -136,7 +136,7 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
   const clearSecret = () => { if (secretField.current) secretField.current.value = ""; };
   useEffect(clearSecret, [job?.challenge?.id]);
   const editIdentity = (field: "destination" | "port" | "session", value: string) => {
-    setHerdrSocket(""); setStartNewHerdr(false); setOwnOvis("");
+    setHerdrSocket(""); setStartNewHerdr(false); setOwnPastir("");
     // A result from the old address must not offer its choices for the edited address.
     setJob((current) => current?.action_required === "choose_herdr" ? { ...current, action_required: null, found_herdr_sessions: undefined } : current);
     if (field === "destination") setDestination(value);
@@ -152,9 +152,9 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
     const asAccountAdd = accountAdd !== null && vouch && !updating;
     setError(null); setPending(true);
     if (choice && machine?.herdr_profile_id) choice = { ...choice, session: machine.target?.session };
-    if (choice) { if ("session" in choice) setSession(choice.session ?? ""); setHerdrSocket(choice.herdr_socket ?? ""); setStartNewHerdr(choice.start_new_herdr === true); setOwnOvis(choice.own_ovis ?? ""); }
+    if (choice) { if ("session" in choice) setSession(choice.session ?? ""); setHerdrSocket(choice.herdr_socket ?? ""); setStartNewHerdr(choice.start_new_herdr === true); setOwnPastir(choice.own_pastir ?? ""); }
     const sentFor = [destination.trim(), port, choice && "session" in choice ? choice.session ?? "" : session].join("\0");
-    try { const next = await startMachineSetup({ destination: destination.trim(), ...(name.trim() && !machine?.herdr_profile_id ? { name: name.trim() } : {}), ...(port ? { port: Number(port) } : {}), ...(key.trim() ? { identity_file: key.trim() } : {}), ...(session.trim() ? { session: session.trim() } : {}), ...(herdrSocket ? { herdr_socket: herdrSocket } : {}), ...(startNewHerdr || herdrInstead && !herdrSocket && !ownOvis ? { start_new_herdr: true } : {}), ...(ownOvis ? { own_ovis: ownOvis } : {}), ...choice, ...(machine ? { machine_id: machine.id } : installedId ? { machine_id: installedId } : preset?.machine_id ? { machine_id: preset.machine_id } : {}), ...(updating ? { update_remote: true } : {}), ...(asAccountAdd ? { account_add: true } : {}) });
+    try { const next = await startMachineSetup({ destination: destination.trim(), ...(name.trim() && !machine?.herdr_profile_id ? { name: name.trim() } : {}), ...(port ? { port: Number(port) } : {}), ...(key.trim() ? { identity_file: key.trim() } : {}), ...(session.trim() ? { session: session.trim() } : {}), ...(herdrSocket ? { herdr_socket: herdrSocket } : {}), ...(startNewHerdr || herdrInstead && !herdrSocket && !ownPastir ? { start_new_herdr: true } : {}), ...(ownPastir ? { own_pastir: ownPastir } : {}), ...choice, ...(machine ? { machine_id: machine.id } : installedId ? { machine_id: installedId } : preset?.machine_id ? { machine_id: preset.machine_id } : {}), ...(updating ? { update_remote: true } : {}), ...(asAccountAdd ? { account_add: true } : {}) });
       if (updating && accountAdd !== null && vouch) addAfterUpdate.current = next.id;
       // the address, port or session edited while it was in flight: that PC's sessions are never offered for this one
       if (mounted.current) setJob(next.action_required === "choose_herdr" && sentFor !== identityRef.current ? { ...next, action_required: null, found_herdr_sessions: undefined } : next);
@@ -176,7 +176,7 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
     setAdded("adding");
     void addOverSsh(service, { id, account_add: current.account_add }, { account: accountAdd, running: () => mounted.current && jobRef.current?.id === id, ...(signIn === undefined ? {} : { signIn }) })
       .catch((error: unknown): SshAddOutcome => {
-        console.warn("Ovis: the add over SSH stopped", error instanceof Error ? error.name : error);
+        console.warn("Pastir: the add over SSH stopped", error instanceof Error ? error.name : error);
         return "refused";
       })
       .then(async (outcome) => {
@@ -216,7 +216,7 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
     }, (failure: unknown) => {
       if (againRun.current === controller) againRun.current = null;
       if (!running()) return;
-      console.warn("Ovis: the sign-in did not finish", failure instanceof Error ? failure.name : failure);
+      console.warn("Pastir: the sign-in did not finish", failure instanceof Error ? failure.name : failure);
       setAgain({ step: "offered", from });
       setError(t("The sign-in did not finish. Try again."));
     });
@@ -232,8 +232,8 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
     addAfterUpdate.current = null;
     void begin(undefined, job.machine_id);
   }, [job?.id, job?.phase, pending]);
-  // Ovis installed there with the official installer, then the account add again on the PC it added
-  const installOvis = async () => {
+  // Pastir installed there with the official installer, then the account add again on the PC it added
+  const installPastir = async () => {
     if (pending) return;
     setPending(true); setError(null);
     try { setInstall(await startPcInstall({ destination: destination.trim(), ...(port ? { port: Number(port) } : {}), ...(key.trim() ? { identity_file: key.trim() } : {}), ...(name.trim() ? { name: name.trim() } : {}) })); }
@@ -279,7 +279,7 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
     finally { setPending(false); }
   };
   return <dialog ref={dialog} className="modal machine-dialog" aria-labelledby="machine-dialog-title" onCancel={(e) => { e.preventDefault(); onClose(); }}>
-    <header className="modal-header"><h2 id="machine-dialog-title" className="modal-title"><Monitor size={18} /> {t(updateRemote && ownUpdate ? "Update this PC's Ovis" : updateRemote ? "Update remote bridge" : machine?.action_required === "connect" ? "Connect" : machine?.action_required === "setup" ? "Set up web access" : machine ? "Reconnect PC" : "Add PC")}</h2><button className="icon-button" aria-label={t("Close PC setup")} onClick={onClose}><X /></button></header>
+    <header className="modal-header"><h2 id="machine-dialog-title" className="modal-title"><Monitor size={18} /> {t(updateRemote && ownUpdate ? "Update this PC's Pastir" : updateRemote ? "Update remote bridge" : machine?.action_required === "connect" ? "Connect" : machine?.action_required === "setup" ? "Set up web access" : machine ? "Reconnect PC" : "Add PC")}</h2><button className="icon-button" aria-label={t("Close PC setup")} onClick={onClose}><X /></button></header>
     <div className="modal-body">
       {(!job || finished && job.phase !== "connected") && <form id="machine-connect-form" onSubmit={(e) => { e.preventDefault(); void begin(); }}>
         {machine?.herdr_profile_id ? <p className="field-hint">{machine.name} — {destination} / {session}</p> : <>
@@ -290,18 +290,18 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
           <label className="field"><span className="field-label">{t("SSH port")}</span><input className="input" type="number" min="1" max="65535" placeholder={t("From SSH config (default 22)")} value={port} onChange={(e) => editIdentity("port", e.target.value)} /></label>
           <label className="field"><span className="field-label">{t("Private key path on this web server")}</span><input className="input" value={key} placeholder={t("From SSH config")} onChange={(e) => setKey(e.target.value)} /></label>
           <label className="field"><span className="field-label">{t("herdr session name")}</span><input className="input" value={session} placeholder={t("Default session")} onChange={(e) => editIdentity("session", e.target.value)} /></label>
-          <label className="machine-check"><input type="checkbox" checked={herdrInstead} onChange={(e) => { setHerdrInstead(e.target.checked); if (e.target.checked) { setOwnOvis(""); setHerdrSocket(""); } }} />{t("Use the default herdr session instead of Ovis")}</label>
-          {besideOvis && <HerdrSessionChoices sessions={job?.found_herdr_sessions ?? []} busy={pending} onChoose={(choice) => void begin(choice)} />}
+          <label className="machine-check"><input type="checkbox" checked={herdrInstead} onChange={(e) => { setHerdrInstead(e.target.checked); if (e.target.checked) { setOwnPastir(""); setHerdrSocket(""); } }} />{t("Use the default herdr session instead of Pastir")}</label>
+          {besidePastir && <HerdrSessionChoices sessions={job?.found_herdr_sessions ?? []} busy={pending} onChoose={(choice) => void begin(choice)} />}
           <p className="field-hint">{t("Uses the web server account’s SSH config and ssh-agent. Agent CLI tools and logins use the environment on the target PC.")}</p>
         </div></details>
         </>}
       </form>}
       {job && job.challenge?.kind !== "host_key" && <div className="machine-progress" role="status">{waitingForLogin ? <strong>{t(startupFailed ? "Windows desktop startup failed" : "Waiting for Windows sign-in")}</strong> : stage !== undefined ? <StageProgress label={transfer ? t(transfer.label) : setupStepText(job, t)} stage={stage} total={SETUP_STAGES}>{transfer?.detail != null && <p className="bridge-progress-detail">{transfer.detail}</p>}</StageProgress> : <strong>{choosing && job.error ? machineErrorText(job.error, t) : setupStepText(job, t)}</strong>}{waitingForLogin && job.step !== "Waiting for Windows sign-in on this PC." && <p>{machineErrorText(job.step, t)}</p>}{!choosing && !choiceAfterFailure && setupErrorLines(job, t).map((line) => <p key={line}>{line}</p>)}{job.ssh_output && <SshOutput text={job.ssh_output} />}</div>}
-      {job?.action_required === "choose_herdr" && (job.found_herdr_sessions || job.found_ovis) && <FoundHerdrChoices sessions={job.found_herdr_sessions ?? []} ownOvis={job.found_ovis} error={job.error} busy={pending} onChoose={(choice) => void begin(choice)} foldedAbove={!machine?.herdr_profile_id} />}
+      {job?.action_required === "choose_herdr" && (job.found_herdr_sessions || job.found_pastir) && <FoundHerdrChoices sessions={job.found_herdr_sessions ?? []} ownPastir={job.found_pastir} error={job.error} busy={pending} onChoose={(choice) => void begin(choice)} foldedAbove={!machine?.herdr_profile_id} />}
       {waitingForLogin && <p className="field-hint">{t("Starting without Windows sign-in can break Codex sandbox commands, and desktop-control tools may be unavailable. This choice applies to one start.")}</p>}
       {waitingForLogin && <p className="field-hint">{t("Signing out of Windows ends herdr and its panes; lock the PC instead.")}</p>}
-      {needsBridgeUpdate && <p className="field-hint">{t(ownUpdate ? "It updates itself through its own updater, then this PC reconnects; herdr sessions keep running." : "This PC runs a bridge from a different version of Ovis. Update it to reconnect; herdr sessions keep running.")}</p>}
-      {job?.phase === "failed" && own && !own.updatable && <OwnOvisAddress own={own} />}
+      {needsBridgeUpdate && <p className="field-hint">{t(ownUpdate ? "It updates itself through its own updater, then this PC reconnects; herdr sessions keep running." : "This PC runs a bridge from a different version of Pastir. Update it to reconnect; herdr sessions keep running.")}</p>}
+      {job?.phase === "failed" && own && !own.updatable && <OwnPastirAddress own={own} />}
       {running && keepOpen && <p className="field-hint">{t("Keep this dialog open until the PC connects.")}</p>}
       {running && !waitingForLogin && !keepOpen && <p className="field-hint">{t("You can close this; the install keeps going and the sidebar shows it.")}</p>}
       {job?.phase === "approval" && <><ul className="machine-install-list">{job.installations.map((item) => <li key={item}>{item}</li>)}</ul><p className="field-hint">{t(ownUpdate ? "That PC's own updater installs it there. Existing herdr sessions keep running." : "Installs into your home directory. Existing herdr sessions keep running.")}</p></>}
@@ -317,7 +317,7 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
       </form></>}</div>}
       {added !== null && <p className="field-hint" role="status">{again?.step === "signing-in" ? t("Finish signing in in your browser.") : again?.step === "offered" ? t("Sign in again now to add it right away.") : addedWords(added, t)}</p>}
       {added === "adding" && again === null && <ProgressBar label={t("Adding it to your account…")} percent={null} />}
-      {install !== null && <div className="machine-progress" role="status"><strong>{install.phase === "failed" ? t("Ovis was not installed on that PC") : t("Installing Ovis on that PC…")}</strong>{install.error !== null ? <p>{install.error}</p> : installAt !== null ? <StageProgress label={installAt.label} stage={installAt.stage} total={INSTALL_STAGES}><p className="bridge-progress-detail">{install.step}</p></StageProgress> : <p>{install.step}</p>}</div>}
+      {install !== null && <div className="machine-progress" role="status"><strong>{install.phase === "failed" ? t("Pastir was not installed on that PC") : t("Installing Pastir on that PC…")}</strong>{install.error !== null ? <p>{install.error}</p> : installAt !== null ? <StageProgress label={installAt.label} stage={installAt.stage} total={INSTALL_STAGES}><p className="bridge-progress-detail">{install.step}</p></StageProgress> : <p>{install.step}</p>}</div>}
       {error && <p className="machine-error" role="alert">{error}</p>}
     </div>
     <footer className="modal-footer">
@@ -326,13 +326,13 @@ export function MachineDialog({ machine, preset, updateRemote = false, onClose, 
       {running && !keepOpen && <button className="btn btn-primary" onClick={onClose}>{t("Continue in background")}</button>}
       {job?.challenge?.kind === "host_key" && <><button className="btn" disabled={pending} onClick={() => void act({ action: "answer", challenge_id: job.challenge!.id, answer: "no" })}>{t("Reject")}</button><button className="btn btn-primary" disabled={pending} onClick={() => void act({ action: "answer", challenge_id: job.challenge!.id, answer: "yes" })}>{t("Trust fingerprint")}</button></>}
       {job?.phase === "approval" && <button className="btn btn-primary" disabled={pending} onClick={() => void act({ action: "approve" })}>{t("Install and connect")}</button>}
-      {job?.phase === "failed" && job.action_required === "install_ovis" && accountAdd !== null && !installing && install?.phase !== "connected" && <button className="btn btn-primary" disabled={pending} onClick={() => void installOvis()}>{t("Install Ovis there")}</button>}
+      {job?.phase === "failed" && job.action_required === "install_pastir" && accountAdd !== null && !installing && install?.phase !== "connected" && <button className="btn btn-primary" disabled={pending} onClick={() => void installPastir()}>{t("Install Pastir there")}</button>}
       {again?.step === "offered" && <button className="btn btn-primary" onClick={() => signInAndAdd(again.from)}>{t("Sign in again")}</button>}
       {again?.step === "signing-in" && <>
         {again.link !== null && <ExternalLink kind="sign-in" className="btn btn-primary" href={again.link}>{t("Open the sign-in page")}</ExternalLink>}
         <button className="btn" onClick={cancelAgain}>{t("Cancel")}</button>
       </>}
-      {job?.phase === "connected" ? <button className={again === null ? "btn btn-primary" : "btn"} disabled={pending || addAfterUpdate.current === job.id} onClick={() => onConnected(job.machine_id)}>{t("Open PC")}</button> : (!job || finished) && <button className={choosing && job?.found_ovis?.length ? "btn" : "btn btn-primary"} form="machine-connect-form" type="submit" disabled={pending}>{t(pending ? "Connecting…" : needsBridgeUpdate && ownUpdate ? (previewVersion(own?.latest_version) ? "Update this PC's Ovis to the preview and connect" : "Update this PC's Ovis and connect") : needsBridgeUpdate ? "Update bridge and connect" : job ? "Retry connection" : "Connect")}</button>}
+      {job?.phase === "connected" ? <button className={again === null ? "btn btn-primary" : "btn"} disabled={pending || addAfterUpdate.current === job.id} onClick={() => onConnected(job.machine_id)}>{t("Open PC")}</button> : (!job || finished) && <button className={choosing && job?.found_pastir?.length ? "btn" : "btn btn-primary"} form="machine-connect-form" type="submit" disabled={pending}>{t(pending ? "Connecting…" : needsBridgeUpdate && ownUpdate ? (previewVersion(own?.latest_version) ? "Update this PC's Pastir to the preview and connect" : "Update this PC's Pastir and connect") : needsBridgeUpdate ? "Update bridge and connect" : job ? "Retry connection" : "Connect")}</button>}
     </footer>
   </dialog>;
 }
@@ -343,16 +343,16 @@ function addedWords(outcome: SshAddOutcome | "adding" | "other-pc", t: ReturnTyp
     case "adding": return t("Adding it to your account…");
     case "added": return t("Added to your account.");
     case "already": return t("It is already in your account.");
-    case "added-unchecked": return `${t("Added to your account.")} ${t("Update Ovis on that PC to check its relay.")}`;
-    case "already-unchecked": return `${t("It is already in your account.")} ${t("Update Ovis on that PC to check its relay.")}`;
+    case "added-unchecked": return `${t("Added to your account.")} ${t("Update Pastir on that PC to check its relay.")}`;
+    case "already-unchecked": return `${t("It is already in your account.")} ${t("Update Pastir on that PC to check its relay.")}`;
     case "added-unanswered": return `${t("Added to your account.")} ${t("Connect again to check its relay.")}`;
     case "already-unanswered": return `${t("It is already in your account.")} ${t("Connect again to check its relay.")}`;
-    case "not-online": return t("It is in your account, but its relay is not online yet, so your devices cannot open it. Run ovis status on that PC to see why.");
+    case "not-online": return t("It is in your account, but its relay is not online yet, so your devices cannot open it. Run pastir status on that PC to see why.");
     case "relay-off": return `${t("It is already in your account.")} ${t("Its relay is turned off on that PC.")}`;
     case "maybe": return t("It may have been added. Connect again to check.");
     case "other-pc": return t("That address now reaches another PC. Nothing was added.");
     case "other-account": return t("That PC is in another account.");
-    case "number": return t("Add it with the number on the server's Ovis page.");
+    case "number": return t("Add it with the number on the server's Pastir page.");
     case "sign-in-again": return t("Sign in again on this PC, then add it again.");
     case "account-changed": return t("This PC's account changed while that PC was being added. Look for that PC in the account you added it to.");
     case "refused": case "disconnected": return t("It was not added to your account. Try again.");

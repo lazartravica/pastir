@@ -8,7 +8,7 @@ import { herdrRpc, paneRead, paneScroll, paneScrollInfo, subscribeEvents, worksp
 import type { ConversationResponse } from "../shared/protocol.ts";
 
 // A terminal-started Codex with no reported session names its model through its live footer.
-const root = mkdtempSync(join(tmpdir(), "ovis-start-screen-contract-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-start-screen-contract-"));
 const originalHome = process.env["HOME"];
 const originalPiAgentDir = process.env["PI_CODING_AGENT_DIR"];
 const piAgentDir = join(root, ".pi", "agent");
@@ -20,7 +20,7 @@ let scrolledTop: number;
 let server: ReturnType<typeof createServer>;
 
 beforeAll(async () => {
-  const codex = await workspaceCreate({ cwd: root, label: "ovis-test-start-screen-codex" });
+  const codex = await workspaceCreate({ cwd: root, label: "pastir-test-start-screen-codex" });
   workspaces.push(codex.workspace.workspace_id);
   codexPane = codex.root_pane.pane_id;
   await herdrRpc("pane.report_agent", { pane_id: codexPane, source: "manual", agent: "codex", state: "idle" });
@@ -29,7 +29,7 @@ beforeAll(async () => {
   }, undefined, 12000);
   await herdrRpc("pane.send_text", { pane_id: codexPane, text: `clear; printf '%s\\n' '  >_ OpenAI Codex (v0.163.0)' '' '› Ask Codex to do anything' '' '  GPT-6.1-Sol low · /tmp/project'; printf '? for shortcuts codex_%s\\n' ready_contract; exec cat\n` });
   await codexReady;
-  const scrolled = await workspaceCreate({ cwd: root, label: "ovis-test-start-screen-scrolled" });
+  const scrolled = await workspaceCreate({ cwd: root, label: "pastir-test-start-screen-scrolled" });
   workspaces.push(scrolled.workspace.workspace_id);
   scrolledPane = scrolled.root_pane.pane_id;
   await herdrRpc("pane.report_agent", { pane_id: scrolledPane, source: "manual", agent: "codex", state: "idle" });
@@ -45,7 +45,7 @@ beforeAll(async () => {
   expect(shown).toContain("codex_old_contract");
   expect(shown).not.toContain("codex_live_contract");
   // a Pi that has had no turn: its session file is not written yet, and its footer names the model
-  const pi = await workspaceCreate({ cwd: root, label: "ovis-test-start-screen-pi" });
+  const pi = await workspaceCreate({ cwd: root, label: "pastir-test-start-screen-pi" });
   workspaces.push(pi.workspace.workspace_id);
   piPane = pi.root_pane.pane_id;
   // herdr names the pane's agent from its foreground process (`exec -a pi`): heard as it happens, not polled

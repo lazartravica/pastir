@@ -1,8 +1,8 @@
-id = "devswha.ovis"
-name = "Ovis"
+id = "devswha.pastir"
+name = "Pastir"
 version = "0.5.15"
 min_herdr_version = "0.9.0"
-description = "Ovis, the browser and phone client for herdr: chat and live terminal for every agent pane, remote PCs over SSH, web push alerts"
+description = "Pastir, the browser and phone client for herdr: chat and live terminal for every agent pane, remote PCs over SSH, web push alerts"
 platforms = ["linux", "macos", "windows"]
 
 [[build]]
@@ -34,42 +34,42 @@ platforms = ["windows"]
 
 [[actions]]
 id = "start"
-title = "Start Ovis"
+title = "Start Pastir"
 contexts = ["workspace"]
 command = ["sh", "scripts/with-bun.sh", "scripts/plugin-launch.ts", "start"]
 platforms = ["linux", "macos"]
 
 [[actions]]
 id = "start-windows"
-title = "Start Ovis"
+title = "Start Pastir"
 contexts = ["workspace"]
 command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/plugin.ps1", "start"]
 platforms = ["windows"]
 
 [[actions]]
 id = "stop"
-title = "Stop Ovis"
+title = "Stop Pastir"
 contexts = ["workspace"]
 command = ["sh", "scripts/with-bun.sh", "scripts/plugin-launch.ts", "stop"]
 platforms = ["linux", "macos"]
 
 [[actions]]
 id = "stop-windows"
-title = "Stop Ovis"
+title = "Stop Pastir"
 contexts = ["workspace"]
 command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/plugin.ps1", "stop"]
 platforms = ["windows"]
 
 [[actions]]
 id = "status"
-title = "Ovis status"
+title = "Pastir status"
 contexts = ["workspace"]
 command = ["sh", "scripts/with-bun.sh", "scripts/plugin-launch.ts", "status"]
 platforms = ["linux", "macos"]
 
 [[actions]]
 id = "status-windows"
-title = "Ovis status"
+title = "Pastir status"
 contexts = ["workspace"]
 command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/plugin.ps1", "status"]
 platforms = ["windows"]
@@ -92,12 +92,12 @@ platforms = ["windows"]
 id = "phone"
 title = "Phone setup"
 contexts = ["workspace"]
-command = ["herdr", "plugin", "pane", "open", "--plugin", "devswha.ovis", "--entrypoint", "phone", "--placement", "zoomed", "--focus"]
+command = ["herdr", "plugin", "pane", "open", "--plugin", "devswha.pastir", "--entrypoint", "phone", "--placement", "zoomed", "--focus"]
 platforms = ["linux", "macos"]
 
 [[actions]]
 id = "phone-windows"
 title = "Phone setup"
 contexts = ["workspace"]
-command = ["herdr", "plugin", "pane", "open", "--plugin", "devswha.ovis", "--entrypoint", "phone-windows", "--placement", "zoomed", "--focus"]
+command = ["herdr", "plugin", "pane", "open", "--plugin", "devswha.pastir", "--entrypoint", "phone-windows", "--placement", "zoomed", "--focus"]
 platforms = ["windows"]

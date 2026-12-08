@@ -68,11 +68,11 @@ async function check(page: Page, surface: Locator, where: string, phone: boolean
   assert.deepEqual(await focusOf(node(0)), ring, `${where}: a node the keyboard reaches draws the ring the map's button draws`);
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-relay-orbit-map-demo-" }, async ({ newContext, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-relay-orbit-map-demo-" }, async ({ newContext, baseUrl }) => {
   for (const { name, width, height, phone } of CASES) {
     const context = await newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone });
     try {
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));

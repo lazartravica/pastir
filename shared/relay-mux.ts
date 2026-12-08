@@ -153,8 +153,8 @@ export type HeaderList = readonly (readonly [string, string])[];
 type Method = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
 type JsonObject = { readonly [key: string]: unknown };
 type Payloads = {
-  readonly 0x01: { readonly protocol: "ovis-mux"; readonly versions: readonly number[]; readonly features: readonly string[]; readonly required_features: readonly string[] };
-  readonly 0x02: { readonly protocol: "ovis-mux"; readonly version: 1; readonly features: readonly string[]; readonly limits: LimitsV1; readonly nonce: string; readonly server_version: string; readonly relay_protocol: number; readonly min_supported_client: string; readonly provisional?: true };
+  readonly 0x01: { readonly protocol: "pastir-mux"; readonly versions: readonly number[]; readonly features: readonly string[]; readonly required_features: readonly string[] };
+  readonly 0x02: { readonly protocol: "pastir-mux"; readonly version: 1; readonly features: readonly string[]; readonly limits: LimitsV1; readonly nonce: string; readonly server_version: string; readonly relay_protocol: number; readonly min_supported_client: string; readonly provisional?: true };
   readonly 0x03: { readonly scheme: "device-key"; readonly device_id: string; readonly signature: string };
   readonly 0x04: { readonly session_id: string; readonly device_id: string; readonly role: "drive" | "watch"; readonly relays?: readonly string[]; readonly direct?: readonly string[] };
   readonly 0x05: { readonly code: SessionError; readonly message: string; readonly hold?: HoldState; readonly receipts?: readonly BlockReceipt[] };
@@ -417,17 +417,17 @@ function metadata(type: FrameType, flags: number, stream_id: number, input: unkn
   const common = { flags, stream_id };
   switch (type) {
     case FrameType.HELLO: {
-      requireProtocol(v.protocol === "ovis-mux", "Invalid protocol");
+      requireProtocol(v.protocol === "pastir-mux", "Invalid protocol");
       const versions = list(v.versions, 8, (n) => integer(n, 1, 65535));
       requireProtocol(versions.length > 0, "Empty versions");
       const features = list(v.features, 16, feature);
       const required_features = list(v.required_features, 16, feature);
       requireProtocol(required_features.every((f) => features.includes(f)), "Required features not offered");
-      return { ...common, type, payload: { protocol: "ovis-mux", versions, features, required_features } };
+      return { ...common, type, payload: { protocol: "pastir-mux", versions, features, required_features } };
     }
     case FrameType.WELCOME:
-      requireProtocol(v.protocol === "ovis-mux" && v.version === 1, "Invalid welcome protocol");
-      return { ...common, type, payload: { protocol: "ovis-mux", version: 1, features: list(v.features, 16, feature), limits: limits(v.limits),
+      requireProtocol(v.protocol === "pastir-mux" && v.version === 1, "Invalid welcome protocol");
+      return { ...common, type, payload: { protocol: "pastir-mux", version: 1, features: list(v.features, 16, feature), limits: limits(v.limits),
         nonce: base64url(v.nonce, 32), server_version: text(v.server_version, 64), relay_protocol: integer(v.relay_protocol, 1, 65535), min_supported_client: text(v.min_supported_client, 64),
         ...(v.provisional === undefined ? {} : (requireProtocol(v.provisional === true, "Invalid provisional welcome"), { provisional: true as const })) } };
     case FrameType.AUTH:

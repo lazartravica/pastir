@@ -10,19 +10,19 @@
 import { createServer } from "node:http";
 
 /**
- * The account service this app signs in with: account.ovis.sh, or the https origin
- * OVIS_ACCOUNT_SERVICE_URL names; none when it is `off` or not https, and the app offers no sign-in.
+ * The account service this app signs in with: account.pastir.invalid, or the https origin
+ * PASTIR_ACCOUNT_SERVICE_URL names; none when it is `off` or not https, and the app offers no sign-in.
  */
 export function accountServiceOf(env: Record<string, string | undefined>): string | null {
   try {
-    const url = new URL(env["OVIS_ACCOUNT_SERVICE_URL"] ?? "https://account.ovis.sh");
+    const url = new URL(env["PASTIR_ACCOUNT_SERVICE_URL"] ?? "https://account.pastir.invalid");
     return url.protocol === "https:" ? url.origin : null;
   } catch { return null; }
 }
 
 export const SIGN_IN_MS = 10 * 60_000;
 
-const CLOSED_PAGE = "<!doctype html><meta charset=\"utf-8\"><title>Ovis</title><p style=\"font:16px system-ui;margin:3em;text-align:center\">You're signed in. You can close this tab and go back to Ovis.</p>";
+const CLOSED_PAGE = "<!doctype html><meta charset=\"utf-8\"><title>Pastir</title><p style=\"font:16px system-ui;margin:3em;text-align:center\">You're signed in. You can close this tab and go back to Pastir.</p>";
 
 export interface LoopbackSignIn {
   readonly redirectUri: string;

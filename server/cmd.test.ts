@@ -93,7 +93,7 @@ describe("Command Code session resolution", () => {
   writeFileSync(shellPath, "{}\n");
   const fresh = join(store, "fresh.jsonl");
   // the web UI's Command Code mod names each process's session by pid (integrations/cmd-session.ts)
-  const bindings = join(root, ".commandcode", "ovis");
+  const bindings = join(root, ".commandcode", "pastir");
   mkdirSync(bindings, { recursive: true });
   writeFileSync(join(bindings, "4242.json"), JSON.stringify({ pid: 4242, sessionId: "reported" }));
   writeFileSync(join(bindings, "4243.json"), JSON.stringify({ pid: 4242, sessionId: "reported" }));

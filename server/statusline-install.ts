@@ -388,9 +388,9 @@ export function statuslineInstallState(options: StatuslineInstallOptions): Statu
 }
 
 // The compiled binary carries no source files, only both files' text (scripts/build-server.ts).
-declare const OVIS_STATUSLINE_SOURCES: Record<"statusline-context.ts" | "statusline-capture.ts", string> | undefined;
+declare const PASTIR_STATUSLINE_SOURCES: Record<"statusline-context.ts" | "statusline-capture.ts", string> | undefined;
 const sourceOf = (name: "statusline-context.ts" | "statusline-capture.ts"): string =>
-  typeof OVIS_STATUSLINE_SOURCES === "undefined" ? readFileSync(new URL(`./${name}`, import.meta.url), "utf8") : OVIS_STATUSLINE_SOURCES[name];
+  typeof PASTIR_STATUSLINE_SOURCES === "undefined" ? readFileSync(new URL(`./${name}`, import.meta.url), "utf8") : PASTIR_STATUSLINE_SOURCES[name];
 const CAPTURE_SOURCE = (): string => sourceOf("statusline-context.ts").replace(/^export /gm, "")
   + "\n" + sourceOf("statusline-capture.ts").replace('import { contextProfile, publishContext } from "./statusline-context.ts";\n', "");
 

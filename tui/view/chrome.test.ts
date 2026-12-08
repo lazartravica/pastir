@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { LayoutNode } from "../../server/herdr-core/layout-doc.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { LAYOUT_DOC, PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import type { PaneState, PaneView } from "../core/pane.ts";
 import { CoreWorld } from "../core/world.ts";
@@ -43,9 +43,9 @@ const term = (address: string, space: string, spaceName: string, tab: string, ta
 
 /** Two workspaces (the second Korean), a split tab of two agents and a second tab. */
 const WORK = [
-  term("t1", "w-ovis", "ovis", "t-main", "main", { status: { state: "blocked", app: "claude" }, reported: true, cwd: "/home/u/ovis" }, "shell"),
-  term("t2", "w-ovis", "ovis", "t-main", "main", { status: { state: "working", app: "codex" }, reported: true, cwd: "/home/u/ovis/tui" }, "files"),
-  term("t3", "w-ovis", "ovis", "t-logs", "logs"),
+  term("t1", "w-pastir", "pastir", "t-main", "main", { status: { state: "blocked", app: "claude" }, reported: true, cwd: "/home/u/pastir" }, "shell"),
+  term("t2", "w-pastir", "pastir", "t-main", "main", { status: { state: "working", app: "codex" }, reported: true, cwd: "/home/u/pastir/tui" }, "files"),
+  term("t3", "w-pastir", "pastir", "t-logs", "logs"),
   term("t4", "w-docs", "문서", "t-notes", "노트", { status: { state: "done", app: "claude" }, reported: true, turn: 2 }),
 ];
 
@@ -129,7 +129,7 @@ describe("chrome frames as rows of cells", () => {
     expect(shot.rows.slice(0, 4)).toEqual([
       ` spaces                  │  main     logs    +${" ".repeat(74)}`,
       `                         │┌ shell ${"─".repeat(38)}┐┌ files ${"─".repeat(38)}┐`,
-      ` ● ovis                  ││${" ".repeat(45)}││${" ".repeat(45)}│`,
+      ` ● pastir                  ││${" ".repeat(45)}││${" ".repeat(45)}│`,
       ` ● 문서                  ││${" ".repeat(45)}││${" ".repeat(45)}│`,
     ]);
     expect(shot.rows.slice(19, 30).map((row) => row.slice(0, row.indexOf("│") + 1))).toEqual([
@@ -137,9 +137,9 @@ describe("chrome frames as rows of cells", () => {
       "─────────────────────────│",
       " agents           grouped│",
       "                         │",
-      " ● ovis · main           │",
+      " ● pastir · main           │",
       "   claude                │",
-      " ● ovis · main           │",
+      " ● pastir · main           │",
       "   codex                 │",
       " ● 문서 · 노트           │",
       "   claude                │",
@@ -175,7 +175,7 @@ describe("chrome frames as rows of cells", () => {
     expect(shot.rows.slice(0, 4)).toEqual([
       ` spaces                  │  main     logs    +${" ".repeat(34)}`,
       `                         │┌ shell ${"─".repeat(18)}┐┌ files ${"─".repeat(18)}┐`,
-      ` ● ovis                  ││${" ".repeat(25)}││${" ".repeat(25)}│`,
+      ` ● pastir                  ││${" ".repeat(25)}││${" ".repeat(25)}│`,
       ` ● 문서                  ││${" ".repeat(25)}││${" ".repeat(25)}│`,
     ]);
     expect(shot.rows[23]).toBe(`                        «│└${"─".repeat(25)}┘└${"─".repeat(25)}┘`);
@@ -233,7 +233,7 @@ describe("each visible state has its own mark, told apart without colour", () =>
     ["offline", { link: { online: false, code: "closed" } }, " ERROR  herdr-core is not answering: hc server start (closed)", 26, 39],
     ["focus on the second pane", { events: [{ type: "select", target: { kind: "pane", id: "t2" }, at: 1 }] }, "┌ two ", 73, 1],
     // a zoomed tab says so in its own label only
-    ["zoomed", { docs: { [OVIS_LAYOUT_DOC]: { schema: 1, workspaces: [{ id: "w1", tabs: [{ id: "tab1", root: { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } }, zoomed: "t1" }] }] } } }, "  tab Z  ", 26, 0],
+    ["zoomed", { docs: { [PASTIR_LAYOUT_DOC]: { schema: 1, workspaces: [{ id: "w1", tabs: [{ id: "tab1", root: { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } }, zoomed: "t1" }] }] } } }, "  tab Z  ", 26, 0],
     ["the Herdr app arranges this core", { docs: { [LAYOUT_DOC]: { spaces: [{ id: "w1", name: "work", tabs: [{ id: "tab1", name: "tab", root: { type: "row", children: [{ content: { terminal: "t1" } }, { content: { terminal: "t2" } }] } }] }] } } }, " the Herdr app arranges this core ", 86, 0],
     // an empty core gets a first workspace from the loop (docs/tui/visual-parity.md E1): until then no tab, the new-tab button alone
     ["empty core", { terminals: [] }, " + ", 26, 0],
@@ -489,7 +489,7 @@ describe("names cut at a wide character keep every cell whole", () => {
 describe("whole-screen proofs on the runner", () => {
   it("demo, agents and machines fixtures at 120x40, 80x24 and 200x60", async () => {
     const expected: Record<string, [row: number, text: string][]> = {
-      "120x40": [[0, " spaces                  │  main     logs    +"], [2, " · ovis                  ││$ echo 안녕"], [3, " · 문서                  ││안녕하세요, 헤르더 세계"]],
+      "120x40": [[0, " spaces                  │  main     logs    +"], [2, " · pastir                  ││$ echo 안녕"], [3, " · 문서                  ││안녕하세요, 헤르더 세계"]],
       "80x24": [[0, " spaces                  │  main     logs    +"], [3, " · 문서                  ││안녕하세요, 헤르더 세계"]],
       "200x60": [[0, " spaces                  │  main     logs    +"], [3, " · 문서                  ││안녕하세요, 헤르더 세계"]],
     };
@@ -552,7 +552,7 @@ describe("whole-screen proofs on the runner", () => {
       expect(run.grid()[10]!.slice(23, 41)).toBe("Keyboard Shortcuts");
       await run.keys("enter");
       await run.advance(200);
-      expect(run.grid()[2]!.slice(0, 26)).toBe(" · ovis                  │");
+      expect(run.grid()[2]!.slice(0, 26)).toBe(" · pastir                  │");
       for (const [keys, mode] of [["ctrl+b,w", " NAVIGATE "], ["ctrl+b,r", " RESIZE "], ["ctrl+b,[", " COPY "]] as const) {
         await run.keys(keys);
         await run.advance(20);
@@ -582,7 +582,7 @@ describe("whole-screen proofs on the runner", () => {
       await run.settle();
       await run.advance(20);
       // t2 alone in its tab now: no border, its first row at the top
-      expect(run.grid()[1]!.slice(26, 37)).toBe("~/ovis $ ls");
+      expect(run.grid()[1]!.slice(26, 37)).toBe("~/pastir $ ls");
       expect(run.grid().some((line) => line.includes("ended ("))).toBe(false);
     } finally {
       await run.close();

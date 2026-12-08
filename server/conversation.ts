@@ -135,13 +135,13 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 const writtenSessions = new Set<string>();
 
-/** The permission mode the hook of a Claude Ovis started in a pane last told, and in which session (the approval hub's). */
+/** The permission mode the hook of a Claude Pastir started in a pane last told, and in which session (the approval hub's). */
 let toldMode: (paneId: string) => ToldMode | null = () => null;
 export function readToldModes(read: ((paneId: string) => ToldMode | null) | null): void {
   toldMode = read ?? (() => null);
 }
 
-/** The session the hook of a Copilot Ovis started in a pane last told it runs, with the process that told it (the approval hub's). */
+/** The session the hook of a Copilot Pastir started in a pane last told it runs, with the process that told it (the approval hub's). */
 let toldSession: (paneId: string, kind: string) => ToldSession | null = () => null;
 export function readToldSessions(read: ((paneId: string, kind: string) => ToldSession | null) | null): void {
   toldSession = read ?? (() => null);
@@ -1881,7 +1881,7 @@ export async function ompTranscriptPath(paneId: string, cwd: string, known?: Kno
 }
 
 /**
- * The session the hook Ovis gave a Copilot (server/approvals/copilot.ts) told it runs, while the process `pid` that told it
+ * The session the hook Pastir gave a Copilot (server/approvals/copilot.ts) told it runs, while the process `pid` that told it
  * still runs (the same start), or null.
  */
 function hookCopilotSession(paneId: string, pid: number): string | null {
@@ -2547,7 +2547,7 @@ async function readPaneConversation(paneId: string, codexHome?: string, page: Co
   }
   // settling awaited after the transcript was resolved: a pane bound to another one since (a new session,
   // another agent) has not this answer. A pane seen bound elsewhere meanwhile is refused at once; any
-  // other is resolved again (one more resolution per read), since nothing in Ovis may have looked at it,
+  // other is resolved again (one more resolution per read), since nothing in Pastir may have looked at it,
   // and that resolution's own failure or not-begun session is the answer.
   if (transcript.source !== "copilot-transcript") {
     if (!live() || rebound(paneId, transcript)) throw new ConversationUnavailable("no_session_id");
@@ -2585,7 +2585,7 @@ async function readPaneConversation(paneId: string, codexHome?: string, page: Co
   // this conversation, nor the model its screen shows now, and nothing is recorded for it.
   if (agyScreen !== null && (!live() || rebound(paneId, transcript))) throw new ConversationUnavailable("no_session_id");
   if (identity !== null) { writtenSessions.add(`${resolved.source}\0${identity}`); rememberPaneSession(paneId, `${resolved.source}\0${identity}`); }
-  // a Claude Ovis started tells its permission mode with each hook, also between the prompts its transcript records it
+  // a Claude Pastir started tells its permission mode with each hook, also between the prompts its transcript records it
   // with: only for the session this transcript is (another one, resumed or cleared to, has its own)
   if (resolved.source === "claude-transcript" && identity !== null) answer = withToldMode(answer, toldMode(paneId), identity);
   if (resolved.source === "claude-transcript" && identity !== null && answer.metadata.context) {

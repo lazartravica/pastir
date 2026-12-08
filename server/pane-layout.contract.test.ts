@@ -7,13 +7,13 @@ import { paneRead, paneSendKeys, paneSendText, workspaceClose, workspaceCreate }
 import type { ApiError, PaneLayoutSnapshot, PaneResized, PaneSplit, PaneSwapped, PaneZoomed, SessionSnapshot } from "../shared/protocol.ts";
 
 let server: { port: number; stop: () => void };
-const stateDir = mkdtempSync(join(tmpdir(), "ovis-layout-contract-"));
+const stateDir = mkdtempSync(join(tmpdir(), "pastir-layout-contract-"));
 let workspaceId: string;
 let root: string;
 
 beforeAll(async () => {
   server = createServer({ port: 0, stateDir });
-  const created = await workspaceCreate({ cwd: tmpdir(), label: "ovis-test-layout" });
+  const created = await workspaceCreate({ cwd: tmpdir(), label: "pastir-test-layout" });
   workspaceId = created.workspace.workspace_id;
   root = created.root_pane.pane_id;
 });
@@ -102,7 +102,7 @@ describe("pane layout routes: validation", () => {
   });
 
   it("refuses a cross-origin change on every route", async () => {
-    const state = mkdtempSync(join(tmpdir(), "ovis-layout-origin-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-layout-origin-"));
     const instance = createServer({ port: 0, stateDir: state, token: "", tailscaleOwner: null, machines: false });
     try {
       for (const route of ROUTES) {
@@ -248,7 +248,7 @@ describe("pane layout routes: herdr's layout changes", () => {
   });
 
   it("clears the pane's screen and the pane stays", async () => {
-    const marker = `ovis-clear-${Date.now().toString(36)}`;
+    const marker = `pastir-clear-${Date.now().toString(36)}`;
     const untilScreen = async (check: (text: string) => boolean, label: string): Promise<void> => {
       const deadline = Date.now() + 10_000;
       for (;;) {

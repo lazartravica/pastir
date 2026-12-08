@@ -15,14 +15,14 @@ async function terminal(cols: number, rows: number, text: string) {
 const provided = (provider: ILinkProvider, y: number): Promise<ILink[] | undefined> => new Promise((resolve) => provider.provideLinks(y, resolve));
 const ranges = (links: ILink[] | undefined) => links?.map(({ range, text }) => ({ range, text })) ?? [];
 
-const LINKS = "see https://example.com/a?b=1 and 한글 https://ovis.sh/docs/long/path/that/wraps/over/the/edge, then src/lib/terminalScreen.ts:42\r\n"
+const LINKS = "see https://example.com/a?b=1 and 한글 https://pastir.invalid/docs/long/path/that/wraps/over/the/edge, then src/lib/terminalScreen.ts:42\r\n"
   + "\x1b]8;;https://example.com/osc\x1b\\label\x1b]8;;\x1b\\ plain \x1b]8;;file:///tmp/x.txt\x07file\x1b]8;;\x07\r\n";
 
 test("web and file links keep their text and coordinates across a wrap", async () => {
   const vt = await terminal(40, 8, LINKS);
   try {
     const ghostty = webLinkProvider(() => ghosttyRows(vt), () => {});
-    expect(ranges(await provided(ghostty, 1)).map((link) => link.text)).toEqual(["https://example.com/a?b=1", "https://ovis.sh/docs/long/path/that/wraps/over/the/edge"]);
+    expect(ranges(await provided(ghostty, 1)).map((link) => link.text)).toEqual(["https://example.com/a?b=1", "https://pastir.invalid/docs/long/path/that/wraps/over/the/edge"]);
     expect(ranges(await provided(ghostty, 1)).map(({ range }) => range)).toEqual([
       { start: { x: 5, y: 1 }, end: { x: 29, y: 1 } },
       { start: { x: 40, y: 1 }, end: { x: 14, y: 3 } },

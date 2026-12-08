@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Host launcher: keeps N ephemeral runner containers alive, one job per container.
 #
-# Usage: scripts/self-hosted-runner/run.sh [--repo OWNER/NAME] [--count N] [--labels self-hosted-ovis]
-#          [--reserved N] [--reserved-labels self-hosted-ovis-main] [--env-file FILE] [--build] [--once]
+# Usage: scripts/self-hosted-runner/run.sh [--repo OWNER/NAME] [--count N] [--labels self-hosted-pastir]
+#          [--reserved N] [--reserved-labels self-hosted-pastir-main] [--env-file FILE] [--build] [--once]
 #          [--cache-dir DIR [--cache-wait SECONDS] | --no-cache] [--build-cache DIR [--build-cache-mb N] [--build-cache-writer LOGIN]]
 #          [--cpuset-cpus LIST] [--cgroup-parent SLICE] [--work-tmpfs SIZE] [--offer-when-room]
 set -euo pipefail
@@ -12,14 +12,14 @@ IMAGE="herdr-ci-runner:local"
 
 REPO=""
 COUNT=1
-LABELS="self-hosted-ovis"
+LABELS="self-hosted-pastir"
 RESERVED=0
-RESERVED_LABELS="self-hosted-ovis-main"
+RESERVED_LABELS="self-hosted-pastir-main"
 ENV_FILE=""
 BUILD=0
 ONCE=0
 CACHE=1
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/ovis-ci-runner"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/pastir-ci-runner"
 CACHE_WAIT=120
 BUILD_CACHE=""
 BUILD_CACHE_MB=2048
@@ -32,8 +32,8 @@ WORK_TMPFS=""
 # wait until this host has room (README "Offering a runner only when there is room").
 OFFER=0
 # The gate's poll interval and its quiet time after a start, in seconds. The tests set them.
-OFFER_POLL="${OVIS_RUNNER_OFFER_POLL:-5}"
-OFFER_PAUSE="${OVIS_RUNNER_OFFER_PAUSE:-30}"
+OFFER_POLL="${PASTIR_RUNNER_OFFER_POLL:-5}"
+OFFER_PAUSE="${PASTIR_RUNNER_OFFER_PAUSE:-30}"
 
 usage() {
   # the header: every comment line after the shebang, up to the first line that is not one
@@ -92,7 +92,7 @@ fi
 # Every slot's docker network is a /28 of this block (README "Run"), never a range docker
 # picks from its own pools: with those used up docker goes on to 192.168.0.0/20, and a network made
 # at boot, before the LAN's route was there, took 192.168.0.1, the home router's address.
-NETWORK_BLOCK="${OVIS_CI_NETWORK_BLOCK:-10.213.0.0/16}"
+NETWORK_BLOCK="${PASTIR_CI_NETWORK_BLOCK:-10.213.0.0/16}"
 # docker's gateway (the first address), the runner container, and room to spare
 NETWORK_PREFIX=28
 NETWORK_SIZE=$(( 1 << (32 - NETWORK_PREFIX) ))
@@ -114,7 +114,7 @@ inside() {
   outer="$(cidr_range "$2")" && [ "${1% *}" -ge "${outer% *}" ] && [ "${1#* }" -le "${outer#* }" ]
 }
 network_block_refused() {
-  echo "OVIS_CI_NETWORK_BLOCK=$NETWORK_BLOCK $1" >&2
+  echo "PASTIR_CI_NETWORK_BLOCK=$NETWORK_BLOCK $1" >&2
   exit 2
 }
 case "$NETWORK_BLOCK" in */[89]|*/1[0-9]|*/2[0-4]) ;; *) network_block_refused "must be a network address from /8 to /24, like 10.213.0.0/16" ;; esac
@@ -175,7 +175,7 @@ HOST="$(hostname -s)"
 PREFIX="herdr-ci-${HOST}-"
 # Every slot has a docker network of its own, and its runner container is the only one on it: a job
 # reaches nothing another job listens on, on its loopback or on any address. The tests of a job keep
-# Ovis servers there with no token, and whoever reaches one drives its panes, which are shells in that
+# Pastir servers there with no token, and whoever reaches one drives its panes, which are shells in that
 # job's container. Docker keeps its networks apart; not the host's network either, so a job still
 # cannot reach the host's own loopback services.
 # What the runners of this PC share is scripts/check.ts's slots, which bound the herdr-backed lanes of
@@ -193,14 +193,14 @@ PEER_PREFIX="herdr-ci-${HOST}-"
 # The gate's state, host-wide so that the slot loops of every launcher copy decide one at a time: a
 # lock file and the time this host last started a runner container.
 # Not under XDG_RUNTIME_DIR: a launcher started outside a login session has none, and would decide alone.
-OFFER_STATE="${OVIS_RUNNER_OFFER_DIR:-$HOME/.cache/ovis-ci-runner}"
+OFFER_STATE="${PASTIR_RUNNER_OFFER_DIR:-$HOME/.cache/pastir-ci-runner}"
 OFFER_LOCK="$OFFER_STATE/offer-$HOST.lock"
 OFFER_STAMP="$OFFER_STATE/offer-$HOST.started"
 # /proc/pressure per resource, "some avg10" in percent. The tests point this elsewhere.
-PSI_DIR="${OVIS_RUNNER_PSI_DIR:-/proc/pressure}"
+PSI_DIR="${PASTIR_RUNNER_PSI_DIR:-/proc/pressure}"
 if [ "$OFFER" = 1 ]; then
-  case "$OFFER_POLL" in ''|*[!0-9]*|0) echo "OVIS_RUNNER_OFFER_POLL must be a whole number of seconds from 1" >&2; exit 2 ;; esac
-  case "$OFFER_PAUSE" in ''|*[!0-9]*) echo "OVIS_RUNNER_OFFER_PAUSE must be a whole number of seconds" >&2; exit 2 ;; esac
+  case "$OFFER_POLL" in ''|*[!0-9]*|0) echo "PASTIR_RUNNER_OFFER_POLL must be a whole number of seconds from 1" >&2; exit 2 ;; esac
+  case "$OFFER_PAUSE" in ''|*[!0-9]*) echo "PASTIR_RUNNER_OFFER_PAUSE must be a whole number of seconds" >&2; exit 2 ;; esac
   for threshold in CPU:"$OFFER_CPU_PSI" MEMORY:"$OFFER_MEMORY_PSI"; do
     case "${threshold#*:}" in ''|*[!0]*) ;; *) echo "--env-file: CHECK_HOST_OFFER_${threshold%%:*}_PSI must be 1 or more: no pressure is under 0, so 0 would hold every slot" >&2; exit 2 ;; esac
   done
@@ -209,7 +209,7 @@ if [ "$OFFER" = 1 ]; then
     exit 2
   fi
   if ! mkdir -p "$OFFER_STATE"; then
-    echo "--offer-when-room: cannot use $OFFER_STATE for the state that keeps this host's slot loops apart (OVIS_RUNNER_OFFER_DIR names another directory)" >&2
+    echo "--offer-when-room: cannot use $OFFER_STATE for the state that keeps this host's slot loops apart (PASTIR_RUNNER_OFFER_DIR names another directory)" >&2
     exit 2
   fi
   psi_skipped=()
@@ -307,7 +307,7 @@ if [ -n "$BUILD_CACHE" ]; then
     */*)
       # The cache (entries/, used/) only this user writes. Each slot's outbox the runners' user writes too:
       # on disk, not in RAM, as the job's own workspace is, so a job filling it costs what that already can.
-      outboxes="${XDG_STATE_HOME:-$HOME/.local/state}/ovis-ci-runner/build-outbox/$REPO"
+      outboxes="${XDG_STATE_HOME:-$HOME/.local/state}/pastir-ci-runner/build-outbox/$REPO"
       if BUILD_CACHE_ROOT="$(umask 022 && mkdir -p "$BUILD_CACHE/$REPO/entries" "$BUILD_CACHE/$REPO/used" && cd "$BUILD_CACHE/$REPO" && pwd -P)" &&
         BUILD_CACHE_OUTBOXES="$(umask 022 && mkdir -p "$outboxes" && cd "$outboxes" && pwd -P)" &&
         docker volume create --driver local --opt type=tmpfs --opt device=tmpfs --opt o=size=16m,mode=1777 "$BUILD_CACHE_LOCKS" >/dev/null; then
@@ -364,8 +364,8 @@ build_cache_args() {
     return 0
   fi
   BUILD_CACHE_ARGS=(-v "$BUILD_CACHE_ROOT/entries:/build-cache:ro" -v "$BUILD_CACHE_LOCKS:/build-cache-locks"
-    -v "$outbox:/build-cache-outbox" -e OVIS_BUILD_CACHE_DIR=/build-cache -e OVIS_BUILD_CACHE_LOCKS=/build-cache-locks
-    -e OVIS_BUILD_CACHE_OUTBOX=/build-cache-outbox ${BUILD_CACHE_WRITER:+-e "OVIS_BUILD_CACHE_WRITER=$BUILD_CACHE_WRITER"})
+    -v "$outbox:/build-cache-outbox" -e PASTIR_BUILD_CACHE_DIR=/build-cache -e PASTIR_BUILD_CACHE_LOCKS=/build-cache-locks
+    -e PASTIR_BUILD_CACHE_OUTBOX=/build-cache-outbox ${BUILD_CACHE_WRITER:+-e "PASTIR_BUILD_CACHE_WRITER=$BUILD_CACHE_WRITER"})
 }
 
 # What the promoter could not delete (a directory of the runners' user that a job swapped in): a
@@ -672,7 +672,7 @@ slot_network() {
     return 1
   fi
   unset SEARCH_FROM
-  NETWORK_PROBLEM="no /28 of $NETWORK_BLOCK is free for the docker network $name: this host's routes and addresses, or docker's networks, cover all of it (OVIS_CI_NETWORK_BLOCK names another block, inside 10.0.0.0/8 or 172.16.0.0/16)"
+  NETWORK_PROBLEM="no /28 of $NETWORK_BLOCK is free for the docker network $name: this host's routes and addresses, or docker's networks, cover all of it (PASTIR_CI_NETWORK_BLOCK names another block, inside 10.0.0.0/8 or 172.16.0.0/16)"
   return 1
 }
 
@@ -929,7 +929,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 if [ "$CACHE" = 1 ]; then
-  STATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ovis-ci-runner.XXXXXX")"
+  STATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pastir-ci-runner.XXXXXX")"
   set -m
   cache_loop &
   CACHE_PID="$!"

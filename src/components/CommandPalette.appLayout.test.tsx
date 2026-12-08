@@ -11,7 +11,7 @@ import { CommandPalette } from "./CommandPalette.tsx";
 
 const TUI = appLayoutOf({ version: "0.9.5", protocol: 22 });
 const APP_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core" });
-const OVIS_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core", layout: { rename: true, split: true, move: true, arrange: true, worktrees: true } });
+const PASTIR_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core", layout: { rename: true, split: true, move: true, arrange: true, worktrees: true } });
 const workspace = (id: string, tabs: number): WorkspaceInfo =>
   ({ workspace_id: id, label: id, active_tab_id: `${id}:t1`, number: 1, tab_count: tabs, pane_count: tabs, focused: false, agent_status: "idle", worktree: null });
 const pane = (id: string, workspaceId: string, tabId: string): PaneInfo =>
@@ -116,11 +116,11 @@ describe("the command palette on a PC the Herdr app lays out", () => {
     expect(await rows(APP_CORE, "p3", ">move tab")).toEqual([]);
   });
 
-  it("lists Sort workspaces by name on a connected PC whose workspaces Ovis arranges, for a device that drives", async () => {
+  it("lists Sort workspaces by name on a connected PC whose workspaces Pastir arranges, for a device that drives", async () => {
     const sorted: string[] = [];
     const sorting = (offer: LayoutOffer) => actionsOf(offer, { sortWorkspacesByName: (machineId: string) => { sorted.push(machineId); } });
     expect(await rows(TUI, "p1", ">sort workspaces", sorting(TUI), snapshot, true)).toEqual(["Sort workspaces by name"]);
-    expect(await rows(OVIS_CORE, "p1", ">sort workspaces", sorting(OVIS_CORE), snapshot, true)).toEqual(["Sort workspaces by name"]);
+    expect(await rows(PASTIR_CORE, "p1", ">sort workspaces", sorting(PASTIR_CORE), snapshot, true)).toEqual(["Sort workspaces by name"]);
     expect(await rows(APP_CORE, "p1", ">sort workspaces", sorting(APP_CORE), snapshot, true)).toEqual([]);
     expect(await rows(TUI, "p1", ">sort workspaces", sorting(TUI), snapshot, false)).toEqual([]);
     expect(await rows(TUI, "p1", ">sort workspaces", actionsOf(TUI, { sortWorkspacesByName: null }), snapshot, true)).toEqual([]);
@@ -130,10 +130,10 @@ describe("the command palette on a PC the Herdr app lays out", () => {
     expect(sorted).toEqual(["local"]);
   });
 
-  it("lists a core PC's rename, split, zoom and move rows where Ovis keeps its layout", async () => {
-    const listed = await rows(OVIS_CORE, "p1", ">");
+  it("lists a core PC's rename, split, zoom and move rows where Pastir keeps its layout", async () => {
+    const listed = await rows(PASTIR_CORE, "p1", ">");
     for (const row of LAYOUT_ROWS) expect(listed).toContain(row);
-    expect(await rows(OVIS_CORE, "p3", ">move tab")).toEqual(["Move tab to w1"]);
+    expect(await rows(PASTIR_CORE, "p3", ">move tab")).toEqual(["Move tab to w1"]);
   });
 
   it("opens a page this PC serves from a typed address, only where pages open in the app", async () => {

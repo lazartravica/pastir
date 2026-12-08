@@ -84,14 +84,14 @@ await withDemoBrowser({ tempPrefix: "herdr-narrow-pane-demo-", afterTransport: `
   await context.addInitScript(() => {
     // These viewport thresholds require fixed font metrics: the default terminal stack uses
     // installed fonts, and Noto Sans Mono CJK KR already fits 84 columns at 1450px and 13px.
-    if (!localStorage.getItem("ovis:settings")) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalFontFamily: "JetBrains Mono Web" }));
+    if (!localStorage.getItem("pastir:settings")) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalFontFamily: "JetBrains Mono Web" }));
   });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${baseUrl}?pane=${encodeURIComponent(panes.shell)}`);
   await page.locator(".conn-live").waitFor({ state: "attached" });
-  const saved = (): Promise<number | undefined> => page.evaluate(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").terminalFontSize as number | undefined);
+  const saved = (): Promise<number | undefined> => page.evaluate(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").terminalFontSize as number | undefined);
 
   await settled(page, { panes: 1, font: "base", cols: "fits" }, "a pane alone");
   await layout(page, "/api/pane/split", { pane_id: panes.shell, direction: "right", focus: true });
@@ -121,7 +121,7 @@ await withDemoBrowser({ tempPrefix: "herdr-narrow-pane-demo-", afterTransport: `
   const phone = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     // a Custom bar: it keeps the Input line switch while typing goes straight to the terminal (Lean and Basic do not)
-    await phone.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "direct", keyBarItems: [{ type: "key", key: "Escape" }] })));
+    await phone.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "direct", keyBarItems: [{ type: "key", key: "Escape" }] })));
     const phonePage = await phone.newPage();
     phonePage.on("pageerror", (error) => errors.push(error.message));
     await phonePage.goto(`${baseUrl}?pane=${encodeURIComponent(panes.shell)}&view=terminal`);

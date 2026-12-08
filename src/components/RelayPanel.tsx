@@ -20,22 +20,22 @@ import { SettingsRow, Toggle } from "./SettingsControls.tsx";
 
 export const failureText = (error: unknown): string => error instanceof ApiError
   // a machine pairs no device by a code that names no account
-  ? error.code === "machine_profile" ? t("Run ovis add on this machine, then scan its QR code with a signed-in device.") : error.detail
+  ? error.code === "machine_profile" ? t("Run pastir add on this machine, then scan its QR code with a signed-in device.") : error.detail
   : error instanceof Error ? error.message : String(error);
 
 export function statusText(t: ReturnType<typeof useT>, status: RelayStatus): string {
-  if (status.blocked === "serve_only") return t("Blocked: OVIS_TAILSCALE_SERVE_ONLY says tailscale serve is the only way in. Unset it on this PC and restart the app.");
+  if (status.blocked === "serve_only") return t("Blocked: PASTIR_TAILSCALE_SERVE_ONLY says tailscale serve is the only way in. Unset it on this PC and restart the app.");
   if (status.blocked === "identity_unreadable") return t("Blocked: this PC's relay identity cannot be read. Reset it under More settings in PCs & devices to use the relay again.");
   const pass = status.pass;
   if (pass?.refused && status.phase === "error" && pass.state !== "ok") return pass.state === "not_listed"
-    ? t("Add this PC to your Ovis account to use the Ovis relay, or connect over the same Wi-Fi or Tailscale.")
+    ? t("Add this PC to your Pastir account to use the Pastir relay, or connect over the same Wi-Fi or Tailscale.")
     : pass.state === "limit"
-    ? t("This account has as many PCs on the Ovis relay as it may. Remove one from your account to add this one.")
+    ? t("This account has as many PCs on the Pastir relay as it may. Remove one from your account to add this one.")
     : pass.state === "unavailable"
-      ? t("Cannot reach the Ovis account service for a relay pass. Retrying.")
-      : t("The Ovis relay needs an Ovis account. Sign in, or connect over the same Wi-Fi or Tailscale.");
+      ? t("Cannot reach the Pastir account service for a relay pass. Retrying.")
+      : t("The Pastir relay needs an Pastir account. Sign in, or connect over the same Wi-Fi or Tailscale.");
   if (pass && status.phase === "online" && pass.state !== "ok" && pass.relay !== null && pass.relay !== "ok" && pass.enforce_at !== null) {
-    return t("Online. Sign in to keep using the Ovis relay after {date}. Same Wi-Fi, Tailscale and your own relay keep working without an account.", { date: new Date(pass.enforce_at).toLocaleDateString() });
+    return t("Online. Sign in to keep using the Pastir relay after {date}. Same Wi-Fi, Tailscale and your own relay keep working without an account.", { date: new Date(pass.enforce_at).toLocaleDateString() });
   }
   switch (status.phase) {
     case "off": return t("Off. Nothing goes through the relay.");
@@ -79,7 +79,7 @@ export function RelayDirectRow({ relay, readOnly }: { relay: RelayState; readOnl
   };
   return (
     <SettingsRow label={t("Direct connection")} keywords={`Wi-Fi Tailscale LAN ${t("Same Wi-Fi, home network, local network")}`} description={<>
-      {direct.on ? t("The Ovis app on a phone that reaches this PC on the same Wi-Fi or over Tailscale moves to a direct connection: faster, and this PC listens for it on those addresses.")
+      {direct.on ? t("The Pastir app on a phone that reaches this PC on the same Wi-Fi or over Tailscale moves to a direct connection: faster, and this PC listens for it on those addresses.")
         : t("Relay connections stay on the relay.")}
       {direct.on && direct.firewall && <FirewallLine firewall={direct.firewall} />}
       {failure !== null && <span className="settings-hint relay-error" role="alert">{failure}</span>}
@@ -134,7 +134,7 @@ function announceFromRelay(code: AnnouncedCode): void {
  * `qrOnly`: the QR code alone, with New code. No code to type is asked for (`POST /api/relay/code` is never sent), so
  * nothing on the screen can be read and typed on another device: the relay tab's account QR code, which puts a PC in
  * the account of whoever redeems it (ConnectPhoneDialog `AccountQr`). Its offer says so to the PC
- * (`x-ovis-no-account-only`), which makes it only while it is in no account, with a code of its own that no other
+ * (`x-pastir-no-account-only`), which makes it only while it is in no account, with a code of its own that no other
  * place started; New code ends that code and asks again. `onInAccount`: the PC refused the offer for its account: it is
  * in one by now, or none is named for it.
  */
@@ -345,7 +345,7 @@ export function RelayPairing({ phone = false, compact = false, qrOnly = false, o
   if (phone) return (
     <div className="relay-pairing-phone" role="status">
       <p className="settings-label">{t("Connect another device")}</p>
-      <p className="settings-description">{t("Send it this link, or show it the QR code. It opens Ovis there and pairs it with this PC.")} {countdown}</p>
+      <p className="settings-description">{t("Send it this link, or show it the QR code. It opens Pastir there and pairs it with this PC.")} {countdown}</p>
       {state === "failed" && failure !== null && <p className="settings-hint relay-error" role="alert">{failure}</p>}
       {offer !== null && <ShareLink url={offer.url} copyLabel={t("Copy link")}>{newCode}</ShareLink>}
       {offer === null && <div className="phone-actions">{newCode}</div>}
@@ -360,7 +360,7 @@ export function RelayPairing({ phone = false, compact = false, qrOnly = false, o
       <div className="relay-pairing-text">
         <p className="settings-label">{t("Scan it with the phone's camera")}</p>
         <p className="settings-description">
-          {t("It opens Ovis on the phone and pairs it with this PC.")}{" "}
+          {t("It opens Pastir on the phone and pairs it with this PC.")}{" "}
           {state === "live" && t("Expires in {time}.", { time: left })}
           {state === "expired" && t("This code expired.")}
           {state === "minting" && t("Getting a code…")}
@@ -424,7 +424,7 @@ export function CompactRelay({ qr, qrExpires, failure, reset, onMinted }: { qr: 
     setBusy(false);
   }, [reset]);
   const deadline = code !== null ? code.expires_at : qrExpires;
-  // a code on this PC's own relay is found only through the app beside it, so that app is named; Ovis's is the default
+  // a code on this PC's own relay is found only through the app beside it, so that app is named; Pastir's is the default
   const ownApp = code?.app !== undefined && code.app !== GLOBAL_APP && !Object.values(REGIONAL_APPS).includes(code.app) ? code.app : null;
   useEffect(() => {
     if (deadline === null) return;

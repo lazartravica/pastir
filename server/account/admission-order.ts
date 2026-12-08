@@ -4,7 +4,7 @@
  * `next_admit` in `account-pc.json` and never used twice. Age in any decision on this PC is that order: no account
  * registration number, no journal sequence and no clock stands in for it. Rows from before the upgrade are stamped
  * `legacy` once (T50) and keep their creation order among themselves; a row with no origin, or a tie, has no age and
- * so no authority over another row (T19). Read only while OVIS_ACCOUNT_OPENS_ALL is on.
+ * so no authority over another row (T19). Read only while PASTIR_ACCOUNT_OPENS_ALL is on.
  */
 import { AccountSnapshotError, parseAdmissionOrigin, type AdmissionFrom, type AdmissionHow, type AdmissionOrigin } from "../../shared/account-snapshot.ts";
 

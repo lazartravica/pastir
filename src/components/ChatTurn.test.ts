@@ -423,8 +423,8 @@ describe("an agent turn's folded work, drawn again", () => {
 });
 
 describe("a user message's images", () => {
-  const shot = "/work/My App/.ovis/paste-20261202-080000-0a1b2c3d.png";
-  const other = "/work/.ovis/shot-20261202-080100-0a1b2c3e.png";
+  const shot = "/work/My App/.pastir/paste-20261202-080000-0a1b2c3d.png";
+  const other = "/work/.pastir/shot-20261202-080100-0a1b2c3e.png";
   const chips = (html: string) => [...html.matchAll(/class="markdown-image-chip"[^>]*>([^<]*)</g)].map((match) => match[1]);
   const numbers = (html: string) => [...html.matchAll(/class="chat-user-image-number"[^>]*>([^<]*)</g)].map((match) => match[1]);
   const bubble = (html: string) => (/class="chat-bubble-body">(.*?)<\/div><\/div>/s.exec(html)?.[1] ?? "").replace(/<[^>]*>/g, "");
@@ -450,7 +450,7 @@ describe("a user message's images", () => {
   });
 
   it("draws an image whose path holds Markdown's delimiters as its chip, in code too, and keeps them in the words around it", () => {
-    const odd = "/home/__tests__/.ovis/paste-20261103-065352-8f69b25b.png";
+    const odd = "/home/__tests__/.pastir/paste-20261103-065352-8f69b25b.png";
     const html = render([text(`Explain ${imageMention(odd)}please, **really** and \` @${odd} \` or \`npm test\``)], { live: false }, "user");
     expect(chips(html)).toEqual(["[Image #1]", "[Image #1]"]);
     expect(html).toContain("<strong><span>really</span></strong>");

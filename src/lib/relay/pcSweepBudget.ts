@@ -3,8 +3,8 @@ import type { PcFinding } from "./pcStatus.ts";
 
 export const CHECK_PCS = 8;
 export const CHECK_AT_ONCE = 2;
-const KEY = "ovis-pc-check-opened";
-const CURSOR = "ovis-pc-check-cursor";
+const KEY = "pastir-pc-check-opened";
+const CURSOR = "pastir-pc-check-cursor";
 const storage = () => globalThis.window?.localStorage ?? globalThis.localStorage;
 
 function storedRows(text: string | null): unknown[] {

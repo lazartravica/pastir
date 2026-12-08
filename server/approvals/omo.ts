@@ -1,9 +1,9 @@
 /**
  * OmO's adapter to the approval hub (server/approvals/hub.ts). OmO asks its own permissions (its permission system,
- * under the user's preset and rules) in a dialog of its own; Ovis makes no policy of its own here. Its extension
+ * under the user's preset and rules) in a dialog of its own; Pastir makes no policy of its own here. Its extension
  * (server/approvals/extension.ts) answers that very dialog for a shell command: the permission system announces each
  * request (`permission_asked`, with the command and the tool call it is for), then opens its dialog with
- * `ctx.ui.select`, which the extension runs alongside the hub, for Ovis's card. Whichever answers first wins and closes
+ * `ctx.ui.select`, which the extension runs alongside the hub, for Pastir's card. Whichever answers first wins and closes
  * the other; the dialog stays as OmO draws it, every option of it. Any other request (a file, a folder, a fetch) and
  * any request it cannot tie to its dialog are left to OmO's dialog alone. Measured on OmO 5.1.81 (senpi 2026.11.19-5).
  *
@@ -20,7 +20,7 @@ import { ALLOW_LABEL, DENY_LABEL, contextUsage, extensionApprovals, runTurn } fr
 export const OMO_HOOK_MIN_VERSION = "5.1.81";
 
 const GLUE = `
-export default function ovisApprovals(pi) {
+export default function pastirApprovals(pi) {
   const on = createListener(pi);
   const interactive = pi?.sessionKind === undefined || pi.sessionKind === "interactive";
   const isTui = (ctx) => interactive && (ctx?.mode === "tui" || (ctx?.mode === undefined && ctx?.hasUI !== false));

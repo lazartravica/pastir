@@ -1,8 +1,8 @@
 #!/bin/sh
 # The iOS app's own checks, which no CI job runs: on a Mac with Xcode, before an upload (app/store/ios.md) and after a
 # change under app/ios. The decisions the app only carries out are in three Swift packages (`swift test`): which screen
-# opens and what a page may ask (OvisHomeCore: the routes and policies of the shell inside the app, the bridge's gate),
-# SSH (OvisSshCore) and push (OvisPushCore); two files of the App target have checks of their own.
+# opens and what a page may ask (PastirHomeCore: the routes and policies of the shell inside the app, the bridge's gate),
+# SSH (PastirSshCore) and push (PastirPushCore); two files of the App target have checks of their own.
 # Each step is a command of its own whose failure ends the script: one after `&&`, or in front of a pipe, would not
 # (`set -e` looks past both), and the last line would say all passed.
 # Usage: sh app/ios/check.sh
@@ -17,7 +17,7 @@ run() {
     exit 1
   fi
 }
-for package in OvisHomeCore OvisSshCore OvisPushCore; do
+for package in PastirHomeCore PastirSshCore PastirPushCore; do
   echo "== swift test: $package"
   run "$package's tests" swift test --package-path "$ios/$package"
   # XCTest's own count: the line after it is Swift Testing's, which finds none here

@@ -15,7 +15,7 @@ export const FAKE_AGENT = fileURLToPath(new URL("../../crates/acp-keeper/target/
 export const keeperBuilt = existsSync(KEEPER_BUILD) && existsSync(FAKE_AGENT);
 if (!keeperBuilt) {
   const reason = `${KEEPER_BUILD} or ${FAKE_AGENT} is not built (cargo build --release --manifest-path crates/acp-keeper/Cargo.toml --bins --examples)`;
-  if (process.env["OVIS_REQUIRE_ACP_KEEPER"] === "1") throw new Error(reason);
+  if (process.env["PASTIR_REQUIRE_ACP_KEEPER"] === "1") throw new Error(reason);
   console.warn(`[acp tests] skipped: ${reason}`);
 }
 

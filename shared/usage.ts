@@ -264,7 +264,7 @@ export interface UsageReport {
    * Sent by older servers only: a server now reads no Antigravity sign-in. Absent when there are none.
    */
   readonly missing_commands?: readonly MissingCommand[];
-  /** Accounts this PC still lists that were removed from Ovis (POST /api/usage/accounts restores one). Absent when there are none. */
+  /** Accounts this PC still lists that were removed from Pastir (POST /api/usage/accounts restores one). Absent when there are none. */
   readonly removed?: readonly ProviderUsage[];
 }
 

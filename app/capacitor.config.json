@@ -1,6 +1,6 @@
 {
-  "appId": "sh.ovis.app",
-  "appName": "Ovis",
+  "appId": "sh.pastir.app",
+  "appName": "Pastir",
   "webDir": "www",
   "loggingBehavior": "none",
   "ios": {

@@ -2,7 +2,7 @@
  * The query of this page's address: what it shows, such as the app's place (lib/deepLink.ts), a
  * reader tab's file (lib/fileReader.ts) or a tapped alert's pane (public/sw.js). A PC's own server
  * keeps it in the query (`/?file=…`), as it always has: that server is the PC. In the hosted shell
- * (app.ovis.sh) every request goes to a host of ours, query included, while the paths and names in
+ * (app.pastir.invalid) every request goes to a host of ours, query included, while the paths and names in
  * it are the PC's: there the same query rides in the fragment (`/s/<id>/#file=…`), which a browser
  * keeps to the page and never sends, as the pairing offer does.
  */

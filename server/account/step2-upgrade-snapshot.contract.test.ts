@@ -13,7 +13,7 @@ import { ACCOUNT, registerSnapshotPc } from "./listed-pc.test-helpers.ts";
 import { phone } from "./pairing.test-helpers.ts";
 import { credentialStatus, hasReleaseFixtures, OLD_JOIN_HOLD_MS, v057Fixture } from "./step2-upgrade-v057.test-helpers.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-upgrade-snapshot-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-upgrade-snapshot-"));
 let release: Awaited<ReturnType<typeof v057Fixture>>;
 const available = hasReleaseFixtures();
 beforeAll(async () => { if (available) release = await v057Fixture(join(root, "release")); }, 30_000);

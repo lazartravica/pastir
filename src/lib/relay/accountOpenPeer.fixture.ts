@@ -30,7 +30,7 @@ export function accountOpenPeer(identity: ReturnType<typeof generateKeyPair>, pe
   const nonce = Buffer.alloc(32, 7).toString("base64url");
   const welcome = (features: readonly string[], provisional = false) => encodeFrame({
     type: FrameType.WELCOME, stream_id: 0, flags: 0, payload: {
-      protocol: "ovis-mux", version: 1, limits: LIMITS_V1, nonce, features,
+      protocol: "pastir-mux", version: 1, limits: LIMITS_V1, nonce, features,
       server_version: "1.0.0", relay_protocol: RELAY_PROTOCOL, min_supported_client: "0.0.0",
       ...(provisional ? { provisional: true } : {}),
     },

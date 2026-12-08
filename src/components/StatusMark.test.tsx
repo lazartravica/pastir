@@ -44,7 +44,7 @@ describe("an agent's state mark", () => {
   });
 
   it.each(["classic", "dots", "symbols"] as const)("is drawn on a tab as on its sidebar row, with %s indicators", async (statusIndicators) => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ statusIndicators }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ statusIndicators }));
     await page.render(createElement(SettingsProvider, null, createElement(AppLayoutContext.Provider, { value: appLayoutOf({ version: "0.9.5", protocol: 22 }) },
       createElement(TabStrip, { snapshot, workspace, selectedPane: snapshot.panes[0]!, onSelectPane: () => {}, onNewTab: () => {}, onNewTerminal: async () => {}, onMoveToWorkspace: async () => {} }),
       ...STATES.map(([id, , status]) => createElement("div", { key: id, "data-row": id }, createElement(StatusBadge, { compact: true, status }))))));

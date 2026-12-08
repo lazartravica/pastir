@@ -103,7 +103,7 @@ const RESTARTS_FORGOTTEN_MS = 60_000;
  * told on the pane's host when libghostty stopped drawing a terminal (ghostty/terminal.ts): `restarting` once a new engine
  * is in and the pane should be drawn again, or not when the terminal gave up
  */
-export const TERMINAL_FAILED_EVENT = "ovis-terminal-failed";
+export const TERMINAL_FAILED_EVENT = "pastir-terminal-failed";
 export interface TerminalFailure { readonly error: unknown; readonly restarting: boolean }
 
 interface Pending { readonly data: string | Uint8Array; readonly callback: (() => void) | undefined }
@@ -390,7 +390,7 @@ export class GhosttyTerminal {
     if (this.element) return;
     this.host = host;
     const element = document.createElement("div");
-    element.className = "terminal xterm ovis-terminal";
+    element.className = "terminal xterm pastir-terminal";
     element.dir = "ltr";
     // xterm's structure and class names, which the page's styles and the browser scripts read: the viewport paints the
     // theme's background, the screen holds the grid, the selection is drawn under its rows

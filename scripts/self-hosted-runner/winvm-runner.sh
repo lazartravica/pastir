@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # winvm-runner.sh [--once]: winvm's runner for ci.yml's Native Windows install (README "Windows runner (winvm)").
-# Runs on the maintainer's PC, beside the `winvm` command, as user unit ovis-winvm-runner; one copy at a time (a lock
+# Runs on the maintainer's PC, beside the `winvm` command, as user unit pastir-winvm-runner; one copy at a time (a lock
 # file). Each round, one job:
 #   1. takes the winvm lease and keeps it while it runs: a lane that holds the VM keeps the runner off (CI then takes
 #      windows-latest), and a lane that wants the VM stops this unit first;
@@ -10,7 +10,7 @@
 #      answer it resets nothing and tries again later. A fence that stopped a service has touched the VM;
 #   3. fences the VM again, as the reset started those services again: they stay stopped for the round. Then copies the
 #      newest actions/runner package and this folder's winvm-*.ps1 into the VM, and registers one ephemeral
-#      runner (labels self-hosted, self-hosted-ovis-win) in the VM's desktop session through Invoke-InSession, as the
+#      runner (labels self-hosted, self-hosted-pastir-win) in the VM's desktop session through Invoke-InSession, as the
 #      Windows checks need; the registration token goes over ssh's stdin into a file the VM script deletes;
 #   4. while that runner listens and no other runner in the VM is in a job, writes the Unix time into the repository
 #      variable CI_WINVM_READY every minute, which ci-runner-route.sh reads; a job's start sets it to 0.
@@ -24,14 +24,14 @@
 # released, the lease stays held and the script fails, so a lane sees it.
 # --once: one round, then the same stop; it fails when that round failed.
 set -uo pipefail
-REPO=${OVIS_WINVM_REPO:-ovis-sh/ovis}
-NAME=ovis-winvm
-LABEL=self-hosted-ovis-win
+REPO=${PASTIR_WINVM_REPO:-lazartravica/pastir}
+NAME=pastir-winvm
+LABEL=self-hosted-pastir-win
 LEASE=ci-winvm-runner
 VAR=CI_WINVM_READY
 HERE=$(cd "$(dirname "$0")" && pwd)
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/winvm-runner
-VM_DIR='C:\ProgramData\winvm\ovis-runner'
+VM_DIR='C:\ProgramData\winvm\pastir-runner'
 IDLE_LIMIT=6000
 LISTEN_LIMIT=600
 # ci-runner-route.sh takes a mark up to this old; a route's Detect changes job ends within five minutes (DRAIN)
@@ -43,7 +43,7 @@ capped=0
 [ "${1:-}" = --once ] && once=1
 mkdir -p "$CACHE"
 exec 9>"$CACHE/launcher.lock"
-flock -n 9 || { echo "winvm-runner.sh: another copy runs (the unit ovis-winvm-runner?)" >&2; exit 1; }
+flock -n 9 || { echo "winvm-runner.sh: another copy runs (the unit pastir-winvm-runner?)" >&2; exit 1; }
 RUN=$(mktemp -d "$CACHE/run.XXXXXX")
 log() { echo "$(date -Is) $*"; }
 mark() { gh variable set "$VAR" --repo "$REPO" --body "$1" >/dev/null 2>&1 || log "could not set $VAR to $1"; }
@@ -68,7 +68,7 @@ runner_package() {
 # how many Runner.Worker processes of the other repositories' runners the VM has; fails when it does not answer
 foreign_workers() {
   local n
-  n=$(vm "@(Get-Process Runner.Worker -ErrorAction SilentlyContinue | Where-Object Path -notlike 'C:\\actions-runners\\ovis-win\\*').Count") || return 1
+  n=$(vm "@(Get-Process Runner.Worker -ErrorAction SilentlyContinue | Where-Object Path -notlike 'C:\\actions-runners\\pastir-win\\*').Count") || return 1
   n=${n//[[:space:]]/}
   [[ $n =~ ^[0-9]+$ ]] && echo "$n"
 }
@@ -165,7 +165,7 @@ heartbeat() {
         # GitHub refuses the delete of a runner in a job: that job goes on. Any other refusal ends the listener anyway;
         # a job given to it right then is queued again, and the stop serves it (main loop)
         if [ ! -e "$RUN/job" ]; then
-          vm "Get-Process Runner.Listener -ErrorAction SilentlyContinue | Where-Object Path -like 'C:\\actions-runners\\ovis-win\\*' | Stop-Process -Force"
+          vm "Get-Process Runner.Listener -ErrorAction SilentlyContinue | Where-Object Path -like 'C:\\actions-runners\\pastir-win\\*' | Stop-Process -Force"
           kill "$ssh_pid" 2>/dev/null
         fi
         return

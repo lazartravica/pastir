@@ -8,7 +8,7 @@ const home = "/Users/preview";
 const user = { homedir: home, uid: 501 };
 let resources: string;
 
-beforeEach(() => { resources = mkdtempSync(join(tmpdir(), "ovis-staging-profile-")); });
+beforeEach(() => { resources = mkdtempSync(join(tmpdir(), "pastir-staging-profile-")); });
 afterEach(() => rmSync(resources, { recursive: true, force: true }));
 
 test("a staging marker supplies the launcher defaults and profile", () => {
@@ -18,23 +18,23 @@ test("a staging marker supplies the launcher defaults and profile", () => {
       HOME: "/Users/preview/.ost",
       CFFIXED_USER_HOME: "/Users/preview/.ost",
       HC_SESSION: "ost",
-      OVIS_ACCOUNT_SERVICE_URL: "https://account-staging.devswha.workers.dev",
-      OVIS_RELAY_URL: "wss://ovis-relay-staging.devswha.workers.dev",
-      OVIS_RELAY_STAGING: "1",
-      OVIS_RELAY_APP_URL: "https://relay-0510.ovis-app.pages.dev",
-      OVIS_PREVIEW_PROFILE: "1",
+      PASTIR_ACCOUNT_SERVICE_URL: "https://pastir.invalid",
+      PASTIR_RELAY_URL: "wss://pastir.invalid",
+      PASTIR_RELAY_STAGING: "1",
+      PASTIR_RELAY_APP_URL: "https://pastir.invalid",
+      PASTIR_PREVIEW_PROFILE: "1",
     },
     userData: "/Users/preview/.ost/app",
   });
 });
 
 test("a preview (staging) build reads the preview feed alone, and no other build ever reads it", () => {
-  const release = "https://github.com/ovis-sh/ovis/releases/latest/download";
+  const release = "https://github.com/lazartravica/pastir/releases/latest/download";
   const preview = "https://preview.example/mac/";
-  expect(updateFeed({ OVIS_UPDATE_FEED: release, OVIS_PREVIEW_FEED: preview }, true)).toBe(preview);
-  expect(updateFeed({ OVIS_UPDATE_FEED: release, OVIS_PREVIEW_FEED: preview }, false)).toBe(release);
-  expect(updateFeed({ OVIS_PREVIEW_FEED: preview }, false)).toBeNull();
-  expect(updateFeed({ OVIS_UPDATE_FEED: release }, true)).toBeNull();
+  expect(updateFeed({ PASTIR_UPDATE_FEED: release, PASTIR_PREVIEW_FEED: preview }, true)).toBe(preview);
+  expect(updateFeed({ PASTIR_UPDATE_FEED: release, PASTIR_PREVIEW_FEED: preview }, false)).toBe(release);
+  expect(updateFeed({ PASTIR_PREVIEW_FEED: preview }, false)).toBeNull();
+  expect(updateFeed({ PASTIR_UPDATE_FEED: release }, true)).toBeNull();
 });
 
 test("an inherited login HOME still opens the staging home", () => {
@@ -48,11 +48,11 @@ test("explicit environment settings win over staging defaults, including empty v
     HOME: "/custom/home",
     CFFIXED_USER_HOME: "/custom/mac-home",
     HC_SESSION: "try",
-    OVIS_ACCOUNT_SERVICE_URL: "off",
-    OVIS_RELAY_URL: "wss://relay.example.test",
-    OVIS_RELAY_STAGING: "0",
-    OVIS_RELAY_APP_URL: "",
-    OVIS_PREVIEW_PROFILE: "0",
+    PASTIR_ACCOUNT_SERVICE_URL: "off",
+    PASTIR_RELAY_URL: "wss://relay.example.test",
+    PASTIR_RELAY_STAGING: "0",
+    PASTIR_RELAY_APP_URL: "",
+    PASTIR_PREVIEW_PROFILE: "0",
     PATH: "/bin",
   };
   expect(readStagingProfile({ resources, user, env })).toEqual({

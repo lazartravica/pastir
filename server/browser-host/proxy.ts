@@ -10,8 +10,8 @@ import { lookup } from "node:dns/promises";
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { connect, isIP, type LookupFunction, type Socket } from "node:net";
 import type { Duplex } from "node:stream";
-import { NamedOvis } from "../../shared/browser-named-ovis.ts";
-import { canonicalHost, decide, hostForm, machineHost, ovisAt, urlPort, type BrowserPolicy, type BrowserRefusal } from "../../shared/browser-policy.ts";
+import { NamedPastir } from "../../shared/browser-named-pastir.ts";
+import { canonicalHost, decide, hostForm, machineHost, pastirAt, urlPort, type BrowserPolicy, type BrowserRefusal } from "../../shared/browser-policy.ts";
 
 export interface ProxyRules {
   policy(): BrowserPolicy;
@@ -19,8 +19,8 @@ export interface ProxyRules {
   ownAddresses(): readonly string[];
   /** every address a name resolves to */
   resolve?(host: string): Promise<string[]>;
-  /** the Ovis servers saved by their name, where they last resolved: kept here across requests */
-  named?: NamedOvis;
+  /** the Pastir servers saved by their name, where they last resolved: kept here across requests */
+  named?: NamedPastir;
 }
 
 const resolveAll = async (host: string): Promise<string[]> => (await lookup(host, { all: true, verbatim: true })).map(({ address }) => address);
@@ -34,11 +34,11 @@ export async function reach(address: string, rules: ProxyRules): Promise<Reached
   if (!decision.allowed) return decision.reason;
   const url = new URL(address);
   const host = canonicalHost(url.hostname), port = urlPort(url);
-  if (rules.ownAddresses().includes(host)) return "ovis";
+  if (rules.ownAddresses().includes(host)) return "pastir";
   const bare = host.replace(/^\[|\]$/g, "");
   const resolve = rules.resolve ?? resolveAll;
-  const named = (addresses: string[]) => (rules.named ??= new NamedOvis(() => rules.policy(), true)).at(addresses.map(hostForm), port, async (name) => (await resolve(name)).map(hostForm));
-  if (isIP(bare) !== 0) return await named([bare]) ? "ovis" : { host: bare, addresses: [bare], port };
+  const named = (addresses: string[]) => (rules.named ??= new NamedPastir(() => rules.policy(), true)).at(addresses.map(hostForm), port, async (name) => (await resolve(name)).map(hostForm));
+  if (isIP(bare) !== 0) return await named([bare]) ? "pastir" : { host: bare, addresses: [bare], port };
   // a loopback name is decided by the policy (a dev server is reached under it), and is this PC's alone
   if (machineHost(host) === "localhost") return { host: "127.0.0.1", addresses: ["127.0.0.1"], port };
   let resolved: string[];
@@ -51,7 +51,7 @@ export async function reach(address: string, rules: ProxyRules): Promise<Reached
   const own = new Set(rules.ownAddresses());
   const policy = rules.policy();
   if (resolved.length === 0) return "invalid";
-  if (resolved.some((each) => own.has(hostForm(each)) || ovisAt(hostForm(each), port, policy)) || await named(resolved)) return "ovis";
+  if (resolved.some((each) => own.has(hostForm(each)) || pastirAt(hostForm(each), port, policy)) || await named(resolved)) return "pastir";
   if (!decide(address, policy).allowed) return "blocked";
   return { host: bare, addresses: resolved, port };
 }
@@ -129,7 +129,7 @@ export class PolicyProxy {
     const address = request.url ?? "";
     const reached = /^http:\/\//i.test(address) ? await reach(address, this.rules) : "invalid";
     if (typeof reached === "string") {
-      response.writeHead(403, { "content-type": "text/plain" }).end(`Ovis does not load this address (${reached}).`);
+      response.writeHead(403, { "content-type": "text/plain" }).end(`Pastir does not load this address (${reached}).`);
       return;
     }
     // the browser gave up on it while its address was looked up

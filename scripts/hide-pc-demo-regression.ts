@@ -59,7 +59,7 @@ let origin = "";
 const pane = encodeURIComponent(panes.web);
 const workGroup = (page: Page) => page.locator('section.machine-group[aria-label="PC Work PC"]');
 const still = (page: Page): Promise<unknown> => page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
-const selection = (page: Page): Promise<string | null> => page.evaluate(() => JSON.parse(localStorage.getItem("ovis:selection") ?? "null")?.machine_id ?? null);
+const selection = (page: Page): Promise<string | null> => page.evaluate(() => JSON.parse(localStorage.getItem("pastir:selection") ?? "null")?.machine_id ?? null);
 
 type Theme = "light" | "dark";
 interface OpenOptions { roster?: string[]; theme?: Theme; hidden?: string[] }
@@ -71,8 +71,8 @@ async function open(browser: Browser, width: number, query: string, options: Ope
     if (roster !== null) Object.assign(window, { hidePcRoster: roster });
     if (sessionStorage.getItem("hide-pc-seeded") !== null) return;
     sessionStorage.setItem("hide-pc-seeded", "1");
-    if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify(theme === null ? { language: "en" } : { language: "en", theme }));
-    if (hidden !== null) localStorage.setItem("ovis:hidden-pcs", JSON.stringify(hidden));
+    if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify(theme === null ? { language: "en" } : { language: "en", theme }));
+    if (hidden !== null) localStorage.setItem("pastir:hidden-pcs", JSON.stringify(hidden));
   }, { roster: options.roster ?? null, theme: options.theme ?? null, hidden: options.hidden ?? null });
   const page = await context.newPage();
   const errors: string[] = [];
@@ -83,7 +83,7 @@ async function open(browser: Browser, width: number, query: string, options: Ope
 }
 
 const pcsHead = (page: Page) => page.locator(".pcs-sidebar > :not(.machine-list)");
-const storedHidden = (page: Page): Promise<unknown> => page.evaluate(() => JSON.parse(localStorage.getItem("ovis:hidden-pcs") ?? "null"));
+const storedHidden = (page: Page): Promise<unknown> => page.evaluate(() => JSON.parse(localStorage.getItem("pastir:hidden-pcs") ?? "null"));
 const group = (page: Page, name: string) => page.locator(`section.machine-group[aria-label="PC ${name}"]`);
 const NO_DROPLET = ".droplet { visibility: hidden !important; }";
 
@@ -104,7 +104,7 @@ await withDemoBrowser({ tempPrefix: "herdr-hide-pc-demo-", prefix: "/", afterTra
       await sidebar(page, phone);
       assert.equal(await workGroup(page).count(), 1, "both PCs are shown until one is hidden");
       assert.ok(await page.locator('.agent-item[data-machine="work"]').count() > 0, "Work PC's agents are listed");
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:selection") ?? "null")?.machine_id === "work");
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:selection") ?? "null")?.machine_id === "work");
 
       await page.locator(".sidebar-footer-settings").click();
       await openSettingsPage(page, "PCs & devices");
@@ -117,14 +117,14 @@ await withDemoBrowser({ tempPrefix: "herdr-hide-pc-demo-", prefix: "/", afterTra
       await work.click();
       await page.waitForFunction(() => document.querySelector('[role="switch"][aria-label="Show Work PC in sidebar"]')?.getAttribute("aria-checked") === "false");
       assert.equal(await laptop.isDisabled(), true, "the last PC shown cannot be hidden");
-      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:hidden-pcs") ?? "null")), ["work"], "kept in this browser, in its own key");
-      assert.equal(await page.evaluate(() => (localStorage.getItem("ovis:settings") ?? "").includes("hidden")), false, "and not in ovis:settings");
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:selection") ?? "null")?.machine_id === "local");
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:hidden-pcs") ?? "null")), ["work"], "kept in this browser, in its own key");
+      assert.equal(await page.evaluate(() => (localStorage.getItem("pastir:settings") ?? "").includes("hidden")), false, "and not in pastir:settings");
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:selection") ?? "null")?.machine_id === "local");
       if (evidence) { await still(page); await page.screenshot({ path: join(evidence, `hide-pc-settings-${width}.png`) }); }
 
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "detached" });
-      await page.waitForFunction(() => !(history.state !== null && typeof history.state === "object" && "ovis:settings" in history.state) && !location.search.includes("machine=work"));
+      await page.waitForFunction(() => !(history.state !== null && typeof history.state === "object" && "pastir:settings" in history.state) && !location.search.includes("machine=work"));
       await page.locator(".machine-context-name").first().waitFor({ state: "attached" });
       assert.equal(await selection(page), "local", "the selection stays off the hidden PC after Settings closes");
       assert.equal(await page.locator(".machine-context-name").first().innerText(), "Laptop");
@@ -152,7 +152,7 @@ await withDemoBrowser({ tempPrefix: "herdr-hide-pc-demo-", prefix: "/", afterTra
 
       await page.goto(`${origin}/?machine=work&pane=${pane}`);
       await page.locator(".conn-live").waitFor({ state: "attached" });
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:selection") ?? "null")?.machine_id === "work");
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:selection") ?? "null")?.machine_id === "work");
       await page.locator(".machine-context-name", { hasText: "Work PC" }).first().waitFor({ state: "attached" });
       assert.equal(await page.getByText("That link's PC is not set up here").count(), 0);
       assert.equal(await selection(page), "work");
@@ -175,29 +175,29 @@ await withDemoBrowser({ tempPrefix: "herdr-hide-pc-demo-", prefix: "/", afterTra
       if (phone) {
         await page.goto(`${origin}/?machine=work&pane=${pane}`);
         await page.locator(".conn-live").waitFor({ state: "attached" });
-        await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:selection") ?? "null")?.machine_id === "work");
+        await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:selection") ?? "null")?.machine_id === "work");
         await page.keyboard.press("ControlOrMeta+Shift+K");
         const palette = page.getByRole("dialog", { name: "Command palette", exact: true });
         await palette.getByRole("searchbox", { name: "Search panes and actions", exact: true }).fill("Show in sidebar");
         await palette.getByRole("option").filter({ hasText: "Show in sidebar" }).first().click();
         const fromPalette = page.locator(".settings-dialog").getByRole("switch", { name: "Show Work PC in sidebar", exact: true });
         await fromPalette.click();
-        await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:selection") ?? "null")?.machine_id === "local");
+        await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:selection") ?? "null")?.machine_id === "local");
         await page.keyboard.press("Escape");
         await page.locator(".settings-dialog").waitFor({ state: "detached" });
-        await page.waitForFunction(() => !(history.state !== null && typeof history.state === "object" && "ovis:settings" in history.state) && !location.search.includes("machine=work"));
+        await page.waitForFunction(() => !(history.state !== null && typeof history.state === "object" && "pastir:settings" in history.state) && !location.search.includes("machine=work"));
         assert.equal(await selection(page), "local", "Settings opened from the palette sheet keeps the moved selection when it closes");
-        await page.evaluate(() => localStorage.removeItem("ovis:hidden-pcs"));
+        await page.evaluate(() => localStorage.removeItem("pastir:hidden-pcs"));
       }
 
       await page.evaluate((paneId) => {
-        localStorage.setItem("ovis:hidden-pcs", JSON.stringify(["work"]));
-        localStorage.setItem("ovis:selection", JSON.stringify({ machine_id: "work", pane_id: paneId }));
-        sessionStorage.setItem("ovis:selection", JSON.stringify({ machine_id: "work", pane_id: paneId }));
+        localStorage.setItem("pastir:hidden-pcs", JSON.stringify(["work"]));
+        localStorage.setItem("pastir:selection", JSON.stringify({ machine_id: "work", pane_id: paneId }));
+        sessionStorage.setItem("pastir:selection", JSON.stringify({ machine_id: "work", pane_id: paneId }));
       }, panes.web);
       await page.goto(`${origin}/`);
       await page.locator(".conn-live").waitFor({ state: "attached" });
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:selection") ?? "null")?.machine_id === "local");
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:selection") ?? "null")?.machine_id === "local");
       assert.equal(await page.getByText("That link's PC is not set up here").count(), 0);
       assert.deepEqual(errors, []);
       console.log(`PASS ${width}px: Work PC hidden from the sidebar, Agents${phone ? "" : " and palette"}, selection moved, Laptop kept, reload kept, its link still opens, Settings shows it again`);

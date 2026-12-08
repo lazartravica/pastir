@@ -14,8 +14,8 @@ export const PENDING_MS = 5 * 60_000;
 export const KEY_APPROVAL_CAUSES = { expired: "key_approval_expired", declined: "key_approval_declined" } as const;
 export type KeyApprovalEnd = keyof typeof KEY_APPROVAL_CAUSES;
 
-const FINGERPRINT_DOMAIN = "ovis-pair-fp/1";
-const PROOF_DOMAIN = "ovis-pair-proof/1";
+const FINGERPRINT_DOMAIN = "pastir-pair-fp/1";
+const PROOF_DOMAIN = "pastir-pair-proof/1";
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const P256 = { name: "ECDSA", namedCurve: "P-256" } as const;
 const SIGN = { name: "ECDSA", hash: "SHA-256" } as const;

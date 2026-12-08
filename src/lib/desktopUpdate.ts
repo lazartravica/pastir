@@ -9,13 +9,13 @@ export interface DesktopUpdate {
 export interface DesktopUpdateBridge {
   current(): Promise<unknown>;
   onChange(listener: (update: unknown) => void): () => void;
-  /** Restart to Update: settles only when Ovis keeps running after it (a .deb's password prompt cancelled) */
+  /** Restart to Update: settles only when Pastir keeps running after it (a .deb's password prompt cancelled) */
   install(): Promise<void>;
   close(version: string): void;
 }
 
 export function desktopUpdateBridge(): DesktopUpdateBridge | null {
-  const bridge = typeof window === "undefined" ? undefined : (window as Window & { ovisUpdate?: Partial<DesktopUpdateBridge> }).ovisUpdate;
+  const bridge = typeof window === "undefined" ? undefined : (window as Window & { pastirUpdate?: Partial<DesktopUpdateBridge> }).pastirUpdate;
   return bridge && typeof bridge.current === "function" && typeof bridge.onChange === "function" && typeof bridge.install === "function" && typeof bridge.close === "function"
     ? bridge as DesktopUpdateBridge : null;
 }
@@ -93,7 +93,7 @@ export interface DesktopUpdateLine {
   close(): void;
 }
 
-/** Restart to Update, pressed once: held until Ovis answers that it keeps running (a .deb's password prompt cancelled) */
+/** Restart to Update, pressed once: held until Pastir answers that it keeps running (a .deb's password prompt cancelled) */
 function useInstall(bridge: DesktopUpdateBridge | null): { installing: boolean; install(): void } {
   const [installing, setInstalling] = useState(false);
   const asked = useRef(false);

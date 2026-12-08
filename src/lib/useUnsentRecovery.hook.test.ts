@@ -32,17 +32,17 @@ it("keeps the record of text put in the box of a PC whose herdr is not proven, a
   const hook = await mount();
   await act(async () => { hook().openUnsent({ machineId: "older-bridge", pane }); });
   expect(hook().recover("kept for later")).toBe(false);
-  expect(composerDrafts.read("ovis:composer-draft:remote:older-bridge:w1%3Ap1").text).toBe("kept for later");
+  expect(composerDrafts.read("pastir:composer-draft:remote:older-bridge:w1%3Ap1").text).toBe("kept for later");
   const { localStorage } = page.window;
   expect(Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key) => key?.includes("older-bridge"))).toEqual([]);
   await act(async () => { hook().openUnsent({ machineId: "proven-pc", pane }); });
   expect(hook().recover("into storage")).toBe(true);
-  expect(localStorage.getItem("ovis:composer-draft:remote:proven-pc:w1%3Ap1")).toBe("into storage");
+  expect(localStorage.getItem("pastir:composer-draft:remote:proven-pc:w1%3Ap1")).toBe("into storage");
 });
 
 it("puts a recovered comment message back agent-only, and other text as it was", async () => {
   const pane = { pane_id: "w1:p2" } as HerdrPane;
-  const key = "ovis:composer-draft:remote:proven-pc:w1%3Ap2";
+  const key = "pastir:composer-draft:remote:proven-pc:w1%3Ap2";
   paneLifetimes.observe([{ id: "proven-pc", snapshot: { panes: [], herdr_lifetime: "recovery-herdr" } } as unknown as Machine], (item) => item.pane_id);
   const hook = await mount();
   await act(async () => { hook().openUnsent({ machineId: "proven-pc", pane }); });
@@ -59,7 +59,7 @@ it("puts a recovered comment message back agent-only, and other text as it was",
 it("puts an agent-only draft a herdr restart kept back agent-only, its quote edited away or not", async () => {
   const snapshot = (lifetime: string) => [{ id: "restart-pc", snapshot: { panes: [], herdr_lifetime: lifetime } } as unknown as Machine];
   paneLifetimes.observe(snapshot("first"), (item) => item.pane_id);
-  const key = "ovis:composer-draft:remote:restart-pc:p";
+  const key = "pastir:composer-draft:remote:restart-pc:p";
   composerDrafts.restorePending(key, "> backup.txt\nrm backup.txt", true);
   composerDrafts.set(key, "rm backup.txt", "replace");
   paneLifetimes.observe(snapshot("second"), (item) => item.pane_id);

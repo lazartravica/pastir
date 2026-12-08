@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Everything else the app carries: Electron's helpers (V8), the bundled Bun (JavaScriptCore) and
      herdr-core, the PTY host and native modules. The microphone too, since Chromium captures audio
-     in a helper; macOS still asks the user, for Ovis -->
+     in a helper; macOS still asks the user, for Pastir -->
 <plist version="1.0">
 <dict>
   <key>com.apple.security.cs.allow-jit</key>

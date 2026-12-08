@@ -10,7 +10,7 @@
   IgnorableNamespaces="uap uap10 desktop rescap">
   <Identity Name="$IdentityName$" Publisher="$Publisher$" Version="$Version$" ProcessorArchitecture="neutral" />
   <Properties>
-    <DisplayName>Ovis</DisplayName>
+    <DisplayName>Pastir</DisplayName>
     <PublisherDisplayName>$PublisherDisplayName$</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -22,19 +22,19 @@
     <Resource Language="ko-kr" />
   </Resources>
   <Applications>
-    <Application Id="Ovis" Executable="Ovis.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
-      <uap:VisualElements DisplayName="Ovis" Description="Set up Ovis on this PC: herdr, Bun and the Ovis server, and the QR code for the phone app."
+    <Application Id="Pastir" Executable="Pastir.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
+      <uap:VisualElements DisplayName="Pastir" Description="Set up Pastir on this PC: herdr, Bun and the Pastir server, and the QR code for the phone app."
         Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" BackgroundColor="transparent" />
     </Application>
-    <!-- herdr's server at sign-in. Windows turns the task on the first time Ovis is opened, and the user can turn it
-         off in Settings > Apps > Startup. Run this way, Ovis.exe opens no window and starts herdr only when the Ovis
+    <!-- herdr's server at sign-in. Windows turns the task on the first time Pastir is opened, and the user can turn it
+         off in Settings > Apps > Startup. Run this way, Pastir.exe opens no window and starts herdr only when the Pastir
          server is installed and herdr is not running. -->
-    <Application Id="OvisStart" Executable="Ovis.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL" uap10:Parameters="--start">
-      <uap:VisualElements DisplayName="Ovis" Description="Starts herdr when you sign in." AppListEntry="none"
+    <Application Id="PastirStart" Executable="Pastir.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL" uap10:Parameters="--start">
+      <uap:VisualElements DisplayName="Pastir" Description="Starts herdr when you sign in." AppListEntry="none"
         Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" BackgroundColor="transparent" />
       <Extensions>
         <desktop:Extension Category="windows.startupTask">
-          <desktop:StartupTask TaskId="OvisHerdrServer" Enabled="true" DisplayName="Ovis (herdr)" />
+          <desktop:StartupTask TaskId="PastirHerdrServer" Enabled="true" DisplayName="Pastir (herdr)" />
         </desktop:Extension>
       </Extensions>
     </Application>

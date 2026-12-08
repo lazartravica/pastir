@@ -7,7 +7,7 @@
  */
 
 import type { CoreChange } from "../../server/herdr-core/core-model.ts";
-import { type LayoutNode, OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { type LayoutNode, PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { buildSnapshot, coreHost, type FirstTurn, type HcTerminal, isRecord, keptLayout, LAYOUT_DOC } from "../../server/herdr-core/snapshot.ts";
 import { nestHelpers, sidebarAgents } from "../../shared/agent-roster.ts";
 import { type AgentGroup, groupAgentRows, knownStatus, type KnownStatus, rollupStatus } from "../../shared/attention.ts";
@@ -70,7 +70,7 @@ export interface CoreView {
   readonly tabStatuses: ReadonlyMap<string, KnownStatus>;
   readonly workspaceGroups: readonly WorkspaceGroupView[];
   readonly agents: readonly AgentRowView[];
-  /** true when Ovis arranges this core; false when the Herdr app's layout document (`herdr-app`) arranges it */
+  /** true when Pastir arranges this core; false when the Herdr app's layout document (`herdr-app`) arranges it */
   readonly ownsLayout: boolean;
 }
 
@@ -222,7 +222,7 @@ export class CoreWorld {
         this.told.clear();
         break;
       case "doc":
-        if (notice.name !== LAYOUT_DOC && notice.name !== OVIS_LAYOUT_DOC) return false;
+        if (notice.name !== LAYOUT_DOC && notice.name !== PASTIR_LAYOUT_DOC) return false;
         this.docs.set(notice.name, notice.doc.value ?? null);
         break;
       case "event":
@@ -305,9 +305,9 @@ export class CoreWorld {
     if (!this.stale) return this.shown;
     this.stale = false;
     const appDoc = this.docs.get(LAYOUT_DOC) ?? null;
-    const ovisDoc = this.docs.get(OVIS_LAYOUT_DOC) ?? null;
+    const pastirDoc = this.docs.get(PASTIR_LAYOUT_DOC) ?? null;
     const terminals = [...this.records.values()] as unknown as HcTerminal[];
-    const snapshot = buildSnapshot(terminals, appDoc, this.version, this.model.firstTurn, ovisDoc, undefined, this.model.host);
+    const snapshot = buildSnapshot(terminals, appDoc, this.version, this.model.firstTurn, pastirDoc, undefined, this.model.host);
     const tabs = new Map<string, TabShape>();
     for (const layout of snapshot.layouts) {
       const root = treeOf(layout);
@@ -364,9 +364,9 @@ export class CoreWorld {
     // until the next read: such a pane is no agent row meanwhile
     const agentless = new Set([...this.told].flatMap(([address, told]) => (told.agent === null ? [address] : [])));
     const agents = buildAgents({ ...snapshot, agents: snapshot.agents.filter((agent) => !agentless.has(agent.pane_id)) }, panes, since);
-    // what only the terminal screen keeps in Ovis's layout document (the panes that take right presses, the folded
+    // what only the terminal screen keeps in Pastir's layout document (the panes that take right presses, the folded
     // groups), read as every edit of the document reads it (`keptLayout`): a pane moved to another tab keeps its setting
-    const kept = keptLayout(terminals, ovisDoc);
+    const kept = keptLayout(terminals, pastirDoc);
     const keptTabs = new Map(kept.workspaces.flatMap((workspace) => workspace.tabs).map((tab) => [tab.id, tab]));
     const folded = new Set(kept.workspaces.filter((workspace) => workspace.collapsed).map((workspace) => workspace.id));
     const groups = worktreeGroups(snapshot.workspaces);

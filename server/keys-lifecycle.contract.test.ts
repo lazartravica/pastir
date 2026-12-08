@@ -12,7 +12,7 @@ const CLICK = "\x1b[<0;5;3M\x1b[<0;5;3m";
 const REPLIES = "\x1b[I\x1b]10;rgb:d8d8/d0d0/c3c3\x1b\\\x1b]11;rgb:1818/1616/1313\x1b\\\x1b]12;rgb:f0f0/a8a8/3030\x1b\\\x1b[?1;2c";
 
 async function queuedKeys(leave: "none" | "detach" | "replace" | "reattach" | "refresh", input = false, text = "queued text", automatic = false) {
-  const root = mkdtempSync(join(tmpdir(), "ovis-keys-lifecycle-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-keys-lifecycle-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: root });
   const sockets: WebSocket[] = [];
   let workspace: string | undefined;
@@ -54,7 +54,7 @@ async function queuedKeys(leave: "none" | "detach" | "replace" | "reattach" | "r
   };
   try {
     const created = await herdr.herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-      "workspace.create", { label: "ovis-test-keys-lifecycle", cwd: root, focus: false },
+      "workspace.create", { label: "pastir-test-keys-lifecycle", cwd: root, focus: false },
     );
     workspace = created.workspace.workspace_id;
     const pane = created.root_pane.pane_id;
@@ -140,7 +140,7 @@ it("writes the terminal's answers queued behind a key into the attach, never typ
 it("types a paste of the same bytes queued behind a key, as typing", () => queuedKeys("none", true, REPLIES), 20_000);
 
 it("cancels a pending attach continuation when detach and reattach installs a new claim", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-attach-claim-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-attach-claim-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: root });
   let workspace: string | undefined;
   let socket: WebSocket | undefined;
@@ -163,7 +163,7 @@ it("cancels a pending attach continuation when detach and reattach installs a ne
     }
   };
   try {
-    const made = await herdr.workspaceCreate({ cwd: root, label: "ovis-test-attach-claim" });
+    const made = await herdr.workspaceCreate({ cwd: root, label: "pastir-test-attach-claim" });
     workspace = made.workspace.workspace_id;
     const pane = made.root_pane.pane_id;
     const seen: any[] = [];
@@ -191,7 +191,7 @@ it("cancels a pending attach continuation when detach and reattach installs a ne
 }, 20_000);
 
 it("refuses a chord sent while its attach is still being looked up, instead of sending it around the claim", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-attach-pending-keys-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-attach-pending-keys-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: root });
   let workspace: string | undefined;
   let socket: WebSocket | undefined;
@@ -220,7 +220,7 @@ it("refuses a chord sent while its attach is still being looked up, instead of s
     }
   };
   try {
-    const made = await herdr.workspaceCreate({ cwd: root, label: "ovis-test-attach-pending-keys" });
+    const made = await herdr.workspaceCreate({ cwd: root, label: "pastir-test-attach-pending-keys" });
     workspace = made.workspace.workspace_id;
     const pane = made.root_pane.pane_id;
     const seen: any[] = [];

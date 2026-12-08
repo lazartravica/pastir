@@ -1,8 +1,8 @@
 /**
  * The updates of a compiled server install.sh put in place: `<home>/releases/<version>-<id>`, with `<home>/bin` the link
  * naming the one that runs (scripts/server-install.ts). A release is a tag (found as install.sh finds it, with
- * `git ls-remote`) whose signed ovis-server.json ships this platform's binary; an install downloads and checks it into a
- * folder beside the one that runs, and never touches bin: the launcher (crates/ovis-launcher) points bin at the new
+ * `git ls-remote`) whose signed pastir-server.json ships this platform's binary; an install downloads and checks it into a
+ * folder beside the one that runs, and never touches bin: the launcher (crates/pastir-launcher) points bin at the new
  * release once it answers, and back when it keeps stopping. Windows keeps the installer: its installed folder is the
  * release itself, held open while the server runs, so there is nothing to point.
  *
@@ -16,8 +16,8 @@ import { COMPILED, ROOT } from "./entries.ts";
 import { manifestVersion, runCommand, type BinaryUpdates } from "./updater.ts";
 
 /** where install.sh lists the releases (its latest_release) */
-export const RELEASES_REPOSITORY = "https://github.com/ovis-sh/ovis.git";
-/** the launcher protocol that runs an installed binary's release and points its link (crates/ovis-launcher PROTOCOL) */
+export const RELEASES_REPOSITORY = "https://github.com/lazartravica/pastir.git";
+/** the launcher protocol that runs an installed binary's release and points its link (crates/pastir-launcher PROTOCOL) */
 export const BINARY_LAUNCHER_PROTOCOL = 2;
 const LIST_TIMEOUT_MS = 60_000;
 
@@ -25,7 +25,7 @@ const LIST_TIMEOUT_MS = 60_000;
 export function installedHome(root: string): string | null {
   let real: string;
   try { real = realpathSync(root); } catch { return null; }
-  if (!/[\\/]ovis[\\/]releases[\\/][^\\/]+$/.test(real)) return null;
+  if (!/[\\/]pastir[\\/]releases[\\/][^\\/]+$/.test(real)) return null;
   const home = dirname(dirname(real));
   try { return lstatSync(join(home, "bin")).isSymbolicLink() ? home : null; } catch { return null; }
 }
@@ -47,7 +47,7 @@ export interface BinaryUpdateOptions {
   home: string;
   /** the folder of the release that runs (server/entries.ts ROOT, its real path) */
   running: string;
-  /** the release the launcher would go back to while an update is on trial (OVIS_ROLLBACK_RELEASE): kept by a download */
+  /** the release the launcher would go back to while an update is on trial (PASTIR_ROLLBACK_RELEASE): kept by a download */
   rollback?: string;
   remote?: string;
   releases?: string;
@@ -75,7 +75,7 @@ export function binaryUpdates(options: BinaryUpdateOptions): BinaryUpdates {
       const { download, hostPlatform, releasesBase } = await import("../scripts/server-install.ts");
       const { checkManifest, MANIFEST, RELEASE_PUBLIC_KEY, SIGNATURE } = await import("../scripts/server-manifest.ts");
       const platform = hostPlatform();
-      const at = `${releasesBase(options.releases ?? process.env["OVIS_RELEASES_URL"])}/v${version}`;
+      const at = `${releasesBase(options.releases ?? process.env["PASTIR_RELEASES_URL"])}/v${version}`;
       const manifest = await download(`${at}/${MANIFEST}`, 64 * 1024, MANIFEST, fetchWith(signal));
       if (!manifest || !platform) return false;
       const signature = await download(`${at}/${SIGNATURE}`, 1024, SIGNATURE, fetchWith(signal));
@@ -100,10 +100,10 @@ export function binaryUpdates(options: BinaryUpdateOptions): BinaryUpdates {
 
 /**
  * The updates of the compiled server that runs, where the app installs them: install.sh's layout, on Linux or macOS,
- * under a launcher that swaps its link (OVIS_LAUNCHER_PROTOCOL). Undefined anywhere else.
+ * under a launcher that swaps its link (PASTIR_LAUNCHER_PROTOCOL). Undefined anywhere else.
  */
 export function installedBinaryUpdates(env: Record<string, string | undefined>, compiled = COMPILED, platform: NodeJS.Platform = process.platform, root = ROOT): BinaryUpdates | undefined {
-  if (!compiled || platform === "win32" || !(Number(env["OVIS_LAUNCHER_PROTOCOL"]) >= BINARY_LAUNCHER_PROTOCOL)) return undefined;
+  if (!compiled || platform === "win32" || !(Number(env["PASTIR_LAUNCHER_PROTOCOL"]) >= BINARY_LAUNCHER_PROTOCOL)) return undefined;
   const home = installedHome(root);
-  return home === null ? undefined : binaryUpdates({ home, running: realpathSync(root), rollback: env["OVIS_ROLLBACK_RELEASE"] || undefined });
+  return home === null ? undefined : binaryUpdates({ home, running: realpathSync(root), rollback: env["PASTIR_ROLLBACK_RELEASE"] || undefined });
 }

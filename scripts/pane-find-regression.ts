@@ -12,7 +12,7 @@ import { shownRows } from "./shown-rows.ts";
 /** GUI searches stay in herdr's history, never in browser scrollback or terminal input. */
 export async function checkPaneFind(browser: Browser, origin: string): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), "herdr-find-browser-"));
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-find-browser" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-find-browser" });
   const pane = created.root_pane.pane_id;
   const evidenceDir = ensureEvidenceDir();
   try {
@@ -32,7 +32,7 @@ export async function checkPaneFind(browser: Browser, origin: string): Promise<v
       viewport: { width: 1280, height: 900 },
       contextOptions: { colorScheme: "dark" },
       settings: { theme: "system" },
-      storage: { [`ovis:view:${pane}`]: "terminal" },
+      storage: { [`pastir:view:${pane}`]: "terminal" },
       timeoutMs: 10000,
       url: `${origin}/?pane=${encodeURIComponent(pane)}`,
       beforeGoto: async (page) => {

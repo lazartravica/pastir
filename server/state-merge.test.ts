@@ -33,10 +33,10 @@ afterEach(() => {
 });
 
 function install(): { root: string; active: string; sibling: string } {
-  const root = mkdtempSync(join(tmpdir(), "ovis-state-merge-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-state-merge-"));
   roots.push(root);
   const active = join(root, "herdr-web-ui");
-  const sibling = join(root, "ovis");
+  const sibling = join(root, "pastir");
   mkdirSync(active);
   mkdirSync(sibling);
   return { root, active, sibling };

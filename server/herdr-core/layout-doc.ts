@@ -10,8 +10,8 @@ import { isRecord } from "./snapshot.ts";
  * cell made panes shrink each other, #2812).
  */
 
-export const OVIS_LAYOUT_DOC = "ovis-layout";
-export const OVIS_LAYOUT_SCHEMA = 1;
+export const PASTIR_LAYOUT_DOC = "pastir-layout";
+export const PASTIR_LAYOUT_SCHEMA = 1;
 export const LAYOUT_AREA: PaneLayoutRect = Object.freeze({ x: 0, y: 0, width: 1000, height: 1000 });
 
 export type SplitDirection = "right" | "down";
@@ -24,7 +24,7 @@ export type LayoutNode = { leaf: string } | { split: SplitDirection; ratio: numb
 export interface TabLayout { id: string; root: LayoutNode; zoomed: string | null; passthrough?: string[] }
 /** `collapsed`: a repository's workspace whose worktree workspaces the terminal screen's sidebar folds; absent when not. */
 export interface WorkspaceLayout { id: string; tabs: TabLayout[]; collapsed?: true }
-export interface OvisLayout { schema: typeof OVIS_LAYOUT_SCHEMA; workspaces: WorkspaceLayout[] }
+export interface PastirLayout { schema: typeof PASTIR_LAYOUT_SCHEMA; workspaces: WorkspaceLayout[] }
 
 export interface Grouping { id: string; tabs: { id: string; panes: readonly string[] }[] }
 
@@ -44,8 +44,8 @@ function parseNode(value: unknown): LayoutNode | null {
   return { split, ratio: clampRatio(ratio), first, second };
 }
 
-export function parseOvisLayout(value: unknown): OvisLayout | null {
-  if (!isRecord(value) || value["schema"] !== OVIS_LAYOUT_SCHEMA || !Array.isArray(value["workspaces"])) return null;
+export function parsePastirLayout(value: unknown): PastirLayout | null {
+  if (!isRecord(value) || value["schema"] !== PASTIR_LAYOUT_SCHEMA || !Array.isArray(value["workspaces"])) return null;
   const workspaces: WorkspaceLayout[] = [];
   for (const workspace of value["workspaces"]) {
     if (!isRecord(workspace) || typeof workspace["id"] !== "string" || !Array.isArray(workspace["tabs"])) continue;
@@ -58,11 +58,11 @@ export function parseOvisLayout(value: unknown): OvisLayout | null {
     }
     workspaces.push({ id: workspace["id"], tabs, ...(workspace["collapsed"] === true ? { collapsed: true as const } : {}) });
   }
-  return { schema: OVIS_LAYOUT_SCHEMA, workspaces };
+  return { schema: PASTIR_LAYOUT_SCHEMA, workspaces };
 }
 
 export function foreignLayout(value: unknown): boolean {
-  return value !== null && value !== undefined && parseOvisLayout(value) === null;
+  return value !== null && value !== undefined && parsePastirLayout(value) === null;
 }
 
 export function leaves(node: LayoutNode): string[] {
@@ -82,7 +82,7 @@ export function sideBySide(panes: readonly string[]): LayoutNode {
   return { split: "right", ratio: clampRatio(1 / panes.length), first: { leaf: panes[0]! }, second: sideBySide(panes.slice(1)) };
 }
 
-export function reconcile(doc: OvisLayout | null, shown: readonly Grouping[]): OvisLayout {
+export function reconcile(doc: PastirLayout | null, shown: readonly Grouping[]): PastirLayout {
   const order = <T extends { id: string }, S extends { id: string }>(kept: readonly T[], live: readonly S[]): { live: S; kept: T | undefined }[] => {
     const byId = new Map(live.map((entry) => [entry.id, entry]));
     const known = kept.filter((entry) => byId.has(entry.id));
@@ -93,7 +93,7 @@ export function reconcile(doc: OvisLayout | null, shown: readonly Grouping[]): O
   // pane is read from whichever tab listed it and written under the tab that holds it now
   const passing = new Set((doc?.workspaces ?? []).flatMap((workspace) => workspace.tabs.flatMap((tab) => tab.passthrough ?? [])));
   return {
-    schema: OVIS_LAYOUT_SCHEMA,
+    schema: PASTIR_LAYOUT_SCHEMA,
     workspaces: order(doc?.workspaces ?? [], shown).map(({ live, kept }) => ({
       id: live.id,
       ...(kept?.collapsed ? { collapsed: true as const } : {}),

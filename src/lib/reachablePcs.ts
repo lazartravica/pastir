@@ -64,7 +64,7 @@ export function reachablePcs(found: readonly SshCandidate[]): ReachablePc[] {
  *   by its relay ID through the relay. With the account's PCs given, a PC this app has at that address whose relay ID
  *   is known and not the account's is offered Add again (an add over SSH that stopped short of the account), on that
  *   same PC (savedAt).
- * - `outdated`: its Ovis is older than 0.5. `waiting`: a Tailscale PC whose Ovis is not known yet.
+ * - `outdated`: its Pastir is older than 0.5. `waiting`: a Tailscale PC whose Pastir is not known yet.
  */
 export type ReachableState = "in-account" | "added" | "outdated" | "waiting" | "open";
 
@@ -83,7 +83,7 @@ export function savedAt(row: ReachablePc, machines: readonly Machine[]): Machine
 
 export function reachableState(row: ReachablePc, { machines, tailnet, accountPcs }: ReachableFacts): ReachableState {
   const at = savedAt(row, machines);
-  // that PC's Ovis on Tailscale answers for the PC reached the plain way, not for another sshd or user there
+  // that PC's Pastir on Tailscale answers for the PC reached the plain way, not for another sshd or user there
   const answer = row.machine === true ? tailnet.pcs.get(row.tailnet!) : undefined;
   const ids = [at?.server_id, answer?.server_id].filter((id): id is string => typeof id === "string");
   if (accountPcs !== undefined && ids.some((id) => accountPcs.has(id))) return "in-account";

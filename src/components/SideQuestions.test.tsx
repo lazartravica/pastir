@@ -25,7 +25,7 @@ let pane: string;
 
 beforeEach(() => {
   pane = `side-pane-${++panes}`;
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   written = [];
   Object.defineProperty(page.window.navigator, "clipboard", { configurable: true, get: () => ({ writeText: async (text: string) => { written.push(text); } }) });
   for (const key of globals) saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
@@ -56,7 +56,7 @@ afterEach(async () => {
 });
 
 const key = (): string => paneStorageId("local", pane);
-const draftKey = (): string => `ovis:composer-draft:${pane}`;
+const draftKey = (): string => `pastir:composer-draft:${pane}`;
 const text = (): string => page.container.textContent ?? "";
 const button = (name: string): HTMLButtonElement | undefined => [...page.container.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent === name || found.getAttribute("aria-label") === name);
 const click = async (name: string): Promise<void> => { const found = button(name); if (!found) throw new Error(`no button ${name}: ${text()}`); await act(async () => { found.click(); }); };

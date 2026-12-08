@@ -3,22 +3,22 @@ import { SERVER_ID_PATTERN } from "../../shared/relay-id.ts";
 export type ShellMode = "relay" | null;
 
 export function shellModeOf(document: { querySelector(selector: string): { getAttribute(name: string): string | null } | null }): ShellMode {
-  return document.querySelector('meta[name="ovis-shell"]')?.getAttribute("content") === "relay" ? "relay" : null;
+  return document.querySelector('meta[name="pastir-shell"]')?.getAttribute("content") === "relay" ? "relay" : null;
 }
 
 /**
  * The desktop app's own window on a PC's page of its server (`/s/<id>/`): the hosted shell's page for that PC, which the
- * window reaches through the relay with the key its sign-in registered (account/desktopPcs.ts), as app.ovis.sh does.
- * The preload's account bridge (`ovisAccount`) is what says the page is in that window: no browser tab has it.
+ * window reaches through the relay with the key its sign-in registered (account/desktopPcs.ts), as app.pastir.invalid does.
+ * The preload's account bridge (`pastirAccount`) is what says the page is in that window: no browser tab has it.
  */
-export function desktopShellPage(page: { readonly pathname: string; readonly ovisAccount?: unknown }): boolean {
-  return page.ovisAccount !== undefined && serverIdOfPath(page.pathname) !== null;
+export function desktopShellPage(page: { readonly pathname: string; readonly pastirAccount?: unknown }): boolean {
+  return page.pastirAccount !== undefined && serverIdOfPath(page.pathname) !== null;
 }
 
 export function shellMode(): ShellMode {
   if (typeof document === "undefined") return null;
-  const page = globalThis as { readonly location?: { readonly pathname: string }; readonly ovisAccount?: unknown };
-  return shellModeOf(document) ?? (page.location !== undefined && desktopShellPage({ pathname: page.location.pathname, ovisAccount: page.ovisAccount }) ? "relay" : null);
+  const page = globalThis as { readonly location?: { readonly pathname: string }; readonly pastirAccount?: unknown };
+  return shellModeOf(document) ?? (page.location !== undefined && desktopShellPage({ pathname: page.location.pathname, pastirAccount: page.pastirAccount }) ? "relay" : null);
 }
 
 export function serverScopePath(serverId: string): string {
@@ -43,7 +43,7 @@ export function shellServiceWorker(pathname: string): { script: string; scope: s
 }
 
 /** public/sw.js's FILES, the one cache its keepShell never retires (any other is deleted), and the one the page fills itself (lib/userFonts.ts) */
-export const FILES_CACHE = "ovis-files-v1";
+export const FILES_CACHE = "pastir-files-v1";
 
 /**
  * The hosted shell's worker opens a PC's page from the shell it kept (public/sw.js), so a reload
@@ -51,7 +51,7 @@ export const FILES_CACHE = "ovis-files-v1";
  * stays its fallback. Keyed by the PC: another PC's worker on the origin does not take the request.
  */
 export async function requestFreshShell(storage: Pick<CacheStorage, "open">, serverId: string): Promise<void> {
-  await (await storage.open(FILES_CACHE)).put(`/__ovis-fresh-shell/${serverId}`, new Response("1"));
+  await (await storage.open(FILES_CACHE)).put(`/__pastir-fresh-shell/${serverId}`, new Response("1"));
 }
 
 /**

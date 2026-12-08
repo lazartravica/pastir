@@ -188,7 +188,7 @@ export function saveEditableText(input: string, cwd: string, revision: string, t
     closeSync(openSame(join(anchor, name), constants.O_WRONLY, current.stat));
     // and its attributes and access list are read from it, for the new file
     original = openSame(join(anchor, name), constants.O_RDONLY, current.stat);
-    temp = `.ovis-edit-${randomBytes(6).toString("hex")}.tmp`;
+    temp = `.pastir-edit-${randomBytes(6).toString("hex")}.tmp`;
     const fd = openSync(join(anchor, temp), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
     try {
       if (BigInt(fstatSync(fd).gid) !== current.stat.gid) fchownSync(fd, uid, Number(current.stat.gid));

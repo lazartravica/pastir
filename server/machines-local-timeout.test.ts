@@ -12,7 +12,7 @@ const cleanups: (() => void)[] = [];
 afterEach(() => { while (cleanups.length) cleanups.pop()?.(); });
 
 async function fixture(initialFailure = false) {
-  const root = mkdtempSync(join(tmpdir(), "ovis-local-timeout-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-local-timeout-"));
   const snapshot: SessionSnapshot = { protocol: 22, version: "fixture", workspaces: [], tabs: [], panes: [], layouts: [], agents: [] };
   let failure: Error | null = initialFailure ? new HerdrError("timeout", "fixture timeout") : null;
   const first = Promise.withResolvers<void>();

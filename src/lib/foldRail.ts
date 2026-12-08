@@ -6,7 +6,7 @@
  * tabs and the transcript. Nothing else changes on any other device.
  *
  * The band is told from facts, never from the device's size: the safe area the page reads, and in the
- * phone app the window's width size class (OvisLayout, app/ios/App/App/OvisLayoutPlugin.swift). A column
+ * phone app the window's width size class (PastirLayout, app/ios/App/App/PastirLayoutPlugin.swift). A column
  * stands at one side only, where every other iPhone held sideways keeps the same inset at both sides for
  * its island; a top band only counts on a regular width window, which an iPhone held upright is not and
  * an iPad's short status bar never fills.
@@ -17,13 +17,13 @@ import { callNative, hasNativePlugin, onIos } from "./nativeApp.ts";
 export type FoldRail = { side: "left" | "right" | "top"; band: number; cover: boolean };
 type Insets = { top: number; right: number; bottom: number; left: number };
 
-const LAYOUT_PLUGIN = "OvisLayout";
+const LAYOUT_PLUGIN = "PastirLayout";
 /** a button (44px) must fit in it */
 const MIN_BAND = 44;
 
 /**
  * Where the status bar's band is, or null. `wide`: the app's word that the window is of the regular width
- * size class; null where no app says it (a browser, or an app built before OvisLayout), which leaves the
+ * size class; null where no app says it (a browser, or an app built before PastirLayout), which leaves the
  * top band out and tells the closed display by the window standing upright.
  */
 export function foldRailOf(insets: Insets, wide: boolean | null, upright: boolean): FoldRail | null {

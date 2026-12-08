@@ -87,7 +87,7 @@ export async function handleAccountRequest(request: Request, pathname: string, c
       // connection with drive access (the PC's own screen, after listing it), or through the relay only by a
       // member of this PC's own account
       const account = body.account;
-      // null forgets the one named, over a direct connection only and only on a PC in no account (`ovis join` that ended
+      // null forgets the one named, over a direct connection only and only on a PC in no account (`pastir join` that ended
       // unbound puts back what it found): a PC bound to an account keeps the name its pass is asked under
       if (account === null && peer.kind !== "relay") {
         if (devices.account() !== null) return fail("in_account", "This PC is in an account: its name stays", 409);
@@ -96,7 +96,7 @@ export async function handleAccountRequest(request: Request, pathname: string, c
       }
       if (typeof account !== "string") return fail("invalid_account", "Name the account", 400);
       if (peer.kind === "relay" && !(devices.isAccountApproverSession(peer.device.id, peer.key) && devices.account() === account)) return fail("account_required", "Name this PC's account from a device linked to it", 403);
-      // how the namer signed in to it, when it says: anything else is no word on it, as from an Ovis that sends none
+      // how the namer signed in to it, when it says: anything else is no word on it, as from an Pastir that sends none
       if (!context.services.relay.setRelayAccount(account, isSignInMethod(body.provider) ? body.provider : undefined)) return fail("invalid_account", "Name the account", 400);
       return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
     }

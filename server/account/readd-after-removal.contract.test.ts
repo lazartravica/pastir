@@ -66,7 +66,7 @@ const approvedAtPc: Decision = async (served) => {
 /** The PC stopped and started again from a copy of its state folder. */
 async function startedAgain(f: Pc, from: Served): Promise<Served> {
   await from.app.stop();
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-readd-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-readd-"));
   cpSync(from.stateDir, stateDir, { recursive: true });
   const app = createServer({ stateDir, port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, registerBridge: false, sidecar: false,
     accountOpensAll: true, accountService: { url: "https://account.test", fetch: f.account.fetch } });
@@ -85,7 +85,7 @@ async function listedAndAdmitted(f: Pc): Promise<string> {
   const identity = f.app.context.services.relay.currentIdentity()!;
   const headers = { authorization: `Bearer ${f.account.issueToken(ACCOUNT, { twoStep: true })}` };
   const call = (path: string, method: string, body: unknown) => f.account.fetch(new Request(`https://account.test${path}`, { method, headers, body: JSON.stringify(body) }));
-  expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" })).ok).toBe(true);
+  expect((await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" })).ok).toBe(true);
   expect((await call(`/v1/pcs/${identity.server_id}/admit`, "POST", {})).ok).toBe(true);
   return identity.server_id;
 }
@@ -221,7 +221,7 @@ test.each([
   // the PC's own window: Add a connection names the account and shows the QR code
   expect((await own(served, "/api/account/relay-account", { "x-herdr-machine": "1" }, { account: ACCOUNT })).status).toBe(204);
   if (restart) expect((await own(served, "/api/relay/start", { "x-herdr-update": "1" })).status).toBe(200);
-  const offer = await own(served, "/api/relay/offer", { "x-herdr-update": "1", "x-ovis-no-account-only": "1" });
+  const offer = await own(served, "/api/relay/offer", { "x-herdr-update": "1", "x-pastir-no-account-only": "1" });
   const code = decodeOffer(offer.body.url ?? "")?.code;
   if (code === undefined) throw new Error(`The PC showed no QR code: ${offer.status}`);
 
@@ -336,7 +336,7 @@ test("a device the account's removal of the PC cut off is told to add the PC aga
   expect(rowsOf(f, second)).toEqual([]);
   await bounded(page.ended);
   const signature = Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, second.keys.privateKey,
-    Buffer.concat([Buffer.from("ovis-relay-auth/1"), Buffer.from(greeting.nonce, "base64url"), Buffer.from(SERVER_ID)]))).toString("base64url");
+    Buffer.concat([Buffer.from("pastir-relay-auth/1"), Buffer.from(greeting.nonce, "base64url"), Buffer.from(SERVER_ID)]))).toString("base64url");
   reconnecting.mux.sendSession({ type: FrameType.AUTH, flags: 0, stream_id: 0, payload: { scheme: "device-key", device_id: row.id, signature } });
   expect(await bounded(reconnecting.serverError)).toBe("account_readd_required");
   // the page signs in again, and so does a reload: the app has kept its record

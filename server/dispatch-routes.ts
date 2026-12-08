@@ -11,7 +11,7 @@ export const RELAY_CONTROLS = {
   direct: "/api/relay/direct", pairing: "/api/relay/pairing", join: "/api/relay/join",
 } as const;
 
-/** The Tailscale changes this PC's own window alone may ask for (dispatch.ts ownWindow): serve Ovis on the tailnet, open the app. */
+/** The Tailscale changes this PC's own window alone may ask for (dispatch.ts ownWindow): serve Pastir on the tailnet, open the app. */
 export const TAILSCALE_CONTROLS = { serve: "/api/access/tailscale/serve", open: "/api/access/tailscale/open" } as const;
 
 // P5: driving the terminal on this PC, not administering its relay or other PCs.

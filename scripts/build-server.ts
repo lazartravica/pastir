@@ -1,6 +1,6 @@
 /**
  *   bun scripts/build-server.ts sign <dir> [--public-key <base64>]
- *                                                 ovis-server.json.sig, with the private key in OVIS_SERVER_SIGNING_KEY,
+ *                                                 pastir-server.json.sig, with the private key in PASTIR_SERVER_SIGNING_KEY,
  *                                                 only when its public half is RELEASE_PUBLIC_KEY (scripts/server-manifest.ts)
  *                                                 or the key the flag names (a test's own); prints that public key
  *   bun scripts/build-server.ts verify <dir> [--public-key <base64>] [--expect-version <X.Y.Z>]
@@ -15,7 +15,7 @@ import { companionManifestText, KEEPER, LAUNCHER } from "./release-assets.ts";
 import { DIST_ARCHIVE, generateKeyPair, KEY_FILE, publicKeyOf, RELEASE_PUBLIC_KEY, releaseFile, SERVER_PLATFORMS, type ServerPlatform, SIGNING_KEY_VARIABLE, signManifest, sourceTrees, verifyRelease, writeManifest } from "./server-manifest.ts";
 
 const root = resolve(import.meta.dir, "..");
-const USAGE = `usage: bun scripts/build-server.ts <${SERVER_PLATFORMS.join("|")}> <dir> | release <dir> | manifest <dir> | keeper-manifest <assets-dir> <ovis-server.json> <version> | launcher-manifest <assets-dir> <ovis-server.json> <version> | sign <dir> [--public-key <base64>] | verify <dir> [--public-key <base64>] [--expect-version <X.Y.Z>] | keygen <dir>`;
+const USAGE = `usage: bun scripts/build-server.ts <${SERVER_PLATFORMS.join("|")}> <dir> | release <dir> | manifest <dir> | keeper-manifest <assets-dir> <pastir-server.json> <version> | launcher-manifest <assets-dir> <pastir-server.json> <version> | sign <dir> [--public-key <base64>] | verify <dir> [--public-key <base64>] [--expect-version <X.Y.Z>] | keygen <dir>`;
 const isPlatform = (value: string | undefined): value is ServerPlatform => (SERVER_PLATFORMS as readonly string[]).includes(value ?? "");
 const fail = (message: string, code = 1): never => {
   console.error(message);
@@ -55,7 +55,7 @@ async function main(args: string[]): Promise<void> {
         rmSync(staging, { recursive: true, force: true });
       }
     }
-    if (!existsSync(join(root, "dist", "index.html"))) fail("Run bun run build first: the release carries the built client (dist/) as ovis-dist.tar.gz");
+    if (!existsSync(join(root, "dist", "index.html"))) fail("Run bun run build first: the release carries the built client (dist/) as pastir-dist.tar.gz");
     const archive = join(out, `.${DIST_ARCHIVE}.tmp`);
     const tar = Bun.spawnSync(["tar", "-czf", archive, "-C", join(root, "dist"), "."], { stderr: "pipe" });
     if (tar.exitCode !== 0) fail(`Could not pack dist/: ${tar.stderr.toString().trim()}`);
@@ -72,7 +72,7 @@ async function main(args: string[]): Promise<void> {
   } else if (verb === "sign") {
     const expected = flags(rest, ["--public-key"]).get("--public-key") ?? RELEASE_PUBLIC_KEY;
     const key = process.env[SIGNING_KEY_VARIABLE]?.trim();
-    if (!key) fail(`${SIGNING_KEY_VARIABLE} is not set, so ovis-server.json cannot be signed and the release must not be published. The owner adds the secret ${SIGNING_KEY_VARIABLE} to the environment release-signing (docs/development.md, "The server binary's signing key").`);
+    if (!key) fail(`${SIGNING_KEY_VARIABLE} is not set, so pastir-server.json cannot be signed and the release must not be published. The owner adds the secret ${SIGNING_KEY_VARIABLE} to the environment release-signing (docs/development.md, "The server binary's signing key").`);
     let publicKey = "";
     try {
       // checked before anything is written: a key in the secret that is not the committed one must fail the release
@@ -80,11 +80,11 @@ async function main(args: string[]): Promise<void> {
       if (offered !== expected) fail(`${SIGNING_KEY_VARIABLE} is the key ${offered}, not ${expected}, which scripts/server-manifest.ts commits and every installer trusts: nothing was signed`);
       publicKey = signManifest(out, `${key}\n`);
     } catch (error) {
-      fail(`ovis-server.json was not signed: ${error instanceof Error ? error.message : String(error)}`);
+      fail(`pastir-server.json was not signed: ${error instanceof Error ? error.message : String(error)}`);
     }
     const check = verifyRelease(out, publicKey);
     if (!check.ok) fail(check.problems.join("\n"));
-    console.error("signed ovis-server.json");
+    console.error("signed pastir-server.json");
     console.log(publicKey);
   } else if (verb === "verify") {
     const options = flags(rest, ["--public-key", "--expect-version"]);
@@ -92,7 +92,7 @@ async function main(args: string[]): Promise<void> {
     const version = options.get("--expect-version");
     const result = verifyRelease(out, publicKey, version === undefined ? {} : { version });
     if (!result.ok) fail(result.problems.join("\n"));
-    console.log(`ovis-server.json${version === undefined ? "" : ` for ${version}`} is signed by ${publicKey}, and every binary matches it`);
+    console.log(`pastir-server.json${version === undefined ? "" : ` for ${version}`} is signed by ${publicKey}, and every binary matches it`);
   } else if (verb === "keygen" && rest.length === 0) {
     // the file's mode keeps the key to its owner on Linux and macOS; on Windows a mode sets no access rule, and the key
     // would be as readable as the folder it lands in
@@ -105,7 +105,7 @@ async function main(args: string[]): Promise<void> {
       fail(`${join(out, KEY_FILE)} was not written (${error instanceof Error ? error.message : String(error)}); an existing key is never replaced`);
     }
     console.log(publicKey);
-    console.error(`private key: ${join(out, KEY_FILE)} (readable by you alone). Put it in the secret ${SIGNING_KEY_VARIABLE} of the environment release-signing, never a repository secret: gh secret set ${SIGNING_KEY_VARIABLE} --env release-signing --repo ovis-sh/ovis < <that file>. Keep a copy offline, then delete this file.`);
+    console.error(`private key: ${join(out, KEY_FILE)} (readable by you alone). Put it in the secret ${SIGNING_KEY_VARIABLE} of the environment release-signing, never a repository secret: gh secret set ${SIGNING_KEY_VARIABLE} --env release-signing --repo lazartravica/pastir < <that file>. Keep a copy offline, then delete this file.`);
   } else {
     fail(USAGE, 2);
   }

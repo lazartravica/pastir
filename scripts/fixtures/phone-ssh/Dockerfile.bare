@@ -1,4 +1,4 @@
-# A machine with SSH and nothing of Ovis or herdr, for the first install from the phone
+# A machine with SSH and nothing of Pastir or herdr, for the first install from the phone
 # (SshLink.install): what the official installer needs (curl, git, tar, unzip) and no more. Built by up-bare.sh.
 FROM ubuntu:24.04
 

@@ -53,8 +53,8 @@ await withDemoBrowser({ tempPrefix: "herdr-chat-mermaid-label-html-demo-", after
     const probed: string[] = [];
     context.on("request", (request) => { if (request.url().includes(PROBE)) probed.push(request.url()); });
     await context.addInitScript(([settings, pane]) => {
-      localStorage.setItem("ovis:settings", settings!);
-      localStorage.setItem(`ovis:view:${pane}`, "chat");
+      localStorage.setItem("pastir:settings", settings!);
+      localStorage.setItem(`pastir:view:${pane}`, "chat");
     }, [JSON.stringify({ language: "en", alertsOn: false, theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }), PANE]);
     const page = await context.newPage();
     const errors: string[] = [];

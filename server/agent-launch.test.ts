@@ -28,7 +28,7 @@ describe("agentLaunch", () => {
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   });
   const settingsDir = (): string => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-agent-launch-")));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-agent-launch-")));
     roots.push(root);
     return join(root, "claude-settings");
   };
@@ -122,7 +122,7 @@ describe("agentLaunch", () => {
         const proc = Bun.spawn([start.program!], { env: { ...process.env, PATH: path }, stdout: "pipe" });
         const words = (await new Response(proc.stdout).text()).trimEnd().split("\n");
         expect(await proc.exited).toBe(0);
-        expect(words).toEqual(path === dir ? ["--mod", expect.stringMatching(/ovis-chat-bridge\.ts$/), ...plain] : plain);
+        expect(words).toEqual(path === dir ? ["--mod", expect.stringMatching(/pastir-chat-bridge\.ts$/), ...plain] : plain);
       }
       starts.length = 0;
       runtime.mockReturnValue(served.HERDR);
@@ -139,7 +139,7 @@ describe("agentLaunch", () => {
     const launches: { paneId: string; args: readonly string[] | undefined; version: string | null }[] = [];
     const abandoned: string[] = [];
     const codex = {
-      launch: (paneId: string, args: readonly string[] | undefined, version: string | null) => { launches.push({ paneId, args, version }); return "/tmp/ovis-codex-x/launch"; },
+      launch: (paneId: string, args: readonly string[] | undefined, version: string | null) => { launches.push({ paneId, args, version }); return "/tmp/pastir-codex-x/launch"; },
       abandon: (paneId: string, program: string) => { abandoned.push(`${paneId} ${program}`); },
     } as unknown as CodexServers;
     const hub = new ApprovalHub(join(dirname(settingsDir()), "h"), []);
@@ -147,7 +147,7 @@ describe("agentLaunch", () => {
     const runtimeHere = spyOn(served, "capabilities").mockReturnValue(served.HERDR_CORE);
     const marked = spyOn(agentToolLaunch, "markLocalAgentLaunch").mockResolvedValue(undefined);
     try {
-      expect(await launch("codex", ["--model", "m"], { platform: "linux", settingsDir: settingsDir() })).toMatchObject({ kind: "codex", args: ["--model", "m"], program: "/tmp/ovis-codex-x/launch" });
+      expect(await launch("codex", ["--model", "m"], { platform: "linux", settingsDir: settingsDir() })).toMatchObject({ kind: "codex", args: ["--model", "m"], program: "/tmp/pastir-codex-x/launch" });
       expect(launches).toEqual([{ paneId: PANE, args: ["--model", "m"], version: "0.171.0" }]);
       starts.length = 0;
       expect((await launch("codex", ["--model", "m"], { platform: "win32", settingsDir: settingsDir() })).program).toBeUndefined();
@@ -156,7 +156,7 @@ describe("agentLaunch", () => {
       try {
         expect(await agentLaunch(PANE, { kind: "codex", name: "codex-1", args: [] }, undefined, undefined, { platform: "linux" })).toMatchObject({ agent_started: false });
       } finally { failing.mockRestore(); }
-      expect(abandoned).toEqual([`${PANE} /tmp/ovis-codex-x/launch`]);
+      expect(abandoned).toEqual([`${PANE} /tmp/pastir-codex-x/launch`]);
       runtimeHere.mockReturnValue(served.HERDR);
       expect((await launch("codex", ["--model", "m"], { platform: "linux", settingsDir: settingsDir() })).program).toBeUndefined();
       expect(launches).toHaveLength(2);
@@ -170,7 +170,7 @@ describe("agentLaunch", () => {
 
   it("starts an agent only an alias names by that file with its args where the runtime quotes the name, and by name on herdr (#3727)", async () => {
     const launches: string[] = [];
-    const codex = { launch: () => { launches.push("codex"); return "/tmp/ovis-codex-x/launch"; }, abandon: () => {} } as unknown as CodexServers;
+    const codex = { launch: () => { launches.push("codex"); return "/tmp/pastir-codex-x/launch"; }, abandon: () => {} } as unknown as CodexServers;
     const hub = new ApprovalHub(join(dirname(settingsDir()), "h"), []);
     useApprovalHub(hub, async () => ({ version: "0.171.0" }), codex);
     readAgentAliases(async (kind) => kind === "claude" || kind === "codex" ? `/home/me/bin/${kind}` : null);
@@ -384,7 +384,7 @@ describe("an agent start with a browser tool chosen", () => {
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   });
   const toolsDir = (): string => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-browser-tool-")));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-browser-tool-")));
     roots.push(root);
     readBrowserToolSetting(() => stored, join(root, "browser-tools"));
     return join(root, "browser-tools");
@@ -405,7 +405,7 @@ describe("an agent start with a browser tool chosen", () => {
     stored = { claude: "chrome-devtools", codex: "playwright" };
     const claude = await started("claude", ["--effort", "high"]);
     expect(claude).toEqual(["--effort", "high", "--mcp-config", join(dir, "claude-chrome-devtools.json")]);
-    expect(JSON.parse(readFileSync(claude![3]!, "utf8")).mcpServers["ovis-browser"].args).toEqual(["-y", "chrome-devtools-mcp@1.13.0", "--isolated"]);
+    expect(JSON.parse(readFileSync(claude![3]!, "utf8")).mcpServers["pastir-browser"].args).toEqual(["-y", "chrome-devtools-mcp@1.13.0", "--isolated"]);
     const codex = await started("codex", ["--", "hello"]);
     expect(codex![0]).toBe("-c");
     expect(codex!.slice(-2)).toEqual(["--", "hello"]);

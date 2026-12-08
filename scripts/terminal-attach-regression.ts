@@ -12,9 +12,9 @@ async function openPhone(browser: Browser, origin: string, pane: string, attach:
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await context.addInitScript(([id, on]) => {
     // a Custom bar: it keeps the Input line switch while typing goes straight to the terminal (Basic does not)
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", keyBarItems: [{ type: "key", key: "Escape" }] }));
-    localStorage.setItem(`ovis:view:${id}`, "terminal");
-    if (on) localStorage.setItem("ovis:terminal-attach-button", "true");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", keyBarItems: [{ type: "key", key: "Escape" }] }));
+    localStorage.setItem(`pastir:view:${id}`, "terminal");
+    if (on) localStorage.setItem("pastir:terminal-attach-button", "true");
   }, [pane, attach] as const);
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -140,10 +140,10 @@ export async function checkTerminalAttach(browser: Browser, origin: string, pane
   console.log("PASS the input line's Attach button puts picked files' paths at the caret and sends nothing, and a stale pick or upload types nothing");
 
   // a pane whose folder holds a line break: its stored path would reach the program as Enter, so nothing is typed
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-attach-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-attach-")));
   const cwd = join(root, "two\nlines");
   mkdirSync(cwd);
-  const workspace = await workspaceCreate({ cwd, label: "ovis-test-attach-newline" });
+  const workspace = await workspaceCreate({ cwd, label: "pastir-test-attach-newline" });
   try {
     const broken = await openPhone(browser, origin, workspace.root_pane.pane_id, true);
     const [path] = await pick(broken.page, () => broken.page.locator('.key-bar [data-key="attach"]').click(), [{ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("a\n") }]);

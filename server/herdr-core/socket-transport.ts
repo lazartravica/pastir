@@ -21,7 +21,7 @@ const NO_CORE = new Set(["ENOENT", "ECONNREFUSED"]);
 export async function connectCoreSocket(path: string = coreSocket().path): Promise<HcTransport> {
   // a process that asked for an isolated herdr never reaches the user's default core, as spawnHcConnect refuses it
   if (liveSessionsRefused(process.env) && userCore({ HC_SOCKET: path })) {
-    throw new HcError("live_core_refused", `HERDR_TEST_SESSION is set, but ${path} is the user's own herdr-core: connect to a core of the test's own, or set OVIS_ALLOW_LIVE_HERDR=1`);
+    throw new HcError("live_core_refused", `HERDR_TEST_SESSION is set, but ${path} is the user's own herdr-core: connect to a core of the test's own, or set PASTIR_ALLOW_LIVE_HERDR=1`);
   }
   /** bytes the socket has not taken yet, in the order they were written */
   const queue: Uint8Array[] = [];

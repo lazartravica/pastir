@@ -1,6 +1,6 @@
 name: First run
 # Replays the quick start's desktop app steps (docs/guide.md#quick-start) the way a new user meets them,
-# on a fresh runner: step 1 downloads the Linux app from the link the guide gives (ovis.sh hands it to the
+# on a fresh runner: step 1 downloads the Linux app from the link the guide gives (pastir.invalid hands it to the
 # latest release), step 2 opens it in a fresh home folder with no herdr and starts a terminal and an agent
 # in it (app/electron/scripts/e2e.ts), and steps 3 and 4 check that the pages they lead to answer: the
 # account service's sign-in page, the web app and the relays. Every day, after each Release run that
@@ -44,11 +44,11 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -yq xvfb
       - name: 'Step 1: get the app'
         run: |
-          curl -fsSL --retry 2 -o "$RUNNER_TEMP/Ovis-linux-x64.AppImage" https://ovis.sh/Ovis-linux-x64.AppImage
-          chmod +x "$RUNNER_TEMP/Ovis-linux-x64.AppImage"
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/Pastir-linux-x64.AppImage" https://pastir.invalid/Pastir-linux-x64.AppImage
+          chmod +x "$RUNNER_TEMP/Pastir-linux-x64.AppImage"
       - name: 'Step 2: open it and start an agent'
         working-directory: app/electron
-        run: bun scripts/e2e.ts "$RUNNER_TEMP/Ovis-linux-x64.AppImage" --out "$RUNNER_TEMP/first-run"
+        run: bun scripts/e2e.ts "$RUNNER_TEMP/Pastir-linux-x64.AppImage" --out "$RUNNER_TEMP/first-run"
       - name: 'Steps 3 and 4: the sign-in page, the web app and the relays answer'
         run: |
           failed=0
@@ -57,10 +57,10 @@ jobs:
             grep -qF -- "$2" <<<"$body" || { echo "::error::$1 answered without $2"; failed=1; return; }
             echo "ok  $1"
           }
-          holds https://account.ovis.sh/link 'name="provider"'
-          holds https://app.ovis.sh/ '<meta name="ovis-account-service" content="https://account.ovis.sh"'
-          holds https://relay.ovis.sh/health ok
-          holds https://relay-ap.ovis.sh/health ok
+          holds https://account.pastir.invalid/link 'name="provider"'
+          holds https://app.pastir.invalid/ '<meta name="pastir-account-service" content="https://account.pastir.invalid"'
+          holds https://relay.pastir.invalid/health ok
+          holds https://relay-ap.pastir.invalid/health ok
           exit "$failed"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

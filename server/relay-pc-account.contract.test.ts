@@ -24,7 +24,7 @@ import { rotateRelayIdentity } from "./relay/identity.ts";
 import type { RelayPcKey } from "./relay-pc.ts";
 import { bounded, deferred, relayConnection } from "./relay/test-helpers.ts";
 
-// Add a connection → Ovis relay → Add, between two real servers on a local relay (docs/account.md, "Adding a PC of
+// Add a connection → Pastir relay → Add, between two real servers on a local relay (docs/account.md, "Adding a PC of
 // your account"): PC A's server pairs with PC B of the same account, vouched for by an admission its page posted, and
 // B lets it in only once a drive member verifies the source PC and allows this request.
 
@@ -32,7 +32,7 @@ const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-relay-account-pc-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-relay-account-pc-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -106,7 +106,7 @@ async function accountPcs(options: { clock?: () => number; accountOpensAll?: boo
   };
   /** what A's page would post: an admission naming `key` at B, under this account's sign-in */
   const admit = (key: string, serverId = offer.server_id) => service.fetch(new Request("https://account.test/v1/admissions", {
-    method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ server_id: serverId, label: "Ovis on A", key }),
+    method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ server_id: serverId, label: "Pastir on A", key }),
   }));
   const pc = { server_id: offer.server_id, server_public_key: offer.server_public_key, relay: offer.relay, name: "Desk" };
   return { a, aBase, aState, aRelayIdentity, b, bState, member, keys, service, pc, approver, admit };
@@ -378,7 +378,7 @@ it("refuses a PC whose ID is not the one its key gives, or whose relay is not a 
   expect((await post(aBase, "check", { pcs: [{ ...pc, relay: "https://relay.example" }] })).status).toBe(400);
 }, 60_000);
 
-it("sends nothing to pair to a PC that runs an older Ovis by the time it is asked, even after it took the start", async () => {
+it("sends nothing to pair to a PC that runs an older Pastir by the time it is asked, even after it took the start", async () => {
   const { aBase, aState, b, pc, admit } = await accountPcs();
   const started = await start(aBase, pc);
   expect(started.status).toBe(200);

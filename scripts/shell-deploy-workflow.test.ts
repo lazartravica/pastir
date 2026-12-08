@@ -66,7 +66,7 @@ test("the deploy job runs exactly its pinned steps: no checkout, no local action
     "Install the pinned wrangler",
     "Check the Cloudflare secrets",
     "Deploy the shell to Cloudflare Pages",
-    "Verify app.ovis.sh serves this revision",
+    "Verify app.pastir.invalid serves this revision",
   ]);
   const setupCi = Bun.YAML.parse(readFileSync(join(root, ".github/actions/setup-ci/action.yml"), "utf8")) as { inputs: Record<string, { default: string }> };
   expect(deploy().steps![0]!.with).toEqual({ "bun-version": setupCi.inputs["bun-version"]!.default, "no-cache": true } as unknown as Record<string, string>);
@@ -94,7 +94,7 @@ test("no job that holds a token starts a background process", () => {
 
 test("the deploy runs the wrangler the committed lockfile pins, installed from this commit with --frozen-lockfile", () => {
   const step = deploy().steps![deployIndex()]!;
-  expect(step.run).toBe("deploy-tools/node_modules/.bin/wrangler pages deploy dist-shell --project-name ovis-app --branch main --no-bundle");
+  expect(step.run).toBe("deploy-tools/node_modules/.bin/wrangler pages deploy dist-shell --project-name pastir-app --branch main --no-bundle");
   expect(step["working-directory"]).toBe("${{ runner.temp }}");
   const install = find(deploy(), (candidate) => candidate.name === "Install the pinned wrangler").run!;
   expect(install).toContain('"https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/.github/deploy-tools/$file"');
@@ -119,7 +119,7 @@ test("the deploy is skipped with a notice without the secrets, and verification 
   const ready = `steps.${guardStep.id}.outputs.ready == 'true'`;
   expect(steps[deployIndex()]!.if).toBe(ready);
   expect(steps[verify]!.if).toBe(ready);
-  expect(steps[verify]!.env).toEqual({ SHELL_BUILD_URL: "https://app.ovis.sh/build.json", EXPECTED_REVISION: "${{ github.sha }}" });
+  expect(steps[verify]!.env).toEqual({ SHELL_BUILD_URL: "https://app.pastir.invalid/build.json", EXPECTED_REVISION: "${{ github.sha }}" });
 });
 
 test("only the attach job may write; it checks nothing out, holds no secret and attaches only after a deploy that did not fail", () => {

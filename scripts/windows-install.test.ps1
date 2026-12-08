@@ -4,16 +4,16 @@ $installer = Join-Path $PSScriptRoot '..\install.ps1'
 $originalPath = $env:PATH
 $originalLocalAppData = $env:LOCALAPPDATA
 $originalUserProfile = $env:USERPROFILE
-$originalFromSource = $env:OVIS_FROM_SOURCE
-$env:OVIS_FROM_SOURCE = '1'
+$originalFromSource = $env:PASTIR_FROM_SOURCE
+$env:PASTIR_FROM_SOURCE = '1'
 $originalStateHome = $env:XDG_STATE_HOME
 $originalConfigHome = $env:XDG_CONFIG_HOME
-# the herdr plugin's cases: herdr-core on this PC, and Ovis's own settings in this account's profile, must not move them to
+# the herdr plugin's cases: herdr-core on this PC, and Pastir's own settings in this account's profile, must not move them to
 # herdr-core (the herdr-core cases below set their own)
-$originalRuntime = $env:OVIS_RUNTIME
-$originalHcBin = $env:OVIS_HC_BIN
-$env:OVIS_RUNTIME = 'herdr'
-$state = @{ installed = $false; installs = 0; uninstalls = 0; ref = ''; running = $true; started = $false; failInstall = $false; bunVersion = '1.4.2'; failBun = $false; windowsRelease = $true; refId = 'devswha.ovis'; installedId = ''; manifestBlocked = $false; startedLegacy = $false; legacyInstalled = $false; stopStateDirs = @(); handStarted = $false; pluginSource = ''; launcherCalls = @(); failBuild = $false; cutBuild = $null; annotated = @(); moved = @(); offline = $false; releaseDown = $false; noGit = $false; serverRecord = ''; builtUnderServer = $false; gitPrefix = ''; badBinary = $false; headMoves = $false; gitFails = $false }
+$originalRuntime = $env:PASTIR_RUNTIME
+$originalHcBin = $env:PASTIR_HC_BIN
+$env:PASTIR_RUNTIME = 'herdr'
+$state = @{ installed = $false; installs = 0; uninstalls = 0; ref = ''; running = $true; started = $false; failInstall = $false; bunVersion = '1.4.2'; failBun = $false; windowsRelease = $true; refId = 'devswha.pastir'; installedId = ''; manifestBlocked = $false; startedLegacy = $false; legacyInstalled = $false; stopStateDirs = @(); handStarted = $false; pluginSource = ''; launcherCalls = @(); failBuild = $false; cutBuild = $null; annotated = @(); moved = @(); offline = $false; releaseDown = $false; noGit = $false; serverRecord = ''; builtUnderServer = $false; gitPrefix = ''; badBinary = $false; headMoves = $false; gitFails = $false }
 $global:herdrInstallOpened = @()
 $star = @{ asked = 0; answer = ''; failAsk = $false }
 $ghStandIn = Join-Path ([IO.Path]::GetTempPath()) "herdr-installer-gh-$PID"
@@ -25,7 +25,7 @@ function Start-Process {
     if ($args -contains 'server') {
         $state.herdrStarts += 'here'
         # it gets this process's environment: an invite's line must not be in it
-        if ($env:OVIS_JOIN -or $env:OVIS_INVITE) { $state.leaked += 'herdr started here' }
+        if ($env:PASTIR_JOIN -or $env:PASTIR_INVITE) { $state.leaked += 'herdr started here' }
         if (-not $state.herdrDies) { $state.running = $true }
         return
     }
@@ -91,11 +91,11 @@ function bun {
         $state.adds += "$($args[1..($args.Count - 1)] -join ' ') <$(if ($MyInvocation.ExpectingInput) { "piped $(@($input).Count)" } else { 'terminal' })>"
         if ($state.addFails) { $global:LASTEXITCODE = 1; $state.addSays } else { 'Added. Open (this PC) from My PCs.' }
     }
-    # `ovis join` (`bun <plugin.ts> join`): what it was given, whether its input was a pipe or the terminal's, and the line its
+    # `pastir join` (`bun <plugin.ts> join`): what it was given, whether its input was a pipe or the terminal's, and the line its
     # environment held; it ends with $state.joinExit (scripts/plugin-join.ts, JOIN_EXIT)
     elseif ($args[1] -eq 'join') {
         $state.joins += "$($args[1..($args.Count - 1)] -join ' ') <$(if ($MyInvocation.ExpectingInput) { "piped $(@($input).Count)" } else { 'terminal' })>"
-        $state.joinInvites += "$env:OVIS_INVITE"
+        $state.joinInvites += "$env:PASTIR_INVITE"
         $global:LASTEXITCODE = $state.joinExit
         if ($state.joinExit -eq 0) { 'Added. Open (this PC) from My PCs.' } else { 'This PC was not added.' }
     }
@@ -104,51 +104,51 @@ function bun {
     elseif ($args[-1] -eq '--json' -and $args[-2] -eq 'status') { $state.statusJson }
     # the release's server on herdr-core: down until a start in the desktop ($state.coreDown), and its stop, with the state
     # dir it was told
-    elseif ($args[0] -like '*\bin\ovis-server.exe' -and $args[-1] -eq 'status' -and $state.coreDown) { 'down http://127.0.0.1:7317' }
-    elseif ($args[0] -like '*\bin\ovis-server.exe' -and $args[-1] -eq 'status' -and $state.corePidBirth) { 'running http://127.0.0.1:7317 (pid 2100000042)' }
-    elseif ($args[0] -like '*\bin\ovis-server.exe' -and $args[-1] -eq 'stop') { $state.coreStops += "$env:HERDR_PLUGIN_STATE_DIR"; 'stopped Ovis (pid 1234)' }
+    elseif ($args[0] -like '*\bin\pastir-server.exe' -and $args[-1] -eq 'status' -and $state.coreDown) { 'down http://127.0.0.1:7317' }
+    elseif ($args[0] -like '*\bin\pastir-server.exe' -and $args[-1] -eq 'status' -and $state.corePidBirth) { 'running http://127.0.0.1:7317 (pid 2100000042)' }
+    elseif ($args[0] -like '*\bin\pastir-server.exe' -and $args[-1] -eq 'stop') { $state.coreStops += "$env:HERDR_PLUGIN_STATE_DIR"; 'stopped Pastir (pid 1234)' }
     elseif ($args[-1] -eq 'status') { 'running http://127.0.0.1:7317 (pid 1234)'; 'config: none' }
     elseif ($args[-1] -eq 'stop' -and $args[0] -like '*legacy root*') {
         $state.stopStateDirs += "$env:HERDR_PLUGIN_STATE_DIR"
         if ($state.handStarted -and $env:HERDR_PLUGIN_STATE_DIR) { 'herdr web ui is not running' } else { 'stopped herdr web ui (pid 1234)' }
     }
     # the plugin's launcher: its command, and whether it was told to build from source. As scripts/plugin-launch.ts does,
-    # a stop runs the release's binary of this version kept in .ovis/server/bin once it passes its check, unless
-    # OVIS_FROM_SOURCE=1 or a marker naming this version chose the sources; under either, or with no such binary for any
+    # a stop runs the release's binary of this version kept in .pastir/server/bin once it passes its check, unless
+    # PASTIR_FROM_SOURCE=1 or a marker naming this version chose the sources; under either, or with no such binary for any
     # reason (none kept, another version's, one failing its check, the release out of reach: a branch's sources are not
     # the release's, and a stop only works with the server that runs), it goes to scripts/plugin.ts, which fails without all
     # the packages (node_modules\all-installed stands for bun install's end). As scripts/plugin.ts's stop on Windows, it
     # stops a recorded server it identifies by the creation time its start recorded, takes its record away and says so,
-    # fails on a live pid it cannot identify (another creation time, or none recorded: this process is no Ovis) and keeps
-    # its record, and says it is not running without a record. An install under it says `started` in .ovis/server/source-build and names the version
-    # in .ovis/server/from-source before it builds the packages and the client, and the version and commit in
+    # fails on a live pid it cannot identify (another creation time, or none recorded: this process is no Pastir) and keeps
+    # its record, and says it is not running without a record. An install under it says `started` in .pastir/server/source-build and names the version
+    # in .pastir/server/from-source before it builds the packages and the client, and the version and commit in
     # source-build once they are built; it notes when a server's pid record is still there as it builds
     elseif ($args[0] -like '*\scripts\plugin-launch.ts') {
-        $state.launcherCalls += if ($args[-1] -eq 'stop') { 'stop' } else { "$($args[-1]) $env:OVIS_FROM_SOURCE".Trim() }
+        $state.launcherCalls += if ($args[-1] -eq 'stop') { 'stop' } else { "$($args[-1]) $env:PASTIR_FROM_SOURCE".Trim() }
         $root = Split-Path (Split-Path $args[0])
-        $serverDir = Join-Path $root '.ovis\server'
+        $serverDir = Join-Path $root '.pastir\server'
         $marked = (Test-Path -LiteralPath (Join-Path $serverDir 'from-source')) -and (Get-Content -Raw -LiteralPath (Join-Path $serverDir 'from-source')).Trim() -eq '1.2.3'
-        $keptJson = Join-Path $serverDir 'bin\ovis-server.json'
+        $keptJson = Join-Path $serverDir 'bin\pastir-server.json'
         $keptVersion = if (Test-Path -LiteralPath $keptJson) { (Get-Content -Raw -LiteralPath $keptJson | ConvertFrom-Json).version }
-        $toSource = $marked -or -not (Test-Path -LiteralPath (Join-Path $serverDir 'bin\ovis-server.exe')) -or $keptVersion -ne '1.2.3'
+        $toSource = $marked -or -not (Test-Path -LiteralPath (Join-Path $serverDir 'bin\pastir-server.exe')) -or $keptVersion -ne '1.2.3'
         if ($args[-1] -eq 'stop') {
             # a kept binary of this version that fails its check ($state.badBinary: signature, executable or client), with no
             # release to fetch it again (out of reach, or a folder without it): no binary can be had, so the stop goes to the sources
             if ($state.badBinary) { $toSource = $true }
-            if (($env:OVIS_FROM_SOURCE -eq '1' -or $toSource) -and -not (Test-Path -LiteralPath (Join-Path $root 'node_modules\all-installed'))) { $global:LASTEXITCODE = 1; return }
-            $handDir = Join-Path $env:USERPROFILE '.local\state\ovis'
+            if (($env:PASTIR_FROM_SOURCE -eq '1' -or $toSource) -and -not (Test-Path -LiteralPath (Join-Path $root 'node_modules\all-installed'))) { $global:LASTEXITCODE = 1; return }
+            $handDir = Join-Path $env:USERPROFILE '.local\state\pastir'
             $live = { param($Dir) $recorded = "$(Get-Content -Raw -LiteralPath (Join-Path $Dir 'server.pid') -ErrorAction SilentlyContinue)".Trim(); $recorded -match '^\d+$' -and [bool](Get-Process -Id $recorded -ErrorAction SilentlyContinue) }
-            $readDir = if ($env:HERDR_PLUGIN_STATE_DIR) { $env:HERDR_PLUGIN_STATE_DIR } elseif (Test-Path -LiteralPath (Join-Path $handDir 'server.pid')) { $handDir } else { Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.ovis' }
+            $readDir = if ($env:HERDR_PLUGIN_STATE_DIR) { $env:HERDR_PLUGIN_STATE_DIR } elseif (Test-Path -LiteralPath (Join-Path $handDir 'server.pid')) { $handDir } else { Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.pastir' }
             $legacyDir = Join-Path (Split-Path $readDir) 'devswha.herdr-web-ui'
-            if ((Split-Path -Leaf $readDir) -eq 'devswha.ovis' -and -not (& $live $readDir) -and (& $live $legacyDir)) { $readDir = $legacyDir }
+            if ((Split-Path -Leaf $readDir) -eq 'devswha.pastir' -and -not (& $live $readDir) -and (& $live $legacyDir)) { $readDir = $legacyDir }
             if ($state.serverRecord -and (Split-Path $state.serverRecord) -eq $readDir -and (& $live $readDir)) {
                 $owner = try { Get-Content -Raw -LiteralPath (Join-Path (Split-Path $state.serverRecord) 'server.owner') -ErrorAction Stop | ConvertFrom-Json } catch { $null }
                 if ("$($owner.birth.value)" -ne "$(([DateTimeOffset](Get-CimInstance Win32_Process -Filter "ProcessId=$PID").CreationDate).ToUnixTimeMilliseconds())") { $global:LASTEXITCODE = 1; return }
                 Remove-Item -LiteralPath $state.serverRecord -Force
-                "stopped Ovis (pid $PID)"
-            } else { 'Ovis is not running' }
+                "stopped Pastir (pid $PID)"
+            } else { 'Pastir is not running' }
         }
-        if ($env:OVIS_FROM_SOURCE -eq '1' -and $args[-1] -eq 'install') {
+        if ($env:PASTIR_FROM_SOURCE -eq '1' -and $args[-1] -eq 'install') {
             if ($state.serverRecord -and (Test-Path -LiteralPath $state.serverRecord)) { $state.builtUnderServer = $true }
             New-Item -ItemType Directory -Force -Path $serverDir | Out-Null
             Set-Content -LiteralPath (Join-Path $serverDir 'source-build') -Value 'started'
@@ -172,27 +172,27 @@ function herdr {
         'plugin list --json' {
             $plugins = @()
             if ($state.installed) { $plugins = @(@{ plugin_id = $state.installedId; plugin_root = $pluginRoot }) }
-            if ($state.linkedRoot) { $plugins = @(@{ plugin_id = 'devswha.ovis'; plugin_root = $state.linkedRoot }) }
+            if ($state.linkedRoot) { $plugins = @(@{ plugin_id = 'devswha.pastir'; plugin_root = $state.linkedRoot }) }
             if ($state.legacyInstalled) { $plugins += @{ plugin_id = 'devswha.herdr-web-ui'; plugin_root = (Join-Path $ghStandIn 'legacy root') } }
             @{ result = @{ plugins = $plugins } } | ConvertTo-Json -Depth 4 -Compress
         }
         'status server --json' { @{ running = $state.running } | ConvertTo-Json -Compress }
-        'plugin action invoke devswha.ovis.start-windows' { $state.started = $true; '{}' }
+        'plugin action invoke devswha.pastir.start-windows' { $state.started = $true; '{}' }
         'plugin action invoke devswha.herdr-web-ui.start-windows' { $state.started = $true; $state.startedLegacy = $true; '{}' }
-        'plugin uninstall devswha.ovis' { $state.installed = $false; $state.linkedRoot = ''; $state.uninstalls++; 'Uninstalled' }
+        'plugin uninstall devswha.pastir' { $state.installed = $false; $state.linkedRoot = ''; $state.uninstalls++; 'Uninstalled' }
         'plugin uninstall devswha.herdr-web-ui' { $state.legacyInstalled = $false; 'Uninstalled' }
-        'plugin config-dir devswha.ovis' { Join-Path $ghStandIn 'config\devswha.ovis' }
+        'plugin config-dir devswha.pastir' { Join-Path $ghStandIn 'config\devswha.pastir' }
         'plugin config-dir devswha.herdr-web-ui' { Join-Path $ghStandIn 'config\devswha.herdr-web-ui' }
         default {
             if ($args[0] -eq 'plugin' -and $args[1] -eq 'link') { $state.linkedRoot = $args[2]; return 'Linked' }
             if ($args[0] -eq 'plugin' -and $args[1] -eq 'install') {
                 if ($state.failInstall) { $global:LASTEXITCODE = 1; return }
                 $state.installed = $true; $state.installs++; $state.ref = $args[4]; $state.installedId = $state.refId
-                $state.pluginSource = "$env:OVIS_FROM_SOURCE"
+                $state.pluginSource = "$env:PASTIR_FROM_SOURCE"
                 Remove-Item -LiteralPath $pluginRoot -Recurse -Force -ErrorAction SilentlyContinue
                 New-Item -ItemType Directory -Force -Path (Split-Path $launcher) | Out-Null
                 if ($state.windowsRelease) { Set-Content -LiteralPath $launcher -Value '' }
-                'Installed Ovis'
+                'Installed Pastir'
             } else { throw "Unexpected herdr command: $args" }
         }
     }
@@ -219,7 +219,7 @@ function Start-ScheduledTask {
     if ($state.tasks -notcontains $TaskName) { throw "No task $TaskName" }
     $state.herdrStarts += 'desktop'
     $state.coreDown = $false
-    if ($TaskName -like 'Ovis Ovis start *') {
+    if ($TaskName -like 'Pastir Pastir start *') {
         $state.corePidBirth = [DateTimeOffset]::UtcNow
         New-Item -ItemType Directory -Force -Path $env:HERDR_PLUGIN_STATE_DIR | Out-Null
         @{ pid = 2100000042; birth = @{ platform = 'win32'; value = $state.corePidBirth.ToUnixTimeMilliseconds() } } |
@@ -246,34 +246,34 @@ function Invoke-CimMethod {
     if ($ClassName -eq 'Win32_Process' -and $MethodName -eq 'Create') {
         $state.herdrStarts += 'headless'; $state.headlessLine = $Arguments.CommandLine
         # the installer hands it this run's environment: an invite's line must not be in it
-        if ($env:OVIS_JOIN -or $env:OVIS_INVITE) { $state.leaked += 'herdr started without a desktop' }
+        if ($env:PASTIR_JOIN -or $env:PASTIR_INVITE) { $state.leaked += 'herdr started without a desktop' }
         if (-not $state.herdrDies) { $state.running = $true }
         return @{ ReturnValue = 0 }
     }
     throw "Unexpected CIM method: $ClassName $MethodName"
 }
-# herdr's value (Ovis, $state.runValue) and Ovis on herdr-core's ($state.coreRunValue)
+# herdr's value (Pastir, $state.runValue) and Pastir on herdr-core's ($state.coreRunValue)
 function Get-ItemProperty {
     [CmdletBinding()] param($Path, $Name)
-    if ($Path -ne $runKey -or $Name -notin 'Ovis', 'Ovis on herdr-core') { throw "Unexpected registry read: $Path $Name" }
-    $value = if ($Name -eq 'Ovis') { $state.runValue } else { $state.coreRunValue }
+    if ($Path -ne $runKey -or $Name -notin 'Pastir', 'Pastir on herdr-core') { throw "Unexpected registry read: $Path $Name" }
+    $value = if ($Name -eq 'Pastir') { $state.runValue } else { $state.coreRunValue }
     if ($null -ne $value) { [pscustomobject]@{ $Name = $value } }
 }
 function Set-ItemProperty {
     [CmdletBinding()] param($Path, $Name, $Value)
-    if ($Path -ne $runKey -or $Name -notin 'Ovis', 'Ovis on herdr-core') { throw "Unexpected registry write: $Path $Name" }
-    if ($Name -eq 'Ovis') { $state.runValue = $Value } else { $state.coreRunValue = $Value }
+    if ($Path -ne $runKey -or $Name -notin 'Pastir', 'Pastir on herdr-core') { throw "Unexpected registry write: $Path $Name" }
+    if ($Name -eq 'Pastir') { $state.runValue = $Value } else { $state.coreRunValue = $Value }
 }
 function Remove-ItemProperty {
     [CmdletBinding()] param($Path, $Name)
-    if ($Path -ne $runKey -or $Name -notin 'Ovis', 'Ovis on herdr-core') { throw "Unexpected registry removal: $Path $Name" }
-    if ($Name -eq 'Ovis') { $state.runValue = $null } else { $state.coreRunValue = $null }
+    if ($Path -ne $runKey -or $Name -notin 'Pastir', 'Pastir on herdr-core') { throw "Unexpected registry removal: $Path $Name" }
+    if ($Name -eq 'Pastir') { $state.runValue = $null } else { $state.coreRunValue = $null }
 }
 
 function Invoke-WebRequest {
-    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/ovis-sh/ovis/*/herdr-plugin.toml') {
+    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/lazartravica/pastir/*/herdr-plugin.toml') {
         if ($state.manifestBlocked) { throw 'Unable to connect to the remote server' }
-        return @{ Content = "name = `"Ovis`"`nid = `"$($state.refId)`"" }
+        return @{ Content = "name = `"Pastir`"`nid = `"$($state.refId)`"" }
     }
     if ($args[0] -eq 'https://herdr.dev/install.cmd') { Set-Content -LiteralPath $args[-1] -Value $state.herdrInstaller -Encoding Ascii; return }
     if ($args[0] -ne 'https://bun.sh/install.ps1') { throw "Unexpected download: $args" }
@@ -329,10 +329,10 @@ exit /b 1
     # a server a start recorded there (scripts/plugin.ts's server.pid and server.owner), and none of this PC's
     $env:XDG_STATE_HOME = Join-Path $ghStandIn 'state home'
     $env:XDG_CONFIG_HOME = Join-Path $ghStandIn 'app config'
-    # and so is %LOCALAPPDATA%, where the installer writes the launcher of herdr's sign-in start (ovis\start-herdr.ps1)
+    # and so is %LOCALAPPDATA%, where the installer writes the launcher of herdr's sign-in start (pastir\start-herdr.ps1)
     $testLocalAppData = Join-Path $ghStandIn 'local app data'
     $env:LOCALAPPDATA = $testLocalAppData
-    $herdrLauncherFile = Join-Path $testLocalAppData 'ovis\start-herdr.ps1'
+    $herdrLauncherFile = Join-Path $testLocalAppData 'pastir\start-herdr.ps1'
     $ghCalls = Join-Path $ghStandIn 'calls.txt'
     $firstInstall = {
         param([string]$Gh, [string]$Source)
@@ -370,20 +370,20 @@ exit /b 1
     $state.installed = $false; $state.running = $false; $state.started = $false; $state.herdrStarts = @()
     & $installer -Ref 'feat/windows-install'
     Assert ($state.ref -eq 'feat/windows-install' -and ($state.herdrStarts -join ',') -eq 'desktop' -and -not $state.started) "Explicit ref with herdr stopped must install, then start herdr once, which starts the app itself (herdr starts: $($state.herdrStarts -join ','))"
-    $state.installed = $false; $env:OVIS_FROM_SOURCE = ''
+    $state.installed = $false; $env:PASTIR_FROM_SOURCE = ''
     & $installer -Ref 'feat/windows-install'
-    Assert ($state.pluginSource -eq '1' -and -not $env:OVIS_FROM_SOURCE) "A branch must be built from its own sources (herdr's build was told '$($state.pluginSource)')"
+    Assert ($state.pluginSource -eq '1' -and -not $env:PASTIR_FROM_SOURCE) "A branch must be built from its own sources (herdr's build was told '$($state.pluginSource)')"
     $state.running = $true; $state.started = $false; $state.launcherCalls = @(); $installs = $state.installs
     $noReleases = Join-Path $ghStandIn 'no releases'
     New-Item -ItemType Directory -Force -Path $noReleases | Out-Null
     $noReleases = ([Uri]$noReleases).AbsoluteUri
     $releaseDown = 'https://127.0.0.1:1'
-    $env:OVIS_RELEASES_URL = $noReleases
+    $env:PASTIR_RELEASES_URL = $noReleases
     Set-Content -LiteralPath (Join-Path $pluginRoot 'scripts\plugin-launch.ts') -Value ''
     Set-Content -LiteralPath (Join-Path $pluginRoot 'package.json') -Value '{ "version": "1.2.3" }'
-    $fromSource = Join-Path $pluginRoot '.ovis\server\from-source'
-    $sourceBuild = Join-Path $pluginRoot '.ovis\server\source-build'
-    $state.serverRecord = Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.ovis\server.pid'
+    $fromSource = Join-Path $pluginRoot '.pastir\server\from-source'
+    $sourceBuild = Join-Path $pluginRoot '.pastir\server\source-build'
+    $state.serverRecord = Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.pastir\server.pid'
     # a server of this plugin running as this very process, recorded as start records it: its pid, and its creation time
     # (or another, for a record whose pid another process has taken since; or none, 'none', as a start before server.owner),
     # or as process $Id, recorded without its creation time
@@ -396,7 +396,7 @@ exit /b 1
         Set-Content -LiteralPath (Join-Path (Split-Path $state.serverRecord) 'server.owner') -Value (@{ pid = $PID; birth = @{ platform = 'win32'; value = $Birth } } | ConvertTo-Json -Compress)
     }
     $unbuilt = {
-        foreach ($name in '.ovis', 'node_modules', 'dist') { Remove-Item -LiteralPath (Join-Path $pluginRoot $name) -Recurse -Force -ErrorAction SilentlyContinue }
+        foreach ($name in '.pastir', 'node_modules', 'dist') { Remove-Item -LiteralPath (Join-Path $pluginRoot $name) -Recurse -Force -ErrorAction SilentlyContinue }
         if ($state.serverRecord) { Remove-Item -LiteralPath (Split-Path $state.serverRecord) -Recurse -Force -ErrorAction SilentlyContinue }
     }
     $readBuild = {
@@ -407,35 +407,35 @@ exit /b 1
         $set = $parsed.EndBlock.Statements[0]
         (@("$($set.Left.VariablePath.UserPath)=$($set.Right.Expression.Value)") + @($parsed.EndBlock.Statements[1].PipelineElements[0].CommandElements | ForEach-Object { $_.Value })) -join '|'
     }
-    # a checkout on the release's binary: unbuilt, with that version's binary and client kept in .ovis/server/bin, the
+    # a checkout on the release's binary: unbuilt, with that version's binary and client kept in .pastir/server/bin, the
     # binary of the SHA-256 its manifest names ($Version: another's; $Bad: another SHA-256, as one failing its check)
     $onBinary = {
         param([string]$Version = '1.2.3', [switch]$Bad)
         & $unbuilt
-        $exe = Join-Path $pluginRoot '.ovis\server\bin\ovis-server.exe'
-        New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.ovis\server\bin\dist') | Out-Null
-        Set-Content -LiteralPath $exe, (Join-Path $pluginRoot '.ovis\server\bin\dist\index.html') -Value ''
+        $exe = Join-Path $pluginRoot '.pastir\server\bin\pastir-server.exe'
+        New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.pastir\server\bin\dist') | Out-Null
+        Set-Content -LiteralPath $exe, (Join-Path $pluginRoot '.pastir\server\bin\dist\index.html') -Value ''
         $sha = if ($Bad) { '0' * 64 } else { (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant() }
-        Set-Content -LiteralPath (Join-Path $pluginRoot '.ovis\server\bin\ovis-server.json') -Value (@{ version = $Version; assets = @{ 'windows-x64' = @{ sha256 = $sha } } } | ConvertTo-Json -Compress -Depth 3)
+        Set-Content -LiteralPath (Join-Path $pluginRoot '.pastir\server\bin\pastir-server.json') -Value (@{ version = $Version; assets = @{ 'windows-x64' = @{ sha256 = $sha } } } | ConvertTo-Json -Compress -Depth 3)
     }
     & $onBinary
     & $installer -Ref 'feat/windows-install'
-    Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and $state.installs -eq $installs -and $state.started -and -not $env:OVIS_FROM_SOURCE) "A rerun over a branch on the release's binary must stop it and build it from source in place (launcher: $($state.launcherCalls -join ','))"
-    & $onBinary; $state.launcherCalls = @(); $env:OVIS_FROM_SOURCE = '1'
+    Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and $state.installs -eq $installs -and $state.started -and -not $env:PASTIR_FROM_SOURCE) "A rerun over a branch on the release's binary must stop it and build it from source in place (launcher: $($state.launcherCalls -join ','))"
+    & $onBinary; $state.launcherCalls = @(); $env:PASTIR_FROM_SOURCE = '1'
     & $installer -Ref 'feat/windows-install'
-    Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and $env:OVIS_FROM_SOURCE -eq '1' -and (Test-Path -LiteralPath $fromSource)) "With OVIS_FROM_SOURCE=1 set, a rerun must stop the binary and build from source (launcher: $($state.launcherCalls -join ','))"
-    & $onBinary; $state.launcherCalls = @(); $env:OVIS_FROM_SOURCE = ''; $state.failBuild = $true
+    Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and $env:PASTIR_FROM_SOURCE -eq '1' -and (Test-Path -LiteralPath $fromSource)) "With PASTIR_FROM_SOURCE=1 set, a rerun must stop the binary and build from source (launcher: $($state.launcherCalls -join ','))"
+    & $onBinary; $state.launcherCalls = @(); $env:PASTIR_FROM_SOURCE = ''; $state.failBuild = $true
     $message = ''
     try { & $installer -Ref 'feat/windows-install' } catch { $message = $_.Exception.Message }
-    Assert ($message -match 'bun failed' -and -not (Test-Path -LiteralPath $fromSource) -and -not $env:OVIS_FROM_SOURCE) "A failed build must stop the install and leave no from-source marker: $message"
-    Assert ($message.Contains('OVIS_REF=feat/windows-install') -and $message.Contains('herdr plugin action invoke devswha.ovis.start-windows')) "A failed build must hand over the rerun and the start of the release's binary: $message"
-    Set-Content -LiteralPath (Join-Path $pluginRoot '.ovis\server\bin\ovis-server.json') -Value '{ "version": "1.2.2" }'
+    Assert ($message -match 'bun failed' -and -not (Test-Path -LiteralPath $fromSource) -and -not $env:PASTIR_FROM_SOURCE) "A failed build must stop the install and leave no from-source marker: $message"
+    Assert ($message.Contains('PASTIR_REF=feat/windows-install') -and $message.Contains('herdr plugin action invoke devswha.pastir.start-windows')) "A failed build must hand over the rerun and the start of the release's binary: $message"
+    Set-Content -LiteralPath (Join-Path $pluginRoot '.pastir\server\bin\pastir-server.json') -Value '{ "version": "1.2.2" }'
     New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot 'node_modules') | Out-Null
     Set-Content -LiteralPath (Join-Path $pluginRoot 'node_modules\all-installed') -Value ''
     $message = ''
     try { & $installer -Ref 'feat/windows-install' } catch { $message = $_.Exception.Message }
     Assert ($message -match 'bun failed' -and -not $message.Contains('start-windows')) "A failed build must not hand over the start of a kept binary of another version: $message"
-    Set-Content -LiteralPath (Join-Path $pluginRoot '.ovis\server\bin\ovis-server.json') -Value '{ "version": "1.2.3" }'
+    Set-Content -LiteralPath (Join-Path $pluginRoot '.pastir\server\bin\pastir-server.json') -Value '{ "version": "1.2.3" }'
     $state.failBuild = $false; $state.launcherCalls = @()
     & $installer -Ref 'feat/windows-install'
     Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and (Test-Path -LiteralPath $fromSource)) "A rerun after a failed build must build again (launcher: $($state.launcherCalls -join ','))"
@@ -459,18 +459,18 @@ exit /b 1
         $cut.Stop()
         Assert ($running.IsCompleted -and $cut.InvocationStateInfo.State -eq 'Stopped') "control: the installer must have been stopped: $($cut.InvocationStateInfo.State) $($cut.InvocationStateInfo.Reason)"
     } finally { $cut.Dispose(); $runspace.Dispose(); $state.cutBuild.Dispose(); $state.cutBuild = $null }
-    Assert (-not (Test-Path -LiteralPath $fromSource) -and -not $env:OVIS_FROM_SOURCE) "A build cut off must leave no from-source marker and the caller's OVIS_FROM_SOURCE (launcher: $($state.launcherCalls -join ','))"
+    Assert (-not (Test-Path -LiteralPath $fromSource) -and -not $env:PASTIR_FROM_SOURCE) "A build cut off must leave no from-source marker and the caller's PASTIR_FROM_SOURCE (launcher: $($state.launcherCalls -join ','))"
     $state.launcherCalls = @()
     & $installer -Ref 'feat/windows-install'
     Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and (Test-Path -LiteralPath $fromSource)) "A rerun after a build cut off must build again (launcher: $($state.launcherCalls -join ','))"
     & $onBinary; $state.launcherCalls = @()
-    New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.ovis\server') | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.pastir\server') | Out-Null
     Set-Content -LiteralPath $fromSource -Value '1.2.3'
     $message = ''
     try { & $installer -Ref 'feat/windows-install' } catch { $message = $_.Exception.Message }
     Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and (Test-Path -LiteralPath (Join-Path $pluginRoot 'dist\index.html'))) "A marker without the packages and the client must be built again (launcher: $($state.launcherCalls -join ',')): $message"
     & $unbuilt; $state.launcherCalls = @()
-    New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.ovis\server') | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.pastir\server') | Out-Null
     Set-Content -LiteralPath $fromSource -Value '1.2.3'
     $message = ''
     try { & $installer -Ref 'feat/windows-install' } catch { $message = $_.Exception.Message }
@@ -510,7 +510,7 @@ exit /b 1
     # only when its creation time matched. A refusal that would repeat on every rerun names what to remove (recover: doing
     # that lets the next run build), and a failed build names the checkout to find a server by only where no stop stopped one.
     $finished = "1.2.3 $(Get-TestCommit 'feat/windows-install')"
-    $keptBin = Join-Path $pluginRoot '.ovis\server\bin'
+    $keptBin = Join-Path $pluginRoot '.pastir\server\bin'
     foreach ($case in @(
         @{ name = 'a build cut off in bun install'; packages = 'some'; stamp = 'started'; calls = 'stop,install 1' },
         @{ name = 'a build cut off over the packages and client of an earlier one'; packages = 'all'; client = $true; stamp = 'started'; calls = 'stop,install 1' },
@@ -518,12 +518,12 @@ exit /b 1
         @{ name = 'a build cut off in bun install over the client of an earlier one'; packages = 'some'; client = $true; stamp = 'started'; calls = 'stop,install 1' },
         @{ name = 'a build cut off in bun install over the client of an earlier one, its server running'; packages = 'some'; client = $true; stamp = 'started'; server = 'alive'; calls = 'stop'; refused = $true },
         @{ name = 'the same, the server recorded without its creation time'; packages = 'some'; client = $true; stamp = 'started'; server = 'unverified'; calls = 'stop'; refused = $true; names = { $state.serverRecord }; recover = { Remove-Item -LiteralPath $state.serverRecord } },
-        @{ name = 'the same, the process it names being Ovis'; packages = 'some'; client = $true; stamp = 'started'; server = 'unverified'; serverProcess = $true; calls = 'stop'; refused = $true; names = { $state.serverRecord }; recover = { Stop-Process -Id $serverChild.Id; $serverChild.WaitForExit() } },
-        @{ name = 'a hand-started Ovis recorded in ~\.local\state, maybe of another checkout'; packages = 'some'; stamp = 'started'; server = 'alive'; byHand = $true; calls = 'stop'; refused = $true; names = { Split-Path $state.serverRecord } },
+        @{ name = 'the same, the process it names being Pastir'; packages = 'some'; client = $true; stamp = 'started'; server = 'unverified'; serverProcess = $true; calls = 'stop'; refused = $true; names = { $state.serverRecord }; recover = { Stop-Process -Id $serverChild.Id; $serverChild.WaitForExit() } },
+        @{ name = 'a hand-started Pastir recorded in ~\.local\state, maybe of another checkout'; packages = 'some'; stamp = 'started'; server = 'alive'; byHand = $true; calls = 'stop'; refused = $true; names = { Split-Path $state.serverRecord } },
         @{ name = 'the same, with packages that load the stop: it is left running'; packages = 'all'; stamp = 'started'; server = 'alive'; byHand = $true; calls = 'stop'; refused = $true; names = { Split-Path $state.serverRecord } },
         @{ name = 'a kept release binary of another version over broken packages'; binary = '1.2.2'; packages = 'some'; stamp = 'started'; calls = 'stop'; refused = $true; names = { $keptBin }; recover = { Remove-Item -LiteralPath $keptBin -Recurse -Force } },
         @{ name = "a kept release binary of this version whose stop cannot verify a record another process's pid holds"; binary = $true; server = 'gone'; calls = 'stop'; refused = $true; names = { $state.serverRecord }; recover = { Remove-Item -LiteralPath $state.serverRecord } },
-        @{ name = 'a kept release binary of this version whose stop cannot verify a record without its creation time, the process being Ovis'; binary = $true; server = 'unverified'; serverProcess = $true; calls = 'stop'; refused = $true; names = { $state.serverRecord }; recover = { Stop-Process -Id $serverChild.Id; $serverChild.WaitForExit() } },
+        @{ name = 'a kept release binary of this version whose stop cannot verify a record without its creation time, the process being Pastir'; binary = $true; server = 'unverified'; serverProcess = $true; calls = 'stop'; refused = $true; names = { $state.serverRecord }; recover = { Stop-Process -Id $serverChild.Id; $serverChild.WaitForExit() } },
         @{ name = 'a finished build of an older launcher'; packages = 'all'; client = $true; calls = '' },
         @{ name = 'a finished build'; packages = 'all'; client = $true; stamp = $finished; calls = '' },
         @{ name = 'a finished build whose packages or client were removed since'; packages = 'all'; stamp = $finished; calls = 'stop,install 1' },
@@ -539,11 +539,11 @@ exit /b 1
         @{ name = 'the same, stamped with the version alone by the launcher'; packages = 'all'; client = $true; stamp = '1.2.3'; nested = $true; calls = '' },
         @{ name = "the same, stamped by an earlier launcher with the commit of the repository around it"; packages = 'all'; client = $true; stamp = "1.2.3 $(Get-TestCommit 'the repository around it')"; nested = $true; calls = '' },
         @{ name = 'a build cut off in a folder inside another git checkout'; packages = 'some'; stamp = 'started'; nested = $true; calls = ''; refused = $true; untouched = $true; names = { Join-Path $pluginRoot 'scripts\plugin-launch.ts' }; recover = {
-            $given = $env:OVIS_FROM_SOURCE; $env:OVIS_FROM_SOURCE = '1'
-            try { bun (Join-Path $pluginRoot 'scripts\plugin-launch.ts') install } finally { $env:OVIS_FROM_SOURCE = $given }
+            $given = $env:PASTIR_FROM_SOURCE; $env:PASTIR_FROM_SOURCE = '1'
+            try { bun (Join-Path $pluginRoot 'scripts\plugin-launch.ts') install } finally { $env:PASTIR_FROM_SOURCE = $given }
         } },
         @{ name = 'a kept release binary of this version that fails its check, the release out of reach'; binary = $true; badBinary = $true; packages = 'some'; stamp = 'started'; releaseDown = $true; calls = ''; refused = $true; untouched = $true; names = { $keptBin }; recover = { Remove-Item -LiteralPath $keptBin -Recurse -Force } },
-        @{ name = 'the same, an Ovis started by hand recorded as running too'; binary = $true; badBinary = $true; packages = 'some'; stamp = 'started'; server = 'alive'; byHand = $true; calls = 'stop'; refused = $true; names = { $keptBin; Split-Path $state.serverRecord }; recover = { Remove-Item -LiteralPath $keptBin -Recurse -Force } },
+        @{ name = 'the same, an Pastir started by hand recorded as running too'; binary = $true; badBinary = $true; packages = 'some'; stamp = 'started'; server = 'alive'; byHand = $true; calls = 'stop'; refused = $true; names = { $keptBin; Split-Path $state.serverRecord }; recover = { Remove-Item -LiteralPath $keptBin -Recurse -Force } },
         @{ name = 'a finished build of another commit, git failing at the checkout this once'; packages = 'all'; client = $true; stamp = "1.2.3 $(Get-TestCommit 'earlier')"; gitFails = 'other'; calls = ''; refused = $true; untouched = $true; names = { 'bad object HEAD'; 'nothing was stopped or changed' }; recover = { <# git answers again #> } },
         @{ name = 'a build cut off, git failing at the checkout this once'; packages = 'some'; stamp = 'started'; gitFails = 'other'; calls = ''; refused = $true; untouched = $true; names = { 'bad object HEAD' }; recover = { <# git answers again #> } },
         # a working install git distrusts every time (a folder another account owns), stamped with the version alone by a
@@ -563,12 +563,12 @@ exit /b 1
         @{ name = 'a failed build with nothing here to run a stop with, and no server recorded'; stamp = 'started'; failBuild = $true; calls = 'install 1' }
     )) {
         & $unbuilt; $state.launcherCalls = @(); $state.builtUnderServer = $false
-        $state.releaseDown = [bool]$case.releaseDown; $env:OVIS_RELEASES_URL = if ($case.releaseDown) { $releaseDown } else { $noReleases }; $state.noGit = [bool]$case.noGit; $state.gitPrefix = if ($case.nested) { 'plugin/' } else { '' }
+        $state.releaseDown = [bool]$case.releaseDown; $env:PASTIR_RELEASES_URL = if ($case.releaseDown) { $releaseDown } else { $noReleases }; $state.noGit = [bool]$case.noGit; $state.gitPrefix = if ($case.nested) { 'plugin/' } else { '' }
         $state.badBinary = [bool]$case.badBinary; $state.headMoves = [bool]$case.headMoves; $state.versionMoves = [bool]$case.versionMoves; $state.gitFails = if ($case.gitFails) { $case.gitFails } else { $false }; $state.legacyInstalled = [bool]$case.legacy
         $herdrRecord = $state.serverRecord; $givenProfile = $env:USERPROFILE; $givenPath = $env:PATH
         if ($case.byHand) {
             $env:USERPROFILE = Join-Path $ghStandIn 'profile'
-            $state.serverRecord = Join-Path $env:USERPROFILE '.local\state\ovis\server.pid'
+            $state.serverRecord = Join-Path $env:USERPROFILE '.local\state\pastir\server.pid'
         }
         if ($case.legacyRecord) { $state.serverRecord = Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.herdr-web-ui\server.pid' }
         $serverChild = if ($case.serverProcess) { [Diagnostics.Process]::Start((New-Object Diagnostics.ProcessStartInfo -Property @{ FileName = "$env:SystemRoot\System32\PING.EXE"; Arguments = '-n 120 127.0.0.1'; UseShellExecute = $false; CreateNoWindow = $true })) }
@@ -577,14 +577,14 @@ exit /b 1
             $birth = switch ($case.server) { 'gone' { '1' } 'unverified' { 'none' } default { '' } }
             & $serverRuns -Birth $birth -Id $serverPid
         }
-        New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.ovis\server') | Out-Null
+        New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.pastir\server') | Out-Null
         Set-Content -LiteralPath $fromSource -Value '1.2.3'
         if ($case.stamp) { Set-Content -LiteralPath $sourceBuild -Value $case.stamp }
         if ($case.packages) { New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot 'node_modules') | Out-Null }
         if ($case.binary) {
             New-Item -ItemType Directory -Force -Path $keptBin | Out-Null
-            Set-Content -LiteralPath (Join-Path $keptBin 'ovis-server.exe') -Value ''
-            Set-Content -LiteralPath (Join-Path $keptBin 'ovis-server.json') -Value "{ `"version`": `"$(if ($case.binary -is [string]) { $case.binary } else { '1.2.3' })`" }"
+            Set-Content -LiteralPath (Join-Path $keptBin 'pastir-server.exe') -Value ''
+            Set-Content -LiteralPath (Join-Path $keptBin 'pastir-server.json') -Value "{ `"version`": `"$(if ($case.binary -is [string]) { $case.binary } else { '1.2.3' })`" }"
         }
         $state.failBuild = [bool]$case.failBuild
         if ($case.packages -eq 'all') { Set-Content -LiteralPath (Join-Path $pluginRoot 'node_modules\all-installed') -Value '' }
@@ -595,7 +595,7 @@ exit /b 1
         $message = ''; $said = ''
         # each line said whole: Out-String would wrap it at the console's width
         try { $said = & $installer -Ref 'feat/windows-install' 6>&1 | Out-String -Width 4096 } catch { $message = $_.Exception.Message }
-        $state.releaseDown = $false; $env:OVIS_RELEASES_URL = $noReleases; $state.noGit = $false; $state.failBuild = $false; $state.badBinary = $false; $state.headMoves = $false; $state.versionMoves = $false; $state.gitFails = $false; $state.legacyInstalled = $false
+        $state.releaseDown = $false; $env:PASTIR_RELEASES_URL = $noReleases; $state.noGit = $false; $state.failBuild = $false; $state.badBinary = $false; $state.headMoves = $false; $state.versionMoves = $false; $state.gitFails = $false; $state.legacyInstalled = $false
         $versionAfter = (Get-Content -Raw -LiteralPath (Join-Path $pluginRoot 'package.json') | ConvertFrom-Json).version
         Set-Content -LiteralPath (Join-Path $pluginRoot 'package.json') -Value '{ "version": "1.2.3" }'
         $named = @(if ($case.names) { & $case.names }) + @(if ($case.server -and $case.refused) { "process $serverPid" })
@@ -624,7 +624,7 @@ exit /b 1
         if ($case.legacy) { Assert ($message.Contains('herdr plugin action invoke devswha.herdr-web-ui.start-windows')) "$($case.name): the old id's server, stopped for the move, must be said with its start: $message" }
         if ($case.failBuild) { Assert ($message -match 'bun failed' -and $message.Contains($pluginRoot) -eq [bool]$case.hint -and -not (Test-Path -LiteralPath $fromSource)) "$($case.name): a failed build must take the marker back, and name the checkout to find a server by only where a server no stop stopped may run ($([bool]$case.hint)): $message" }
         elseif ($case.refused) {
-            Assert ($message -and $recordLeft -and (Test-Path -LiteralPath $fromSource) -eq [bool]$case.untouched -and -not @($named | Where-Object { -not $message.Contains($_) }) -and $inOrder -and $message.Contains("Stop-Process -Id $serverPid") -eq ($case.server -in 'alive', 'unverified')) "$($case.name): the run must be refused, naming $($named -join ' and ') in that order, with Stop-Process for a verified server, or for one that could not be verified if it is Ovis: $message"
+            Assert ($message -and $recordLeft -and (Test-Path -LiteralPath $fromSource) -eq [bool]$case.untouched -and -not @($named | Where-Object { -not $message.Contains($_) }) -and $inOrder -and $message.Contains("Stop-Process -Id $serverPid") -eq ($case.server -in 'alive', 'unverified')) "$($case.name): the run must be refused, naming $($named -join ' and ') in that order, with Stop-Process for a verified server, or for one that could not be verified if it is Pastir: $message"
             if ($case.recover) {
                 & $case.recover; $state.launcherCalls = @(); $message = ''
                 try { $null = & $installer -Ref 'feat/windows-install' 6>&1 } catch { $message = $_.Exception.Message }
@@ -639,8 +639,8 @@ exit /b 1
             $line = if ($at) { $lines[$at[0]] } else { '' }
             $steps = if ($at) { @($lines[($at[0] + 1)..($at[0] + 3)]) } else { @() }
             Assert (-not $message -and $versionAfter -eq '1.2.4' -and (Get-Content -Raw -LiteralPath $sourceBuild).Trim() -eq 'started' -and "$line".Contains('1.2.3') -and "$line".IndexOf('1.2.4') -gt "$line".IndexOf('1.2.3') -and "$line" -notmatch 'still runs it' -and
-                $steps.Count -eq 3 -and $steps[0] -eq 'herdr plugin action invoke devswha.ovis.stop-windows' -and (& $readBuild $steps[1]) -eq "env:OVIS_FROM_SOURCE=1|bun|$(Join-Path $pluginRoot 'scripts\plugin-launch.ts')|install" -and
-                $steps[2] -eq 'herdr plugin action invoke devswha.ovis.start-windows') "$($case.name): the build must stay unfinished and be said not to run, with both versions, then the stop, the build command and the start, one per line: $message $said"
+                $steps.Count -eq 3 -and $steps[0] -eq 'herdr plugin action invoke devswha.pastir.stop-windows' -and (& $readBuild $steps[1]) -eq "env:PASTIR_FROM_SOURCE=1|bun|$(Join-Path $pluginRoot 'scripts\plugin-launch.ts')|install" -and
+                $steps[2] -eq 'herdr plugin action invoke devswha.pastir.start-windows') "$($case.name): the build must stay unfinished and be said not to run, with both versions, then the stop, the build command and the start, one per line: $message $said"
         }
         elseif ($case.calls) { Assert (-not $message -and (Get-Content -Raw -LiteralPath $sourceBuild).Trim() -eq $finished -and -not ($case.server -eq 'alive' -and $state.builtUnderServer)) "$($case.name): must be built and stamped, with no server left running under the build: $message" }
         elseif ($case.nested) { Assert (-not $message -and -not $said.Contains((Get-TestCommit 'the repository around it').Substring(0, 12))) "$($case.name): must be kept, without the commit of the repository around the plugin's folder: $message $said" }
@@ -667,7 +667,7 @@ exit /b 1
         @{ name = 'a kept release binary of another version, the release in reach'; version = '1.2.2'; built = $true },
         @{ name = 'a kept release binary of this version that runs, the release out of reach'; down = $true; built = $true; start = $true }
     )) {
-        if ($case.binary -eq 'none') { & $unbuilt; New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.ovis\server') | Out-Null }
+        if ($case.binary -eq 'none') { & $unbuilt; New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot '.pastir\server') | Out-Null }
         else { & $onBinary -Version $(if ($case.version) { $case.version } else { '1.2.3' }) -Bad:([bool]$case.bad) }
         & $serverRuns
         Set-Content -LiteralPath $fromSource -Value '1.2.3'
@@ -675,14 +675,14 @@ exit /b 1
         New-Item -ItemType Directory -Force -Path (Join-Path $pluginRoot 'node_modules'), (Join-Path $pluginRoot 'dist') | Out-Null
         Set-Content -LiteralPath (Join-Path $pluginRoot 'node_modules\all-installed'), (Join-Path $pluginRoot 'dist\index.html') -Value ''
         $state.launcherCalls = @(); $state.badBinary = [bool]$case.bad; $state.failBuild = -not $case.succeeds; $state.legacyInstalled = [bool]$case.legacy; $state.started = $false
-        $env:OVIS_RELEASES_URL = if ($case.down) { $releaseDown } else { $noReleases }
+        $env:PASTIR_RELEASES_URL = if ($case.down) { $releaseDown } else { $noReleases }
         $message = ''
         try { $null = & $installer -Ref 'feat/windows-install' 6>&1 } catch { $message = $_.Exception.Message }
-        $env:OVIS_RELEASES_URL = $noReleases; $state.badBinary = $false; $state.failBuild = $false; $state.legacyInstalled = $false
+        $env:PASTIR_RELEASES_URL = $noReleases; $state.badBinary = $false; $state.failBuild = $false; $state.legacyInstalled = $false
         $calls = $state.launcherCalls -join ','
         $left = "server record: $(Test-Path -LiteralPath $state.serverRecord), marker: $(Test-Path -LiteralPath $fromSource), stamp: $("$(Get-Content -Raw -LiteralPath $sourceBuild -ErrorAction SilentlyContinue)".Trim()), herdr start: $($state.started)"
         if ($case.built) {
-            Assert ($calls -eq 'stop,install 1' -and $message -match 'bun failed' -and $message -match 'Ovis is stopped' -and -not (Test-Path -LiteralPath $state.serverRecord) -and $message.Contains('devswha.ovis.start-windows') -eq [bool]$case.start) "$($case.name): the repair must stop and build as before, pointing to the start only where the kept binary may run (launcher: $calls; $left): $message"
+            Assert ($calls -eq 'stop,install 1' -and $message -match 'bun failed' -and $message -match 'Pastir is stopped' -and -not (Test-Path -LiteralPath $state.serverRecord) -and $message.Contains('devswha.pastir.start-windows') -eq [bool]$case.start) "$($case.name): the repair must stop and build as before, pointing to the start only where the kept binary may run (launcher: $calls; $left): $message"
         } else {
             $said = if ($case.legacy) { 'the server of the old id was stopped for the move: herdr plugin action invoke devswha.herdr-web-ui.start-windows starts it again' } else { 'nothing was stopped or changed' }
             Assert ($calls -eq '' -and $message.Contains('could not be reached') -and $message.Contains($said) -and ($case.binary -eq 'none' -or $message.Contains($keptBin)) -and (Test-Path -LiteralPath $state.serverRecord) -and (Test-Path -LiteralPath $fromSource) -and (Get-Content -Raw -LiteralPath $sourceBuild).Trim() -eq $earlier) "$($case.name), the release out of reach: nothing must be stopped or built, the server, the marker and the stamp left as they were (launcher: $calls; $left): $message"
@@ -691,7 +691,7 @@ exit /b 1
     # The "may still run" hint after a failed build finds the server by its checkout's folder: a folder whose name has
     # brackets (wildcard characters to -like) and an apostrophe, read as PowerShell reads the hint, matches that folder only
     $bracketed = Join-Path $ghStandIn "[x] it's a plugin"
-    foreach ($name in 'scripts\plugin.ps1', 'scripts\plugin-launch.ts', 'node_modules\some', '.ovis\server\source-build') {
+    foreach ($name in 'scripts\plugin.ps1', 'scripts\plugin-launch.ts', 'node_modules\some', '.pastir\server\source-build') {
         New-Item -ItemType Directory -Force -Path (Split-Path (Join-Path $bracketed $name)) | Out-Null
         Set-Content -LiteralPath (Join-Path $bracketed $name) -Value 'started'
     }
@@ -705,13 +705,13 @@ exit /b 1
     Assert ($literal -and "bun $bracketed\scripts\plugin.ts start" -like $pattern -and -not ("bun $(Join-Path $ghStandIn "x it's a plugin")\scripts\plugin.ts start" -like $pattern)) "The hint after a failed build must find the server by its folder's name, brackets and apostrophe as they are (launcher: $($state.launcherCalls -join ',')): $literal $message"
     Remove-Item -LiteralPath $bracketed -Recurse -Force
     Remove-Item -LiteralPath (Join-Path $pluginRoot 'scripts\plugin-launch.ts'), (Join-Path $pluginRoot 'package.json') -Force; & $unbuilt
-    Remove-Item Env:\OVIS_RELEASES_URL
+    Remove-Item Env:\PASTIR_RELEASES_URL
     $state.serverRecord = ''; $state.gitPrefix = ''
     # the trust command for folders with a space and with an apostrophe (git prints its own with '\'' for a quote, which
     # PowerShell reads otherwise), from the installer's own text: read as PowerShell reads it, it names the folder whole
     $trustAst = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $installer).Path, [ref]$null, [ref]$null).Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-TrustCommand' }, $true)
     Invoke-Expression $trustAst.Extent.Text
-    foreach ($folder in 'C:/Users/John Doe/AppData/Local/herdr/plugins/devswha.ovis', "C:/Users/John O'Brien/plugin", "C:/it's/a ''quoted'' one") {
+    foreach ($folder in 'C:/Users/John Doe/AppData/Local/herdr/plugins/devswha.pastir', "C:/Users/John O'Brien/plugin", "C:/it's/a ''quoted'' one") {
         $parseErrors = $null
         $parsed = [System.Management.Automation.Language.Parser]::ParseInput((Get-TrustCommand $folder), [ref]$null, [ref]$parseErrors)
         $words = @($parsed.EndBlock.Statements[0].PipelineElements[0].CommandElements | ForEach-Object { $_.Value })
@@ -720,11 +720,11 @@ exit /b 1
     $buildAst = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $installer).Path, [ref]$null, [ref]$null).Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-BuildCommand' }, $true)
     Assert ($null -ne $buildAst) 'The installer must define Get-BuildCommand'
     Invoke-Expression $buildAst.Extent.Text
-    foreach ($script in 'C:\Users\John Doe\AppData\Local\herdr\plugins\devswha.ovis\scripts\plugin-launch.ts', "C:\Users\John O'Brien\plugin\scripts\plugin-launch.ts", "C:\it's\a ''quoted'' one\scripts\plugin-launch.ts") {
-        Assert ((& $readBuild (Get-BuildCommand $script)) -eq "env:OVIS_FROM_SOURCE=1|bun|$script|install") "The build command for $script must name it as one PowerShell argument: $(Get-BuildCommand $script)"
+    foreach ($script in 'C:\Users\John Doe\AppData\Local\herdr\plugins\devswha.pastir\scripts\plugin-launch.ts', "C:\Users\John O'Brien\plugin\scripts\plugin-launch.ts", "C:\it's\a ''quoted'' one\scripts\plugin-launch.ts") {
+        Assert ((& $readBuild (Get-BuildCommand $script)) -eq "env:PASTIR_FROM_SOURCE=1|bun|$script|install") "The build command for $script must name it as one PowerShell argument: $(Get-BuildCommand $script)"
     }
     $state.running = $false
-    $env:OVIS_FROM_SOURCE = '1'
+    $env:PASTIR_FROM_SOURCE = '1'
 
     $state.installed = $false; $state.failInstall = $true; $state.started = $false
     $failed = $false
@@ -738,7 +738,7 @@ exit /b 1
     $state.windowsRelease = $true; $installs = $state.installs
     & $installer -Ref ''
     Assert ($state.uninstalls -eq 1 -and $state.installs -eq $installs + 1 -and $state.started) 'A copy without Windows support must be replaced and started'
-    $env:OVIS_FROM_SOURCE = ''; $state.launcherCalls = @()
+    $env:PASTIR_FROM_SOURCE = ''; $state.launcherCalls = @()
     Remove-Item -LiteralPath $launcher
     & $installer -Ref 'V1.2.3'
     Assert ($state.ref -eq 'V1.2.3' -and $state.pluginSource -eq '1') "V1.2.3 is no release tag and must be built from source (herdr's build was told '$($state.pluginSource)')"
@@ -746,9 +746,9 @@ exit /b 1
     Set-Content -LiteralPath (Join-Path $pluginRoot 'package.json') -Value '{ "version": "1.2.3" }'
     & $onBinary
     & $installer -Ref 'V1.2.3'
-    Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and -not $env:OVIS_FROM_SOURCE) "A rerun at V1.2.3 must build the checkout from source (launcher: $($state.launcherCalls -join ','))"
+    Assert (($state.launcherCalls -join ',') -eq 'stop,install 1' -and -not $env:PASTIR_FROM_SOURCE) "A rerun at V1.2.3 must build the checkout from source (launcher: $($state.launcherCalls -join ','))"
     Remove-Item -LiteralPath (Join-Path $pluginRoot 'scripts\plugin-launch.ts'), (Join-Path $pluginRoot 'package.json') -Force; & $unbuilt
-    $env:OVIS_FROM_SOURCE = '1'
+    $env:PASTIR_FROM_SOURCE = '1'
     Write-Host 'PASS native installer release selection, rerun, Bun bootstrap, explicit ref, stopped herdr, install failure and a copy without Windows support'
 
     foreach ($blocked in $false, $true) {
@@ -757,7 +757,7 @@ exit /b 1
         & $installer -Ref 'v0.4.13'
         Assert ($state.installedId -eq 'devswha.herdr-web-ui' -and $state.startedLegacy) "A release that names the old id must install and start under it (manifest blocked: $blocked)"
     }
-    $state.installed = $false; $state.started = $false; $state.refId = 'devswha.ovis'; $state.manifestBlocked = $false
+    $state.installed = $false; $state.started = $false; $state.refId = 'devswha.pastir'; $state.manifestBlocked = $false
     Write-Host 'PASS a release from before the rename installs under its old id'
 
     # An install under the old id moves to the new one. Its server is stopped with the state dir herdr hands the
@@ -773,7 +773,7 @@ exit /b 1
             & $installer -Ref ''
             $expected = Join-Path $(if ($xdg) { $xdg } else { $env:LOCALAPPDATA }) 'herdr\plugins\devswha.herdr-web-ui'
             Assert ($state.stopStateDirs.Count -eq 1 -and $state.stopStateDirs[0] -eq $expected) "The old id's stop must look for its pid where herdr keeps the plugin's state ($expected), not: $($state.stopStateDirs -join ', ')"
-            Assert (-not $state.legacyInstalled -and $state.installedId -eq 'devswha.ovis' -and $state.started) 'An install under the old id must move to the new id and start'
+            Assert (-not $state.legacyInstalled -and $state.installedId -eq 'devswha.pastir' -and $state.started) 'An install under the old id must move to the new id and start'
             Assert ($null -eq $env:HERDR_PLUGIN_STATE_DIR) 'The state dir given to the old stop must not stay set for later commands'
         }
         $state.installed = $false; $state.legacyInstalled = $true; $state.stopStateDirs = @(); $state.handStarted = $true
@@ -789,9 +789,9 @@ exit /b 1
     }
     Write-Host 'PASS an install under the old id stops its server through the state dir herdr gives it, and moves'
 
-    $savedCi = $env:CI; $savedNoOpen = $env:OVIS_NO_OPEN; $savedSsh = $env:SSH_CONNECTION
+    $savedCi = $env:CI; $savedNoOpen = $env:PASTIR_NO_OPEN; $savedSsh = $env:SSH_CONNECTION
     try {
-        Remove-Item Env:\CI, Env:\OVIS_NO_OPEN, Env:\SSH_CONNECTION -ErrorAction SilentlyContinue
+        Remove-Item Env:\CI, Env:\PASTIR_NO_OPEN, Env:\SSH_CONNECTION -ErrorAction SilentlyContinue
         $state.installed = $false; $state.running = $true; $global:herdrInstallOpened = @()
         $freshOutput = & $installer -Ref 'test' 6>&1 | Out-String
         Assert ($global:herdrInstallOpened.Count -eq 1 -and $global:herdrInstallOpened[0] -eq 'http://127.0.0.1:7317') 'A fresh install must open the loopback origin exactly once'
@@ -801,7 +801,7 @@ exit /b 1
         $rerunOutput = & $installer -Ref 'test' 6>&1 | Out-String
         Assert ($global:herdrInstallOpened.Count -eq 0 -and $rerunOutput -notmatch 'opened ') 'A rerun must not open the app'
 
-        foreach ($gate in 'OVIS_NO_OPEN', 'CI', 'SSH_CONNECTION') {
+        foreach ($gate in 'PASTIR_NO_OPEN', 'CI', 'SSH_CONNECTION') {
             $state.installed = $false; $global:herdrInstallOpened = @()
             Set-Item "Env:$gate" '1'
             $output = & $installer -Ref 'test' 6>&1 | Out-String
@@ -823,9 +823,9 @@ exit /b 1
         finally { $state.explorerOwner = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
         Assert ($global:herdrInstallOpened.Count -eq 0 -and $nobodyOutput -notmatch 'opened ' -and -not $state.running) "A fresh install whose herdr was not started must not open the app: $nobodyOutput"
         $state.running = $true
-        Write-Host 'PASS Windows app opening: fresh install, rerun, OVIS_NO_OPEN, SSH tunnel and Tailscale, and CI'
+        Write-Host 'PASS Windows app opening: fresh install, rerun, PASTIR_NO_OPEN, SSH tunnel and Tailscale, and CI'
     } finally {
-        foreach ($pair in @(@('CI', $savedCi), @('OVIS_NO_OPEN', $savedNoOpen), @('SSH_CONNECTION', $savedSsh))) {
+        foreach ($pair in @(@('CI', $savedCi), @('PASTIR_NO_OPEN', $savedNoOpen), @('SSH_CONNECTION', $savedSsh))) {
             if ($null -eq $pair[1]) { Remove-Item "Env:$($pair[0])" -ErrorAction SilentlyContinue }
             else { Set-Item "Env:$($pair[0])" $pair[1] }
         }
@@ -834,14 +834,14 @@ exit /b 1
 
     # herdr where it was not running, as install.sh leaves Linux and macOS (INSTALL.md, method C): started once in this
     # account's desktop by a one-shot task that is removed again, which runs the launcher herdr's sign-in start runs too
-    # (the value Ovis under HKCU's Run key), unless -NoService; a herdr that runs is left as it is. `irm | iex` takes no
+    # (the value Pastir under HKCU's Run key), unless -NoService; a herdr that runs is left as it is. `irm | iex` takes no
     # arguments, so the installer runs here as a script block, the way INSTALL.md gives them.
     $source = Get-Content -Raw $installer
     $me = [Security.Principal.WindowsIdentity]::GetCurrent()
     $powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $launcherArguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$herdrLauncherFile`""
     $ourSignIn = "`"$powershellExe`" $launcherArguments"
-    $appSignIn = '"C:\Users\someone\AppData\Local\Programs\Ovis\Ovis.exe" --start'
+    $appSignIn = '"C:\Users\someone\AppData\Local\Programs\Pastir\Pastir.exe" --start'
     $run = {
         param([hashtable]$Options = @{}, [string]$Text = $source)
         $state.herdrStarts = @(); $state.taskCalls = @(); $state.adds = @(); $state.started = $false
@@ -855,7 +855,7 @@ exit /b 1
     Assert (-not $out.Message -and $out.Starts -eq 'desktop' -and -not $state.started -and $state.tasks.Count -eq 0) "herdr stopped: it must be started once, by a task that is removed again, and start the app itself (starts: $($out.Starts); tasks left: $($state.tasks -join ',')): $($out.Message)"
     Assert (@($state.taskCalls).Count -eq 1 -and $state.taskCalls[0] -eq "register $powershellExe $launcherArguments as $($me.User.Value) Interactive Limited, limit 00:00:00, priority 4") "The task must run the launcher hidden, as this account (its SID) with its ordinary rights and its interactive token, with no time limit, at normal priority: $($state.taskCalls -join ' | ')"
     Assert ($state.runValue -eq $ourSignIn -and (Test-Path -LiteralPath $herdrLauncherFile)) "herdr's sign-in start must run the launcher: $($state.runValue)"
-    Assert ($out.Said -match 'herdr was started in your desktop for Ovis, and it starts at your sign-in' -and $out.Said -match 'signing out of Windows ends herdr' -and $out.Said -match "see them: bun '[^']+' status, herdr status server") "The closing lines must say what runs and what starts it again: $($out.Said)"
+    Assert ($out.Said -match 'herdr was started in your desktop for Pastir, and it starts at your sign-in' -and $out.Said -match 'signing out of Windows ends herdr' -and $out.Said -match "see them: bun '[^']+' status, herdr status server") "The closing lines must say what runs and what starts it again: $($out.Said)"
     $out = & $run
     Assert (-not $out.Message -and -not $out.Starts -and $state.started -and $state.runValue -eq $ourSignIn -and $out.Said -notmatch 'was started in your desktop') "A herdr that runs must be left as it is, the app started by its action and the sign-in start kept: $($out.Message) $($out.Said)"
     # while herdr runs, the launcher of the installer's own sign-in start is written again, so a fix in a later installer
@@ -865,18 +865,18 @@ exit /b 1
     Assert (-not $out.Message -and -not $out.Starts -and (Test-Path -LiteralPath $herdrLauncherFile)) "With herdr running, the launcher of the installer's own sign-in start must be written again: $($out.Message) $($out.Said)"
     $out = & $run @{ NoService = $true }
     Assert (-not $out.Message -and -not $out.Starts -and $null -eq $state.runValue -and $out.Said -match 'removed the sign-in start an earlier run set up, as -NoService asks') "-NoService must remove the sign-in start an earlier run set up, starting or stopping nothing: $($out.Message) $($out.Said)"
-    $state.runValue = $ourSignIn; $state.running = $false; $env:OVIS_NO_SERVICE = '1'
-    try { $out = & $run } finally { Remove-Item Env:\OVIS_NO_SERVICE }
-    Assert (-not $out.Message -and $out.Starts -eq 'desktop' -and $null -eq $state.runValue -and $out.Said -match 'started in your desktop for now, with no sign-in start \(-NoService\)') "OVIS_NO_SERVICE=1 with herdr stopped must start herdr once and leave no sign-in start: $($out.Message) $($out.Said)"
-    # an OVIS_TOKEN of this run's own does not reach a herdr the desktop starts: said, with where it goes, never printed
-    $givenToken = $env:OVIS_TOKEN; $env:OVIS_TOKEN = 'a-token-of-this-run'; $state.running = $false
-    try { $out = & $run } finally { if ($null -eq $givenToken) { Remove-Item Env:\OVIS_TOKEN } else { $env:OVIS_TOKEN = $givenToken } }
-    Assert (-not $out.Message -and $out.Starts -eq 'desktop' -and $out.Said -match 'the OVIS_TOKEN set for this run does not reach the herdr started in your desktop or at your sign-in, so Ovis runs without it: put OVIS_TOKEN=<token> in the file env' -and $out.Said -notmatch 'a-token-of-this-run') "An OVIS_TOKEN of this run must be said not to reach the desktop's herdr, with where it goes: $($out.Message) $($out.Said)"
+    $state.runValue = $ourSignIn; $state.running = $false; $env:PASTIR_NO_SERVICE = '1'
+    try { $out = & $run } finally { Remove-Item Env:\PASTIR_NO_SERVICE }
+    Assert (-not $out.Message -and $out.Starts -eq 'desktop' -and $null -eq $state.runValue -and $out.Said -match 'started in your desktop for now, with no sign-in start \(-NoService\)') "PASTIR_NO_SERVICE=1 with herdr stopped must start herdr once and leave no sign-in start: $($out.Message) $($out.Said)"
+    # an PASTIR_TOKEN of this run's own does not reach a herdr the desktop starts: said, with where it goes, never printed
+    $givenToken = $env:PASTIR_TOKEN; $env:PASTIR_TOKEN = 'a-token-of-this-run'; $state.running = $false
+    try { $out = & $run } finally { if ($null -eq $givenToken) { Remove-Item Env:\PASTIR_TOKEN } else { $env:PASTIR_TOKEN = $givenToken } }
+    Assert (-not $out.Message -and $out.Starts -eq 'desktop' -and $out.Said -match 'the PASTIR_TOKEN set for this run does not reach the herdr started in your desktop or at your sign-in, so Pastir runs without it: put PASTIR_TOKEN=<token> in the file env' -and $out.Said -notmatch 'a-token-of-this-run') "An PASTIR_TOKEN of this run must be said not to reach the desktop's herdr, with where it goes: $($out.Message) $($out.Said)"
     foreach ($case in @(
-        @{ value = $appSignIn; said = 'herdr was started in your desktop for Ovis, and the Ovis app starts it at your sign-in' },
-        @{ value = $appSignIn; noService = $true; said = "the Ovis app's sign-in start is still there.*Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name Ovis" },
-        @{ value = 'C:\tools\other.exe --ovis'; said = "a Run value named Ovis that is not Ovis's own is there" },
-        @{ value = 'C:\tools\other.exe --ovis'; noService = $true; said = "a Run value named Ovis that is not Ovis's own is there" }
+        @{ value = $appSignIn; said = 'herdr was started in your desktop for Pastir, and the Pastir app starts it at your sign-in' },
+        @{ value = $appSignIn; noService = $true; said = "the Pastir app's sign-in start is still there.*Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name Pastir" },
+        @{ value = 'C:\tools\other.exe --pastir'; said = "a Run value named Pastir that is not Pastir's own is there" },
+        @{ value = 'C:\tools\other.exe --pastir'; noService = $true; said = "a Run value named Pastir that is not Pastir's own is there" }
     )) {
         $state.runValue = $case.value; $state.running = $false
         $out = & $run $(if ($case.noService) { @{ NoService = $true } } else { @{} })
@@ -887,7 +887,7 @@ exit /b 1
     $inDesktop = $source.Replace($desktopSession, 'function Test-DesktopSession { $true }')
     $state.runValue = $null; $state.running = $false; $state.taskRefused = $true
     try { $out = & $run @{} $inDesktop } finally { $state.taskRefused = $false }
-    Assert (-not $out.Message -and $out.Starts -eq 'here' -and $state.running -and $out.Said -match 'Task Scheduler did not take the task' -and $out.Said -match 'herdr was started in your desktop for Ovis') "A task Task Scheduler refuses must be said, and herdr started by the installer in its own desktop: $($out.Starts) $($out.Message) $($out.Said)"
+    Assert (-not $out.Message -and $out.Starts -eq 'here' -and $state.running -and $out.Said -match 'Task Scheduler did not take the task' -and $out.Said -match 'herdr was started in your desktop for Pastir') "A task Task Scheduler refuses must be said, and herdr started by the installer in its own desktop: $($out.Starts) $($out.Message) $($out.Said)"
     $state.running = $false; $state.taskRefused = $true
     try { $out = & $run @{} ($source.Replace($desktopSession, 'function Test-DesktopSession { $false }')) } finally { $state.taskRefused = $false }
     Assert (-not $out.Message -and -not $out.Starts -and -not $state.running -and $out.Said -match 'Task Scheduler did not take the task' -and $out.Said -match 'herdr did not start, so neither did the app; to see why, run: herdr server') "From session 0, a task Task Scheduler refuses must be said, and herdr not started: $($out.Starts) $($out.Message) $($out.Said)"
@@ -897,7 +897,7 @@ exit /b 1
     try { $out = & $run @{} $quick } finally { $state.herdrDies = $false }
     Assert (-not $out.Message -and $out.Starts -eq 'desktop' -and $state.tasks.Count -eq 0 -and $out.Said -match 'herdr did not start') "A herdr that never answers must be said, its task removed: $($out.Message) $($out.Said)"
     # run in session 0 (SSH, remoting): herdr starts in the desktop this account is signed in to; with nobody of it signed in,
-    # only given -Headless (or OVIS_HEADLESS=1), through WMI, without a desktop, and otherwise not, the sign-in start set up
+    # only given -Headless (or PASTIR_HEADLESS=1), through WMI, without a desktop, and otherwise not, the sign-in start set up
     $inSession0 = $source.Replace($desktopSession, 'function Test-DesktopSession { $false }')
     $state.running = $false
     $out = & $run @{} $inSession0
@@ -909,30 +909,30 @@ exit /b 1
         Assert (-not $out.Message -and -not $out.Starts -and $state.runValue -eq $ourSignIn -and $out.Said -match 'nobody of this account is signed in at this PC, so herdr was not started, nor the app with it; it starts at your sign-in' -and $out.Said -match 'run this again with -Headless') "From session 0 with nobody signed in, herdr must not start, the sign-in start set up and -Headless named: $($out.Message) $($out.Said)"
         foreach ($way in 'switch', 'variable') {
             $state.running = $false
-            if ($way -eq 'variable') { $env:OVIS_HEADLESS = '1' }
-            try { $out = & $run $(if ($way -eq 'switch') { @{ Headless = $true } } else { @{} }) $inSession0 } finally { Remove-Item Env:\OVIS_HEADLESS -ErrorAction SilentlyContinue }
+            if ($way -eq 'variable') { $env:PASTIR_HEADLESS = '1' }
+            try { $out = & $run $(if ($way -eq 'switch') { @{ Headless = $true } } else { @{} }) $inSession0 } finally { Remove-Item Env:\PASTIR_HEADLESS -ErrorAction SilentlyContinue }
             Assert (-not $out.Message -and $out.Starts -eq 'headless' -and $state.headlessLine -match '^"[^"]+" server$' -and $out.Said -match 'herdr was started without a desktop') "-Headless ($way) from session 0 with nobody signed in must start herdr through WMI: $($state.headlessLine) $($out.Message) $($out.Said)"
         }
     } finally { $state.explorerOwner = $me.User.Value }
     Write-Host 'PASS herdr where it was not running: started once in the desktop by a task removed again, the sign-in start set up, kept, removed by -NoService, or left when it is not ours; from session 0 only into a signed-in desktop, or with -Headless'
 
-    # The add, after the install: with -Account (or OVIS_ADD_ACCOUNT) run with that account and no input, failing the
-    # install when the PC was not added, and only on a release whose add checks it; -Add alone runs `ovis add` at a
+    # The add, after the install: with -Account (or PASTIR_ADD_ACCOUNT) run with that account and no input, failing the
+    # install when the PC was not added, and only on a release whose add checks it; -Add alone runs `pastir add` at a
     # terminal and otherwise says what to run; an account id of another shape is refused before anything is installed
     $linkScript = Join-Path $pluginRoot 'scripts\plugin-link.ts'
     $bothReads = @('const pinned = flagValue(args, "--account");', 'export function answerOf(input) {}')
     Set-Content -LiteralPath $linkScript -Value $bothReads
     $state.running = $true
     $out = & $run @{ Account = 'acct_1-A' }
-    Assert (-not $out.Message -and ($state.adds -join '|') -eq 'add --account acct_1-A <piped 0>' -and $out.Said -match 'set OVIS_TOKEN first') "-Account must run the add with that account and no input: $($state.adds -join '|') $($out.Message)"
-    $env:OVIS_ADD_ACCOUNT = 'acct_2'
-    try { $out = & $run } finally { Remove-Item Env:\OVIS_ADD_ACCOUNT }
-    Assert (-not $out.Message -and ($state.adds -join '|') -eq 'add --account acct_2 <piped 0>') "OVIS_ADD_ACCOUNT must do what -Account does: $($state.adds -join '|') $($out.Message)"
+    Assert (-not $out.Message -and ($state.adds -join '|') -eq 'add --account acct_1-A <piped 0>' -and $out.Said -match 'set PASTIR_TOKEN first') "-Account must run the add with that account and no input: $($state.adds -join '|') $($out.Message)"
+    $env:PASTIR_ADD_ACCOUNT = 'acct_2'
+    try { $out = & $run } finally { Remove-Item Env:\PASTIR_ADD_ACCOUNT }
+    Assert (-not $out.Message -and ($state.adds -join '|') -eq 'add --account acct_2 <piped 0>') "PASTIR_ADD_ACCOUNT must do what -Account does: $($state.adds -join '|') $($out.Message)"
     $state.addFails = $true
     try { $out = & $run @{ Account = 'acct_1' } } finally { $state.addFails = $false }
-    Assert ($out.Message -match 'was not added to your Ovis account' -and ($state.adds -join '|') -eq 'add --account acct_1 <piped 0>') "An add with -Account that fails must fail the install: $($out.Message)"
-    # a PC in another account: the add refuses it itself (since `ovis join`'s release), and where an add said done anyway,
-    # `ovis status --json` naming another account fails the install; the account named, or a release whose status answers
+    Assert ($out.Message -match 'was not added to your Pastir account' -and ($state.adds -join '|') -eq 'add --account acct_1 <piped 0>') "An add with -Account that fails must fail the install: $($out.Message)"
+    # a PC in another account: the add refuses it itself (since `pastir join`'s release), and where an add said done anyway,
+    # `pastir status --json` naming another account fails the install; the account named, or a release whose status answers
     # no JSON or does not tell the account, passes on the add's word. What is said is read even when the install throws.
     $runSaying = {
         param([hashtable]$Options)
@@ -940,9 +940,9 @@ exit /b 1
         try { & ([scriptblock]::Create($source)) -Ref 'test' @Options 6>&1 | ForEach-Object { $lines.Add("$_") } } catch { $message = $_.Exception.Message }
         @{ Said = $lines -join "`n"; Message = $message }
     }
-    $state.addFails = $true; $state.addSays = 'This PC is in another Ovis account (acctB_012345...), not the one --account names.'
+    $state.addFails = $true; $state.addSays = 'This PC is in another Pastir account (acctB_012345...), not the one --account names.'
     try { $out = & $runSaying @{ Account = 'acct_1' } } finally { $state.addFails = $false; $state.addSays = 'Could not link this PC: the sign-in ended' }
-    Assert ($out.Message -match 'was not added to your Ovis account' -and $out.Said.Contains('This PC is in another Ovis account (acctB_012345...)') -and $out.Said.Contains('what the add said is above')) "An add that refuses another account must fail the install with its words: $($out.Message) $($out.Said)"
+    Assert ($out.Message -match 'was not added to your Pastir account' -and $out.Said.Contains('This PC is in another Pastir account (acctB_012345...)') -and $out.Said.Contains('what the add said is above')) "An add that refuses another account must fail the install with its words: $($out.Message) $($out.Said)"
     foreach ($case in @(
         @{ json = '{"version":"0.5.10","running":true,"account":"acctB_0123456789","account_known":true}'; account = 'acct_1'; other = $true },
         @{ json = '{"version":"0.5.10","running":true,"account":"acct_1-A_0123456789","account_known":true}'; account = 'acct_1-A_0123456789' },
@@ -953,8 +953,8 @@ exit /b 1
     )) {
         $state.statusJson = $case.json
         try { $out = & $runSaying @{ Account = $case.account } } finally { $state.statusJson = 'running http://127.0.0.1:7317 (pid 1234)' }
-        if ($case.other) { Assert ($out.Message -match 'was not added' -and $out.Said -match 'this PC is in another Ovis account \([^)]*\.\.\.\) than -Account names') "An add that said done in another account ($($case.json), -Account $($case.account)) must fail the install: $($out.Message) $($out.Said)" }
-        else { Assert (-not $out.Message -and $out.Said -notmatch 'another Ovis account') "An add in the account named, or with no account to compare ($($case.json), -Account $($case.account)), must pass: $($out.Message) $($out.Said)" }
+        if ($case.other) { Assert ($out.Message -match 'was not added' -and $out.Said -match 'this PC is in another Pastir account \([^)]*\.\.\.\) than -Account names') "An add that said done in another account ($($case.json), -Account $($case.account)) must fail the install: $($out.Message) $($out.Said)" }
+        else { Assert (-not $out.Message -and $out.Said -notmatch 'another Pastir account') "An add in the account named, or with no account to compare ($($case.json), -Account $($case.account)), must pass: $($out.Message) $($out.Said)" }
     }
     Set-Content -LiteralPath $linkScript -Value $bothReads[1]
     $out = & $run @{ Account = 'acct_1' }
@@ -966,39 +966,39 @@ exit /b 1
     $state.running = $true
     $givenCi = $env:CI; $env:CI = 'true'
     try { $out = & $run @{ Add = $true } } finally { $env:CI = $givenCi }
-    Assert (-not $out.Message -and $state.adds.Count -eq 0 -and $out.Said -match "to add this PC to your Ovis account, run in a terminal on this PC: bun '[^']+' add\. Where nobody can answer") "-Add with no terminal must say what to run: $($out.Message) $($out.Said)"
+    Assert (-not $out.Message -and $state.adds.Count -eq 0 -and $out.Said -match "to add this PC to your Pastir account, run in a terminal on this PC: bun '[^']+' add\. Where nobody can answer") "-Add with no terminal must say what to run: $($out.Message) $($out.Said)"
     $atTerminal = $source.Replace('function Test-Terminal { -not ($env:CI -or [Console]::IsInputRedirected -or [Console]::IsOutputRedirected) }', 'function Test-Terminal { $true }')
     Assert ($atTerminal -ne $source) 'control: whether a terminal is there is one function'
-    $givenNoOpen = $env:OVIS_NO_OPEN; Remove-Item Env:\OVIS_NO_OPEN -ErrorAction SilentlyContinue
+    $givenNoOpen = $env:PASTIR_NO_OPEN; Remove-Item Env:\PASTIR_NO_OPEN -ErrorAction SilentlyContinue
     try {
         $out = & $run @{ Add = $true } $atTerminal
         Assert (-not $out.Message -and ($state.adds -join '|') -eq 'add <terminal>') "-Add at a terminal must run the add, which asks there: $($state.adds -join '|') $($out.Message)"
         Set-Content -LiteralPath $linkScript -Value $bothReads[0]
         $out = & $run @{ Add = $true } $atTerminal
         Assert (-not $out.Message -and $state.adds.Count -eq 0 -and $out.Said -match 'would take a line typed ahead as its answer') "-Add must not run an add that takes a line typed ahead: $($out.Message) $($out.Said)"
-    } finally { if ($null -ne $givenNoOpen) { $env:OVIS_NO_OPEN = $givenNoOpen } }
+    } finally { if ($null -ne $givenNoOpen) { $env:PASTIR_NO_OPEN = $givenNoOpen } }
     $installs = $state.installs
     foreach ($bad in '-x', 'a b', ('a' * 65), 'acct;x', "acct`n") {
         $state.installed = $false; $state.running = $false
         $out = & $run @{ Account = $bad }
-        Assert ($out.Message -match '-Account \(or OVIS_ADD_ACCOUNT\) takes your Ovis account' -and $state.installs -eq $installs -and -not $out.Starts) "An account id of another shape ($bad) must be refused before anything is installed: $($out.Message)"
+        Assert ($out.Message -match '-Account \(or PASTIR_ADD_ACCOUNT\) takes your Pastir account' -and $state.installs -eq $installs -and -not $out.Starts) "An account id of another shape ($bad) must be refused before anything is installed: $($out.Message)"
     }
-    $env:OVIS_ADD_ACCOUNT = '-x'
-    try { $out = & $run } finally { Remove-Item Env:\OVIS_ADD_ACCOUNT }
-    Assert ($out.Message -match 'takes your Ovis account' -and $state.installs -eq $installs) "OVIS_ADD_ACCOUNT of another shape must be refused before anything is installed: $($out.Message)"
+    $env:PASTIR_ADD_ACCOUNT = '-x'
+    try { $out = & $run } finally { Remove-Item Env:\PASTIR_ADD_ACCOUNT }
+    Assert ($out.Message -match 'takes your Pastir account' -and $state.installs -eq $installs) "PASTIR_ADD_ACCOUNT of another shape must be refused before anything is installed: $($out.Message)"
     Remove-Item -LiteralPath $linkScript -Force
     $state.running = $true
-    Write-Host 'PASS the add: -Account and OVIS_ADD_ACCOUNT run it with no input and fail the install when not added, never on an add that does not check the account; -Add asks at a terminal only; other ids refused before installing'
+    Write-Host 'PASS the add: -Account and PASTIR_ADD_ACCOUNT run it with no input and fail the install when not added, never on an add that does not check the account; -Add asks at a terminal only; other ids refused before installing'
 
-    # The join, after the install: an invite's line (-JoinFile, -Join, or OVIS_JOIN where neither is given) is refused before
-    # anything is installed unless it has a join line's shape, and given to `ovis join` alone, in its environment (never its
+    # The join, after the install: an invite's line (-JoinFile, -Join, or PASTIR_JOIN where neither is given) is refused before
+    # anything is installed unless it has a join line's shape, and given to `pastir join` alone, in its environment (never its
     # arguments, never said), with -Account and no input, or at a terminal; the install fails unless the PC joined
     $joinScript = Join-Path $pluginRoot 'scripts\plugin-join.ts'
     $joinPayload = 'eyJ2IjoxLCJzZXJ2aWNlIjoiaHR0cHM6Ly9hY2NvdW50cy5vdmlzLnRlc3QiLCJhY2NvdW50IjoiVEVTVC1PTkxZLWFjY291bnQifQ'
-    $joinLine = "ovis-join:1:$joinPayload"
+    $joinLine = "pastir-join:1:$joinPayload"
     $shown = $joinPayload.Substring(0, 24)
     # as a phone's copy or an editor leaves it: blank lines, spaces, Windows line ends; in a folder with a space and an apostrophe
-    $inviteFile = Join-Path $ghStandIn "ovis invite's.txt"
+    $inviteFile = Join-Path $ghStandIn "pastir invite's.txt"
     [IO.File]::WriteAllText($inviteFile, "`r`n  $joinLine`r`n`r`n")
     $runJoin = {
         param([hashtable]$Options = @{}, [string]$Text = $source)
@@ -1007,69 +1007,69 @@ exit /b 1
         try { & ([scriptblock]::Create($Text)) -Ref 'test' @Options 6>&1 | ForEach-Object { $lines.Add("$_") } } catch { $message = $_.Exception.Message }
         @{ Said = $lines -join "`n"; Message = $message; Starts = $state.herdrStarts -join ',' }
     }
-    # installed as before first, so the runs below keep the plugin's folder and the file that says its release has ovis join
+    # installed as before first, so the runs below keep the plugin's folder and the file that says its release has pastir join
     $state.running = $true; $state.joinExit = 0
     $null = & $run
     Set-Content -LiteralPath $joinScript -Value 'export async function join() {}'
     foreach ($case in @(
         @{ name = '-JoinFile'; options = @{ JoinFile = $inviteFile; Account = 'acct_1' }; account = 'acct_1' },
         @{ name = '-Join'; options = @{ Join = $joinLine; Account = 'acct_1' }; account = 'acct_1' },
-        @{ name = 'OVIS_JOIN'; options = @{}; given = " $joinLine`n"; addAccount = 'acct_2'; account = 'acct_2' }
+        @{ name = 'PASTIR_JOIN'; options = @{}; given = " $joinLine`n"; addAccount = 'acct_2'; account = 'acct_2' }
     )) {
-        if ($case.given) { $env:OVIS_JOIN = $case.given; $env:OVIS_ADD_ACCOUNT = $case.addAccount }
-        try { $out = & $runJoin $case.options } finally { Remove-Item Env:\OVIS_ADD_ACCOUNT -ErrorAction SilentlyContinue }
-        Assert (-not $out.Message -and ($state.joins -join '|') -eq "join --account $($case.account) <piped 0>" -and ($state.joinInvites -join '|') -eq $joinLine -and $state.adds.Count -eq 0) "$($case.name) must run ovis join with that account and no input, the line in its environment: $($state.joins -join '|') $($out.Message)"
-        Assert ($out.Said -match "this PC is in the Ovis account the invite is for\. Check: bun '[^']+' status --json" -and -not $out.Said.Contains($shown) -and -not $env:OVIS_INVITE -and -not $env:OVIS_JOIN) "$($case.name): the PC joined must be said, the line never, and neither variable left set: $($out.Said)"
+        if ($case.given) { $env:PASTIR_JOIN = $case.given; $env:PASTIR_ADD_ACCOUNT = $case.addAccount }
+        try { $out = & $runJoin $case.options } finally { Remove-Item Env:\PASTIR_ADD_ACCOUNT -ErrorAction SilentlyContinue }
+        Assert (-not $out.Message -and ($state.joins -join '|') -eq "join --account $($case.account) <piped 0>" -and ($state.joinInvites -join '|') -eq $joinLine -and $state.adds.Count -eq 0) "$($case.name) must run pastir join with that account and no input, the line in its environment: $($state.joins -join '|') $($out.Message)"
+        Assert ($out.Said -match "this PC is in the Pastir account the invite is for\. Check: bun '[^']+' status --json" -and -not $out.Said.Contains($shown) -and -not $env:PASTIR_INVITE -and -not $env:PASTIR_JOIN) "$($case.name): the PC joined must be said, the line never, and neither variable left set: $($out.Said)"
     }
     # herdr the installer starts itself (Task Scheduler refusing its task) or without a desktop (-Headless) gets this run's
     # environment, and so no invite
-    $env:OVIS_JOIN = $joinLine
+    $env:PASTIR_JOIN = $joinLine
     $state.running = $false; $state.taskRefused = $true
-    try { $out = & $runJoin @{ Account = 'acct_1' } $inDesktop } finally { $state.taskRefused = $false; Remove-Item Env:\OVIS_JOIN -ErrorAction SilentlyContinue }
+    try { $out = & $runJoin @{ Account = 'acct_1' } $inDesktop } finally { $state.taskRefused = $false; Remove-Item Env:\PASTIR_JOIN -ErrorAction SilentlyContinue }
     Assert (-not $out.Message -and $out.Starts -eq 'here' -and $state.leaked.Count -eq 0 -and $state.joins.Count -eq 1) "herdr the installer starts itself must not be given the invite: $($state.leaked -join ',') $($out.Starts) $($out.Message)"
-    $env:OVIS_JOIN = $joinLine
+    $env:PASTIR_JOIN = $joinLine
     $state.explorerOwner = 'S-1-5-21-1-2-3-1001'; $state.running = $false
-    try { $out = & $runJoin @{ Account = 'acct_1'; Headless = $true } $inSession0 } finally { $state.explorerOwner = $me.User.Value; Remove-Item Env:\OVIS_JOIN -ErrorAction SilentlyContinue }
+    try { $out = & $runJoin @{ Account = 'acct_1'; Headless = $true } $inSession0 } finally { $state.explorerOwner = $me.User.Value; Remove-Item Env:\PASTIR_JOIN -ErrorAction SilentlyContinue }
     Assert (-not $out.Message -and $out.Starts -eq 'headless' -and $state.leaked.Count -eq 0 -and $state.joins.Count -eq 1) "herdr started without a desktop must not be given the invite: $($state.leaked -join ',') $($out.Starts) $($out.Message)"
-    # each way ovis join fails: one line for it, the line of the invite never said, and the install fails
+    # each way pastir join fails: one line for it, the line of the invite never said, and the install fails
     foreach ($case in @(
         @{ code = 3; said = 'the invite did not work: it is mistyped, used or expired \(an invite works once, for 15 minutes\)' },
-        @{ code = 5; said = 'the invite is for another Ovis account than -Account names, so this PC did not join it' },
-        @{ code = 6; said = "this PC is in another Ovis account, so it did not join the invite's, and the invite was not used\. To move it: bun '[^']+' logout" },
-        @{ code = 10; said = "the account service did not answer, so this PC did not join your Ovis account\. Try again in a moment \(the invite works for 15 minutes\): bun '[^']+' join --invite-file '[^']*ovis invite''s\.txt' --account acct_1" },
+        @{ code = 5; said = 'the invite is for another Pastir account than -Account names, so this PC did not join it' },
+        @{ code = 6; said = "this PC is in another Pastir account, so it did not join the invite's, and the invite was not used\. To move it: bun '[^']+' logout" },
+        @{ code = 10; said = "the account service did not answer, so this PC did not join your Pastir account\. Try again in a moment \(the invite works for 15 minutes\): bun '[^']+' join --invite-file '[^']*pastir invite''s\.txt' --account acct_1" },
         @{ code = 14; said = 'nobody pressed Add for this PC while its card showed' },
-        @{ code = 1; said = 'this PC did not join your Ovis account; what ovis join said is above' }
+        @{ code = 1; said = 'this PC did not join your Pastir account; what pastir join said is above' }
     )) {
         $state.running = $true; $state.joinExit = $case.code
         try { $out = & $runJoin @{ JoinFile = $inviteFile; Account = 'acct_1' } } finally { $state.joinExit = 0 }
-        Assert ($out.Message -match 'did not join your Ovis account' -and $state.joins.Count -eq 1 -and $out.Said -match $case.said -and -not $out.Said.Contains($shown)) "ovis join ending $($case.code) must fail the install with its line: $($out.Message) $($out.Said)"
+        Assert ($out.Message -match 'did not join your Pastir account' -and $state.joins.Count -eq 1 -and $out.Said -match $case.said -and -not $out.Said.Contains($shown)) "pastir join ending $($case.code) must fail the install with its line: $($out.Message) $($out.Said)"
     }
     # with no account named, at a terminal: run there, where it asks (where nobody can answer it is refused before installing, below)
-    $givenNoOpen = $env:OVIS_NO_OPEN; Remove-Item Env:\OVIS_NO_OPEN -ErrorAction SilentlyContinue
-    try { $out = & $runJoin @{ JoinFile = $inviteFile } $atTerminal } finally { if ($null -ne $givenNoOpen) { $env:OVIS_NO_OPEN = $givenNoOpen } }
+    $givenNoOpen = $env:PASTIR_NO_OPEN; Remove-Item Env:\PASTIR_NO_OPEN -ErrorAction SilentlyContinue
+    try { $out = & $runJoin @{ JoinFile = $inviteFile } $atTerminal } finally { if ($null -ne $givenNoOpen) { $env:PASTIR_NO_OPEN = $givenNoOpen } }
     Assert (-not $out.Message -and ($state.joins -join '|') -eq 'join <terminal>' -and ($state.joinInvites -join '|') -eq $joinLine) "A join with no account at a terminal must run there, the line in its environment: $($state.joins -join '|') $($out.Message)"
-    # a release without ovis join, and an app that is not running: not run, said, and the install fails
+    # a release without pastir join, and an app that is not running: not run, said, and the install fails
     Remove-Item -LiteralPath $joinScript -Force
     $out = & $runJoin @{ JoinFile = $inviteFile; Account = 'acct_1' }
-    Assert ($out.Message -match 'did not join' -and $state.joins.Count -eq 0 -and $out.Said -match 'this Ovis release has no ovis join \(it came in 0\.5\.10\)') "A release without ovis join must not be asked to join: $($out.Message) $($out.Said)"
+    Assert ($out.Message -match 'did not join' -and $state.joins.Count -eq 0 -and $out.Said -match 'this Pastir release has no pastir join \(it came in 0\.5\.10\)') "A release without pastir join must not be asked to join: $($out.Message) $($out.Said)"
     Set-Content -LiteralPath $joinScript -Value 'export async function join() {}'
     $state.explorerOwner = 'S-1-5-21-1-2-3-1001'; $state.running = $false
     try { $out = & $runJoin @{ JoinFile = $inviteFile; Account = 'acct_1' } $inSession0 } finally { $state.explorerOwner = $me.User.Value }
-    Assert ($out.Message -match 'did not join' -and $state.joins.Count -eq 0 -and $out.Said -match 'the app is not running, so this PC did not join your Ovis account') "With the app not running, the join must not run: $($out.Message) $($out.Said)"
+    Assert ($out.Message -match 'did not join' -and $state.joins.Count -eq 0 -and $out.Said -match 'the app is not running, so this PC did not join your Pastir account') "With the app not running, the join must not run: $($out.Message) $($out.Said)"
     # refused before anything is installed or started, never naming the line; with no terminal (CI), a join with no account
     # names the flag to add
     $installs = $state.installs
     $givenCi = $env:CI; $env:CI = 'true'
-    $nobodyToAnswer = 'A join where nobody can answer needs the account the invite is for: add -Account <id> (Settings -> Manage account in Ovis shows it, or ovis status --json on a PC already in it; OVIS_ADD_ACCOUNT=<id> for irm | iex). Nothing was installed.'
+    $nobodyToAnswer = 'A join where nobody can answer needs the account the invite is for: add -Account <id> (Settings -> Manage account in Pastir shows it, or pastir status --json on a PC already in it; PASTIR_ADD_ACCOUNT=<id> for irm | iex). Nothing was installed.'
     try { foreach ($case in @(
         @{ options = @{ JoinFile = $inviteFile }; said = $nobodyToAnswer },
         @{ options = @{ Join = $joinLine; NoService = $true }; said = $nobodyToAnswer },
-        @{ options = @{ Join = 'not-an-invite' }; said = 'That is not an Ovis invite' },
-        @{ options = @{ Join = 'ovis-join:1:' }; said = 'That is not an Ovis invite' },
-        @{ options = @{ Join = "ovis-join:1:$joinPayload==" }; said = 'That is not an Ovis invite' },
-        @{ options = @{ Join = "ovis-join:2:$joinPayload" }; said = 'That is not an Ovis invite' },
-        @{ options = @{ Join = 'ovis-join:1:' + ('a' * 1100) }; said = 'That is not an Ovis invite' },
-        @{ options = @{ Join = "ovis-join:1:$joinPayload $joinPayload" }; said = 'That is not an Ovis invite' },
+        @{ options = @{ Join = 'not-an-invite' }; said = 'That is not an Pastir invite' },
+        @{ options = @{ Join = 'pastir-join:1:' }; said = 'That is not an Pastir invite' },
+        @{ options = @{ Join = "pastir-join:1:$joinPayload==" }; said = 'That is not an Pastir invite' },
+        @{ options = @{ Join = "pastir-join:2:$joinPayload" }; said = 'That is not an Pastir invite' },
+        @{ options = @{ Join = 'pastir-join:1:' + ('a' * 1100) }; said = 'That is not an Pastir invite' },
+        @{ options = @{ Join = "pastir-join:1:$joinPayload $joinPayload" }; said = 'That is not an Pastir invite' },
         @{ options = @{ Join = $joinLine; JoinFile = $inviteFile }; said = 'Give the invite one way only' },
         @{ options = @{ Join = $joinLine; Add = $true }; said = 'A join adds this PC with an invite, and -Add' },
         @{ options = @{ JoinFile = (Join-Path $ghStandIn 'no such invite.txt') }; said = '-JoinFile names no file you can read' },
@@ -1079,26 +1079,26 @@ exit /b 1
         $out = & $runJoin $case.options
         Assert ($out.Message.Contains($case.said) -and -not $out.Message.Contains($shown) -and $state.installs -eq $installs -and -not $out.Starts -and $state.joins.Count -eq 0) "An invite refused before installing ($($case.said)): $($out.Message)"
     } } finally { $env:CI = $givenCi }
-    # the same under OVIS_NO_OPEN (an install run for someone else, as the app's SSH installer runs it), even at a terminal
-    $givenNoOpen = $env:OVIS_NO_OPEN; $env:OVIS_NO_OPEN = '1'
-    try { $out = & $runJoin @{ JoinFile = $inviteFile } $atTerminal } finally { if ($null -eq $givenNoOpen) { Remove-Item Env:\OVIS_NO_OPEN } else { $env:OVIS_NO_OPEN = $givenNoOpen } }
-    Assert ($out.Message.StartsWith($nobodyToAnswer) -and $state.installs -eq $installs -and -not $out.Starts -and $state.joins.Count -eq 0) "A join with no account under OVIS_NO_OPEN must be refused before installing: $($out.Message)"
-    # a run refused with OVIS_ADD=1 leaves OVIS_JOIN for the run that follows; OVIS_JOIN of another shape is refused too
-    $env:OVIS_ADD = '1'; $env:OVIS_JOIN = $joinLine
-    try { $out = & $runJoin } finally { Remove-Item Env:\OVIS_ADD }
-    Assert ($out.Message.Contains('A join adds this PC with an invite') -and $env:OVIS_JOIN -eq $joinLine -and $state.installs -eq $installs) "OVIS_ADD=1 with OVIS_JOIN must be refused before installing, leaving OVIS_JOIN: $($out.Message)"
-    $env:OVIS_JOIN = "x$joinLine"
-    try { $out = & $runJoin } finally { Remove-Item Env:\OVIS_JOIN -ErrorAction SilentlyContinue }
-    Assert ($out.Message.Contains('That is not an Ovis invite') -and -not $out.Message.Contains($shown) -and $state.installs -eq $installs) "OVIS_JOIN of another shape must be refused before installing: $($out.Message)"
+    # the same under PASTIR_NO_OPEN (an install run for someone else, as the app's SSH installer runs it), even at a terminal
+    $givenNoOpen = $env:PASTIR_NO_OPEN; $env:PASTIR_NO_OPEN = '1'
+    try { $out = & $runJoin @{ JoinFile = $inviteFile } $atTerminal } finally { if ($null -eq $givenNoOpen) { Remove-Item Env:\PASTIR_NO_OPEN } else { $env:PASTIR_NO_OPEN = $givenNoOpen } }
+    Assert ($out.Message.StartsWith($nobodyToAnswer) -and $state.installs -eq $installs -and -not $out.Starts -and $state.joins.Count -eq 0) "A join with no account under PASTIR_NO_OPEN must be refused before installing: $($out.Message)"
+    # a run refused with PASTIR_ADD=1 leaves PASTIR_JOIN for the run that follows; PASTIR_JOIN of another shape is refused too
+    $env:PASTIR_ADD = '1'; $env:PASTIR_JOIN = $joinLine
+    try { $out = & $runJoin } finally { Remove-Item Env:\PASTIR_ADD }
+    Assert ($out.Message.Contains('A join adds this PC with an invite') -and $env:PASTIR_JOIN -eq $joinLine -and $state.installs -eq $installs) "PASTIR_ADD=1 with PASTIR_JOIN must be refused before installing, leaving PASTIR_JOIN: $($out.Message)"
+    $env:PASTIR_JOIN = "x$joinLine"
+    try { $out = & $runJoin } finally { Remove-Item Env:\PASTIR_JOIN -ErrorAction SilentlyContinue }
+    Assert ($out.Message.Contains('That is not an Pastir invite') -and -not $out.Message.Contains($shown) -and $state.installs -eq $installs) "PASTIR_JOIN of another shape must be refused before installing: $($out.Message)"
     $out = & $runJoin @{ Help = $true }
-    Assert (-not $out.Message -and $out.Said.StartsWith('usage: & ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) [-Add | -JoinFile <path>]') -and ($out.Said -replace '\s+', ' ').Contains('shows in the process list to every user of this PC, so use -JoinFile or OVIS_JOIN instead') -and $state.installs -eq $installs -and -not $out.Starts) "-Help must say each option and install nothing: $($out.Message) $($out.Said)"
+    Assert (-not $out.Message -and $out.Said.StartsWith('usage: & ([scriptblock]::Create((irm https://pastir.invalid/install.ps1))) [-Add | -JoinFile <path>]') -and ($out.Said -replace '\s+', ' ').Contains('shows in the process list to every user of this PC, so use -JoinFile or PASTIR_JOIN instead') -and $state.installs -eq $installs -and -not $out.Starts) "-Help must say each option and install nothing: $($out.Message) $($out.Said)"
     Remove-Item -LiteralPath $joinScript, $inviteFile -Force -ErrorAction SilentlyContinue
     $state.running = $true
-    Write-Host 'PASS the join: -JoinFile, -Join and OVIS_JOIN give ovis join the line in its environment alone, with -Account and no input or at a terminal; each failure said and failing the install; herdr never given the line; lines of another shape, two ways, a join with -Add, and one with no account where nobody can answer refused before installing; -Help'
+    Write-Host 'PASS the join: -JoinFile, -Join and PASTIR_JOIN give pastir join the line in its environment alone, with -Account and no input or at a terminal; each failure said and failing the install; herdr never given the line; lines of another shape, two ways, a join with -Add, and one with no account where nobody can answer refused before installing; -Help'
 
     # The launcher herdr's sign-in start and the task run, as Windows PowerShell runs it: written for a herdr in a folder
     # with an apostrophe, into a user folder outside ASCII (read whole only with its byte order mark), it starts herdr's
-    # server only while herdr lists Ovis's plugin and no server runs, and finds herdr by name once that one is gone
+    # server only while herdr lists Pastir's plugin and no server runs, and finds herdr by name once that one is gone
     $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $installer).Path, [ref]$null, [ref]$null)
     Invoke-Expression $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Write-HerdrLauncher' }, $true).Extent.Text
     $fakeHerdrDir = Join-Path $ghStandIn ("herdr's " + [char]0x2019 + 'bin ' + [char]0x6771 + [char]0x4eac)
@@ -1110,10 +1110,10 @@ if "%1"=="plugin" type "%~dp0plugins.json"
 if "%1"=="status" type "%~dp0status.json"
 exit /b 0
 '@
-    $ovisHome = Join-Path $ghStandIn ('user ' + [char]0x6771 + [char]0x4eac + '\ovis')
-    $herdrLauncher = Join-Path $ovisHome 'start-herdr.ps1'
+    $pastirHome = Join-Path $ghStandIn ('user ' + [char]0x6771 + [char]0x4eac + '\pastir')
+    $herdrLauncher = Join-Path $pastirHome 'start-herdr.ps1'
     $launcherCalls = Join-Path $fakeHerdrDir 'calls.txt'
-    $listed = '{"result":{"plugins":[{"plugin_id":"devswha.ovis"}]}}'
+    $listed = '{"result":{"plugins":[{"plugin_id":"devswha.pastir"}]}}'
     $launch = {
         param([string]$Plugins, [bool]$Running)
         Set-Content -LiteralPath (Join-Path $fakeHerdrDir 'plugins.json') -Encoding Ascii -Value $Plugins
@@ -1127,34 +1127,34 @@ exit /b 0
     Write-HerdrLauncher (Join-Path $fakeHerdrDir 'herdr.cmd')
     Assert ((Get-Content -LiteralPath $herdrLauncher -Encoding UTF8 -Raw).Contains([Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($fakeHerdrDir))) 'control: the launcher must name the herdr it was written for, both apostrophes doubled'
     $calls = & $launch $listed $false
-    Assert ($calls -eq 'plugin list --json,status server --json,server') "The launcher must start herdr's server where Ovis is installed and none runs: $calls"
+    Assert ($calls -eq 'plugin list --json,status server --json,server') "The launcher must start herdr's server where Pastir is installed and none runs: $calls"
     $calls = & $launch $listed $true
     Assert ($calls -eq 'plugin list --json,status server --json') "The launcher must leave a herdr that runs alone: $calls"
     $calls = & $launch '{"result":{"plugins":[]}}' $false
-    Assert ($calls -eq 'plugin list --json') "The launcher must start nothing once Ovis is not installed: $calls"
+    Assert ($calls -eq 'plugin list --json') "The launcher must start nothing once Pastir is not installed: $calls"
     Write-HerdrLauncher (Join-Path $ghStandIn 'gone\herdr.exe')
     $givenPath = $env:PATH; $env:PATH = "$fakeHerdrDir;$env:PATH"
     try { $calls = & $launch $listed $false } finally { $env:PATH = $givenPath }
     Assert ($calls -eq 'plugin list --json,status server --json,server') "The launcher must find herdr by name once the one it names is gone: $calls"
-    Remove-Item -LiteralPath (Split-Path $ovisHome), $fakeHerdrDir -Recurse -Force
-    Write-Host 'PASS the launcher of the sign-in start: starts herdr only with Ovis installed and none running, in a user folder outside ASCII, finding herdr by name once its path is gone'
+    Remove-Item -LiteralPath (Split-Path $pastirHome), $fakeHerdrDir -Recurse -Force
+    Write-Host 'PASS the launcher of the sign-in start: starts herdr only with Pastir installed and none running, in a user folder outside ASCII, finding herdr by name once its path is gone'
 
     # INSTALL.md's background command for agents, as Windows PowerShell runs it, the installer replaced: Start-Process
     # joins its arguments unquoted, so the command holds no double quote, and the log ends with install-exit=0 when the
     # installer ends, or with install-exit=1 after what it said when it throws
     $recipe = [regex]::Match((Get-Content -Raw (Join-Path $PSScriptRoot '..\INSTALL.md')), "(?m)^Start-Process powershell .* -ArgumentList '([^']*)'\r?$").Groups[1].Value
-    Assert ($recipe.Contains('irm https://ovis.sh/install.ps1 | iex') -and -not $recipe.Contains('"')) "control: INSTALL.md's recipe must run the installer, in one argument with no double quote: $recipe"
+    Assert ($recipe.Contains('irm https://pastir.invalid/install.ps1 | iex') -and -not $recipe.Contains('"')) "control: INSTALL.md's recipe must run the installer, in one argument with no double quote: $recipe"
     foreach ($case in @(@{ installer = 'Write-Output installed'; ends = 'install-exit=0' }, @{ installer = "throw 'the installer failed'"; ends = 'install-exit=1'; said = 'the installer failed' })) {
         $log = Join-Path $ghStandIn 'recipe.log'
         Remove-Item -LiteralPath $log, "$log.err" -Force -ErrorAction SilentlyContinue
-        $child = Microsoft.PowerShell.Management\Start-Process powershell -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList $recipe.Replace('irm https://ovis.sh/install.ps1 | iex', $case.installer) -PassThru
+        $child = Microsoft.PowerShell.Management\Start-Process powershell -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList $recipe.Replace('irm https://pastir.invalid/install.ps1 | iex', $case.installer) -PassThru
         Assert ($child.WaitForExit(60000)) "INSTALL.md's recipe must end ($($case.ends))"
         $lines = @(Get-Content -LiteralPath $log | Where-Object { "$_".Trim() })
         Assert ($lines.Count -and "$($lines[-1])".Trim() -eq $case.ends -and (-not $case.said -or ($lines -join "`n").Contains($case.said))) "INSTALL.md's recipe must end its log with $($case.ends): $($lines -join ' / ') / err: $(Get-Content -Raw -LiteralPath "$log.err" -ErrorAction SilentlyContinue)"
     }
     Write-Host 'PASS the agent recipe in INSTALL.md ends its log with install-exit=0 or install-exit=1'
 
-    # The e2e's -StopHerdr stops what runs (herdr, Ovis's port, the sign-in start): off a CI runner it refuses, at once
+    # The e2e's -StopHerdr stops what runs (herdr, Pastir's port, the sign-in start): off a CI runner it refuses, at once
     $givenCi = $env:CI; $givenActions = $env:GITHUB_ACTIONS
     Remove-Item Env:\CI, Env:\GITHUB_ACTIONS -ErrorAction SilentlyContinue
     # its error stream read as text: under Stop, Windows PowerShell would end this test at the child's first stderr line
@@ -1225,7 +1225,7 @@ exit /b 0
     $childFile = Join-Path $ghStandIn 'child.txt'
     Remove-Item -LiteralPath $childFile -Force -ErrorAction SilentlyContinue
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $answer = Invoke-GhApi 'user/starred/ovis-sh/ovis'
+    $answer = Invoke-GhApi 'user/starred/lazartravica/pastir'
     $elapsed = $clock.Elapsed.TotalSeconds
     $childPid = [int](Get-Content -LiteralPath $childFile -ErrorAction SilentlyContinue | Select-Object -First 1)
     Assert ($childPid -gt 0) 'control: the lingering stand-in must have started its child and named its PID'
@@ -1254,7 +1254,7 @@ public static class ImmediateGh {
     }
 }
 '@
-    $assignment = '[Ovis.GhJob]::Assign($job, $process.Handle)'
+    $assignment = '[Pastir.GhJob]::Assign($job, $process.Handle)'
     $orderedSource = $ghApi.Extent.Text.Replace("`r`n", "`n").Replace($assignment, '(Assign-TestGhJob $job $process)')
     Assert ($orderedSource -ne $ghApi.Extent.Text) 'control: interpose at the real job assignment boundary'
     function Assign-TestGhJob($Job, $Process) {
@@ -1262,13 +1262,13 @@ public static class ImmediateGh {
             Assert ($ready.WaitOne(5000)) 'control: the runnable shim must reach child-ready before assignment'
         }
         Assert (-not $ready.WaitOne(0)) 'regression: shim ran before job assignment'
-        [Ovis.GhJob]::Assign($Job, $Process.Handle)
+        [Pastir.GhJob]::Assign($Job, $Process.Handle)
     }
     $suspendedLaunch = @'
         if ($job -ne [IntPtr]::Zero) {
-            $process = [Ovis.GhJob]::StartSuspended($start.FileName, $start.Arguments)
+            $process = [Pastir.GhJob]::StartSuspended($start.FileName, $start.Arguments)
             if (-not (Assign-TestGhJob $job $process)) {
-                $null = [Ovis.GhJob]::CloseHandle($job); $job = [IntPtr]::Zero
+                $null = [Pastir.GhJob]::CloseHandle($job); $job = [IntPtr]::Zero
             }
             $process.Resume()
         } else {
@@ -1278,7 +1278,7 @@ public static class ImmediateGh {
     $runnableLaunch = @'
         $process = [Diagnostics.Process]::Start($start)
         if ($job -ne [IntPtr]::Zero -and -not (Assign-TestGhJob $job $process)) {
-            $null = [Ovis.GhJob]::CloseHandle($job); $job = [IntPtr]::Zero
+            $null = [Pastir.GhJob]::CloseHandle($job); $job = [IntPtr]::Zero
         }
 '@
     $runnableSource = $orderedSource.Replace($suspendedLaunch.Replace("`r`n", "`n"), $runnableLaunch)
@@ -1298,7 +1298,7 @@ public static class ImmediateGh {
             try {
                 Invoke-Expression $case.source
                 $clock = [Diagnostics.Stopwatch]::StartNew()
-                $answer = Invoke-GhApi 'user/starred/ovis-sh/ovis'
+                $answer = Invoke-GhApi 'user/starred/lazartravica/pastir'
                 Assert ($null -eq $answer -and $clock.Elapsed.TotalSeconds -lt 15) 'regression: immediate child must not keep the call waiting past its deadline'
                 Assert ($ready.WaitOne(0)) 'control: the resumed shim must have started its child'
                 $childPid = [int](Get-Content -LiteralPath $env:HERDR_TEST_GH_CHILD)
@@ -1328,7 +1328,7 @@ public static class ImmediateGh {
     # The release's binary, from a local release folder signed by a key made for this test. The installer trusts only
     # the key on its $releasePublicKey line, so the test runs a copy whose line names the test's key: nothing in the
     # shipped script reads a key from anywhere else.
-    $binaryScratch = Join-Path ([IO.Path]::GetTempPath()) "ovis-binary-install-$PID"
+    $binaryScratch = Join-Path ([IO.Path]::GetTempPath()) "pastir-binary-install-$PID"
     New-Item -ItemType Directory -Force -Path $binaryScratch | Out-Null
     $realBun = (Get-Command bun -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
     Assert ([bool]$realBun) 'The binary cases make their release folder with Bun (ci.yml sets it up before this test)'
@@ -1346,7 +1346,7 @@ for (const version of ["1.2.3", "1.2.4", "1.2.5", "1.2.6", "1.2.7"]) {
   const client = join(releases, `client-${version}`);
   mkdirSync(dir, { recursive: true });
   mkdirSync(client, { recursive: true });
-  for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `ovis-server ${version} for ${platform}\n`);
+  for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `pastir-server ${version} for ${platform}\n`);
   for (const build of PTY_ASSETS) writeFileSync(join(dir, ptyFile(build)), `pty host ${build}\n`);
   writeFileSync(join(client, "index.html"), `<!doctype html><title>${version}</title>`);
   if (Bun.spawnSync(["tar", "-czf", join(dir, DIST_ARCHIVE), "-C", client, "."]).exitCode !== 0) throw new Error("tar failed");
@@ -1366,8 +1366,8 @@ for (const [version, signer, schema] of [["1.2.8", key.privateKeyPem, null], ["1
   }
   const manifest = schema === null ? { version, sources: { server: "a".repeat(40), shared: "b".repeat(40) }, assets } : { schema, version, sources: { server: "a".repeat(40), shared: "b".repeat(40) }, assets };
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
-  writeFileSync(join(dir, "ovis-server.json"), bytes);
-  writeFileSync(join(dir, "ovis-server.json.sig"), `${sign(null, bytes, createPrivateKey(signer)).toString("base64")}\n`);
+  writeFileSync(join(dir, "pastir-server.json"), bytes);
+  writeFileSync(join(dir, "pastir-server.json.sig"), `${sign(null, bytes, createPrivateKey(signer)).toString("base64")}\n`);
 }
 console.log(key.publicKey);
 '@
@@ -1375,48 +1375,48 @@ console.log(key.publicKey);
     $testKey = "$(& $realBun $fixture $releaseDir (Join-Path $PSScriptRoot 'server-manifest.ts') | Select-Object -Last 1)".Trim()
     Assert ($LASTEXITCODE -eq 0 -and $testKey -match '^[A-Za-z0-9+/]{43}=$') "The release fixture must be made: $testKey"
     # v1.2.4's binary with one byte changed, the same size: only its SHA-256 can tell
-    $corrupt = Join-Path $releaseDir 'v1.2.4\ovis-server-windows-x64.exe'
+    $corrupt = Join-Path $releaseDir 'v1.2.4\pastir-server-windows-x64.exe'
     $bytes = [IO.File]::ReadAllBytes($corrupt); $bytes[3] = $bytes[3] -bxor 1; [IO.File]::WriteAllBytes($corrupt, $bytes)
     $shipped = Get-Content -Raw $installer
     $keyLine = [regex]::Match($shipped, '(?m)^\$releasePublicKey = ''[^'']+''(?=\r?$)').Value
     Assert ([bool]$keyLine) 'install.ps1 must pin its key on one $releasePublicKey line'
     $copy = Join-Path $binaryScratch 'install.ps1'
     # and whose release binary (a stand-in file here) is run as the stand-in bun runs a script: its status and its add
-    $binaryCli = '$ovisCli = @($exe, ''plugin'')'
+    $binaryCli = '$pastirCli = @($exe, ''plugin'')'
     Assert ($shipped.Contains($binaryCli)) 'control: the release binary is run through one command line'
-    # and which writes the ovis command, but not into this account's PATH
+    # and which writes the pastir command, but not into this account's PATH
     $pathWrite = "if ([Environment]::OSVersion.Platform -ne 'Win32NT') { return }"
-    Assert ($shipped.Contains($pathWrite)) 'control: the ovis command reaches the user PATH past one line'
-    Set-Content -LiteralPath $copy -Encoding UTF8 -Value $shipped.Replace($keyLine, "`$releasePublicKey = '$testKey'").Replace('[int]$WaitSeconds = 600', '[int]$WaitSeconds = 2').Replace($binaryCli, '$ovisCli = @(''bun'', $exe)').Replace($pathWrite, 'return')
-    $env:OVIS_FROM_SOURCE = ''
-    $env:OVIS_RELEASES_URL = ([Uri]$releaseDir).AbsoluteUri
+    Assert ($shipped.Contains($pathWrite)) 'control: the pastir command reaches the user PATH past one line'
+    Set-Content -LiteralPath $copy -Encoding UTF8 -Value $shipped.Replace($keyLine, "`$releasePublicKey = '$testKey'").Replace('[int]$WaitSeconds = 600', '[int]$WaitSeconds = 2').Replace($binaryCli, '$pastirCli = @(''bun'', $exe)').Replace($pathWrite, 'return')
+    $env:PASTIR_FROM_SOURCE = ''
+    $env:PASTIR_RELEASES_URL = ([Uri]$releaseDir).AbsoluteUri
     $env:LOCALAPPDATA = Join-Path $binaryScratch 'local app data'
     $state.installed = $false; $state.running = $false; $state.linkedRoot = ''; $state.herdrStarts = @()
-    $ovisHome = Join-Path $env:LOCALAPPDATA 'ovis'
-    $exe = Join-Path $ovisHome 'bin\ovis-server.exe'
+    $pastirHome = Join-Path $env:LOCALAPPDATA 'pastir'
+    $exe = Join-Path $pastirHome 'bin\pastir-server.exe'
     & $copy -Ref 'v1.2.3'
-    Assert ((Get-FileHash $exe).Hash -eq (Get-FileHash (Join-Path $releaseDir 'v1.2.3\ovis-server-windows-x64.exe')).Hash) 'The checked binary must be installed in bin'
-    Assert ((Get-Content -Raw (Join-Path $ovisHome 'bin\dist\index.html')) -match '1\.2\.3') 'The client must be unpacked beside it'
-    Assert ($state.linkedRoot -eq (Join-Path $ovisHome 'plugin') -and (Test-Path (Join-Path $ovisHome 'plugin\herdr-plugin.toml'))) 'The plugin that runs it must be linked into herdr'
-    # Ovis for Windows runs the plugin's commands through this run.ps1 (Setup.PluginCommandLine), in Windows PowerShell with
+    Assert ((Get-FileHash $exe).Hash -eq (Get-FileHash (Join-Path $releaseDir 'v1.2.3\pastir-server-windows-x64.exe')).Hash) 'The checked binary must be installed in bin'
+    Assert ((Get-Content -Raw (Join-Path $pastirHome 'bin\dist\index.html')) -match '1\.2\.3') 'The client must be unpacked beside it'
+    Assert ($state.linkedRoot -eq (Join-Path $pastirHome 'plugin') -and (Test-Path (Join-Path $pastirHome 'plugin\herdr-plugin.toml'))) 'The plugin that runs it must be linked into herdr'
+    # Pastir for Windows runs the plugin's commands through this run.ps1 (Setup.PluginCommandLine), in Windows PowerShell with
     # stdout and stderr piped: a command's first line and exit code decide its status, StoppedServer and a failed stop (#4006)
     $runCheck = Join-Path $binaryScratch 'run.ps1 as the app runs it'
     New-Item -ItemType Directory -Force -Path (Join-Path $runCheck 'plugin'), (Join-Path $runCheck 'bin') | Out-Null
-    Copy-Item -LiteralPath (Join-Path $ovisHome 'plugin\run.ps1') -Destination (Join-Path $runCheck 'plugin\run.ps1')
-    Add-Type -OutputType ConsoleApplication -OutputAssembly (Join-Path $runCheck 'bin\ovis-server.exe') -TypeDefinition @'
-public static class OvisServerStandIn {
+    Copy-Item -LiteralPath (Join-Path $pastirHome 'plugin\run.ps1') -Destination (Join-Path $runCheck 'plugin\run.ps1')
+    Add-Type -OutputType ConsoleApplication -OutputAssembly (Join-Path $runCheck 'bin\pastir-server.exe') -TypeDefinition @'
+public static class PastirServerStandIn {
     public static int Main(string[] args) {
         switch (string.Join(" ", args)) {
             case "plugin status": System.Console.Out.WriteLine("down http://127.0.0.1:7317 (pid 4242)"); System.Console.Error.WriteLine("on stderr"); return 0;
-            case "plugin stop": System.Console.Out.WriteLine("stopped Ovis (pid 4242)"); return 0;
-            case "plugin stop --if-down": System.Console.Out.WriteLine("Ovis already running at http://127.0.0.1:7317"); return 0;
-            case "plugin stop --refused": System.Console.Error.WriteLine("could not verify the recorded Ovis process; it was left running and its pid file was kept"); return 1;
+            case "plugin stop": System.Console.Out.WriteLine("stopped Pastir (pid 4242)"); return 0;
+            case "plugin stop --if-down": System.Console.Out.WriteLine("Pastir already running at http://127.0.0.1:7317"); return 0;
+            case "plugin stop --refused": System.Console.Error.WriteLine("could not verify the recorded Pastir process; it was left running and its pid file was kept"); return 1;
             default: System.Console.Error.WriteLine("unexpected: " + string.Join(" ", args)); return 9;
         }
     }
 }
 '@
-    foreach ($case in @(@('status', 0, 'down http://127.0.0.1:7317 (pid 4242)'), @('stop', 0, 'stopped Ovis (pid 4242)'), @('stop --if-down', 0, 'Ovis already running at http://127.0.0.1:7317'), @('stop --refused', 1, 'could not verify the recorded Ovis process; it was left running and its pid file was kept'))) {
+    foreach ($case in @(@('status', 0, 'down http://127.0.0.1:7317 (pid 4242)'), @('stop', 0, 'stopped Pastir (pid 4242)'), @('stop --if-down', 0, 'Pastir already running at http://127.0.0.1:7317'), @('stop --refused', 1, 'could not verify the recorded Pastir process; it was left running and its pid file was kept'))) {
         # as Run.Program starts it: cmd.exe, the command line Setup.PluginCommandLine gives, stderr into the same pipe
         $info = New-Object Diagnostics.ProcessStartInfo 'cmd.exe', ('/d /c "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + (Join-Path $runCheck 'plugin\run.ps1') + '" ' + $case[0] + ' 2>&1"')
         $info.UseShellExecute = $false; $info.RedirectStandardOutput = $true; $info.CreateNoWindow = $true
@@ -1425,14 +1425,14 @@ public static class OvisServerStandIn {
         Assert ($process.ExitCode -eq $case[1] -and $first -eq $case[2]) "run.ps1 $($case[0]), as the app runs it, must exit $($case[1]) with first line '$($case[2])': exit $($process.ExitCode), said: $said"
     }
     Write-Host 'PASS run.ps1: status and stop answer through Windows PowerShell with their pipes, by first line and exit code'
-    Assert (($state.herdrStarts -join ',') -eq 'desktop' -and $state.runValue -eq "`"$powershellExe`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $ovisHome 'start-herdr.ps1')`"") "The release's binary must start herdr where it was stopped, with its sign-in start: $($state.herdrStarts -join ',') $($state.runValue)"
+    Assert (($state.herdrStarts -join ',') -eq 'desktop' -and $state.runValue -eq "`"$powershellExe`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $pastirHome 'start-herdr.ps1')`"") "The release's binary must start herdr where it was stopped, with its sign-in start: $($state.herdrStarts -join ',') $($state.runValue)"
     $state.adds = @()
     $again = & $copy -Ref 'v1.2.3' -Account 'acct_bin' 6>&1 | Out-String
     Assert ($again -match 'nothing to do') "A second run must have nothing to do: $again"
     Assert (($state.adds -join '|') -eq 'add --account acct_bin <piped 0>') "On the release's binary, -Account must run its add: $($state.adds -join '|') $again"
-    Remove-Item -LiteralPath (Join-Path $ovisHome 'bin\dist\index.html')
+    Remove-Item -LiteralPath (Join-Path $pastirHome 'bin\dist\index.html')
     $restored = & $copy -Ref 'v1.2.3' 6>&1 | Out-String
-    Assert ($restored -notmatch 'nothing to do' -and ((Get-Content -Raw (Join-Path $ovisHome 'bin\dist\index.html')) -match '1\.2\.3')) "A missing client must be installed again: $restored"
+    Assert ($restored -notmatch 'nothing to do' -and ((Get-Content -Raw (Join-Path $pastirHome 'bin\dist\index.html')) -match '1\.2\.3')) "A missing client must be installed again: $restored"
     $kept = (Get-FileHash $exe).Hash
     foreach ($case in @(@('v1.2.4', 'does not match its SHA-256'), @('v1.2.5', 'not a valid signature'), @('v1.2.6', 'is for version 1\.2\.2, not 1\.2\.6'))) {
         $message = ''
@@ -1440,11 +1440,11 @@ public static class OvisServerStandIn {
         Assert ($message -match $case[1] -and $message -match 'nothing was changed') "$($case[0]) must be refused, saying why: $message"
         Assert ((Get-FileHash $exe).Hash -eq $kept) "$($case[0]) must leave the installed binary as it was"
     }
-    $env:OVIS_RELEASES_URL = 'http://mirror.example/ovis'
+    $env:PASTIR_RELEASES_URL = 'http://mirror.example/pastir'
     $message = ''
     try { & $copy -Ref 'v1.2.3' } catch { $message = $_.Exception.Message }
-    Assert ($message -match 'OVIS_RELEASES_URL') "Plain http must be refused: $message"
-    $env:OVIS_RELEASES_URL = ([Uri]$releaseDir).AbsoluteUri
+    Assert ($message -match 'PASTIR_RELEASES_URL') "Plain http must be refused: $message"
+    $env:PASTIR_RELEASES_URL = ([Uri]$releaseDir).AbsoluteUri
     $message = ''
     try { & $installer -Ref 'v1.2.4' 6>&1 | Out-Null } catch { $message = $_.Exception.Message }
     Assert ($message -match 'not a valid signature') "The shipped installer must refuse a release its pinned key did not sign: $message"
@@ -1452,7 +1452,7 @@ public static class OvisServerStandIn {
     $before = @($state.installed, $state.running, $state.linkedRoot)
     $state.installed = $false; $state.running = $false; $state.linkedRoot = ''
     $old = & { try { & $copy -Ref 'v1.2.8' } catch { "THREW $($_.Exception.Message)" } } *>&1 | Out-String
-    Assert ($old -match "v1\.2\.8's signed ovis-server\.json has the shape from before this installer" -and $old -match 'ships no compiled server, so it is installed from source') "An old-shape release must go to source: $old"
+    Assert ($old -match "v1\.2\.8's signed pastir-server\.json has the shape from before this installer" -and $old -match 'ships no compiled server, so it is installed from source') "An old-shape release must go to source: $old"
     Assert ((Get-FileHash $exe).Hash -eq $kept) 'An old-shape release must not touch the installed binary'
     Assert ($state.ref -eq 'v1.2.8' -and $state.pluginSource -eq '') "A release tag must be built as its release says, not forced to source (herdr's build was told '$($state.pluginSource)')"
     $message = ''; $state.installed = $false; $state.linkedRoot = ''
@@ -1462,27 +1462,27 @@ public static class OvisServerStandIn {
     try { & $copy -Ref 'v1.3.0' } catch { $message = $_.Exception.Message }
     Assert ($message -match 'schema this installer does not know') "A manifest of schema 2 must be refused: $message"
     $state.installed, $state.running, $state.linkedRoot = $before
-    $env:OVIS_FROM_SOURCE = '1'; $env:LOCALAPPDATA = $testLocalAppData; Remove-Item Env:\OVIS_RELEASES_URL
+    $env:PASTIR_FROM_SOURCE = '1'; $env:LOCALAPPDATA = $testLocalAppData; Remove-Item Env:\PASTIR_RELEASES_URL
     $state.linkedRoot = ''; $state.running = $true
     Write-Host 'PASS the release binary: installed and linked once checked, nothing to do again; a release of the old manifest shape goes to source; a corrupt binary, another key, another version and plain http refused, leaving the install as it was'
 
-    $env:OVIS_FROM_SOURCE = ''
-    $env:OVIS_RELEASES_URL = ([Uri]$releaseDir).AbsoluteUri
+    $env:PASTIR_FROM_SOURCE = ''
+    $env:PASTIR_RELEASES_URL = ([Uri]$releaseDir).AbsoluteUri
     $env:LOCALAPPDATA = Join-Path $binaryScratch 'lock app data'
     $state.installed = $false; $state.running = $false; $state.linkedRoot = ''
-    $ovisHome = Join-Path $env:LOCALAPPDATA 'ovis'
-    $lock = Join-Path $ovisHome '.install.lock'
+    $pastirHome = Join-Path $env:LOCALAPPDATA 'pastir'
+    $lock = Join-Path $pastirHome '.install.lock'
     New-Item -ItemType Directory -Force -Path $lock | Out-Null
     Set-Content -LiteralPath (Join-Path $lock 'pid') -Value $PID -Encoding Ascii
     $message = ''
     try { & $copy -Ref 'v1.2.3' } catch { $message = $_.Exception.Message }
-    Assert ($message -match "another install is running in .* \(pid $PID\)" -and -not (Test-Path (Join-Path $ovisHome 'bin'))) "A live holder's lock must be waited out and named: $message"
+    Assert ($message -match "another install is running in .* \(pid $PID\)" -and -not (Test-Path (Join-Path $pastirHome 'bin'))) "A live holder's lock must be waited out and named: $message"
     Assert ((Get-Content -LiteralPath (Join-Path $lock 'pid')) -eq "$PID") 'A live holder keeps its lock'
     $gone = [Diagnostics.Process]::Start((New-Object Diagnostics.ProcessStartInfo -Property @{ FileName = "$env:SystemRoot\System32\cmd.exe"; Arguments = '/c exit'; UseShellExecute = $false; CreateNoWindow = $true }))
     $gone.WaitForExit()
     Set-Content -LiteralPath (Join-Path $lock 'pid') -Value $gone.Id -Encoding Ascii
     & $copy -Ref 'v1.2.3'
-    Assert ((Test-Path (Join-Path $ovisHome 'bin\ovis-server.exe')) -and -not (Test-Path $lock)) 'A dead holder''s lock must be taken over'
+    Assert ((Test-Path (Join-Path $pastirHome 'bin\pastir-server.exe')) -and -not (Test-Path $lock)) 'A dead holder''s lock must be taken over'
     $runner = Join-Path $binaryScratch 'install-runner.ps1'
     Set-Content -LiteralPath $runner -Encoding UTF8 -Value @'
 param([string]$Installer, [string]$Version, [string]$Barrier)
@@ -1490,13 +1490,13 @@ $ErrorActionPreference = 'Stop'
 $source = Get-Content -Raw -LiteralPath $Installer
 $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$null, [ref]$null)
 foreach ($definition in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) { . ([scriptblock]::Create($definition.Extent.Text)) }
-$ovisHome = Join-Path $env:LOCALAPPDATA 'ovis'
+$pastirHome = Join-Path $env:LOCALAPPDATA 'pastir'
 $releasePublicKey = [regex]::Match($source, "(?m)^\`$releasePublicKey = '([^']+)'").Groups[1].Value
 while (-not (Test-Path -LiteralPath $Barrier)) { Start-Sleep -Milliseconds 10 }
-try { $null = Install-OvisBinary $Version; exit 0 } catch { Write-Output $_.Exception.Message; exit 1 }
+try { $null = Install-PastirBinary $Version; exit 0 } catch { Write-Output $_.Exception.Message; exit 1 }
 '@
     $hashes = @{}
-    foreach ($version in '1.2.3', '1.2.7') { $hashes[(Get-FileHash (Join-Path $releaseDir "v$version\ovis-server-windows-x64.exe")).Hash] = $version }
+    foreach ($version in '1.2.3', '1.2.7') { $hashes[(Get-FileHash (Join-Path $releaseDir "v$version\pastir-server-windows-x64.exe")).Hash] = $version }
     for ($pair = 0; $pair -lt 6; $pair++) {
         $barrier = Join-Path $binaryScratch "barrier-$pair"
         $versions = if ($pair % 2) { '1.2.3', '1.2.7' } else { '1.2.7', '1.2.3' }
@@ -1510,15 +1510,15 @@ try { $null = Install-OvisBinary $Version; exit 0 } catch { Write-Output $_.Exce
         Set-Content -LiteralPath $barrier -Value ''
         $said = foreach ($child in $children) { $child.StandardOutput.ReadToEnd(); $child.WaitForExit() }
         Assert (@($children | Where-Object { $_.ExitCode -eq 0 }).Count -ge 1) "Pair ${pair}: at least one install must succeed: $said"
-        $running = $hashes[(Get-FileHash (Join-Path $ovisHome 'bin\ovis-server.exe')).Hash]
-        Assert ($running -and ((Get-Content -Raw (Join-Path $ovisHome 'bin\dist\index.html')) -match [regex]::Escape($running))) "Pair ${pair}: bin must hold one whole release: $said"
+        $running = $hashes[(Get-FileHash (Join-Path $pastirHome 'bin\pastir-server.exe')).Hash]
+        Assert ($running -and ((Get-Content -Raw (Join-Path $pastirHome 'bin\dist\index.html')) -match [regex]::Escape($running))) "Pair ${pair}: bin must hold one whole release: $said"
         Assert (-not (Test-Path $lock)) "Pair ${pair}: the lock must be released"
     }
     $state.linkedRoot = ''; $state.running = $true
-    $env:OVIS_FROM_SOURCE = '1'; $env:LOCALAPPDATA = $testLocalAppData; Remove-Item Env:\OVIS_RELEASES_URL
+    $env:PASTIR_FROM_SOURCE = '1'; $env:LOCALAPPDATA = $testLocalAppData; Remove-Item Env:\PASTIR_RELEASES_URL
     Write-Host 'PASS one install at a time: a live holder waited out and named, a dead holder''s lock taken over, overlapping installs in two processes leave one whole release'
 
-    # Ovis on herdr-core with no herdr (#4299): the release outside herdr's plugins, its settings, a sign-in start of its
+    # Pastir on herdr-core with no herdr (#4299): the release outside herdr's plugins, its settings, a sign-in start of its
     # own, started in the desktop; a herdr plugin switched to herdr-core moved to it with its settings, or refused,
     # changing nothing, where other settings are there already. herdr-core is a stand-in that answers --version alone.
     $hcExe = Join-Path $binaryScratch 'hc stand-in\hc.exe'
@@ -1531,29 +1531,29 @@ public static class HcStandIn {
     }
 }
 '@
-    $env:OVIS_FROM_SOURCE = ''; $env:OVIS_RELEASES_URL = ([Uri]$releaseDir).AbsoluteUri; $env:OVIS_HC_BIN = $hcExe
+    $env:PASTIR_FROM_SOURCE = ''; $env:PASTIR_RELEASES_URL = ([Uri]$releaseDir).AbsoluteUri; $env:PASTIR_HC_BIN = $hcExe
     $coreRun = { param([string]$Name) $env:LOCALAPPDATA = Join-Path $binaryScratch "$Name app data"; $env:USERPROFILE = Join-Path $binaryScratch "$Name profile"; $state.coreStops = @(); $state.herdrStarts = @(); $state.coreDown = $true; $state.coreRunValue = $null; $state.corePidBirth = $null }
     & $coreRun 'core'
-    $env:OVIS_RUNTIME = 'herdr-core'; $state.installed = $false; $state.linkedRoot = ''; $state.runValue = $null
+    $env:PASTIR_RUNTIME = 'herdr-core'; $state.installed = $false; $state.linkedRoot = ''; $state.runValue = $null
     $said = & $copy -Ref 'v1.2.3' 6>&1 | Out-String
-    $ovisHome = Join-Path $env:LOCALAPPDATA 'ovis'
-    $settings = Join-Path $env:USERPROFILE '.config\ovis\env'
-    $launcherFile = Join-Path $ovisHome 'start-ovis.ps1'
-    Assert ((Test-Path (Join-Path $ovisHome 'bin\ovis-server.exe')) -and -not $state.linkedRoot -and -not (Test-Path (Join-Path $ovisHome 'plugin'))) "On herdr-core the release must be installed with no herdr plugin: $said"
-    Assert (([IO.File]::ReadAllText($settings)) -ceq "OVIS_RUNTIME=herdr-core`nOVIS_HC_BIN=$hcExe`n" -and (Get-Content -Raw (Join-Path $ovisHome 'runtime')).Trim() -eq 'herdr-core') "The runtime and its hc must be written to Ovis's settings: $([IO.File]::ReadAllText($settings))"
+    $pastirHome = Join-Path $env:LOCALAPPDATA 'pastir'
+    $settings = Join-Path $env:USERPROFILE '.config\pastir\env'
+    $launcherFile = Join-Path $pastirHome 'start-pastir.ps1'
+    Assert ((Test-Path (Join-Path $pastirHome 'bin\pastir-server.exe')) -and -not $state.linkedRoot -and -not (Test-Path (Join-Path $pastirHome 'plugin'))) "On herdr-core the release must be installed with no herdr plugin: $said"
+    Assert (([IO.File]::ReadAllText($settings)) -ceq "PASTIR_RUNTIME=herdr-core`nPASTIR_HC_BIN=$hcExe`n" -and (Get-Content -Raw (Join-Path $pastirHome 'runtime')).Trim() -eq 'herdr-core') "The runtime and its hc must be written to Pastir's settings: $([IO.File]::ReadAllText($settings))"
     $oldCoreRunValue = "`"$powershellExe`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcherFile`""
-    Assert ($state.coreRunValue -eq "$oldCoreRunValue -AtSignIn" -and $null -eq $state.runValue) "Ovis, not herdr, must start with retries at sign-in: $($state.coreRunValue) / $($state.runValue)"
+    Assert ($state.coreRunValue -eq "$oldCoreRunValue -AtSignIn" -and $null -eq $state.runValue) "Pastir, not herdr, must start with retries at sign-in: $($state.coreRunValue) / $($state.runValue)"
     $launcherText = Get-Content -Raw $launcherFile
-    Assert ($launcherText.Contains("HERDR_PLUGIN_CONFIG_DIR = '$(Join-Path $env:USERPROFILE '.config\ovis')'") -and $launcherText.Contains("HERDR_PLUGIN_STATE_DIR = '$(Join-Path $env:USERPROFILE '.local\state\ovis')'")) "The sign-in start must name Ovis's own settings and state: $launcherText"
-    Assert ((Get-Content -Raw (Join-Path $ovisHome 'cmd\ovis.cmd')).Contains('set "HERDR_PLUGIN_CONFIG_DIR=%USERPROFILE%\.config\ovis"')) 'The ovis command must name the same settings'
-    Assert (($state.herdrStarts -join ',') -eq 'desktop') "Ovis must be started in the desktop: $($state.herdrStarts -join ',') $said"
-    Assert ($said -match 'starts at your sign-in' -and $said -notmatch 'herdr was started') "The closing lines must say Ovis starts at sign-in: $said"
-    # Exercise the generated script with stand-ins: no real Ovis process and no backoff sleeps.
+    Assert ($launcherText.Contains("HERDR_PLUGIN_CONFIG_DIR = '$(Join-Path $env:USERPROFILE '.config\pastir')'") -and $launcherText.Contains("HERDR_PLUGIN_STATE_DIR = '$(Join-Path $env:USERPROFILE '.local\state\pastir')'")) "The sign-in start must name Pastir's own settings and state: $launcherText"
+    Assert ((Get-Content -Raw (Join-Path $pastirHome 'cmd\pastir.cmd')).Contains('set "HERDR_PLUGIN_CONFIG_DIR=%USERPROFILE%\.config\pastir"')) 'The pastir command must name the same settings'
+    Assert (($state.herdrStarts -join ',') -eq 'desktop') "Pastir must be started in the desktop: $($state.herdrStarts -join ',') $said"
+    Assert ($said -match 'starts at your sign-in' -and $said -notmatch 'herdr was started') "The closing lines must say Pastir starts at sign-in: $said"
+    # Exercise the generated script with stand-ins: no real Pastir process and no backoff sleeps.
     & {
         $givenConfig = $env:HERDR_PLUGIN_CONFIG_DIR; $givenState = $env:HERDR_PLUGIN_STATE_DIR
         function Start-Process {
             param($FilePath, $ArgumentList, $WindowStyle, [switch]$PassThru, $ErrorAction)
-            Assert ($FilePath -eq (Join-Path $ovisHome 'bin\ovis-server.exe') -and ($ArgumentList -join ' ') -eq 'plugin start') "Unexpected launcher command: $FilePath $ArgumentList"
+            Assert ($FilePath -eq (Join-Path $pastirHome 'bin\pastir-server.exe') -and ($ArgumentList -join ' ') -eq 'plugin start') "Unexpected launcher command: $FilePath $ArgumentList"
             $calls.Add('start')
             # a negative code stands for a launch that fails, as Start-Process -ErrorAction Stop throws
             $code = $codes.Dequeue()
@@ -1576,73 +1576,73 @@ public static class HcStandIn {
                 $codes = [Collections.Generic.Queue[int]]::new([int[]]$case.Codes)
                 $options = if ($case.SignIn) { @{ AtSignIn = $true } } else { @{} }
                 & $launcherFile @options
-                Assert (($calls -join ',') -eq $case.Calls -and $LASTEXITCODE -eq $case.Exit) "Ovis start (sign-in=$($case.SignIn)): expected $($case.Calls) / exit $($case.Exit), got $($calls -join ',') / exit $LASTEXITCODE"
+                Assert (($calls -join ',') -eq $case.Calls -and $LASTEXITCODE -eq $case.Exit) "Pastir start (sign-in=$($case.SignIn)): expected $($case.Calls) / exit $($case.Exit), got $($calls -join ',') / exit $LASTEXITCODE"
             }
         } finally {
             $env:HERDR_PLUGIN_CONFIG_DIR = $givenConfig; $env:HERDR_PLUGIN_STATE_DIR = $givenState
         }
     }
-    Remove-Item Env:\OVIS_RUNTIME
+    Remove-Item Env:\PASTIR_RUNTIME
     $state.coreDown = $false; $state.herdrStarts = @()
     $state.coreRunValue = $oldCoreRunValue
     $again = & $copy -Ref 'v1.2.3' 6>&1 | Out-String
-    Assert ($again -match 'nothing to do' -and -not $state.herdrStarts -and ([IO.File]::ReadAllText($settings)) -ceq "OVIS_RUNTIME=herdr-core`nOVIS_HC_BIN=$hcExe`n") "A rerun must stay on herdr-core and start nothing that runs: $again"
-    Assert ($state.coreRunValue -eq "$oldCoreRunValue -AtSignIn") 'A rerun must upgrade the previous Ovis sign-in start in place'
+    Assert ($again -match 'nothing to do' -and -not $state.herdrStarts -and ([IO.File]::ReadAllText($settings)) -ceq "PASTIR_RUNTIME=herdr-core`nPASTIR_HC_BIN=$hcExe`n") "A rerun must stay on herdr-core and start nothing that runs: $again"
+    Assert ($state.coreRunValue -eq "$oldCoreRunValue -AtSignIn") 'A rerun must upgrade the previous Pastir sign-in start in place'
     $null = & $copy -Ref 'v1.2.3' -NoService
-    Assert ($null -eq $state.coreRunValue -and -not $state.herdrStarts) '-NoService must remove the new Ovis sign-in start without starting Ovis again'
+    Assert ($null -eq $state.coreRunValue -and -not $state.herdrStarts) '-NoService must remove the new Pastir sign-in start without starting Pastir again'
     $message = ''
     try { & $copy -Ref 'feat/windows-install' } catch { $message = $_.Exception.Message }
-    Assert ($message -match 'OVIS_RUNTIME=herdr') "A branch must be refused on herdr-core: $message"
+    Assert ($message -match 'PASTIR_RUNTIME=herdr') "A branch must be refused on herdr-core: $message"
 
     & $coreRun 'move'
-    $pluginConfig = Join-Path $ghStandIn 'config\devswha.ovis'
+    $pluginConfig = Join-Path $ghStandIn 'config\devswha.pastir'
     New-Item -ItemType Directory -Force -Path $pluginConfig | Out-Null
-    [IO.File]::WriteAllText((Join-Path $pluginConfig 'env'), "OVIS_TOKEN=kept`nOVIS_RUNTIME=herdr-core`n")
-    $herdrStartValue = "`"$powershellExe`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $env:LOCALAPPDATA 'ovis\start-herdr.ps1')`""
-    $state.installed = $false; $state.linkedRoot = Join-Path $env:LOCALAPPDATA 'ovis\plugin'; $state.runValue = $herdrStartValue
+    [IO.File]::WriteAllText((Join-Path $pluginConfig 'env'), "PASTIR_TOKEN=kept`nPASTIR_RUNTIME=herdr-core`n")
+    $herdrStartValue = "`"$powershellExe`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $env:LOCALAPPDATA 'pastir\start-herdr.ps1')`""
+    $state.installed = $false; $state.linkedRoot = Join-Path $env:LOCALAPPDATA 'pastir\plugin'; $state.runValue = $herdrStartValue
     $moved = & $copy -Ref 'v1.2.3' 6>&1 | Out-String
-    $settings = Join-Path $env:USERPROFILE '.config\ovis\env'
-    Assert (-not $state.linkedRoot -and ($state.coreStops -join '|') -eq (Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.ovis')) "The plugin's server must be stopped with herdr's state dir, and the plugin uninstalled: $($state.coreStops -join '|') $moved"
-    Assert (([IO.File]::ReadAllText($settings)) -ceq "OVIS_TOKEN=kept`nOVIS_RUNTIME=herdr-core`nOVIS_HC_BIN=$hcExe`n") "The plugin's settings must come along: $([IO.File]::ReadAllText($settings))"
-    Assert ($null -eq $state.runValue -and $state.coreRunValue) "herdr's sign-in start must give way to Ovis's: $($state.runValue) / $($state.coreRunValue)"
+    $settings = Join-Path $env:USERPROFILE '.config\pastir\env'
+    Assert (-not $state.linkedRoot -and ($state.coreStops -join '|') -eq (Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.pastir')) "The plugin's server must be stopped with herdr's state dir, and the plugin uninstalled: $($state.coreStops -join '|') $moved"
+    Assert (([IO.File]::ReadAllText($settings)) -ceq "PASTIR_TOKEN=kept`nPASTIR_RUNTIME=herdr-core`nPASTIR_HC_BIN=$hcExe`n") "The plugin's settings must come along: $([IO.File]::ReadAllText($settings))"
+    Assert ($null -eq $state.runValue -and $state.coreRunValue) "herdr's sign-in start must give way to Pastir's: $($state.runValue) / $($state.coreRunValue)"
 
     & $coreRun 'refused'
-    New-Item -ItemType Directory -Force -Path (Join-Path $env:USERPROFILE '.config\ovis') | Out-Null
-    [IO.File]::WriteAllText((Join-Path $env:USERPROFILE '.config\ovis\env'), "OVIS_TOKEN=other`n")
-    $state.linkedRoot = Join-Path $env:LOCALAPPDATA 'ovis\plugin'; $state.runValue = $herdrStartValue
+    New-Item -ItemType Directory -Force -Path (Join-Path $env:USERPROFILE '.config\pastir') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $env:USERPROFILE '.config\pastir\env'), "PASTIR_TOKEN=other`n")
+    $state.linkedRoot = Join-Path $env:LOCALAPPDATA 'pastir\plugin'; $state.runValue = $herdrStartValue
     $message = ''
     try { & $copy -Ref 'v1.2.3' } catch { $message = $_.Exception.Message }
-    Assert ($message -match 'holds other settings' -and $message -match 'Nothing was changed' -and $state.linkedRoot -and -not (Test-Path (Join-Path $env:LOCALAPPDATA 'ovis\bin')) -and -not $state.coreStops -and $state.runValue) "Other settings must refuse the move before anything changes: $message"
+    Assert ($message -match 'holds other settings' -and $message -match 'Nothing was changed' -and $state.linkedRoot -and -not (Test-Path (Join-Path $env:LOCALAPPDATA 'pastir\bin')) -and -not $state.coreStops -and $state.runValue) "Other settings must refuse the move before anything changes: $message"
     # the same token but for its case is another token
-    [IO.File]::WriteAllText((Join-Path $env:USERPROFILE '.config\ovis\env'), "OVIS_TOKEN=KEPT`n")
+    [IO.File]::WriteAllText((Join-Path $env:USERPROFILE '.config\pastir\env'), "PASTIR_TOKEN=KEPT`n")
     $message = ''
     try { & $copy -Ref 'v1.2.3' } catch { $message = $_.Exception.Message }
     Assert ($message -match 'holds other settings' -and $state.linkedRoot) "A token that differs in case must refuse the move: $message"
     # a plugin on herdr-core asked to install from source is refused, not moved to the release
-    Remove-Item -LiteralPath (Join-Path $env:USERPROFILE '.config\ovis\env')
-    $env:OVIS_FROM_SOURCE = '1'
+    Remove-Item -LiteralPath (Join-Path $env:USERPROFILE '.config\pastir\env')
+    $env:PASTIR_FROM_SOURCE = '1'
     $message = ''
     try { & $copy -Ref 'v1.2.3' } catch { $message = $_.Exception.Message }
     Assert ($message -match 'not a branch or its sources' -and $state.linkedRoot -and -not $state.coreStops) "A source install must not move the plugin to herdr-core: $message"
-    $env:OVIS_FROM_SOURCE = ''
+    $env:PASTIR_FROM_SOURCE = ''
     # a plugin on herdr's terminals stays a plugin where herdr-core answers, and is told how to move
     & $coreRun 'kept'
-    [IO.File]::WriteAllText((Join-Path $pluginConfig 'env'), "OVIS_TOKEN=kept`n")
-    $state.linkedRoot = Join-Path $env:LOCALAPPDATA 'ovis\plugin'; $state.runValue = $null; $state.running = $true; $state.coreDown = $false
+    [IO.File]::WriteAllText((Join-Path $pluginConfig 'env'), "PASTIR_TOKEN=kept`n")
+    $state.linkedRoot = Join-Path $env:LOCALAPPDATA 'pastir\plugin'; $state.runValue = $null; $state.running = $true; $state.coreDown = $false
     $kept = & $copy -Ref 'v1.2.3' 6>&1 | Out-String
-    Assert ($state.linkedRoot -and -not $state.coreStops -and -not $state.coreRunValue -and -not (Test-Path (Join-Path $env:LOCALAPPDATA 'ovis\runtime')) -and $kept -match 'switch in Settings > About > Terminals') "A plugin on herdr's terminals must stay a plugin: $kept"
+    Assert ($state.linkedRoot -and -not $state.coreStops -and -not $state.coreRunValue -and -not (Test-Path (Join-Path $env:LOCALAPPDATA 'pastir\runtime')) -and $kept -match 'switch in Settings > About > Terminals') "A plugin on herdr's terminals must stay a plugin: $kept"
     # a plugin switched to herdr-core in Settings saves that in the state dir and for the port its own settings name
     & $coreRun 'own state'
-    $ownState = Join-Path $env:USERPROFILE 'ovis state'
+    $ownState = Join-Path $env:USERPROFILE 'pastir state'
     New-Item -ItemType Directory -Force -Path $ownState | Out-Null
     [IO.File]::WriteAllText((Join-Path $ownState 'runtime-7400.json'), '{"runtime":"herdr-core","previous":"herdr"}')
-    [IO.File]::WriteAllText((Join-Path $pluginConfig 'env'), "OVIS_TOKEN=kept`nOVIS_STATE_DIR=$ownState`nPORT=07400`n")
-    $state.linkedRoot = Join-Path $env:LOCALAPPDATA 'ovis\plugin'; $state.runValue = $null; $state.running = $true; $state.coreDown = $true
+    [IO.File]::WriteAllText((Join-Path $pluginConfig 'env'), "PASTIR_TOKEN=kept`nPASTIR_STATE_DIR=$ownState`nPORT=07400`n")
+    $state.linkedRoot = Join-Path $env:LOCALAPPDATA 'pastir\plugin'; $state.runValue = $null; $state.running = $true; $state.coreDown = $true
     $moved = try { & $copy -Ref 'v1.2.3' 6>&1 | Out-String } catch { "$_" }
-    Assert (-not $state.linkedRoot -and $state.coreRunValue -and (Get-Content -Raw (Join-Path $env:LOCALAPPDATA 'ovis\runtime')).Trim() -eq 'herdr-core') "A plugin switched to herdr-core with a state dir of its own must be moved: $moved"
+    Assert (-not $state.linkedRoot -and $state.coreRunValue -and (Get-Content -Raw (Join-Path $env:LOCALAPPDATA 'pastir\runtime')).Trim() -eq 'herdr-core') "A plugin switched to herdr-core with a state dir of its own must be moved: $moved"
     $state.linkedRoot = ''; $state.running = $true; $state.coreDown = $false; $state.runValue = $null; $state.coreRunValue = $null
-    $env:OVIS_RUNTIME = 'herdr'; Remove-Item Env:\OVIS_HC_BIN
-    $env:OVIS_FROM_SOURCE = '1'; $env:LOCALAPPDATA = $testLocalAppData; $env:USERPROFILE = $originalUserProfile; Remove-Item Env:\OVIS_RELEASES_URL
+    $env:PASTIR_RUNTIME = 'herdr'; Remove-Item Env:\PASTIR_HC_BIN
+    $env:PASTIR_FROM_SOURCE = '1'; $env:LOCALAPPDATA = $testLocalAppData; $env:USERPROFILE = $originalUserProfile; Remove-Item Env:\PASTIR_RELEASES_URL
     Remove-Item -LiteralPath $pluginConfig -Recurse -Force
     Write-Host 'PASS herdr-core: installed with no herdr plugin, its runtime and hc in its settings, started now and at sign-in; a plugin on herdr-core moved with its settings; other settings refuse the move'
 
@@ -1678,12 +1678,12 @@ public static class HcStandIn {
     $env:PATH = $originalPath
     $env:LOCALAPPDATA = $originalLocalAppData
     $env:USERPROFILE = $originalUserProfile
-    $env:OVIS_FROM_SOURCE = $originalFromSource
-    $env:OVIS_RUNTIME = $originalRuntime
-    $env:OVIS_HC_BIN = $originalHcBin
+    $env:PASTIR_FROM_SOURCE = $originalFromSource
+    $env:PASTIR_RUNTIME = $originalRuntime
+    $env:PASTIR_HC_BIN = $originalHcBin
     if ($null -eq $originalStateHome) { Remove-Item Env:\XDG_STATE_HOME -ErrorAction SilentlyContinue } else { $env:XDG_STATE_HOME = $originalStateHome }
     $env:XDG_CONFIG_HOME = $originalConfigHome
-    Remove-Item Env:\OVIS_RELEASES_URL -ErrorAction SilentlyContinue
+    Remove-Item Env:\PASTIR_RELEASES_URL -ErrorAction SilentlyContinue
     if ($binaryScratch) { Remove-Item -LiteralPath $binaryScratch -Recurse -Force -ErrorAction SilentlyContinue }
     if ($herdrStandIn) { Set-Item Function:\herdr $herdrStandIn }
     if ($serverChild) { Stop-Process -Id $serverChild.Id -Force -ErrorAction SilentlyContinue }

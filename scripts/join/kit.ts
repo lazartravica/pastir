@@ -18,7 +18,7 @@ import joinScript from "./join.sh" with { type: "text" };
 const REPO = resolve(import.meta.dir, "..", "..");
 
 const ORIGINS = "--url <https:// or file:// address of the kit folder> --relay <wss://...> --account <https://...> --app <https://...>";
-const USAGE = `usage: bun scripts/join/kit.ts make --server <ovis-server> --pty <ovis-pty-sidecar> --out <dir> [--test-kit] ${ORIGINS}\n       bun scripts/join/kit.ts line --kit <dir> ${ORIGINS}`;
+const USAGE = `usage: bun scripts/join/kit.ts make --server <pastir-server> --pty <pastir-pty-sidecar> --out <dir> [--test-kit] ${ORIGINS}\n       bun scripts/join/kit.ts line --kit <dir> ${ORIGINS}`;
 
 export class KitError extends Error {
   constructor(message: string) {
@@ -39,7 +39,7 @@ export interface KitOptions extends Origins {
   readonly pty: string;
   readonly out: string;
   /** a kit for the join's container tests only: it carries TEST-KIT, listed in SHA256SUMS, without which join.sh ignores its
-   * test switches (OVIS_JOIN_TEST_PLAIN_SERVER, OVIS_JOIN_TEST_ADD_DONE) */
+   * test switches (PASTIR_JOIN_TEST_PLAIN_SERVER, PASTIR_JOIN_TEST_ADD_DONE) */
   readonly testKit?: boolean;
 }
 
@@ -53,7 +53,7 @@ export interface Kit {
 /** The marker of a kit made for the join's container tests (make --test-kit); join.sh honours its test switches only with it. */
 export const TEST_KIT = "TEST-KIT";
 /** The kit's files, by the names SHA256SUMS lists them under (join.sh refuses any other name but TEST_KIT). */
-export const KIT_FILES = ["bin/bin/ovis-pty-sidecar", "bin/bin/ovis-pty-sidecar.json", "bin/ovis-server", "join.sh"] as const;
+export const KIT_FILES = ["bin/bin/pastir-pty-sidecar", "bin/bin/pastir-pty-sidecar.json", "bin/pastir-server", "join.sh"] as const;
 
 const sha256 = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
 
@@ -91,15 +91,15 @@ export function joinLine(origins: Origins, joinSha: string, sumsSha: string): st
   const program = [
     "k=$1 j=$2 s=$3 r=$4 a=$5 p=$6",
     "shift 6",
-    '[ "$(uname -s)" = Linux ] || { echo "Ovis: the join runs on Linux only; nothing was changed" >&2; exit 17; }',
+    '[ "$(uname -s)" = Linux ] || { echo "Pastir: the join runs on Linux only; nothing was changed" >&2; exit 17; }',
     "d=$(mktemp -d) || exit 14",
     'trap "rm -rf \\"\\$d\\"; exit 130" INT TERM HUP',
     'curl -q -fsSL --max-time 120 --proto "=https,file" "$k/join.sh" -o "$d/join.sh" && [ "$(sha256sum <"$d/join.sh" | cut -c1-64)" = "$j" ] && exec sh "$d/join.sh" --kit "$k" --sums "$s" --relay "$r" --account "$a" --app "$p" --trial "$@"',
     'rm -rf "$d"',
-    'echo "Ovis: join.sh could not be fetched from $k, or it is not the one this line is for; nothing was changed" >&2',
+    'echo "Pastir: join.sh could not be fetched from $k, or it is not the one this line is for; nothing was changed" >&2',
     "exit 16",
   ].join("; ");
-  return `sh -c '${program}' ovis-join '${origins.url}' ${joinSha} ${sumsSha} '${origins.relay}' '${origins.account}' '${origins.app}'`;
+  return `sh -c '${program}' pastir-join '${origins.url}' ${joinSha} ${sumsSha} '${origins.relay}' '${origins.account}' '${origins.app}'`;
 }
 
 function filesIn(dir: string): string[] {
@@ -124,7 +124,7 @@ export function kitLine(dir: string, origins: Origins): Kit {
 }
 
 export function makeKit(options: KitOptions): Kit {
-  answersUsage(options.server, "--server", "usage: ovis-server <");
+  answersUsage(options.server, "--server", "usage: pastir-server <");
   answersUsage(options.pty, "--pty", "pty-sidecar: usage:");
   checkedOrigins(options);
   if (process.platform !== "linux" || process.arch !== "x64") throw new KitError(`a trial kit is made for linux-x64 only (this is ${process.platform}-${process.arch})`);
@@ -139,14 +139,14 @@ export function makeKit(options: KitOptions): Kit {
   if (real === repo || real.startsWith(`${repo}${sep}`)) throw new KitError(`${dir} is inside this checkout (${REPO}): make the kit in a folder outside it`);
   if (existsSync(dir) && (!statSync(dir).isDirectory() || readdirSync(dir).length > 0)) throw new KitError(`${dir} exists and is not empty`);
   mkdirSync(join(dir, "bin", "bin"), { recursive: true, mode: 0o755 });
-  copyFileSync(options.server, join(dir, "bin", "ovis-server"));
-  copyFileSync(options.pty, join(dir, "bin", "bin", "ovis-pty-sidecar"));
-  chmodSync(join(dir, "bin", "ovis-server"), 0o755);
-  chmodSync(join(dir, "bin", "bin", "ovis-pty-sidecar"), 0o755);
+  copyFileSync(options.server, join(dir, "bin", "pastir-server"));
+  copyFileSync(options.pty, join(dir, "bin", "bin", "pastir-pty-sidecar"));
+  chmodSync(join(dir, "bin", "pastir-server"), 0o755);
+  chmodSync(join(dir, "bin", "bin", "pastir-pty-sidecar"), 0o755);
   // the record the server checks its terminal host by (server/pty/host.ts): the SHA-256 of the host as copied into the
   // kit (as every digest of the kit is taken from its own copy, never from a source another build may have replaced
   // since), and the server's version
-  writeFileSync(join(dir, "bin", "bin", "ovis-pty-sidecar.json"), `${JSON.stringify({ sha256: sha256(readFileSync(join(dir, "bin", "bin", "ovis-pty-sidecar"))), version: serverVersion })}\n`, { mode: 0o644 });
+  writeFileSync(join(dir, "bin", "bin", "pastir-pty-sidecar.json"), `${JSON.stringify({ sha256: sha256(readFileSync(join(dir, "bin", "bin", "pastir-pty-sidecar"))), version: serverVersion })}\n`, { mode: 0o644 });
   writeFileSync(join(dir, "join.sh"), joinScript, { mode: 0o644 });
   if (options.testKit === true) writeFileSync(join(dir, TEST_KIT), "A kit for the join's container tests: join.sh honours its test switches only with this file.\n", { mode: 0o644 });
   writeFileSync(join(dir, "SHA256SUMS"), [...KIT_FILES, ...(options.testKit === true ? [TEST_KIT] : [])].map((name) => `${sha256(readFileSync(join(dir, name)))}  ${name}\n`).join(""), { mode: 0o644 });

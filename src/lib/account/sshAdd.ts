@@ -1,6 +1,6 @@
 /**
  * Adding another PC to this PC's account over SSH (docs/account.md, "Adding a PC over SSH"), as this PC's own window does
- * it once the setup job reached that PC's own Ovis: the window lists that PC and admits it with its own sign-in, then
+ * it once the setup job reached that PC's own Pastir: the window lists that PC and admits it with its own sign-in, then
  * asks this PC to hand that PC only the account (POST /api/account/ssh-add); that PC takes the admission itself and turns
  * its relay on. "added" only once that PC is bound and says its relay is online: a listing or an admission alone adds
  * nobody, and a PC nobody can open through its relay is not what was asked for.
@@ -17,7 +17,7 @@ import type { AccountSession } from "./store.ts";
 /**
  * - `added`: that PC took the admission, is in the account, and its relay is online.
  * - `already`: that PC is in this account already, and its relay is online; nothing was listed or admitted.
- * - `added-unchecked`, `already-unchecked`: in the account, but its Ovis did not say how its relay stands (an Ovis from
+ * - `added-unchecked`, `already-unchecked`: in the account, but its Pastir did not say how its relay stands (an Pastir from
  *   before that); `added-unanswered`, `already-unanswered`: in the account, as a second look found once the take's own
  *   answer was lost, its relay not known.
  * - `not-online`: that PC is in this account, but its relay was not online when it answered.
@@ -91,7 +91,7 @@ async function taken(take: (jobId: string, serverId: string) => Promise<SshTake>
   try { said = await take(jobId, serverId); }
   catch (error) {
     // no answer from this PC: it may have sent the take, so this is never "not added"
-    console.warn("Ovis: this PC gave no answer to handing that PC the account", error instanceof Error ? error.name : error);
+    console.warn("Pastir: this PC gave no answer to handing that PC the account", error instanceof Error ? error.name : error);
     return { outcome: "maybe", now: false };
   }
   if ("refused" in said) return { outcome: REFUSED[said.refused] ?? "refused", now: false };
@@ -118,7 +118,7 @@ export async function addOverSsh(service: AccountService, job: { readonly id: st
   try { return await adding(service, job, options); }
   catch (error) {
     // what this page stores could not be read (its sign-in): nothing was taken, and the add may be started again
-    console.warn("Ovis: the add over SSH stopped before the take", error instanceof Error ? error.name : error);
+    console.warn("Pastir: the add over SSH stopped before the take", error instanceof Error ? error.name : error);
     return "refused";
   }
 }
@@ -157,7 +157,7 @@ async function adding(service: AccountService, job: { readonly id: string; reado
   } catch (error) {
     if (error instanceof AccountServiceError && error.code === "two_step_required") return "number";
     if (error instanceof AccountServiceError && (error.code === "session_not_fresh" || error.code === "own_sign_in_required")) return "sign-in-again";
-    console.warn("Ovis: the account service did not admit that PC", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+    console.warn("Pastir: the account service did not admit that PC", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
     return "refused";
   }
   const still = await service.session();

@@ -122,7 +122,7 @@ test("in an Android app that saves only pictures, Download asks for a newer app 
   const reads = await open(NOTES);
   const before = reads.length;
   await download();
-  expect(shown()).toContain("Update the Ovis app to download files.");
+  expect(shown()).toContain("Update the Pastir app to download files.");
   expect(reads.length).toBe(before);
   expect(calls).toEqual([]);
 });

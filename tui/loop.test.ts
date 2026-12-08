@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FRAME_AUTOMATIC_INPUT, FRAME_CLOSE, FRAME_CREDIT, FRAME_DATA, FRAME_RESIZE, HcConnection, HcError, HcReplyError } from "../server/herdr-core/connection.ts";
 import { CREDIT_WINDOW, FakeHcCore } from "../server/herdr-core/core.fake.ts";
-import { type OvisLayout, OVIS_LAYOUT_DOC, OVIS_LAYOUT_SCHEMA } from "../server/herdr-core/layout-doc.ts";
+import { type PastirLayout, PASTIR_LAYOUT_DOC, PASTIR_LAYOUT_SCHEMA } from "../server/herdr-core/layout-doc.ts";
 import { WORKSPACE_NAME_LABEL } from "../server/herdr-core/snapshot.ts";
 import { REATTACH_DEADLINE } from "./core/pane.ts";
 import { type LoopEnd, startLoop } from "./loop.ts";
@@ -46,7 +46,7 @@ function oneTab(count: number, zoomed = false): FakeHcCore {
   for (let n = 0; n < count; n++) panes.push(place(core, { space: "w", spaceName: "w", tab: "t", tabName: "t" }, `pane ${n}\r\n`));
   if (zoomed) {
     const root = panes.slice(1).reduce<unknown>((tree, leaf) => ({ split: "right", ratio: 0.5, first: tree, second: { leaf } }), { leaf: panes[0] });
-    core.docs.set(OVIS_LAYOUT_DOC, { value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: panes[0] }] }] }, version: 1 });
+    core.docs.set(PASTIR_LAYOUT_DOC, { value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: panes[0] }] }] }, version: 1 });
   }
   return core;
 }
@@ -65,7 +65,7 @@ function zoomedElsewhere(): FakeHcCore {
   for (const n of [0, 1]) place(core, { space: "b", spaceName: "b", tab: "btab", tabName: "btab" }, `b ${n}\r\n`);
   core.reportStatus("t3", { state: "blocked", app: "claude" });
   const beside = { split: "right", ratio: 0.5, first: { leaf: "t2" }, second: { leaf: "t3" } };
-  core.docs.set(OVIS_LAYOUT_DOC, { value: { schema: 1, workspaces: [{ id: "a", tabs: [{ id: "atab", root: { leaf: "t1" }, zoomed: null }] }, { id: "b", tabs: [{ id: "btab", root: beside, zoomed: "t2" }] }] }, version: 1 });
+  core.docs.set(PASTIR_LAYOUT_DOC, { value: { schema: 1, workspaces: [{ id: "a", tabs: [{ id: "atab", root: { leaf: "t1" }, zoomed: null }] }, { id: "b", tabs: [{ id: "btab", root: beside, zoomed: "t2" }] }] }, version: 1 });
   return core;
 }
 
@@ -643,7 +643,7 @@ describe("the loop", () => {
    */
   const claimedEmpty = (): FakeHcCore => {
     const core = new FakeHcCore();
-    core.docs.set(OVIS_LAYOUT_DOC, { value: { schema: OVIS_LAYOUT_SCHEMA, workspaces: [], first_workspace: { opening: true, until: FIRST_CLAIM_MS } }, version: 1 });
+    core.docs.set(PASTIR_LAYOUT_DOC, { value: { schema: PASTIR_LAYOUT_SCHEMA, workspaces: [], first_workspace: { opening: true, until: FIRST_CLAIM_MS } }, version: 1 });
     return core;
   };
 
@@ -891,10 +891,10 @@ describe("the loop", () => {
           await settled(run);
         }
         const model = run.loop.model();
-        const layout = run.core.docs.get(OVIS_LAYOUT_DOC)?.value as OvisLayout | undefined;
+        const layout = run.core.docs.get(PASTIR_LAYOUT_DOC)?.value as PastirLayout | undefined;
         // a new tab's id is made at random: such ids are named by where they first appear, so equal outcomes compare equal
         const made = new Map<string, string>();
-        const named = <T>(value: T): T => JSON.parse(JSON.stringify(value).replace(/ovis-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, (id) => {
+        const named = <T>(value: T): T => JSON.parse(JSON.stringify(value).replace(/pastir-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, (id) => {
           if (!made.has(id)) made.set(id, `made-${made.size}`);
           return made.get(id)!;
         }));
@@ -1292,7 +1292,7 @@ describe("the loop", () => {
     await run.live();
     expect(run.loop.model().focus.panes["t"] ?? "t1").toBe("t1");
     const root = { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } };
-    await run.loop.link.call("doc.set", { name: OVIS_LAYOUT_DOC, value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: "t2" }] }] }, version: 0 });
+    await run.loop.link.call("doc.set", { name: PASTIR_LAYOUT_DOC, value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: "t2" }] }] }, version: 0 });
     await run.advance(1_000);
     expect([run.loop.panes.view("t1")?.covered, run.loop.panes.view("t2")?.covered]).toEqual([true, false]);
     await run.live();
@@ -1312,7 +1312,7 @@ describe("the loop", () => {
       const run = await Run.start({ core });
       try {
         await run.live();
-        await run.loop.link.call("doc.set", { name: OVIS_LAYOUT_DOC, value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: "t2" }] }] }, version: 0 });
+        await run.loop.link.call("doc.set", { name: PASTIR_LAYOUT_DOC, value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: "t2" }] }] }, version: 0 });
         await settled(run);
         run.loop.dispatch({ type: "keys", keys: { cycle_pane_next: "prefix+y" }, at: run.clock.current });
         await run.advance(1);
@@ -1342,7 +1342,7 @@ describe("the loop", () => {
     const sent = run.sent.length;
     const root = { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } };
     const zoom = async (zoomed: string | null, version: number) => {
-      await run.loop.link.call("doc.set", { name: OVIS_LAYOUT_DOC, value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed }] }] }, version });
+      await run.loop.link.call("doc.set", { name: PASTIR_LAYOUT_DOC, value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed }] }] }, version });
       await run.advance(1_000);
       await run.live();
     };
@@ -1362,7 +1362,7 @@ describe("the loop", () => {
       if (unzoom) {
         // Remember t1, but show t2. Both terminals already have live attachments.
         const root = { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } };
-        await run.loop.link.call("doc.set", { name: OVIS_LAYOUT_DOC, value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: "t2" }] }] }, version: 0 });
+        await run.loop.link.call("doc.set", { name: PASTIR_LAYOUT_DOC, value: { schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: "t2" }] }] }, version: 0 });
         await run.settle();
         expect(run.loop.panes.view("t1")?.covered).toBe(true);
       } else await run.keys("ctrl+b,l"); // zoom t2
@@ -1936,7 +1936,7 @@ describe("the screen's own layout, as herdr's", () => {
   const names = (run: Run) => run.loop.model().world.workspaces.map((workspace) => workspace.name);
   /** the folder of each shell started, null for one started in no folder (toEqual takes an undefined item at the end for none) */
   const started = (core: FakeHcCore) => core.calls().filter((call) => call.method === "terminal.run").map((call) => call.params["cwd"] ?? null);
-  const claimIn = (core: FakeHcCore) => (core.docs.get(OVIS_LAYOUT_DOC)?.value as Record<string, unknown> | undefined)?.["first_workspace"];
+  const claimIn = (core: FakeHcCore) => (core.docs.get(PASTIR_LAYOUT_DOC)?.value as Record<string, unknown> | undefined)?.["first_workspace"];
   type LinkCall = Run["loop"]["link"]["call"];
   /**
    * A screen whose core was emptied after its first workspace and whose line was restarted: the new line opens a first
@@ -2053,7 +2053,7 @@ describe("the screen's own layout, as herdr's", () => {
     let wall = 1_700_000_000_000;
     const claimed = (claim: Record<string, unknown>): FakeHcCore => {
       const core = new FakeHcCore();
-      core.docs.set(OVIS_LAYOUT_DOC, { value: { schema: OVIS_LAYOUT_SCHEMA, workspaces: [], first_workspace: claim }, version: 1 });
+      core.docs.set(PASTIR_LAYOUT_DOC, { value: { schema: PASTIR_LAYOUT_SCHEMA, workspaces: [], first_workspace: claim }, version: 1 });
       return core;
     };
     const held = claimed({ opening: true, until: wall + FIRST_CLAIM_MS });
@@ -2100,9 +2100,9 @@ describe("the screen's own layout, as herdr's", () => {
     }, () => waiting);
     try {
       // another screen, finding the claim past its time, writes its own over it
-      const doc = run.core.docs.get(OVIS_LAYOUT_DOC)!;
+      const doc = run.core.docs.get(PASTIR_LAYOUT_DOC)!;
       const other = { opening: true, until: 2 * FIRST_CLAIM_MS };
-      run.core.docs.set(OVIS_LAYOUT_DOC, { value: { ...(doc.value as object), first_workspace: other }, version: doc.version + 1 });
+      run.core.docs.set(PASTIR_LAYOUT_DOC, { value: { ...(doc.value as object), first_workspace: other }, version: doc.version + 1 });
       release.resolve();
       await run.advance(250);
       expect([started(run.core), claimIn(run.core), names(run)]).toEqual([["/work/slow"], other, []]);

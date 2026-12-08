@@ -7,7 +7,7 @@ import type { ChromeDownloadState } from "../../shared/protocol.ts";
 import { type ChromeDownloadService, handleServerBrowserRequest, SERVER_BROWSER_CHROME, SERVER_BROWSER_OWN } from "./routes.ts";
 import type { OwnBrowsersAnswer } from "../../shared/browser-own.ts";
 
-const kept = join(mkdtempSync(join(tmpdir(), "ovis-browser-results-")), "guid-1");
+const kept = join(mkdtempSync(join(tmpdir(), "pastir-browser-results-")), "guid-1");
 writeFileSync(kept, "the agent's report\n");
 const browser = (enabled: boolean) => ({
   enabled,
@@ -27,7 +27,7 @@ describe("the person's own browser over HTTP", () => {
     expect((await get("/api/browser/tabs/T1/front", browser(true))).status).toBe(405);
   });
 
-  it("lists the browsers found and the one chosen, also while the Ovis browser is off", async () => {
+  it("lists the browsers found and the one chosen, also while the Pastir browser is off", async () => {
     const answer: OwnBrowsersAnswer = { chosen: "ego", browsers: [{ id: "ego", name: "ego lite", state: "ready" }] };
     const asked = (method: string) => handleServerBrowserRequest(new Request(`http://pc${SERVER_BROWSER_OWN}`, { method }), SERVER_BROWSER_OWN, null, null, false, () => answer);
     expect(await (await asked("GET")).json()).toEqual(answer);

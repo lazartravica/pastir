@@ -22,9 +22,9 @@ const { announcePairingCode, QR_CODE_ENDED_CHANNEL, useRelay } = await import(".
 const { ACCOUNT_QR_ALONE_MS, ACCOUNT_QR_LATE_MS, ACCOUNT_QR_POLL_MS, accountQrFindings, accountQrNoticeWaiting, addedBy, accountQrPending, resetAccountQrWatch, unvouched } = await import("../lib/accountQrWatch.ts");
 
 const SERVER_ID = "0123456789abcdef0123456789abcdef";
-const APP = "https://app.ovis.example";
-const OFFER_URL = encodeOffer({ v: 1, server_id: SERVER_ID, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.ovis.example", code: "482913", name: "Workstation" }, APP);
-const ONLINE: RelayStatus = { phase: "online", relay: "wss://relay.ovis.example", app: APP, sessions: 0, blocked: null, error: null };
+const APP = "https://app.pastir.example";
+const OFFER_URL = encodeOffer({ v: 1, server_id: SERVER_ID, server_public_key: exportPublicKey(generateKeyPair().publicKey), relay: "wss://relay.pastir.example", code: "482913", name: "Workstation" }, APP);
+const ONLINE: RelayStatus = { phase: "online", relay: "wss://relay.pastir.example", app: APP, sessions: 0, blocked: null, error: null };
 const relayState = (status: RelayStatus = ONLINE): RelayState => ({ status, unsupported: false, readFailed: false, pending: false, request: async () => status, reread: () => {} });
 
 // Dialogs (including the revoke confirmation) render through portals into the page body.
@@ -58,11 +58,11 @@ const drawnModules = (svg: SVGSVGElement) => [...(one("path", svg).getAttribute(
   .map((match) => (Number(match[1]) - 4) + "," + (Number(match[2]) - 4)).join(" ");
 const inRelayShell = (page: Page) => {
   const meta = page.window.document.createElement("meta");
-  meta.name = "ovis-shell";
+  meta.name = "pastir-shell";
   meta.content = "relay";
   page.window.document.head.append(meta);
 };
-const relaySwitch = 'button[role="switch"][aria-label="Ovis relay"]';
+const relaySwitch = 'button[role="switch"][aria-label="Pastir relay"]';
 
 describe("relayPending", () => {
   it("is pending only until the relay's first state comes or its read fails, so a relay that never answers hides nothing", async () => {
@@ -99,7 +99,7 @@ describe("Connect a phone on a phone", () => {
   let addressAnswer: unknown;
   let pending: string;
   let pairStarts: { code: string; gate: Promise<void>; refused?: true }[];
-  /** what each POST /api/relay/offer said it is for (x-ovis-no-account-only), in the order the PC got them */
+  /** what each POST /api/relay/offer said it is for (x-pastir-no-account-only), in the order the PC got them */
   let offersAsked: (string | null)[];
   /** whether the pending code is the relay tab's QR code's own: the PC keeps one pending code, of one kind */
   let pendingOwn: boolean;
@@ -157,7 +157,7 @@ describe("Connect a phone on a phone", () => {
       requests.push(path);
       const expires_at = new Date(Date.now() + 600_000).toISOString();
       if (path === "/api/relay/offer") {
-        const own = new Headers(input instanceof Request ? input.headers : init?.headers).get("x-ovis-no-account-only");
+        const own = new Headers(input instanceof Request ? input.headers : init?.headers).get("x-pastir-no-account-only");
         const road = offerRoads.shift();
         if (road !== undefined) await road;
         offersAsked.push(own);
@@ -490,8 +490,8 @@ describe("Connect a phone on a phone", () => {
       return hints;
     };
     expect(await hint("https://app.example.test")).toEqual(["Type the code in app.example.test."]);
-    expect(await hint("https://app.ovis.sh")).toEqual([]);
-    expect(await hint("https://app-ap.ovis.sh")).toEqual([]);
+    expect(await hint("https://app.pastir.invalid")).toEqual([]);
+    expect(await hint("https://app-ap.pastir.invalid")).toEqual([]);
     expect(await hint(undefined)).toEqual([]);
   });
 
@@ -507,7 +507,7 @@ describe("Connect a phone on a phone", () => {
       return hints;
     };
     expect(await hint("https://app.example.test")).toEqual(["app.example.test"]);
-    expect(await hint(undefined)).toEqual(["app.ovis.sh"]);
+    expect(await hint(undefined)).toEqual(["app.pastir.invalid"]);
   });
 
   it("pairs this phone through the relay in one tap: its own offer opens in this browser", async () => {
@@ -720,10 +720,10 @@ describe("Connect a phone on a phone", () => {
       return () => one(`[data-tab-panel="${options.tab ?? "ssh"}"]`);
     };
 
-    it("is the three tabs Ovis relay, Tailscale and SSH, with no Direct tab", async () => {
+    it("is the three tabs Pastir relay, Tailscale and SSH, with no Direct tab", async () => {
       await mountDialog();
       expect(all("button[data-tab]").map((each) => [each.getAttribute("data-tab"), text(each)]))
-        .toEqual([["relay", "Ovis relay"], ["tailscale", "Tailscale"], ["ssh", "SSH"]]);
+        .toEqual([["relay", "Pastir relay"], ["tailscale", "Tailscale"], ["ssh", "SSH"]]);
     });
 
     it("SSH: user@host first, Add by address a text link to the https address and its code, no same-Wi-Fi line and no code of this PC", async () => {
@@ -764,7 +764,7 @@ describe("Connect a phone on a phone", () => {
     });
 
     it("Portal: always a row at the foot of the SSH tab; not installed, one line and How to install, and nothing to press", async () => {
-      const help = "https://github.com/ovis-sh/ovis/blob/main/docs/guide.md#behind-a-reverse-proxy";
+      const help = "https://github.com/lazartravica/pastir/blob/main/docs/guide.md#behind-a-reverse-proxy";
       const base = { supported: true, min_version: "v2.6.1", phase: "idle", relay: null, url: null, short_url: null, blocked: null, error: null, output: null, auth: { method: "none", issuer: null, allow: [] }, auth_methods: [] };
       for (const [status, line, link] of [
         [{ ...base, version: null, usable: false }, "Portal is not installed on this PC.", "How to install"],
@@ -824,13 +824,13 @@ describe("Connect a phone on a phone", () => {
     expect(openingTab({ tabs: [], noticeWaiting: false, hasAccount: true })).toBeNull();
   });
 
-  it("opens on the Ovis relay tab when the setup checklist's Connect your phone asked for it, account or not; Tailscale only when picked", async () => {
+  it("opens on the Pastir relay tab when the setup checklist's Connect your phone asked for it, account or not; Tailscale only when picked", async () => {
     const { askAddConnection, takeAddConnection } = await import("../lib/addConnectionRequest.ts");
     const all = ["relay", "tailscale", "ssh"] as const;
     let asked = 0;
     const heard = (): void => { asked += 1; };
-    window.addEventListener("ovis:add-connection", heard);
-    try { askAddConnection("relay"); } finally { window.removeEventListener("ovis:add-connection", heard); }
+    window.addEventListener("pastir:add-connection", heard);
+    try { askAddConnection("relay"); } finally { window.removeEventListener("pastir:add-connection", heard); }
     expect(asked).toBe(1);
     const tab = takeAddConnection();
     expect(tab).toBe("relay");
@@ -851,8 +851,8 @@ describe("Connect a phone on a phone", () => {
 
   it("the QR code of a PC in an account opens its page in the hosted app with this page's sign-in, and carries nothing else", () => {
     const id = "0123456789abcdef0123456789abcdef";
-    expect(signInLink("https://app.ovis.sh", id, "github")).toBe(`https://app.ovis.sh/s/${id}/#sign-in=github`);
-    expect(signInLink("https://app.ovis.sh/some/path?x=1", id, null)).toBe(`https://app.ovis.sh/s/${id}/`);
+    expect(signInLink("https://app.pastir.invalid", id, "github")).toBe(`https://app.pastir.invalid/s/${id}/#sign-in=github`);
+    expect(signInLink("https://app.pastir.invalid/some/path?x=1", id, null)).toBe(`https://app.pastir.invalid/s/${id}/`);
   });
 
   it("pairs a device without signing in with the code wherever the window may pair, and with no address offers the one Tailscale step that makes one", () => {
@@ -936,7 +936,7 @@ describe("Connect a phone on a phone", () => {
     expect(requests).not.toContain("/api/machines/tailnet");
   });
 
-  it("holds a Tailscale PC's Connect until its Ovis is known, so an older one is not added meanwhile", async () => {
+  it("holds a Tailscale PC's Connect until its Pastir is known, so an older one is not added meanwhile", async () => {
     let answer = () => undefined as void;
     tailnetAnswer = new Promise((resolve) => { answer = resolve; });
     tailnetOutdated = false;
@@ -948,12 +948,12 @@ describe("Connect a phone on a phone", () => {
     expect(one<HTMLButtonElement>('[aria-label="Connect winvm"]').disabled).toBe(false);
   });
 
-  it("tells a Tailscale PC with an older Ovis, one row with the ssh config host that reaches it, to update it there instead of offering Connect", async () => {
+  it("tells a Tailscale PC with an older Pastir, one row with the ssh config host that reaches it, to update it there instead of offering Connect", async () => {
     extraCandidates = [{ name: "lab", destination: "lab", detail: "rise@winvm.tail.ts.net", source: "ssh_config", tailnet: "winvm.tail.ts.net" }];
     await mount(<Tailscale machines={[]} onAddPc={() => undefined} />);
     await flushReads();
     expect(all<HTMLButtonElement>('[aria-label="Connect winvm"]')).toHaveLength(0);
-    expect(all("span").filter((node) => text(node) === "Update Ovis on that PC to 0.5 first.")).toHaveLength(1);
+    expect(all("span").filter((node) => text(node) === "Update Pastir on that PC to 0.5 first.")).toHaveLength(1);
   });
 
   it("lists one row per Tailscale PC: the config aliases the server resolved to it go under its machine name, Connect opening the first", async () => {
@@ -1032,19 +1032,19 @@ describe("Connect a phone on a phone", () => {
     expect(added).toEqual([{ destination: "winvm.tail.ts.net", name: "winvm" }, { destination: "winvm-wsl", name: "winvm-wsl" }]);
   });
 
-  it("in the relay tab's list, says what keeps a PC from being added: here already, or an older Ovis", async () => {
+  it("in the relay tab's list, says what keeps a PC from being added: here already, or an older Pastir", async () => {
     tailnetOutdated = true;
     await mount(<Reachable machines={[ssh("nuc12")]} accountPcs={new Set()} onAddPc={() => undefined} />);
     await flushReads();
     const rows = all('[class="connect-found-row"]');
     expect(rows.map((row) => row.getAttribute("data-reachable-state"))).toEqual(["added", "outdated"]);
     expect(text(rows[0]!)).toContain("Added");
-    expect(text(rows[1]!)).toContain("Update Ovis on that PC to 0.5 first.");
+    expect(text(rows[1]!)).toContain("Update Pastir on that PC to 0.5 first.");
     expect(all('button[aria-label^="Add "]')).toHaveLength(0);
   });
 
   // r14b: an SSH add that stopped at the account (an old sign-in) leaves the PC saved here: Add stays, on that same PC entry
-  it("in the relay tab's list, offers Add again for a PC saved here whose own Ovis is not in the account, on the PC already saved", async () => {
+  it("in the relay tab's list, offers Add again for a PC saved here whose own Pastir is not in the account, on the PC already saved", async () => {
     tailnetOutdated = false;
     const added: (AddPcPreset | undefined)[] = [];
     await mount(<Reachable machines={[ssh("nuc12", { server_id: "srv_nuc" })]} accountPcs={new Set()} onAddPc={(preset) => { added.push(preset); }} />);
@@ -1068,9 +1068,9 @@ describe("Connect a phone on a phone", () => {
     const kind = () => all("[data-address-kind]").map((node) => node.getAttribute("data-address-kind"));
     expect(kind()).toEqual([]);
     await openByAddress();
-    expect(kind()).toEqual(["ovis"]);
+    expect(kind()).toEqual(["pastir"]);
     // one short line: where that PC shows its code
-    expect(text(one('[data-address-kind="ovis"]'))).toBe("The code is on that PC under Pair with a code.");
+    expect(text(one('[data-address-kind="pastir"]'))).toBe("The code is on that PC under Pair with a code.");
     await typeAddress("https://desk.tail.ts.net:7317");
     expect(inputs()[2]!.getAttribute("autocomplete")).toBe("one-time-code");
     addressRefusal = "address_pc_wrong_code";
@@ -1108,15 +1108,15 @@ describe("Connect a phone on a phone", () => {
     await page.type(one<HTMLInputElement>('input[autocomplete="one-time-code"]'), "123456");
     const submit = submitAddress;
     const words: Record<string, string> = {
-      address_pc_address: "Enter only that PC's Ovis address, starting with https://",
-      address_pc_target: "That address cannot be another PC's Ovis.",
+      address_pc_address: "Enter only that PC's Pastir address, starting with https://",
+      address_pc_target: "That address cannot be another PC's Pastir.",
       address_pc_code: "Type the six-digit code that PC shows.",
       address_pc_wrong_code: "That code is wrong, spent or expired. Show a new code on that PC and type it.",
       address_pc_waiting: "That PC refuses codes for a while after wrong ones. Wait a minute, then try again.",
-      address_pc_unreachable: "No PC answered at that address. Check it, and that Ovis runs there.",
-      address_pc_not_ovis: "No Ovis that pairs devices answered at that address. Update Ovis there, or check the address.",
+      address_pc_unreachable: "No PC answered at that address. Check it, and that Pastir runs there.",
+      address_pc_not_pastir: "No Pastir that pairs devices answered at that address. Update Pastir there, or check the address.",
       address_pc_added: "That PC is already added.",
-      address_pc_self: "That address is this PC's own Ovis.",
+      address_pc_self: "That address is this PC's own Pastir.",
       invalid_body: "That PC could not be added. Try again.",
     };
     for (const [refusal, said] of Object.entries(words)) {
@@ -1215,7 +1215,7 @@ describe("Connect a phone on a phone", () => {
     expect(all("a")).toEqual([]);
   });
 
-  it("in SSH, says an added host is added and an older-Ovis Tailscale host needs an update, in words, and offers neither", async () => {
+  it("in SSH, says an added host is added and an older-Pastir Tailscale host needs an update, in words, and offers neither", async () => {
     extraCandidates = [{ name: "lab", destination: "lab", detail: "rise@winvm.tail.ts.net", source: "ssh_config", tailnet: "winvm.tail.ts.net" }];
     const added: (AddPcPreset | undefined)[] = [];
     await mount(<Ssh machines={[ssh("nuc12")]} onAddPc={(preset) => { added.push(preset); }} onConnectMachine={() => undefined} />);
@@ -1223,7 +1223,7 @@ describe("Connect a phone on a phone", () => {
     expect(buttons()).toEqual(["Connect", "Add by address", "lab"]);
     expect(button("lab").disabled).toBe(true);
     expect(text(document.body)).toContain("nuc12 · Added");
-    expect(text(document.body)).toContain("lab: Update Ovis on that PC to 0.5 first.");
+    expect(text(document.body)).toContain("lab: Update Pastir on that PC to 0.5 first.");
   });
 
   it("reads the found PCs once for both tabs, so they agree, and the one Try again, the Tailscale tab's, reads them again for both", async () => {
@@ -1239,8 +1239,8 @@ describe("Connect a phone on a phone", () => {
     await flushReads();
     expect(reads()).toBe(4);
     expect(all<HTMLButtonElement>("button").filter((node) => text(node).includes("Try again"))).toHaveLength(0);
-    expect(all("span").filter((node) => text(node) === "Update Ovis on that PC to 0.5 first.")).toHaveLength(1);
-    expect(text(document.body)).toContain("lab: Update Ovis on that PC to 0.5 first.");
+    expect(all("span").filter((node) => text(node) === "Update Pastir on that PC to 0.5 first.")).toHaveLength(1);
+    expect(text(document.body)).toContain("lab: Update Pastir on that PC to 0.5 first.");
   });
 
   it("says where the list can be seen when the server keeps it from this window, and still takes a typed address", async () => {
@@ -1265,14 +1265,14 @@ describe("Connect a phone on a phone", () => {
     expect(text(document.body)).not.toContain("No other PC of this Tailscale login was found.");
   });
 
-  it("without the Ovis account here, the relay tab keeps the relay's own pairing: its switch, QR code and code to type", async () => {
+  it("without the Pastir account here, the relay tab keeps the relay's own pairing: its switch, QR code and code to type", async () => {
     const tab = (relay: RelayState) => <RelayTab relay={relay} closesGate={false} signedIn={false} joinBySignIn={false} account={null} phone={false} />;
     await mount(tab(relayState()));
     for (let flush = 0; flush < 3; flush += 1) await act(async () => {});
     expect(all(relaySwitch + '[aria-checked="true"]')).toHaveLength(1);
     expect(qrCodes()).toHaveLength(1);
     expect(text(document.body)).toContain("7K3QD-M2XHA");
-    expect(buttons()).not.toContain("Sign in to Ovis");
+    expect(buttons()).not.toContain("Sign in to Pastir");
     await page.render(<SettingsProvider>{tab(relayState({ ...ONLINE, phase: "off" }))}</SettingsProvider>);
     expect(all(relaySwitch + '[aria-checked="false"]')).toHaveLength(1);
   });
@@ -1284,13 +1284,13 @@ describe("Connect a phone on a phone", () => {
   });
 });
 
-// The relay tab where the page has an Ovis account: the relay's QR code behind a press. A signed-in device that scans
+// The relay tab where the page has an Pastir account: the relay's QR code behind a press. A signed-in device that scans
 // it puts a PC in no account into its own, so nothing is minted before the press, the code is ended when the QR code
 // comes down, and the tab then says which account the PC joined and by which device (docs/account.md, "Adding a PC").
 describe("the relay tab's QR code behind a press", () => {
   const descriptors = new Map<string, PropertyDescriptor | undefined>();
   const ACCOUNT_ID = "acct_0123456789abcdefgh";
-  const SERVICE = { service: "https://account.ovis.example", onOpen: () => undefined, onSignedIn: () => undefined };
+  const SERVICE = { service: "https://account.pastir.example", onOpen: () => undefined, onSignedIn: () => undefined };
   let page: Page;
   let requests: string[];
   let ended: unknown[];
@@ -1371,7 +1371,7 @@ describe("the relay tab's QR code behind a press", () => {
       if (path === "/api/relay/code") return Response.json({ code: "7K3QD-M2XHA", expires_at, server_id: SERVER_ID });
       if (path === "/api/devices/pair/start") return Response.json({ code: "246813", expires_at });
       if (path === "/api/relay/offer") {
-        offerMarks.push(new Headers(input instanceof Request ? input.headers : init?.headers).get("x-ovis-no-account-only"));
+        offerMarks.push(new Headers(input instanceof Request ? input.headers : init?.headers).get("x-pastir-no-account-only"));
         return offerAnswer?.() ?? Response.json({ url: OFFER_URL, expires_at, ...(offerAccount === undefined ? {} : { account: offerAccount }) });
       }
       if (path === "/api/relay/code/cancel") return Response.json({ ok: true });
@@ -1489,13 +1489,13 @@ describe("the relay tab's QR code behind a press", () => {
     await mount({ pcAdd: true, accountId: "acct_mine_0000000000000" });
     expect(all('[data-testid="connect-other-account"]').map((node) => text(node))).toEqual(["This PC is in another account. Sign in with GitHub."]);
     await page.render(null);
-    // a value no Ovis sends is no word on it
+    // a value no Pastir sends is no word on it
     pcProvider = "myspace";
     await mount({ pcAdd: true, accountId: "acct_mine_0000000000000" });
     expect(all('[data-testid="connect-other-account"]').map((node) => text(node))).toEqual(["This PC is in another account. Sign in the way you used when you first added this PC."]);
   });
   const minted = () => requests.filter((path) => path === "/api/relay/code" || path === "/api/relay/offer" || path === "/api/devices/pair/start");
-  it("for a PC in this page's account, shows the QR code that opens this PC in the Ovis app with this page's sign-in, and asks the PC for no code", async () => {
+  it("for a PC in this page's account, shows the QR code that opens this PC in the Pastir app with this page's sign-in, and asks the PC for no code", async () => {
     pcAccount = ACCOUNT_ID;
     await mount({ joinBySignIn: true, provider: "google" });
     expect(qrCodes().map(drawnModules)).toEqual([qrModules(`${new URL(ONLINE.app).origin}/s/${SERVER_ID}/#sign-in=google`)]);
@@ -1506,7 +1506,7 @@ describe("the relay tab's QR code behind a press", () => {
     pcAccount = ACCOUNT_ID;
     await mount({ joinBySignIn: true, provider: "github", addsOverSsh: true });
     const scan = () => one('[data-testid="connect-phone-scan"]');
-    // the QR code is the account's, as on main: it opens this PC's page in the Ovis app, which signs in to the account and
+    // the QR code is the account's, as on main: it opens this PC's page in the Pastir app, which signs in to the account and
     // joins it there; nothing that admits a device by itself is made as the tab opens
     expect(qrCodes(scan()).map(drawnModules)).toEqual([qrModules(`${new URL(ONLINE.app).origin}/s/${SERVER_ID}/#sign-in=github`)]);
     expect(minted()).toEqual([]);
@@ -1638,7 +1638,7 @@ describe("the relay tab's QR code behind a press", () => {
     });
   }
 
-  // a signed-in tab lists this PC in the account it shows, as `ovis add` does. Its QR code is
+  // a signed-in tab lists this PC in the account it shows, as `pastir add` does. Its QR code is
   // a plain code (no mark), so the listing runs beside the code and never holds it up; the PC's relay key comes
   // from the QR code's own offer, so no pairing window of the PC (another flow may hold it) is opened or closed for it
   it("signed in, lists this PC in the account the tab shows from the QR code's offer, and touches no pairing window", async () => {
@@ -1713,26 +1713,26 @@ describe("the relay tab's QR code behind a press", () => {
   }
 
   // the owner's decisions (2026-11-11, 2026-11-22): a PC that is in an account has no code made for a QR code, and shows
-  // instead the QR code that opens its page in the Ovis app (signInLink), which carries no code
+  // instead the QR code that opens its page in the Pastir app (signInLink), which carries no code
   for (const [name, options, whose, heading] of [
     ["this browser signed in to the PC's account", { signedIn: true, joinBySignIn: true }, "mine", "This PC is in your account."],
     ["this browser signed in to another account", { signedIn: true, accountId: "acct_mine_0000000000000" }, "other", null],
     ["this browser signed out", { signedIn: false }, "unknown", null],
   ] as const) {
-    it(`on a PC already in an account, ${name}: only the QR code that opens it in the Ovis app, no button and no code asked of the PC`, async () => {
+    it(`on a PC already in an account, ${name}: only the QR code that opens it in the Pastir app, no button and no code asked of the PC`, async () => {
       pcAccount = ACCOUNT_ID;
       await mount(options);
       expect(section().getAttribute("data-account")).toBe(whose);
       if (heading !== null) expect(text(document.body)).toContain(heading);
       // signed out, nothing above the sign-in says the PC is in an account: there is nothing to act on in it (owner #21)
-      else expect(text(document.body)).not.toContain("This PC is in an Ovis account.");
+      else expect(text(document.body)).not.toContain("This PC is in an Pastir account.");
       expect(text(document.body)).not.toContain("acct_");
-      if (whose === "unknown") expect(text(section())).toBe("Scan it with the Ovis app on your phone");
+      if (whose === "unknown") expect(text(section())).toBe("Scan it with the Pastir app on your phone");
       // owner #25: no paragraph the person cannot act on, whoever's account it is
       expect(text(section())).not.toContain("If that account is not yours");
       expect(text(document.body)).not.toContain("Sign in to this PC's account.");
       expect(text(section())).not.toContain("Add with a QR code");
-      expect(text(document.body)).not.toContain("On the new device, sign in to the same Ovis account.");
+      expect(text(document.body)).not.toContain("On the new device, sign in to the same Pastir account.");
       expect(buttons()).toEqual([]);
       expect(qrCodes().map(drawnModules)).toEqual([qrModules(signInLink(ONLINE.app, SERVER_ID, null))]);
       expect(held.at(-1)).toBe(false);
@@ -1744,7 +1744,7 @@ describe("the relay tab's QR code behind a press", () => {
   it("a signed-out browser on a bound PC offers sign-in, not a code, and leaves the relay's switch to More settings", async () => {
     pcAccount = ACCOUNT_ID;
     await mount({ signedIn: false, relay: relayState({ ...ONLINE, phase: "off" }) });
-    expect(text(document.body)).not.toContain("This PC is in an Ovis account.");
+    expect(text(document.body)).not.toContain("This PC is in an Pastir account.");
     expect(all(relaySwitch)).toHaveLength(0);
     expect(minted()).toEqual([]);
     expect(text(section())).not.toContain("this PC can show its QR code");
@@ -1794,7 +1794,7 @@ describe("the relay tab's QR code behind a press", () => {
     offerAnswer = () => {
       devices = [device({ account: ACCOUNT_ID, via_relay: true })];
       pcAccount = ACCOUNT_ID;
-      return Response.json({ error: { code: "in_account", message: "This PC is already in an Ovis account. Sign in to that account on the device to add it." } }, { status: 409 });
+      return Response.json({ error: { code: "in_account", message: "This PC is already in an Pastir account. Sign in to that account on the device to add it." } }, { status: 409 });
     };
     await press("Phone QR code");
     await flush();
@@ -1902,7 +1902,7 @@ describe("the relay tab's QR code behind a press", () => {
     expect(buttons()).toEqual([]);
     await advance(ACCOUNT_QR_POLL_MS * 4);
     expect(minted()).toEqual([]);
-    // the PC says an account was named for it: its owner added it to an account, or ran `ovis add`
+    // the PC says an account was named for it: its owner added it to an account, or ran `pastir add`
     await update({ signedIn: false, relay: relayState({ ...ONLINE, account_named: true }) });
     expect(text(section())).not.toContain("this PC can show its QR code");
     expect(buttons()).toEqual(["Phone QR code"]);
@@ -1924,7 +1924,7 @@ describe("the relay tab's QR code behind a press", () => {
     // the page's relay state is up to 15 seconds old: it says an account is named, and none is
     const stale: RelayState = { ...relayState({ ...ONLINE, account_named: true }), reread: () => { rereads += 1; } };
     await mount({ relay: stale });
-    offerAnswer = () => Response.json({ error: { code: "no_account_named", message: "This PC is not set up for an Ovis account yet." } }, { status: 409 });
+    offerAnswer = () => Response.json({ error: { code: "no_account_named", message: "This PC is not set up for an Pastir account yet." } }, { status: 409 });
     await press("Phone QR code");
     await flush();
     expect(qrCodes()).toHaveLength(0);
@@ -2153,7 +2153,7 @@ describe("the relay tab's QR code behind a press", () => {
     devices = [devices[0]!, phoneDevice({ account: ACCOUNT_ID })];
     pcAccount = ACCOUNT_ID;
     let noticed = 0;
-    window.addEventListener("ovis:account-qr-watch", (event) => { if ((event as CustomEvent<{ notice: boolean }>).detail.notice) noticed += 1; });
+    window.addEventListener("pastir:account-qr-watch", (event) => { if ((event as CustomEvent<{ notice: boolean }>).detail.notice) noticed += 1; });
     await advance(ACCOUNT_QR_POLL_MS);
     expect(noticed).toBe(1);
     expect(accountQrNoticeWaiting()).toBe(true);
@@ -2200,7 +2200,7 @@ describe("the relay tab's QR code behind a press", () => {
     await update({ active: false });
     await update({ active: true });
     await advance(ACCOUNT_QR_ALONE_MS + ACCOUNT_QR_POLL_MS);
-    expect(text(one('[data-testid="connect-account-alone"]'))).toContain("Paired with this PC but not signed in to an Ovis account, so this PC is in no account yet: iPhone · Safari.");
+    expect(text(one('[data-testid="connect-account-alone"]'))).toContain("Paired with this PC but not signed in to an Pastir account, so this PC is in no account yet: iPhone · Safari.");
     await press("Keep it");
     expect(buttons()).toEqual(["Show a new code"]);
     expect(held.at(-1)).toBe(false);
@@ -2229,7 +2229,7 @@ describe("the relay tab's QR code behind a press", () => {
   it("tells the page's other places that the ended code ran out, only when it was still pending", async () => {
     const announced: string[] = [];
     await mount();
-    window.addEventListener("ovis:pairing-code", (event) => { announced.push((event as CustomEvent<{ expires_at: string }>).detail.expires_at); });
+    window.addEventListener("pastir:pairing-code", (event) => { announced.push((event as CustomEvent<{ expires_at: string }>).detail.expires_at); });
     await press("Phone QR code");
     await update({ active: false });
     expect(announced.at(-1)).toBe(new Date(0).toISOString());
@@ -2409,7 +2409,7 @@ describe("the relay tab's QR code behind a press", () => {
     expect(all('[data-testid="connect-account-alone"]')).toHaveLength(0);
     await advance(ACCOUNT_QR_ALONE_MS);
     const notice = one('[data-testid="connect-account-alone"]');
-    expect(text(notice)).toBe("Paired with this PC but not signed in to an Ovis account, so this PC is in no account yet: iPhone · Safari.If that is your device, keep it and sign in on it to add this PC to your account.Not me: remove itKeep it");
+    expect(text(notice)).toBe("Paired with this PC but not signed in to an Pastir account, so this PC is in no account yet: iPhone · Safari.If that is your device, keep it and sign in on it to add this PC to your account.Not me: remove itKeep it");
     expect(qrCodes()).toHaveLength(0);
     expect(held.at(-1)).toBe(true);
     devices = [devices[0]!, phoneDevice({ account: ACCOUNT_ID })];
@@ -2523,8 +2523,8 @@ describe("the relay tab's QR code behind a press", () => {
     await press("Keep it");
     expect(buttons()).toEqual([]);
     expect(section().getAttribute("data-account")).toBe("unknown");
-    expect(text(document.body)).not.toContain("This PC is in an Ovis account.");
-    expect(text(section())).toBe("Scan it with the Ovis app on your phone");
+    expect(text(document.body)).not.toContain("This PC is in an Pastir account.");
+    expect(text(section())).toBe("Scan it with the Pastir app on your phone");
   });
 
   // (4) only a member of the account is named as the one that added the PC; a device that only holds the code is asked about

@@ -1,3 +1,4 @@
+import { withBase } from "./lib/basePath.ts";
 import { PASTIR_OFFERS } from "./lib/pastir.ts";
 import { PagePcs, usePagePcWorking } from "./components/PagePcs.tsx";
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -235,7 +236,7 @@ function DrawerHeadTitle({ machine, workspace, connection, watching, pcSwitch }:
 function Brand() {
   return (
     <h1 className="brand">
-      <img src="/icons/icon-192.png?v=mono1" alt="" width="22" height="22" className="brand-mark" />
+      <img src={withBase("/icons/icon-192.png?v=mono1")} alt="" width="22" height="22" className="brand-mark" />
       <span className="brand-name">
         Pastir
       </span>

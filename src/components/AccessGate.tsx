@@ -1,3 +1,4 @@
+import { withBase } from "../lib/basePath.ts";
 import "./AccessGate.css";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -41,7 +42,7 @@ function LockedGate() {
   return (
     <main className="access-gate-screen">
       <div className="access-gate">
-        <img src="/icons/icon-192.png?v=mono1" alt="" width="44" height="44" className="access-gate-mark" />
+        <img src={withBase("/icons/icon-192.png?v=mono1")} alt="" width="44" height="44" className="access-gate-mark" />
         <p className="access-gate-copy" role="status">{t("This PC is not ready to connect.")}</p>
       </div>
     </main>
@@ -110,7 +111,7 @@ function PairingGate({ reason, initialCode, consumePairCode, pairingUnconfirmed,
   return (
     <main className="access-gate-screen">
       <div className="access-gate" data-testid="token-gate">
-        <img src="/icons/icon-192.png?v=mono1" alt="" width="44" height="44" className="access-gate-mark" />
+        <img src={withBase("/icons/icon-192.png?v=mono1")} alt="" width="44" height="44" className="access-gate-mark" />
         <h1 id="access-gate-title" className="access-gate-title">
           {t(reason === "token_required" ? "Unlock" : "Pair this device")}
         </h1>

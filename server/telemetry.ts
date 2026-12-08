@@ -573,6 +573,8 @@ export class Telemetry {
   }
 
   private persist(): boolean {
+    // Pastir keeps no telemetry file either: there is no install id to keep and nothing to count
+    if (PASTIR_NO_TELEMETRY) return true;
     mkdirSync(this.options.stateDir, { recursive: true, mode: 0o700 });
     // an off another server wrote since this one read the file: what this one holds is from before it, so it is not
     // written back, and the counter is never lowered

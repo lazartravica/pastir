@@ -37,6 +37,8 @@ const buildRevision: Plugin = {
 };
 
 export default defineConfig(async ({ mode }) => ({
+  // relative, so the same build is served at / and under a proxy's prefix (server/base-path.ts)
+  base: "./",
   // the theme boot script is emitted before compressedAssets and serviceWorkerBuild read the bundle
   plugins: [react(), thirdPartyNotices, pdfjsAssets(), buildRevision, themeBootstrapBuild(), compressedAssets(), serviceWorkerBuild(mode === "shell"),
     ...(mode === "shell" ? [(await import("./scripts/shell-build.ts")).shellBuild()] : [])],

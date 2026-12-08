@@ -13,6 +13,22 @@
 // was loaded through the old one, and its shell, bundles and font chunks are all there. Deleted
 // at activation, the first reload without a network would find no shell at all.
 const CACHE_NAME = "pastir-v5-mono";
+// Behind a proxy that serves the app under a prefix (https://host/pastir/), the worker's scope is the app's root and
+// the origin belongs to other apps too: every path this file names is the app's own, so a request's path is read
+// without the prefix (local) and a path the worker asks for is given it (abs). At the origin's root both do nothing.
+// The hosted shell's /s/<id>/ scopes are no prefix: its files are the origin's own.
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
+const BASE = /^\/s\/[^/]+\/$/.test(SCOPE_PATH) ? "" : SCOPE_PATH.replace(/\/$/, "");
+function local(pathname) {
+  return BASE && (pathname === BASE || pathname.startsWith(`${BASE}/`)) ? pathname.slice(BASE.length) || "/" : pathname;
+}
+function abs(path) {
+  return `${BASE}${path}`;
+}
+/** Whether a URL of this origin is the app's: under the prefix, or anything at the root. */
+function ofThisApp(pathname) {
+  return !BASE || pathname === BASE || pathname.startsWith(`${BASE}/`);
+}
 const BUILD = "";
 const BUILD_FILES = null;
 const CACHE = BUILD ? `${CACHE_NAME}-${BUILD}` : CACHE_NAME;
@@ -20,7 +36,7 @@ const FILES = "pastir-files-v1";
 const buildFiles = BUILD_FILES ? new Set(BUILD_FILES) : null;
 
 function ofThisBuild(pathname) {
-  return !buildFiles || buildFiles.has(pathname);
+  return !buildFiles || buildFiles.has(local(pathname));
 }
 
 const CACHE_FIRST_PATHS = new Set([
@@ -54,7 +70,8 @@ self.addEventListener("activate", (event) => {
 
 function shellFiles(html) {
   const files = new Set();
-  for (const [, path] of html.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="(\/assets\/[^"?#]+\.(?:js|css))"/g)) files.add(path);
+  // "./assets/…" in a build with a relative base, "/assets/…" in one from before it: both name the app's own folder
+  for (const [, path] of html.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="\.?(\/assets\/[^"?#]+\.(?:js|css))"/g)) files.add(abs(path));
   return [...files];
 }
 
@@ -83,17 +100,18 @@ async function keepShell(response, spare) {
     if (!file) return;
     await cache.put(path, file);
   }
-  await cache.put("/", response);
+  await cache.put(abs("/"), response);
   const files = await caches.open(FILES);
-  const names = (await caches.keys()).filter((name) => name !== CACHE && name !== FILES && name !== spare);
+  // only this app's own caches: under a prefix the origin holds other apps' too
+  const names = (await caches.keys()).filter((name) => name.startsWith("pastir-") && name !== CACHE && name !== FILES && name !== spare);
   for (const name of names) {
     const old = await caches.open(name);
-    const oldShell = await old.match("/");
+    const oldShell = await old.match(abs("/"));
     const starts = new Set(oldShell ? shellFiles(await oldShell.text()) : []);
     for (const request of await old.keys()) {
       const path = new URL(request.url).pathname;
-      const into = isLongLived(path) ? files
-        : starts.has(path) || (buildFiles && buildFiles.has(path)) ? cache : null;
+      const into = isLongLived(local(path)) ? files
+        : starts.has(path) || (buildFiles && buildFiles.has(local(path))) ? cache : null;
       if (!into || (await into.match(request))) continue;
       const file = await old.match(request);
       if (file && !isPage(file)) await into.put(request, file);
@@ -119,8 +137,8 @@ function keptRecently(response) {
 }
 
 async function keptShell() {
-  for (const name of [CACHE, ...(await caches.keys()).filter((name) => name !== CACHE && name !== FILES)]) {
-    const response = await (await caches.open(name)).match("/");
+  for (const name of [CACHE, ...(await caches.keys()).filter((name) => name.startsWith("pastir-") && name !== CACHE && name !== FILES)]) {
+    const response = await (await caches.open(name)).match(abs("/"));
     if (response) return { response, cache: name };
   }
   return null;
@@ -237,7 +255,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname === "/ws") return;
+  const pathname = local(url.pathname);
+  if (pathname.startsWith("/api/") || pathname === "/ws") return;
 
   if (RELAY_RESOURCES) {
     const scope = new URL(self.registration.scope).pathname;
@@ -252,7 +271,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // a sign-in's return carries its code in the address: never answered or kept by this worker
-  if (request.mode === "navigate" && url.pathname === "/callback") return;
+  if (request.mode === "navigate" && pathname === "/callback") return;
   if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
@@ -284,10 +303,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (isCacheFirst(url.pathname)) {
+  if (isCacheFirst(pathname)) {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(isLongLived(url.pathname) ? FILES : CACHE);
+        const cache = await caches.open(isLongLived(pathname) ? FILES : CACHE);
         const own = await cache.match(request);
         if (own) return own;
         const older = await caches.match(request);
@@ -366,7 +385,7 @@ async function answerFromAlert(data, index) {
   if (!answer) return;
   let body;
   try {
-    const response = await self.fetch("/api/pane/prompt/answer", {
+    const response = await self.fetch(abs("/api/pane/prompt/answer"), {
       method: "POST",
       headers: { "content-type": "application/json", "x-herdr-machine": "1" },
       body: JSON.stringify({ pane_id: data.pane_id, prompt_id: data.prompt_id, option_index: answer.option_index }),
@@ -386,8 +405,8 @@ async function answerFromAlert(data, index) {
     body,
     tag: data.tag,
     data: { pane_id: data.pane_id, machine_id: data.machine_id, workspace_id: data.workspace_id, alert_id: crypto.randomUUID() },
-    icon: "/icons/icon-192.png?v=mono1",
-    badge: "/icons/badge-96.png?v=mono1",
+    icon: abs("/icons/icon-192.png?v=mono1"),
+    badge: abs("/icons/badge-96.png?v=mono1"),
   });
 }
 
@@ -421,9 +440,9 @@ self.addEventListener("push", (event) => {
           ...(payload.kind ? { kind: payload.kind } : {}),
           ...(answers ? { prompt_id: payload.prompt_id, actions: answers, title: payload.title || "Pastir", tag } : {}),
         },
-        icon: "/icons/icon-192.png?v=mono1",
+        icon: abs("/icons/icon-192.png?v=mono1"),
         // Android's status bar and small icon: white on transparent, or Chrome's bell
-        badge: "/icons/badge-96.png?v=mono1",
+        badge: abs("/icons/badge-96.png?v=mono1"),
       });
       await closeEarlierAlerts(tag, earlier);
     })(),
@@ -433,7 +452,8 @@ self.addEventListener("push", (event) => {
 function isAppWindow(url) {
   let parsed;
   try { parsed = new URL(url); } catch { return false; }
-  const path = parsed.pathname;
+  if (parsed.origin !== self.location.origin || !ofThisApp(parsed.pathname)) return false;
+  const path = local(parsed.pathname);
   if (path.startsWith("/api/") || path === "/ws") return false;
   const last = path.slice(path.lastIndexOf("/") + 1);
   if (last.includes(".") && last !== "index.html") return false;
@@ -461,11 +481,11 @@ self.addEventListener("notificationclick", (event) => {
   // they are off; a refusal (signed out, an older server) changes nothing
   if (paneId && typeof self.fetch === "function") {
     event.waitUntil((async () => {
-      const status = await self.fetch("/api/telemetry", { cache: "no-store" });
+      const status = await self.fetch(abs("/api/telemetry"), { cache: "no-store" });
       if (!status.ok) return;
       const counts = await status.json();
       if (counts?.enabled !== true || counts.blocked_by_env !== false || counts.notice_seen !== true) return;
-      await self.fetch("/api/telemetry", {
+      await self.fetch(abs("/api/telemetry"), {
         method: "POST",
         headers: { "content-type": "application/json", "x-herdr-update": "1" },
         body: JSON.stringify({ alert_opened: true }),
@@ -480,7 +500,7 @@ self.addEventListener("notificationclick", (event) => {
       if (click !== latestNotificationClick) return;
       // the app's own path: the PC's scope in the hosted shell, whose host never hears which pane:
       // there the pane rides in the fragment (src/lib/pageQuery.ts)
-      const home = shellServerId() === null ? "/" : `/s/${shellServerId()}/`;
+      const home = shellServerId() === null ? abs("/") : `/s/${shellServerId()}/`;
       const url = paneId ? `${home}${shellServerId() === null ? "?" : "#"}machine=${encodeURIComponent(machineId)}${workspaceId ? `&ws=${encodeURIComponent(workspaceId)}` : ""}&pane=${encodeURIComponent(paneId)}&view=chat` : home;
       const selectLatest = (client) => { if (client && latestNotificationSelection) client.postMessage(latestNotificationSelection); };
       const open = async () => {
@@ -562,7 +582,7 @@ self.addEventListener("pushsubscriptionchange", (event) => {
     return;
   }
   const post = (method, body) =>
-    fetch("/api/push/subscribe", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    fetch(abs("/api/push/subscribe"), { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   event.waitUntil(
     (async () => {
       const previous = event.oldSubscription;
@@ -570,7 +590,7 @@ self.addEventListener("pushsubscriptionchange", (event) => {
       if (!fresh) {
         const key = previous && previous.options.applicationServerKey
           ? previous.options.applicationServerKey
-          : (await (await fetch("/api/push")).json()).public_key;
+          : (await (await fetch(abs("/api/push"))).json()).public_key;
         fresh = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       }
       await post("POST", { subscription: fresh.toJSON() });

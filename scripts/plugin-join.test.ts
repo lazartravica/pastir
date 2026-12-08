@@ -1,5 +1,5 @@
 /**
- * `ovis join` against a stand-in for this PC's own server whose account calls go to the test account service with this
+ * `pastir join` against a stand-in for this PC's own server whose account calls go to the test account service with this
  * PC's real key proofs (POST /api/account/pc-proof, and /api/account/one-press asking POST /v1/pc/admission), on a
  * clock the test moves. The invite routes are the account service's (shared/account-service-fake.ts).
  */
@@ -22,12 +22,12 @@ import { linkSettings } from "./plugin-link.ts";
 const ORIGIN = "http://127.0.0.1:7317";
 const SERVICE = "https://account.test";
 const RELAY = "wss://relay.test";
-const CLOSING = "Check: ovis status      Undo: ovis logout\n";
-const HINT = "If your phone asks for six digits when you open old-desktop, run ovis approve on this PC and type them.\n";
+const CLOSING = "Check: pastir status      Undo: pastir logout\n";
+const HINT = "If your phone asks for six digits when you open old-desktop, run pastir approve on this PC and type them.\n";
 const ASKED = [
-  "This invite adds this PC to Ovis account acct_1.",
+  "This invite adds this PC to Pastir account acct_1.",
   "Compare this ID with Settings → Manage account → Account ID in your",
-  "Ovis app, or with ovis status on a PC you already use.",
+  "Pastir app, or with pastir status on a PC you already use.",
   "Is this your account? Type yes to add this PC to it: ",
 ].join("\n");
 
@@ -86,7 +86,7 @@ interface Run {
 }
 
 interface Setup {
-  /** the words after `ovis join`, which may carry the invite line */
+  /** the words after `pastir join`, which may carry the invite line */
   readonly args?: readonly string[] | ((line: string) => readonly string[]);
   /** the invite this run is given: made by a device of acct_1 by default, auto or plain */
   readonly auto?: boolean;
@@ -127,7 +127,7 @@ interface Setup {
 }
 
 async function joining(setup: Setup = {}): Promise<Run> {
-  const stateDir = setup.stateDir ?? mkdtempSync(joinPath(tmpdir(), "ovis-join-"));
+  const stateDir = setup.stateDir ?? mkdtempSync(joinPath(tmpdir(), "pastir-join-"));
   if (setup.stateDir === undefined) scratch.push(stateDir);
   const identity = loadRelayIdentity(stateDir);
   const time = setup.time ?? clock();
@@ -175,7 +175,7 @@ async function joining(setup: Setup = {}): Promise<Run> {
     if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: !state.relayOn ? "off" : state.account === null ? "connecting" : "online", blocked: setup.blocked ?? null, relay_account: state.named });
     if (path === "/api/relay/start") { state.relayOn = true; return Response.json({ phase: "connecting", blocked: null }); }
     if (path === "/api/relay/stop") { state.relayOn = false; state.stops++; return Response.json({ phase: "off", blocked: null }); }
-    if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: identity.server_id, server_public_key: identity.public_key, relay: RELAY, name: "old-desktop" }, "https://app.ovis.sh") });
+    if (path === "/api/relay/link") return Response.json({ url: encodeOffer({ v: 1, server_id: identity.server_id, server_public_key: identity.public_key, relay: RELAY, name: "old-desktop" }, "https://app.pastir.invalid") });
     if (path === "/api/relay/link/close") return Response.json({ ok: true });
     if (path === "/api/account/relay-account") { state.named = (await request.json() as { account: string | null }).account; state.namings.push(state.named); return new Response(null, { status: 204 }); }
     if (path === "/api/account/pc-proof") return Response.json(await prove());
@@ -231,36 +231,36 @@ async function joining(setup: Setup = {}): Promise<Run> {
 }
 
 /** The private key a join line carries, as the line spells it. */
-const secretOf = (line: string): string => (JSON.parse(Buffer.from(line.slice("ovis-join:1:".length), "base64url").toString("utf8")) as { secret: string }).secret;
+const secretOf = (line: string): string => (JSON.parse(Buffer.from(line.slice("pastir-join:1:".length), "base64url").toString("utf8")) as { secret: string }).secret;
 
 /** Nothing this run wrote shows the invite, or its secret apart, and nothing it sent the account service carries either. */
 function expectNoInvite(run: Run): void {
   const secret = secretOf(run.made);
   expect(secret).toHaveLength(184);
-  const payload = run.made.slice("ovis-join:1:".length);
+  const payload = run.made.slice("pastir-join:1:".length);
   for (const text of [run.out, run.err, ...run.bodies]) {
     for (const part of [secret, payload, secret.slice(40, 80), payload.slice(-60)]) expect(text).not.toContain(part);
     // a line's start ({"v":1 in base64url): the prefix alone may be named, never what follows it
-    expect(text).not.toContain("ovis-join:1:eyJ");
+    expect(text).not.toContain("pastir-join:1:eyJ");
   }
 }
 
-describe("ovis join: the invite", () => {
-  it("is read from a file, standard input, the line on the command line or OVIS_INVITE, trimmed", async () => {
+describe("pastir join: the invite", () => {
+  it("is read from a file, standard input, the line on the command line or PASTIR_INVITE, trimmed", async () => {
     const pinned = ["--account", "acct_1"];
     for (const [form, setup] of [
       ["a file", { args: ["--invite-file", "/invite", ...pinned] }],
       ["standard input", { args: ["-", ...pinned] }],
       ["the command line", { args: (line: string) => [line, ...pinned] }],
-      ["OVIS_INVITE", { args: pinned, inviteEnv: (line: string) => ` ${line}\n` }],
+      ["PASTIR_INVITE", { args: pinned, inviteEnv: (line: string) => ` ${line}\n` }],
     ] as const) {
       const run = await joining({ ...setup, terminal: false, isTty: false, pressAfter: 1 });
       expect([form, run.code]).toEqual([form, 0]);
       expect(run.calls).toContain("POST /v1/pc-invites/redeem");
       expectNoInvite(run);
     }
-    // OVIS_INVITE only where no other form names one
-    const both = await joining({ args: ["--invite-file", "/invite", ...pinned], inviteEnv: "ovis-join:1:x", terminal: false, isTty: false, pressAfter: 1 });
+    // PASTIR_INVITE only where no other form names one
+    const both = await joining({ args: ["--invite-file", "/invite", ...pinned], inviteEnv: "pastir-join:1:x", terminal: false, isTty: false, pressAfter: 1 });
     expect(both.code).toBe(0);
   });
 
@@ -273,7 +273,7 @@ describe("ovis join: the invite", () => {
       [[], "needs an invite line you already have"],
       [["--invite-file"], "--invite-file needs a value"],
       [["--force", line], "unknown flag --force"],
-      [[`--account=${line}`, "--invite-file", "/invite"], "--account takes the id of the Ovis account the invite is for"],
+      [[`--account=${line}`, "--invite-file", "/invite"], "--account takes the id of the Pastir account the invite is for"],
     ] as const) {
       const run = await joining({ args });
       expect([args, run.code]).toEqual([args, JOIN_EXIT.usage]);
@@ -289,10 +289,10 @@ describe("ovis join: the invite", () => {
   });
 
   it("refuses anything but a join line in its one form, before any request, naming no part of it", async () => {
-    const NOT_ONE = "That is not an Ovis invite: an invite is one line that starts with ovis-join:1:. Nothing was sent.\n";
+    const NOT_ONE = "That is not an Pastir invite: an invite is one line that starts with pastir-join:1:. Nothing was sent.\n";
     for (const line of [
-      (made: string) => `${made}x`, (made: string) => made.slice(0, -1), () => "hello", (made: string) => made.replace("ovis-join:1:", "ovis-join:2:"),
-      (made: string) => made.replace("ovis-join:1:", "ovis-invite:1:"), () => `ovis-invite:1:acct_1:${"A".repeat(42)}w`, (made: string) => `${made}=`,
+      (made: string) => `${made}x`, (made: string) => made.slice(0, -1), () => "hello", (made: string) => made.replace("pastir-join:1:", "pastir-join:2:"),
+      (made: string) => made.replace("pastir-join:1:", "pastir-invite:1:"), () => `pastir-invite:1:acct_1:${"A".repeat(42)}w`, (made: string) => `${made}=`,
     ]) {
       const run = await joining({ line });
       expect(run.code).toBe(JOIN_EXIT.invite_invalid);
@@ -304,15 +304,15 @@ describe("ovis join: the invite", () => {
   });
 
   it("acts only on a line for this PC's own account service, and only on one that names no signed list; nothing is sent otherwise", async () => {
-    for (const other of ["https://account.ovis.sh", "https://account.test:8443", "https://evil.example"]) {
+    for (const other of ["https://account.pastir.invalid", "https://account.test:8443", "https://evil.example"]) {
       const run = await joining({ inviteService: other });
       expect([other, run.code]).toEqual([other, JOIN_EXIT.invite_invalid]);
-      expect(run.out).toBe("This invite is for another account service than the one this PC uses (https://account.test). Nothing was sent. Check OVIS_ACCOUNT_SERVICE_URL here. Without an invite, add this PC with ovis login (the Ovis apps no longer make invites).\n");
+      expect(run.out).toBe("This invite is for another account service than the one this PC uses (https://account.test). Nothing was sent. Check PASTIR_ACCOUNT_SERVICE_URL here. Without an invite, add this PC with pastir login (the Pastir apps no longer make invites).\n");
       expect([run.local, run.calls]).toEqual([[], []]);
     }
     const listed = await joining({ inviteList: "0f484e9226ad290aaac6dea9244aced4e2b7b97297ecd8d52d437a57c33e5383" });
     expect(listed.code).toBe(JOIN_EXIT.not_available);
-    expect(listed.out).toBe("This invite was made for your account's signed member list, which Ovis no longer uses, so this PC cannot join with it. Nothing was sent.\n");
+    expect(listed.out).toBe("This invite was made for your account's signed member list, which Pastir no longer uses, so this PC cannot join with it. Nothing was sent.\n");
     expect([listed.local, listed.calls]).toEqual([[], []]);
   });
 
@@ -326,7 +326,7 @@ describe("ovis join: the invite", () => {
   });
 });
 
-describe("ovis join: the account it joins", () => {
+describe("pastir join: the account it joins", () => {
   it("asks at a terminal, naming the account, before anything goes to the account service; anything but yes ends it with the invite unused", async () => {
     for (const answer of ["y", "", "no", "yes please"]) {
       const run = await joining({ confirm: answer });
@@ -349,12 +349,12 @@ describe("ovis join: the account it joins", () => {
     const same = await joining({ args: ["--invite-file", "/invite", "--account", "acct_1"], pressAfter: 1 });
     expect(same.code).toBe(0);
     expect(same.out).not.toContain("Is this your account?");
-    expect(same.out).toContain("Ovis account acct_1 is the one --account names.\n");
+    expect(same.out).toContain("Pastir account acct_1 is the one --account names.\n");
     for (const other of ["acct_2", "acct_10", "acct"]) {
       const run = await joining({ args: ["--invite-file", "/invite", `--account=${other}`, "--json"] });
       expect([other, run.code]).toEqual([other, JOIN_EXIT.account_mismatch]);
       // the invite's account is not named: whoever made the invite chose it
-      const said = "The invite is for another Ovis account than the one --account names. Nothing was sent, and the invite was not used. ovis status --json on a PC already in your account shows its full id.";
+      const said = "The invite is for another Pastir account than the one --account names. Nothing was sent, and the invite was not used. pastir status --json on a PC already in your account shows its full id.";
       expect(run.err).toBe(`${said}\n`);
       expect(JSON.parse(run.out)).toEqual({ ok: false, error: "account_mismatch", message: said });
       expect(run.local).toEqual([]);
@@ -362,7 +362,7 @@ describe("ovis join: the account it joins", () => {
     }
   });
 
-  it("with --account, takes the account's start as Settings and ovis status show it (12 characters or more), as ovis add does", async () => {
+  it("with --account, takes the account's start as Settings and pastir status show it (12 characters or more), as pastir add does", async () => {
     const long = "acct_0123456789abcdef";
     for (const given of [long, long.slice(0, 12), long.slice(0, 16)]) {
       const run = await joining({ inviteAccount: long, args: ["--invite-file", "/invite", "--account", given], terminal: false, isTty: false, pressAfter: 1 });
@@ -379,7 +379,7 @@ describe("ovis join: the account it joins", () => {
     for (const [terminal, isTty] of [[false, false], [true, false], [false, true]] as const) {
       const run = await joining({ terminal, isTty });
       expect([terminal, isTty, run.code]).toEqual([terminal, isTty, JOIN_EXIT.not_confirmed]);
-      expect(run.out).toContain("Not run in a terminal, so nobody here can confirm the account the invite is for. Run ovis join --account <the account's id>");
+      expect(run.out).toContain("Not run in a terminal, so nobody here can confirm the account the invite is for. Run pastir join --account <the account's id>");
       expect(run.calls).toEqual([]);
     }
     // standard input that carried the invite is no terminal to type at
@@ -390,12 +390,12 @@ describe("ovis join: the account it joins", () => {
     expect(json.code).toBe(JOIN_EXIT.not_confirmed);
     expect(json.beforeQuestion).toBeNull();
     expect(JSON.parse(json.out)).toMatchObject({ ok: false, error: "not_confirmed" });
-    expect(json.err).toContain("With --json nothing is asked: name the account with ovis join --account <the account's id>");
+    expect(json.err).toContain("With --json nothing is asked: name the account with pastir join --account <the account's id>");
     expect(json.calls).toEqual([]);
   });
 
-  it("under the fleet preview, asks at a terminal even with --account, as ovis add does, and refuses anywhere else", async () => {
-    const preview = { settings: { OVIS_PREVIEW: "fleet" } };
+  it("under the fleet preview, asks at a terminal even with --account, as pastir add does, and refuses anywhere else", async () => {
+    const preview = { settings: { PASTIR_PREVIEW: "fleet" } };
     const asked = await joining({ ...preview, args: ["--invite-file", "/invite", "--account", "acct_1"], pressAfter: 1 });
     expect(asked.code).toBe(0);
     expect(asked.out).toContain(ASKED);
@@ -410,27 +410,27 @@ describe("ovis join: the account it joins", () => {
   it("says so and redeems nothing when this PC is in that account already; refuses another account, naming logout", async () => {
     const same = await joining({ inAccount: "acct_1" });
     expect(same.code).toBe(0);
-    expect(same.out).toBe("This PC is already in Ovis account acct_1. The invite was not used.\n");
+    expect(same.out).toBe("This PC is already in Pastir account acct_1. The invite was not used.\n");
     expect(same.calls).toEqual([]);
     // the invite is still good for another PC
     const json = await joining({ inAccount: "acct_1", args: ["--invite-file", "/invite", "--json", "--account", "acct_1"] });
     expect(JSON.parse(json.out)).toEqual({ ok: true, account: "acct_1", added: false, online: null });
     const other = await joining({ inAccount: "acct_other0000" });
     expect(other.code).toBe(JOIN_EXIT.other_account);
-    expect(other.out).toBe("This PC is in another Ovis account (acct_other00). Run ovis logout to take it out of that one first, then run ovis join again. The invite was not used.\n");
+    expect(other.out).toBe("This PC is in another Pastir account (acct_other00). Run pastir logout to take it out of that one first, then run pastir join again. The invite was not used.\n");
     expect(other.calls).toEqual([]);
   });
 });
 
-describe("ovis join: adding this PC", () => {
-  it("a plain invite lists this PC with its own proof, says to press Add, and waits for it as ovis add does; then the PC is bound and its relay online", async () => {
+describe("pastir join: adding this PC", () => {
+  it("a plain invite lists this PC with its own proof, says to press Add, and waits for it as pastir add does; then the PC is bound and its relay online", async () => {
     const run = await joining({ pressAfter: 3 });
     expect(run.code).toBe(0);
-    expect(run.out).toContain("This PC is listed in Ovis account acct_1 as old-desktop. Open Ovis on your phone or another device signed in to that account and press Add for old-desktop (its card shows for 10 minutes).\nWaiting… (up to 10:00, Ctrl+C to stop)\n");
+    expect(run.out).toContain("This PC is listed in Pastir account acct_1 as old-desktop. Open Pastir on your phone or another device signed in to that account and press Add for old-desktop (its card shows for 10 minutes).\nWaiting… (up to 10:00, Ctrl+C to stop)\n");
     expect(run.out.endsWith(`Added. Open old-desktop from My PCs.\n${HINT}${CLOSING}`)).toBe(true);
     expect(run.pressed).toEqual(["acct_1", "acct_1", "acct_1"]);
     expect(run.listed().map((entry) => entry.listed_by_device)).toEqual([false]);
-    // listed by redeeming, with the label ovis add gives the PC; then named for its relay pass, and asked about the press
+    // listed by redeeming, with the label pastir add gives the PC; then named for its relay pass, and asked about the press
     expect(run.calls.filter((call) => !call.endsWith("/challenge"))).toEqual(["POST /v1/pc-invites/redeem", "POST /v1/pc/admission", "POST /v1/pc/admission", "POST /v1/pc/admission"]);
     expect(run.local).toContain("POST /api/relay/link/close");
     expect(run.local.indexOf("POST /api/account/relay-account")).toBeLessThan(run.local.lastIndexOf("POST /api/account/one-press"));
@@ -442,8 +442,8 @@ describe("ovis join: adding this PC", () => {
     expect(run.code).toBe(0);
     expect(run.pressed).toEqual(["acct_1"]);
     expect(run.out).toBe([
-      "Ovis account acct_1 is the one --account names.\n",
-      "This PC is listed in Ovis account acct_1 as old-desktop, and the invite adds it with no Add to press.\n",
+      "Pastir account acct_1 is the one --account names.\n",
+      "This PC is listed in Pastir account acct_1 as old-desktop, and the invite adds it with no Add to press.\n",
       `Added. Open old-desktop from My PCs.\n${HINT}${CLOSING}`,
     ].join(""));
     expectNoInvite(run);
@@ -453,7 +453,7 @@ describe("ovis join: adding this PC", () => {
     const run = await joining({ args: ["--invite-file", "/invite", "--json", "--account", "acct_1"] });
     expect(run.code).toBe(JOIN_EXIT.no_add);
     expect(run.code).not.toBe(JOIN_EXIT.invite_invalid);
-    expect(run.err).toContain("Nobody pressed Add for old-desktop within 10 minutes of its listing. This PC was taken off your account's list; it is in no account. To try again, add this PC with ovis login (the Ovis apps no longer make invites).\n");
+    expect(run.err).toContain("Nobody pressed Add for old-desktop within 10 minutes of its listing. This PC was taken off your account's list; it is in no account. To try again, add this PC with pastir login (the Pastir apps no longer make invites).\n");
     expect(JSON.parse(run.out)).toEqual({ ok: false, error: "no_add", message: "Not added while its card offered Add: nobody pressed it, or a device declined it.", listed: false });
     expect(run.calls).toContain(`POST /v1/pcs/${run.serverId}/leave`);
     expect(run.listed()).toEqual([]);
@@ -463,7 +463,7 @@ describe("ovis join: adding this PC", () => {
   it("Ctrl+C while it waits takes this PC off the account's list, so no half-listed PC stays", async () => {
     const run = await joining({ stopAt: 2 });
     expect(run.code).toBe(JOIN_EXIT.stopped);
-    expect(run.out.endsWith("Stopped. This PC was taken off your account's list; it is in no account. To try again, add this PC with ovis login (the Ovis apps no longer make invites).\n")).toBe(true);
+    expect(run.out.endsWith("Stopped. This PC was taken off your account's list; it is in no account. To try again, add this PC with pastir login (the Pastir apps no longer make invites).\n")).toBe(true);
     expect(run.listed()).toEqual([]);
     expectNoInvite(run);
   });
@@ -471,13 +471,13 @@ describe("ovis join: adding this PC", () => {
   it("run again with the same invite within its 15 minutes, finishes what a run that could not leave began", async () => {
     const time = clock();
     const service = new FakeAccountService(time.now);
-    const stateDir = mkdtempSync(joinPath(tmpdir(), "ovis-join-"));
+    const stateDir = mkdtempSync(joinPath(tmpdir(), "pastir-join-"));
     scratch.push(stateDir);
     let line = "";
     // the first run stops, and its leave does not reach the account service
     const first = await joining({ service, time, stateDir, stopAt: 2, line: (made) => { line = made; return made; }, serviceAnswer: (path) => path.endsWith("/leave") ? Response.json({ error: { code: "unavailable" } }, { status: 503 }) : undefined });
     expect(first.code).toBe(JOIN_EXIT.stopped);
-    expect(first.out).toContain("could not be taken off your account's list just now: choose No on its card on a device of your account, or run ovis join again.");
+    expect(first.out).toContain("could not be taken off your account's list just now: choose No on its card on a device of your account, or run pastir join again.");
     expect(first.listed()).toHaveLength(1);
     time.pass(60_000);
     const again = await joining({ service, time, stateDir, line: () => line, pressAfter: 1 });
@@ -491,14 +491,14 @@ describe("ovis join: adding this PC", () => {
     expect(run.code).toBe(0);
     expect(run.out.split("\n")).toHaveLength(2);
     expect(JSON.parse(run.out)).toEqual({ ok: true, account: "acct_1", added: true, online: true });
-    expect(run.err).toContain("Ovis account acct_1 is the one --account names.\n");
+    expect(run.err).toContain("Pastir account acct_1 is the one --account names.\n");
     expect(run.err).toContain("Added. Open old-desktop from My PCs.\n");
     expect(run.local).not.toContain("GET /api/relay/joins");
     expectNoInvite(run);
   });
 });
 
-describe("ovis join: what the account service says", () => {
+describe("pastir join: what the account service says", () => {
   const plainly = (setup: Setup = {}) => joining({ args: ["--invite-file", "/invite", "--account", "acct_1", "--json"], terminal: false, isTty: false, ...setup });
   const UNCLEAR = "The account service did not say whether it took this PC. Try again in a moment. This PC was taken off that account's list again; the invite may be spent.";
   const answered = (code: string, status: number, headers: Record<string, string> = {}) => (path: string) =>
@@ -512,7 +512,7 @@ describe("ovis join: what the account service says", () => {
     expect(first.code).toBe(0);
     const second = await plainly({ service, time, line: () => line });
     expect(second.code).toBe(JOIN_EXIT.invite_invalid);
-    expect(JSON.parse(second.out)).toEqual({ ok: false, error: "invite_invalid", message: "This invite does not work: it is mistyped, used or expired (an invite works once, for 15 minutes). Without an invite, add this PC with ovis login (the Ovis apps no longer make invites)." });
+    expect(JSON.parse(second.out)).toEqual({ ok: false, error: "invite_invalid", message: "This invite does not work: it is mistyped, used or expired (an invite works once, for 15 minutes). Without an invite, add this PC with pastir login (the Pastir apps no longer make invites)." });
     expect(second.listed()).toEqual([]);
     expectNoInvite(second);
   });
@@ -535,15 +535,15 @@ describe("ovis join: what the account service says", () => {
   it("maps each refusal to its own exit code and name, in its own words, never the service's", async () => {
     for (const [setup, error, said] of [
       [{ serviceAnswer: answered("rate_limited", 429, { "retry-after": "60" }) }, "rate_limited", "The account service asks this PC to wait: try again in 60 seconds."],
-      [{ serviceAnswer: answered("pc_add_cap", 429, { "retry-after": "18000" }) }, "pc_add_cap", "Your Ovis account has added as many PCs as it may for now: try again in 5 hours. The invite was not used."],
-      [{ serviceAnswer: answered("directory_full", 409) }, "directory_full", "Your account holds as many PCs as it can. Remove one in the Ovis app, then run ovis join again while the invite works (15 minutes), or add this PC with ovis login."],
-      [{ serviceAnswer: answered("not_found", 404) }, "not_available", "The account service takes no PC invites for this account. Add this PC with ovis add instead."],
+      [{ serviceAnswer: answered("pc_add_cap", 429, { "retry-after": "18000" }) }, "pc_add_cap", "Your Pastir account has added as many PCs as it may for now: try again in 5 hours. The invite was not used."],
+      [{ serviceAnswer: answered("directory_full", 409) }, "directory_full", "Your account holds as many PCs as it can. Remove one in the Pastir app, then run pastir join again while the invite works (15 minutes), or add this PC with pastir login."],
+      [{ serviceAnswer: answered("not_found", 404) }, "not_available", "The account service takes no PC invites for this account. Add this PC with pastir add instead."],
       [{ serviceAnswer: answered("internal", 500) }, "service_unreachable", UNCLEAR],
       [{ serviceAnswer: (path: string) => { if (path === "/v1/pc-invites/redeem") throw new TypeError("fetch failed"); return undefined; } }, "service_unreachable", UNCLEAR],
       [{ serviceAnswer: (path: string) => path === "/v1/pc-invites/redeem" ? new Response("<html>", { status: 200 }) : undefined }, "service_unreachable", UNCLEAR],
       [{ serviceAnswer: answered("list_endpoint", 409) }, "not_added", "The account service did not take this PC (list_endpoint). This PC was not added."],
-      [{ blocked: "serve_only" }, "relay_unavailable", "The Ovis relay cannot run here (serve_only). Nothing was sent."],
-      [{ running: false }, "not_running", "Ovis is not running on this PC. Start it (ovis start, or open the app), then run this again."],
+      [{ blocked: "serve_only" }, "relay_unavailable", "The Pastir relay cannot run here (serve_only). Nothing was sent."],
+      [{ running: false }, "not_running", "Pastir is not running on this PC. Start it (pastir start, or open the app), then run this again."],
     ] as const) {
       const run = await plainly(setup as Setup);
       expect([error, run.code]).toEqual([error, JOIN_EXIT[error]]);
@@ -577,7 +577,7 @@ describe("ovis join: what the account service says", () => {
     const run = await plainly({ auto: true, afterMade: async (service) => {
       // three PCs added in one press today
       for (let added = 0; added < 3; added++) {
-        const other = mkdtempSync(joinPath(tmpdir(), "ovis-join-other-"));
+        const other = mkdtempSync(joinPath(tmpdir(), "pastir-join-other-"));
         scratch.push(other);
         const pc = loadRelayIdentity(other);
         const owner = service.issueToken("acct_1");
@@ -592,7 +592,7 @@ describe("ovis join: what the account service says", () => {
   it("the PC's ask past a plain invite card's ten minutes ends the wait, and takes the PC off the list", async () => {
     const time = clock();
     const service = new FakeAccountService(time.now);
-    const stateDir = mkdtempSync(joinPath(tmpdir(), "ovis-join-"));
+    const stateDir = mkdtempSync(joinPath(tmpdir(), "pastir-join-"));
     scratch.push(stateDir);
     let line = "";
     // a first run that died outright left the listing; the next comes 11 minutes later, still within the invite's 15
@@ -602,13 +602,13 @@ describe("ovis join: what the account service says", () => {
     // the service's card_until said so: no wait for an Add nobody can press
     expect(run.code).toBe(JOIN_EXIT.no_add);
     expect(JSON.parse(run.out)).toEqual({ ok: false, error: "no_add", listed: false,
-      message: "The card that offers Add for this PC ran out 10 minutes after the invite was first used. Without an invite, add this PC with ovis login (the Ovis apps no longer make invites). This PC was taken off that account's list again; the invite may be spent." });
+      message: "The card that offers Add for this PC ran out 10 minutes after the invite was first used. Without an invite, add this PC with pastir login (the Pastir apps no longer make invites). This PC was taken off that account's list again; the invite may be spent." });
     expect(run.pressed).toEqual([]);
     expect(run.listed()).toEqual([]);
   });
 });
 
-describe("ovis join: what a run that does not finish leaves", () => {
+describe("pastir join: what a run that does not finish leaves", () => {
   const pinned = { args: ["--invite-file", "/invite", "--account", "acct_1", "--json"], terminal: false, isTty: false } as const;
   const redeems = (run: Run) => run.calls.filter((call) => call === "POST /v1/pc-invites/redeem").length;
   const leaves = (run: Run) => run.calls.filter((call) => call.endsWith("/leave")).length;
@@ -705,7 +705,7 @@ describe("ovis join: what a run that does not finish leaves", () => {
   it("waits for Add only as long as the service says the card offers it", async () => {
     const time = clock();
     const service = new FakeAccountService(time.now);
-    const stateDir = mkdtempSync(joinPath(tmpdir(), "ovis-join-"));
+    const stateDir = mkdtempSync(joinPath(tmpdir(), "pastir-join-"));
     scratch.push(stateDir);
     let line = "";
     await joining({ ...pinned, service, time, stateDir, stopAt: 1, line: (made) => { line = made; return made; }, serviceAnswer: (path) => path.endsWith("/leave") ? Response.json({}, { status: 503 }) : undefined });
@@ -731,13 +731,13 @@ describe("ovis join: what a run that does not finish leaves", () => {
   });
 });
 
-describe("ovis join: the invite file", () => {
+describe("pastir join: the invite file", () => {
   it("reads a regular file up to the cap and one byte more, and refuses a FIFO, a folder or a device at once", async () => {
-    const dir = mkdtempSync(joinPath(tmpdir(), "ovis-join-file-"));
+    const dir = mkdtempSync(joinPath(tmpdir(), "pastir-join-file-"));
     scratch.push(dir);
     const file = joinPath(dir, "invite");
-    writeFileSync(file, "ovis-join:1:x\n");
-    expect(readInviteFile(file)).toBe("ovis-join:1:x\n");
+    writeFileSync(file, "pastir-join:1:x\n");
+    expect(readInviteFile(file)).toBe("pastir-join:1:x\n");
     writeFileSync(file, "x".repeat(10_000));
     expect(readInviteFile(file)).toHaveLength(4097);
     const fifo = joinPath(dir, "fifo");

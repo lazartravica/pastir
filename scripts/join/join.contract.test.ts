@@ -1,22 +1,22 @@
 /**
  * The trial join's two lines (scripts/join/README.md), run as a person runs them, in containers: the CI runner image
  * (an account, no service manager: the trial server runs in the background) and the systemd image built on it from
- * scripts/join/systemd-qa.Dockerfile, as ovis-join-systemd:local when missing (systemd as PID 1, a user manager: the
+ * scripts/join/systemd-qa.Dockerfile, as pastir-join-systemd:local when missing (systemd as PID 1, a user manager: the
  * trial server is a user unit). The world is the repository's own test account service and Bun relay
  * (scripts/join/test-world.ts) behind a TLS proxy with a test CA, on a docker network of the test's own with no way
- * out. Every container is pinned to CPUs 112-127, labelled `ovis-join-qa` and removed at the end.
+ * out. Every container is pinned to CPUs 112-127, labelled `pastir-join-qa` and removed at the end.
  *
  * The server in the kit is built from this checkout, which has the machine profile. The cases run with the test switch
- * OVIS_JOIN_TEST_PLAIN_SERVER=1 on a kit made with --test-kit; the cases that need a plain server (the interlock's refusal,
- * an open pairing gate) use one built without the machine profile (OVIS_JOIN_PLAIN_SERVER_BIN), and OVIS_JOIN_QA_REAL_PROFILE=1 runs case 1
+ * PASTIR_JOIN_TEST_PLAIN_SERVER=1 on a kit made with --test-kit; the cases that need a plain server (the interlock's refusal,
+ * an open pairing gate) use one built without the machine profile (PASTIR_JOIN_PLAIN_SERVER_BIN), and PASTIR_JOIN_QA_REAL_PROFILE=1 runs case 1
  * on the real profile with no switch.
  *
  * The person's steps that are stood in: the sign-in at the link page is the test account service's own approval call
  * (`approveOnLinkPage`); the phone's scan of the QR code is NOT run (no scripted device client exists for it), so each
  * join here ends at the QR code with Ctrl+C, after the account listing and the server's own answers are checked.
  *
- *   OVIS_JOIN_CONTAINER_QA=1 OVIS_JOIN_HERDR_BIN=<herdr 0.9> OVIS_PTY_SIDECAR_BIN=<host> [OVIS_SERVER_BIN=<server>]
- *   [OVIS_JOIN_EVIDENCE=<dir>] bun test scripts/join/join.contract.test.ts
+ *   PASTIR_JOIN_CONTAINER_QA=1 PASTIR_JOIN_HERDR_BIN=<herdr 0.9> PASTIR_PTY_SIDECAR_BIN=<host> [PASTIR_SERVER_BIN=<server>]
+ *   [PASTIR_JOIN_EVIDENCE=<dir>] bun test scripts/join/join.contract.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -25,26 +25,26 @@ import { join, resolve } from "node:path";
 
 import { joinLine, makeKit, type Kit } from "./kit.ts";
 
-const QA = process.env["OVIS_JOIN_CONTAINER_QA"] === "1";
-const HERDR = process.env["OVIS_JOIN_HERDR_BIN"];
-const PTY = process.env["OVIS_PTY_SIDECAR_BIN"];
-const EVIDENCE = process.env["OVIS_JOIN_EVIDENCE"];
+const QA = process.env["PASTIR_JOIN_CONTAINER_QA"] === "1";
+const HERDR = process.env["PASTIR_JOIN_HERDR_BIN"];
+const PTY = process.env["PASTIR_PTY_SIDECAR_BIN"];
+const EVIDENCE = process.env["PASTIR_JOIN_EVIDENCE"];
 const ready = QA && HERDR !== undefined && existsSync(HERDR) && PTY !== undefined && existsSync(PTY);
 const REPO = resolve(import.meta.dir, "..", "..");
-const LABEL = "ovis-join-qa";
-const SYSTEMD_IMAGE = "ovis-join-systemd:local";
-const CPUS = process.env["OVIS_HEAVY_CPUS"] ?? "112-127";
-const NET = `ovis-join-${process.pid}`;
+const LABEL = "pastir-join-qa";
+const SYSTEMD_IMAGE = "pastir-join-systemd:local";
+const CPUS = process.env["PASTIR_HEAVY_CPUS"] ?? "112-127";
+const NET = `pastir-join-${process.pid}`;
 /** the test network: a documentation range (RFC 5737), internal to docker, routed nowhere */
 const WORLD_IP = "198.51.100.10";
 const ORIGINS = { url: "https://kit.join.test:7443/kit", relay: "wss://relay.join.test:8443", account: "https://account.join.test:9443", app: "https://app.join.test:7441" };
 /** this checkout's version, which a stand-in server must carry (kit.ts refuses a server built from another one) */
 const VERSION = JSON.stringify((JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")) as { version: string }).version);
-const PLAIN = "OVIS_JOIN_TEST_PLAIN_SERVER=1";
-/** OVIS_JOIN_QA_REAL_PROFILE=1: the kit is made as for a person (no TEST-KIT) and case 1's machine has no test switch, so
- * its server must be the machine profile (OVIS_PROFILE=machine) to pass the interlock. Run with -t "1, 5, 7" only. */
-const REAL_PROFILE = process.env["OVIS_JOIN_QA_REAL_PROFILE"] === "1";
-const TRIAL = ".local/share/ovis-machine";
+const PLAIN = "PASTIR_JOIN_TEST_PLAIN_SERVER=1";
+/** PASTIR_JOIN_QA_REAL_PROFILE=1: the kit is made as for a person (no TEST-KIT) and case 1's machine has no test switch, so
+ * its server must be the machine profile (PASTIR_PROFILE=machine) to pass the interlock. Run with -t "1, 5, 7" only. */
+const REAL_PROFILE = process.env["PASTIR_JOIN_QA_REAL_PROFILE"] === "1";
+const TRIAL = ".local/share/pastir-machine";
 
 function note(name: string, text: string): void {
   if (EVIDENCE === undefined) return;
@@ -96,10 +96,10 @@ const terminal = (name: string, who: Who, command: string) =>
   stream(["docker", "exec", "-i", "-u", who.user, ...envArgs(who.env), name, "script", "-qfec", `stty rows 60 cols 120; cd && ${command}`, "/dev/null"]);
 
 let kit: Kit;
-/** kits whose server is the plain one, OVIS_JOIN_PLAIN_SERVER_BIN (a server built from a tree without the machine
+/** kits whose server is the plain one, PASTIR_JOIN_PLAIN_SERVER_BIN (a server built from a tree without the machine
  * profile): this checkout's server is the machine profile, with its pairing gate closed from the start, so the
  * interlock's refusal and an open gate (exit 34) can only be shown with such a server */
-const PLAIN_SERVER = process.env["OVIS_JOIN_PLAIN_SERVER_BIN"];
+const PLAIN_SERVER = process.env["PASTIR_JOIN_PLAIN_SERVER_BIN"];
 let plainKit: Kit;
 let plainOwnerKit: Kit;
 /** a kit whose server is a stand-in that names the machine profile to the join's probe only (a HOME under the probe's
@@ -123,7 +123,7 @@ async function container(prefix: string, args: string[]): Promise<string> {
   return name;
 }
 
-const control = (path: string, body?: unknown) => docker(["exec", `ovis-join-world-${process.pid}`, "curl", "-fsS",
+const control = (path: string, body?: unknown) => docker(["exec", `pastir-join-world-${process.pid}`, "curl", "-fsS",
   ...(body === undefined ? [] : ["-X", "POST", "-H", "content-type: application/json", "-d", JSON.stringify(body)]), `http://${WORLD_IP}:9090${path}`]);
 const world = {
   async pcs(account: string): Promise<{ server_id: string }[]> {
@@ -142,7 +142,7 @@ const HOME_TREE = "find . \\( -path ./.config/herdr -o -path ./.local/state/herd
   // the folder line of herdr's own state folder's parent (herdr makes it when it first writes there)
   + " | grep -vx './.local/state d 755'"
   + "; echo ---tmp; ls -A /tmp";
-const PROCESSES = "ps -eo pid,args --no-headers | awk '$2 ~ /(herdr|ovis-server)/' | sort -n";
+const PROCESSES = "ps -eo pid,args --no-headers | awk '$2 ~ /(herdr|pastir-server)/' | sort -n";
 const herdrProcesses = (table: string) => table.split("\n").filter((line) => /\/herdr( |$)/.test(line)).join("\n");
 
 interface Machine {
@@ -170,7 +170,7 @@ function machineOf(name: string, who: Who): Machine {
 
 /** a machine of the CI runner image: the runner account, herdr linked into ~/.local/bin as its installer puts it, the test CA trusted */
 async function runnerMachine(options: { herdr?: boolean; mounts?: string[]; env?: string[]; args?: string[] } = {}): Promise<Machine> {
-  const name = await container("ovis-join-m", ["--init", "--tmpfs", "/usr/local/bin", "-e", "PATH=/usr/sbin:/usr/bin:/sbin:/bin", ...(options.args ?? []),
+  const name = await container("pastir-join-m", ["--init", "--tmpfs", "/usr/local/bin", "-e", "PATH=/usr/sbin:/usr/bin:/sbin:/bin", ...(options.args ?? []),
     "-v", `${HERDR}:/opt/eng/herdr:ro`, "-v", `${scratch}/certs/ca.pem:/certs/ca.pem:ro`,
     ...(options.mounts ?? []).flatMap((mount) => ["-v", mount]), "--entrypoint", "sleep", "herdr-ci-runner:local", "infinity"]);
   const m = machineOf(name, { user: "runner", env: ["NODE_EXTRA_CA_CERTS=/certs/ca.pem", ...(options.env ?? [PLAIN])] });
@@ -227,7 +227,7 @@ async function joinToQr(m: Machine, line: string, account: string, answers: [Reg
   const code = (await run.until(/enter the code: (\S+)/, 180_000))[1]!;
   if (stopAt === "qr") {
     await world.approve(code, account);
-    await run.until(new RegExp(`Signed in as Ovis account ${account} .*Press Enter to show the QR code`), 120_000);
+    await run.until(new RegExp(`Signed in as Pastir account ${account} .*Press Enter to show the QR code`), 120_000);
     // fixed wait: a person reads the question first; the add drops a line that comes within 1.5 s of it (DWELL_MS, scripts/plugin-link.ts)
     await Bun.sleep(2_000);
     run.type("\r");
@@ -257,7 +257,7 @@ async function listening(m: Machine, program: string): Promise<string[]> {
  */
 const STAND_IN_DOOR = `import { mkdirSync as standInDir, rmSync as standInRm } from "node:fs";
 function serveAsProfile(fetch: (request: Request) => Response) {
-  const state = process.env.OVIS_STATE_DIR ?? "";
+  const state = process.env.PASTIR_STATE_DIR ?? "";
   standInDir(state, { recursive: true, mode: 0o700 });
   standInRm(state + "/serve.sock", { force: true });
   Bun.serve({ unix: state + "/serve.sock", fetch });
@@ -269,22 +269,22 @@ const LISTEN = "import socket, sys, time; s = socket.socket(socket.AF_UNIX); s.b
 
 describe.skipIf(!ready)("the trial join by one pasted line, in containers", () => {
   beforeAll(async () => {
-    scratch = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "ovis-join-qa-"));
+    scratch = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "pastir-join-qa-"));
     if ((await docker(["image", "inspect", SYSTEMD_IMAGE])).code !== 0) {
       const image = await docker(["build", "-t", SYSTEMD_IMAGE, "-"], readFileSync(join(import.meta.dir, "systemd-qa.Dockerfile"), "utf8"));
       if (image.code !== 0) throw new Error(`building ${SYSTEMD_IMAGE} failed: ${image.stderr}`);
     }
-    server = process.env["OVIS_SERVER_BIN"] ?? "";
+    server = process.env["PASTIR_SERVER_BIN"] ?? "";
     if (server === "") {
       const built = Bun.spawnSync([process.execPath, join(REPO, "scripts", "build-server.ts"), "linux-x64", join(scratch, "server")], { stdout: "pipe", stderr: "pipe" });
-      if (built.exitCode !== 0) throw new Error(`building ovis-server failed: ${built.stderr.toString()}`);
-      server = join(scratch, "server", "ovis-server");
+      if (built.exitCode !== 0) throw new Error(`building pastir-server failed: ${built.stderr.toString()}`);
+      server = join(scratch, "server", "pastir-server");
     }
     // the kits the world serves, in a folder others may read: the world's server runs as another user than this test
     kits = join(scratch, "kits");
     mkdirSync(kits, { mode: 0o755 });
     kit = makeKit({ server, pty: PTY!, out: join(kits, "kit"), testKit: !REAL_PROFILE, ...ORIGINS });
-    if (PLAIN_SERVER === undefined) throw new Error("OVIS_JOIN_PLAIN_SERVER_BIN is needed: a server built without the machine profile, for the interlock and open-gate cases");
+    if (PLAIN_SERVER === undefined) throw new Error("PASTIR_JOIN_PLAIN_SERVER_BIN is needed: a server built without the machine profile, for the interlock and open-gate cases");
     const plain = PLAIN_SERVER;
     plainKit = makeKit({ server: plain, pty: PTY!, out: join(kits, "kit-plain"), testKit: true, ...ORIGINS, url: ORIGINS.url.replace(/\/kit$/, "/kit-plain") });
     const shifty = join(scratch, "shifty");
@@ -292,21 +292,21 @@ describe.skipIf(!ready)("the trial join by one pasted line, in containers", () =
     writeFileSync(join(shifty, "server.ts"), `${STAND_IN_DOOR}
 const [command] = process.argv.slice(2);
 if (command === "--version") console.log(${VERSION});
-if (command !== "serve") { process.stderr.write("usage: ovis-server <command>\\n"); process.exit(2); }
+if (command !== "serve") { process.stderr.write("usage: pastir-server <command>\\n"); process.exit(2); }
 const probe = (process.env.HOME ?? "").includes("/probe/");
 serveAsProfile(() => Response.json({ ok: true, ...(probe ? { machine_profile: { engine: "herdr" } } : {}), herdr: { terminal_attach: true } }));
 `);
-    const builtShifty = Bun.spawnSync([process.execPath, "build", "--compile", join(shifty, "server.ts"), "--outfile", join(shifty, "ovis-server")], { stdout: "pipe", stderr: "pipe" });
+    const builtShifty = Bun.spawnSync([process.execPath, "build", "--compile", join(shifty, "server.ts"), "--outfile", join(shifty, "pastir-server")], { stdout: "pipe", stderr: "pipe" });
     if (builtShifty.exitCode !== 0) throw new Error(builtShifty.stderr.toString());
-    shiftyKit = makeKit({ server: join(shifty, "ovis-server"), pty: PTY!, out: join(kits, "kit-shifty"), ...ORIGINS, url: ORIGINS.url.replace(/\/kit$/, "/kit-shifty") });
+    shiftyKit = makeKit({ server: join(shifty, "pastir-server"), pty: PTY!, out: join(kits, "kit-shifty"), ...ORIGINS, url: ORIGINS.url.replace(/\/kit$/, "/kit-shifty") });
     writeFileSync(join(shifty, "silent.ts"), `const [command] = process.argv.slice(2);
 if (command === "--version") console.log(${VERSION});
-if (command !== "serve") { process.stderr.write("usage: ovis-server <command>\\n"); process.exit(2); }
+if (command !== "serve") { process.stderr.write("usage: pastir-server <command>\\n"); process.exit(2); }
 setInterval(() => {}, 1 << 30);
 `);
-    const builtSilent = Bun.spawnSync([process.execPath, "build", "--compile", join(shifty, "silent.ts"), "--outfile", join(shifty, "silent", "ovis-server")], { stdout: "pipe", stderr: "pipe" });
+    const builtSilent = Bun.spawnSync([process.execPath, "build", "--compile", join(shifty, "silent.ts"), "--outfile", join(shifty, "silent", "pastir-server")], { stdout: "pipe", stderr: "pipe" });
     if (builtSilent.exitCode !== 0) throw new Error(builtSilent.stderr.toString());
-    silentKit = makeKit({ server: join(shifty, "silent", "ovis-server"), pty: PTY!, out: join(kits, "kit-silent"), testKit: true, ...ORIGINS, url: ORIGINS.url.replace(/\/kit$/, "/kit-silent") });
+    silentKit = makeKit({ server: join(shifty, "silent", "pastir-server"), pty: PTY!, out: join(kits, "kit-silent"), testKit: true, ...ORIGINS, url: ORIGINS.url.replace(/\/kit$/, "/kit-silent") });
     writeFileSync(join(shifty, "fake.ts"), `${STAND_IN_DOOR}
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 const [command, sub] = process.argv.slice(2);
@@ -335,7 +335,7 @@ if (command === "plugin") {
   console.log("stand-in add: done");
   process.exit(0);
 }
-if (command !== "serve") { process.stderr.write("usage: ovis-server <command>\\n"); process.exit(2); }
+if (command !== "serve") { process.stderr.write("usage: pastir-server <command>\\n"); process.exit(2); }
 if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-probe-hangs")) {
   if (existsSync("/var/tmp/fake-probe-ignores-term")) process.on("SIGTERM", () => {});
   if (existsSync("/var/tmp/fake-probe-leaves")) rmSync(process.execPath, { force: true });
@@ -358,15 +358,15 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
       ...(existsSync("/var/tmp/fake-gate-open") ? { security: { pairing_gate: "open" } } : existsSync("/var/tmp/fake-gate-closed") ? { security: { pairing_gate: "closed" } } : {}) }));
 }
 `);
-    const builtFake = Bun.spawnSync([process.execPath, "build", "--compile", join(shifty, "fake.ts"), "--outfile", join(shifty, "fake", "ovis-server")], { stdout: "pipe", stderr: "pipe" });
+    const builtFake = Bun.spawnSync([process.execPath, "build", "--compile", join(shifty, "fake.ts"), "--outfile", join(shifty, "fake", "pastir-server")], { stdout: "pipe", stderr: "pipe" });
     if (builtFake.exitCode !== 0) throw new Error(builtFake.stderr.toString());
-    fakeKit = makeKit({ server: join(shifty, "fake", "ovis-server"), pty: PTY!, out: join(kits, "kit-fake"), ...ORIGINS, url: ORIGINS.url.replace(/\/kit$/, "/kit-fake") });
+    fakeKit = makeKit({ server: join(shifty, "fake", "pastir-server"), pty: PTY!, out: join(kits, "kit-fake"), ...ORIGINS, url: ORIGINS.url.replace(/\/kit$/, "/kit-fake") });
     plainOwnerKit = makeKit({ server: plain, pty: PTY!, out: join(kits, "kit-plain-owner"), ...ORIGINS, url: ORIGINS.url.replace(/\/kit$/, "/kit-plain-owner") });
     note("kit", `line: ${kit.line}\nsums: ${kit.sums}\n${JSON.stringify(kit.files, null, 2)}`);
     const certs = join(scratch, "certs");
     mkdirSync(certs);
     const openssl = (args: string) => expect(Bun.spawnSync(["sh", "-c", `cd '${certs}' && openssl ${args}`], { stdout: "ignore", stderr: "pipe" }).exitCode).toBe(0);
-    openssl("req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=ovis join test CA' -keyout ca.key -out ca.pem");
+    openssl("req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=pastir join test CA' -keyout ca.key -out ca.pem");
     openssl("req -newkey rsa:2048 -nodes -subj '/CN=join.test' -keyout key.pem -out leaf.csr");
     writeFileSync(join(certs, "leaf.ext"), "subjectAltName=DNS:relay.join.test,DNS:account.join.test,DNS:kit.join.test\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n");
     openssl("x509 -req -in leaf.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile leaf.ext -out cert.pem");
@@ -374,13 +374,13 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     writeFileSync(join(scratch, "Caddyfile"), `{\n\tauto_https off\n\tadmin off\n}\nhttps://relay.join.test:8443 {\n\ttls /certs/cert.pem /certs/key.pem\n\treverse_proxy ${WORLD_IP}:8787\n}\nhttps://account.join.test:9443 {\n\ttls /certs/cert.pem /certs/key.pem\n\treverse_proxy ${WORLD_IP}:9080\n}\nhttps://kit.join.test:7443 {\n\ttls /certs/cert.pem /certs/key.pem\n\treverse_proxy ${WORLD_IP}:9180\n}\n`);
     const net = await docker(["network", "create", "--internal", "--label", LABEL, "--subnet", "198.51.100.0/24", NET]);
     expect(net.code, net.stderr).toBe(0);
-    const worldName = `ovis-join-world-${process.pid}`;
+    const worldName = `pastir-join-world-${process.pid}`;
     const worldRun = stream(["docker", "run", "--rm", "--name", worldName, "--label", LABEL, "--cpuset-cpus", CPUS, "--network", NET, "--ip", WORLD_IP,
-      "-e", `JOIN_BIND=${WORLD_IP}`, "-v", `${REPO}:/opt/ovis:ro`, "-v", `${kits}:/srv:ro`, "--workdir", "/opt/ovis", "--entrypoint", "bun", "herdr-ci-runner:local", "scripts/join/test-world.ts"]);
+      "-e", `JOIN_BIND=${WORLD_IP}`, "-v", `${REPO}:/opt/pastir:ro`, "-v", `${kits}:/srv:ro`, "--workdir", "/opt/pastir", "--entrypoint", "bun", "herdr-ci-runner:local", "scripts/join/test-world.ts"]);
     streams.push(worldRun);
     containers.push(worldName);
     await worldRun.until(/"event":"ready"/, 120_000);
-    await container("ovis-join-tls", ["--ip", "198.51.100.11", "--network-alias", "relay.join.test", "--network-alias", "account.join.test", "--network-alias", "kit.join.test",
+    await container("pastir-join-tls", ["--ip", "198.51.100.11", "--network-alias", "relay.join.test", "--network-alias", "account.join.test", "--network-alias", "kit.join.test",
       "-v", `${certs}:/certs:ro`, "-v", `${join(scratch, "Caddyfile")}:/etc/caddy/Caddyfile:ro`, "caddy:2"]);
   }, 900_000);
 
@@ -395,37 +395,37 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     // systemd as PID 1 makes cgroups for the user manager and the trial's unit: under docker that takes --privileged,
     // the host's cgroup namespace and /sys/fs/cgroup mounted writable. systemd keeps to the cgroup docker gives the
     // container, and no test here writes under /sys/fs/cgroup
-    const name = await container("ovis-join-sd", ["--privileged", "--cgroupns=host", "--tmpfs", "/run", "--tmpfs", "/run/lock", "-v", "/sys/fs/cgroup:/sys/fs/cgroup:rw",
+    const name = await container("pastir-join-sd", ["--privileged", "--cgroupns=host", "--tmpfs", "/run", "--tmpfs", "/run/lock", "-v", "/sys/fs/cgroup:/sys/fs/cgroup:rw",
       "-v", `${HERDR}:/opt/eng/herdr:ro`, "-v", `${scratch}/certs/ca.pem:/certs/ca.pem:ro`, SYSTEMD_IMAGE]);
     const root = (script: string) => docker(["exec", "-i", "-u", "root", name, "sh", "-c", script]);
     // no event exists for PID 1's control socket appearing (the image has no inotify tool): a bounded look for it; then
     // systemd's own wait for the end of its start-up, which answers running or degraded
     const booted = await root("timeout 60 sh -c 'while [ ! -S /run/systemd/private ]; do sleep 0.1; done' && s=$(timeout 120 systemctl is-system-running --wait); echo $s; case $s in running | degraded) exit 0 ;; esac; exit 1");
     expect(booted.code, booted.stdout + booted.stderr).toBe(0);
-    const uid = (await root("id -u ovis")).stdout.trim();
+    const uid = (await root("id -u pastir")).stdout.trim();
     const started = await root(`cp /certs/ca.pem /usr/local/share/ca-certificates/join-test.crt && update-ca-certificates >/dev/null 2>&1 && systemctl start user@${uid}.service`);
     expect(started.code, started.stderr).toBe(0);
-    const m = machineOf(name, { user: "ovis", env: [`XDG_RUNTIME_DIR=/run/user/${uid}`, `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus`, "NODE_EXTRA_CA_CERTS=/certs/ca.pem", ...(REAL_PROFILE ? [] : [PLAIN])] });
+    const m = machineOf(name, { user: "pastir", env: [`XDG_RUNTIME_DIR=/run/user/${uid}`, `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus`, "NODE_EXTRA_CA_CERTS=/certs/ca.pem", ...(REAL_PROFILE ? [] : [PLAIN])] });
     expect((await m.sh("mkdir -p ~/.local/bin ~/.local/share/other-app && ln -s /opt/eng/herdr ~/.local/bin/herdr && echo kept > ~/.local/share/other-app/data")).code).toBe(0);
     const herdrServer = await serveHerdr(m);
     note("case1", `herdr in the container: ${(await m.sh("~/.local/bin/herdr --version")).stdout}`);
-    const lingerBefore = (await root("loginctl show-user ovis -p Linger --value")).stdout.trim();
-    const lingerSeen = (await m.sh("loginctl show-user ovis -p Linger --value 2>/dev/null")).stdout.trim();
+    const lingerBefore = (await root("loginctl show-user pastir -p Linger --value")).stdout.trim();
+    const lingerSeen = (await m.sh("loginctl show-user pastir -p Linger --value 2>/dev/null")).stdout.trim();
     const homeBefore = await m.home();
     const enginesBefore = herdrProcesses(await m.processes());
     const account = newAccount();
 
     // the user manager's own environment carries names the server must never get: the unit runs serve.sh (env -i)
-    expect((await m.sh("systemctl --user set-environment OVIS_PTY_SIDECAR_BIN=/nowhere NODE_OPTIONS=--max-old-space-size=4096 OVIS_TOKEN=leaked")).code).toBe(0);
+    expect((await m.sh("systemctl --user set-environment PASTIR_PTY_SIDECAR_BIN=/nowhere NODE_OPTIONS=--max-old-space-size=4096 PASTIR_TOKEN=leaked")).code).toBe(0);
     const joined = await joinToQr(m, kit.line, account);
     expect(joined.text).not.toContain("cannot open");
     // stopped at the QR code: the trial server names no account yet (no device paired) and the add proves nothing else,
     // so the ending says it could not tell, with the status command
-    expect(joined.text).toContain("it could not tell whether the machine is listed in your Ovis account; check with:");
+    expect(joined.text).toContain("it could not tell whether the machine is listed in your Pastir account; check with:");
     expect(joined.text).not.toContain("was not added");
     // the exit status script(1) reports for a session ended by Ctrl+C is the terminal's, not the join's: recorded only
     note("case1", `${joined.text}\n[the terminal session ended with ${joined.code}]`);
-    expect((await m.sh("systemctl --user is-active ovis-machine.service")).stdout.trim()).toBe("active");
+    expect((await m.sh("systemctl --user is-active pastir-machine.service")).stdout.trim()).toBe("active");
     const answer = await health(m);
     expect(answer?.herdr?.terminal_attach).toBe(true);
     // the add turned the relay on, which closes the pairing gate: no device pairs without the account's approval
@@ -433,16 +433,16 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await world.pcs(account)).map((pc) => pc.server_id)).toEqual([answer!.web_ui!.server_id!]);
     // server.env: exactly the start line's names, and the running server has exactly those values
     const file = (await m.sh(`cat ${TRIAL}/server.env`)).stdout.trim().split("\n");
-    expect(file.map((line) => line.slice(0, line.indexOf("="))).sort()).toEqual(["HERDR_SOCKET", "HOME", "NODE_EXTRA_CA_CERTS", "OVIS_ACCOUNT_SERVICE_URL", "OVIS_HERDR_BIN", "OVIS_PREVIEW", "OVIS_PROFILE",
-      "OVIS_RELAY_APP_URL", "OVIS_RELAY_URL", "OVIS_RUNTIME", "OVIS_STATE_DIR", "OVIS_TELEMETRY", "PATH", "PORT", "SHELL", "XDG_RUNTIME_DIR"]);
-    const mainPid = (await m.sh("systemctl --user show -p MainPID --value ovis-machine.service")).stdout.trim();
+    expect(file.map((line) => line.slice(0, line.indexOf("="))).sort()).toEqual(["HERDR_SOCKET", "HOME", "NODE_EXTRA_CA_CERTS", "PASTIR_ACCOUNT_SERVICE_URL", "PASTIR_HERDR_BIN", "PASTIR_PREVIEW", "PASTIR_PROFILE",
+      "PASTIR_RELAY_APP_URL", "PASTIR_RELAY_URL", "PASTIR_RUNTIME", "PASTIR_STATE_DIR", "PASTIR_TELEMETRY", "PATH", "PORT", "SHELL", "XDG_RUNTIME_DIR"]);
+    const mainPid = (await m.sh("systemctl --user show -p MainPID --value pastir-machine.service")).stdout.trim();
     const environ = (await m.sh(`tr '\\000' '\\n' < /proc/${mainPid}/environ`)).stdout.split("\n");
     for (const line of file) expect(environ).toContain(line);
-    expect(environ.some((line) => /^(HOST|OVIS_TOKEN)=/.test(line))).toBe(false);
-    const unit = (await m.sh("systemctl --user show -p EnvironmentFiles -p Environment -p UnsetEnvironment -p ExecStart ovis-machine.service; cat ~/.config/systemd/user/ovis-machine.service")).stdout;
+    expect(environ.some((line) => /^(HOST|PASTIR_TOKEN)=/.test(line))).toBe(false);
+    const unit = (await m.sh("systemctl --user show -p EnvironmentFiles -p Environment -p UnsetEnvironment -p ExecStart pastir-machine.service; cat ~/.config/systemd/user/pastir-machine.service")).stdout;
     note("case1", `--- ${TRIAL}/server.env:\n${file.join("\n")}\n--- the unit as systemd holds it:\n${unit}\n--- ss -ltnp after the add, relay on:\n${(await m.root("ss -ltnp")).stdout}`);
     expect(herdrProcesses(await m.processes())).toBe(enginesBefore);
-    const lingerNow = (await root("loginctl show-user ovis -p Linger --value")).stdout.trim();
+    const lingerNow = (await root("loginctl show-user pastir -p Linger --value")).stdout.trim();
     const inReceipt = (await m.sh(`grep -c '^linger ' ${TRIAL}/receipt`)).stdout.trim() === "1";
     // the receipt names lingering (before enable-linger runs) only when the join read an explicit "no"; an unreadable
     // state is left as it is, and said so
@@ -450,12 +450,12 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     if (lingerSeen !== "no" && lingerSeen !== "yes") expect(joined.text).toContain("Lingering was left as it is (its state could not be read)");
     note("case1", `lingering before ${lingerBefore} (as root), as the user reads it ${lingerSeen || "(no answer)"}, after the join ${lingerNow}, in the receipt ${inReceipt}`);
 
-    const trialPid = (await m.sh("systemctl --user show -p MainPID --value ovis-machine.service")).stdout.trim();
+    const trialPid = (await m.sh("systemctl --user show -p MainPID --value pastir-machine.service")).stdout.trim();
     const serverEnv = (await m.sh(`tr '\\0' '\\n' < /proc/${trialPid}/environ | cut -d= -f1 | sort`)).stdout;
     note("case1", `the trial server's environment names (pid ${trialPid}):\n${serverEnv}`);
-    expect(serverEnv.split("\n").filter((name) => ["OVIS_PTY_SIDECAR_BIN", "NODE_OPTIONS", "OVIS_TOKEN"].includes(name))).toEqual([]);
-    expect((await m.sh(`readlink /proc/${trialPid}/exe`)).stdout.trim()).toBe("/home/ovis/.local/share/ovis-machine/bin/ovis-server");
-    expect((await m.sh("systemctl --user unset-environment OVIS_PTY_SIDECAR_BIN NODE_OPTIONS OVIS_TOKEN")).code).toBe(0);
+    expect(serverEnv.split("\n").filter((name) => ["PASTIR_PTY_SIDECAR_BIN", "NODE_OPTIONS", "PASTIR_TOKEN"].includes(name))).toEqual([]);
+    expect((await m.sh(`readlink /proc/${trialPid}/exe`)).stdout.trim()).toBe("/home/pastir/.local/share/pastir-machine/bin/pastir-server");
+    expect((await m.sh("systemctl --user unset-environment PASTIR_PTY_SIDECAR_BIN NODE_OPTIONS PASTIR_TOKEN")).code).toBe(0);
     expect((await m.sh("~/.local/bin/herdr server stop")).code).toBe(0);
     await within(herdrServer.exited, 30_000, "herdr's server ending");
     expect((await health(m))?.herdr?.terminal_attach).not.toBe(true);
@@ -463,7 +463,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     note("case7", `herdr stopped; the process table then:\n${await m.processes()}`);
     await serveHerdr(m);
     expect((await health(m))?.herdr?.terminal_attach).toBe(true);
-    expect((await m.sh("systemctl --user show -p MainPID --value ovis-machine.service")).stdout.trim()).toBe(trialPid);
+    expect((await m.sh("systemctl --user show -p MainPID --value pastir-machine.service")).stdout.trim()).toBe(trialPid);
     const enginesNow = herdrProcesses(await m.processes());
     note("case7", `herdr started again by the user; the trial server (pid ${trialPid}) attaches again; the process table:\n${await m.processes()}`);
 
@@ -472,52 +472,52 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const noBus = await m.sh(`env -u DBUS_SESSION_BUS_ADDRESS -u XDG_RUNTIME_DIR ${joined.undo}`);
     note("case5", `[no user bus] exit ${noBus.code}\n${noBus.stdout}${noBus.stderr}`);
     expect(noBus.code).toBe(14);
-    expect((await m.sh("systemctl --user is-active ovis-machine.service")).stdout.trim()).toBe("active");
-    expect((await m.sh(`test -f ~/.config/systemd/user/ovis-machine.service && test -f ${TRIAL}/receipt && echo kept`)).stdout.trim()).toBe("kept");
+    expect((await m.sh("systemctl --user is-active pastir-machine.service")).stdout.trim()).toBe("active");
+    expect((await m.sh(`test -f ~/.config/systemd/user/pastir-machine.service && test -f ${TRIAL}/receipt && echo kept`)).stdout.trim()).toBe("kept");
 
     expect((await root("printf '#!/bin/sh\\ncase \" $* \" in *\" restart \"*) /usr/bin/systemctl \"$@\"; touch /var/tmp/restarted; exit 1 ;; *\" stop \"* | *\" disable \"*) [ -e /var/tmp/restarted ] && exit 1 ;; esac\\nexec /usr/bin/systemctl \"$@\"\\n' > /usr/local/bin/systemctl && chmod 755 /usr/local/bin/systemctl && rm -f /var/tmp/restarted")).code).toBe(0);
     const unconfirmed = await m.sh(`${kit.line} --yes </dev/null`);
     note("case5", `[a run again, its start and stops failing] exit ${unconfirmed.code}\n${unconfirmed.stdout}${unconfirmed.stderr}`);
     expect((await root("rm /usr/local/bin/systemctl /var/tmp/restarted")).code).toBe(0);
     expect((await root("printf '#!/bin/sh\\ncase \" $* \" in *\" restart \"*) /usr/bin/systemctl \"$@\"; s=$?; touch /var/tmp/restarted; exit $s ;; *\" stop \"* | *\" disable \"*) [ -e /var/tmp/restarted ] && exit 1 ;; esac\\nexec /usr/bin/systemctl \"$@\"\\n' > /usr/local/bin/systemctl && chmod 755 /usr/local/bin/systemctl && rm -f /var/tmp/restarted")).code).toBe(0);
-    const plainRun = await m.sh(`env -u OVIS_JOIN_TEST_PLAIN_SERVER ${shiftyKit.line} --yes </dev/null`);
+    const plainRun = await m.sh(`env -u PASTIR_JOIN_TEST_PLAIN_SERVER ${shiftyKit.line} --yes </dev/null`);
     note("case5", `[a run again with a plain server, its stops failing] exit ${plainRun.code}\n${plainRun.stdout}${plainRun.stderr}`);
     expect((await root("rm /usr/local/bin/systemctl /var/tmp/restarted")).code).toBe(0);
     expect(plainRun.code).toBe(29);
     expect(plainRun.stderr).toContain("whether its server stopped could not be confirmed (undo: sh ");
     expect(plainRun.stderr).not.toContain("earlier install");
-    expect((await m.sh("systemctl --user is-active ovis-machine.service")).stdout.trim()).toBe("active");
+    expect((await m.sh("systemctl --user is-active pastir-machine.service")).stdout.trim()).toBe("active");
     expect(unconfirmed.code).toBe(14);
     expect(unconfirmed.stderr).toContain("whether its server stopped could not be confirmed (undo: sh ");
     expect(unconfirmed.stderr).not.toContain("nothing was kept");
-    expect((await m.sh("systemctl --user is-active ovis-machine.service")).stdout.trim()).toBe("active");
+    expect((await m.sh("systemctl --user is-active pastir-machine.service")).stdout.trim()).toBe("active");
 
     const undo = await m.sh(joined.undo);
     note("case5", `${joined.undo}\n${undo.stdout}${undo.stderr}`);
     expect(undo.code).toBe(0);
     expect(undo.stdout).toMatch(/[가-힣]/);
     expect(await m.home()).toBe(homeBefore);
-    expect((await m.sh("systemctl --user is-active ovis-machine.service")).stdout.trim()).not.toBe("active");
-    expect((await m.processes()).includes("ovis-server")).toBe(false);
+    expect((await m.sh("systemctl --user is-active pastir-machine.service")).stdout.trim()).not.toBe("active");
+    expect((await m.processes()).includes("pastir-server")).toBe(false);
     if (!REAL_PROFILE) {
       // exit 34 under a user manager, on a fresh install (its gate open: the relay never went on): the service is stopped
       // AND disabled (it would start again at the next login, or at boot with lingering)
-      const gate = await m.sh(`export OVIS_JOIN_TEST_ADD_DONE=1; ${plainKit.line} --yes </dev/null`);
+      const gate = await m.sh(`export PASTIR_JOIN_TEST_ADD_DONE=1; ${plainKit.line} --yes </dev/null`);
       note("case5", `[a fresh install, the gate open, under a user manager] exit ${gate.code}\n${gate.stdout}${gate.stderr}`);
       expect(gate.code).toBe(34);
       expect(gate.stdout).toContain("so the trial server was stopped");
-      expect((await m.sh("systemctl --user is-enabled ovis-machine.service")).stdout.trim()).toBe("disabled");
-      expect((await m.sh("systemctl --user is-active ovis-machine.service")).stdout.trim()).not.toBe("active");
+      expect((await m.sh("systemctl --user is-enabled pastir-machine.service")).stdout.trim()).toBe("disabled");
+      expect((await m.sh("systemctl --user is-active pastir-machine.service")).stdout.trim()).not.toBe("active");
       expect((await m.sh(`sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
       // the same, where is-enabled gives no answer and lingering's state cannot be read (show-user prints "no" but fails): the stop is not
       // claimed, lingering is neither turned on nor noted, and the undo leaves it alone (a recording loginctl sees no change)
       expect((await root("printf '#!/bin/sh\\ncase \" $* \" in *\" is-enabled \"*) exit 1 ;; esac\\nexec /usr/bin/systemctl \"$@\"\\n' > /usr/local/bin/systemctl && printf '#!/bin/sh\\ncase \" $* \" in *\" show-user \"*) echo no; exit 1 ;; *\" enable-linger \"* | *\" disable-linger \"*) echo \"$*\" >> /var/tmp/loginctl-calls; exit 1 ;; esac\\nexec /usr/bin/loginctl \"$@\"\\n' > /usr/local/bin/loginctl && : > /var/tmp/loginctl-calls && chmod 666 /var/tmp/loginctl-calls && chmod 755 /usr/local/bin/systemctl /usr/local/bin/loginctl")).code).toBe(0);
-      const unsure = await m.sh(`export OVIS_JOIN_TEST_ADD_DONE=1; ${plainKit.line} --yes </dev/null`);
+      const unsure = await m.sh(`export PASTIR_JOIN_TEST_ADD_DONE=1; ${plainKit.line} --yes </dev/null`);
       note("case5", `[a fresh install, the gate open, is-enabled silent, enable-linger failing] exit ${unsure.code}\n${unsure.stdout}${unsure.stderr}`);
       const receipt = (await m.sh(`cat ${TRIAL}/receipt`)).stdout;
       expect((await root("rm /usr/local/bin/systemctl")).code).toBe(0);
       expect(unsure.code).toBe(34);
-      expect(unsure.stdout).toContain("the trial server could not be seen stopped: stop it now: systemctl --user disable --now ovis-machine.service");
+      expect(unsure.stdout).toContain("the trial server could not be seen stopped: stop it now: systemctl --user disable --now pastir-machine.service");
       expect(unsure.stdout).toContain("Lingering was left as it is (its state could not be read)");
       // and the consent promised no attempt to turn it on
       expect(unsure.stdout).not.toContain("It will try to turn lingering on");
@@ -527,7 +527,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
       expect((await root("rm /usr/local/bin/loginctl /var/tmp/loginctl-calls")).code).toBe(0);
     }
     expect(herdrProcesses(await m.processes())).toBe(enginesNow);
-    expect((await root("loginctl show-user ovis -p Linger --value")).stdout.trim()).toBe(lingerBefore);
+    expect((await root("loginctl show-user pastir -p Linger --value")).stdout.trim()).toBe(lingerBefore);
   }, 900_000);
 
   test("2: without a yes nothing changes: no terminal and no --yes, the answer no, Ctrl+C at the question", async () => {
@@ -560,71 +560,71 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const run = await m.sh(`${plainKit.line} --yes`);
     note("case2b", `exit ${run.code}\n${run.stdout}${run.stderr}`);
     expect(run.code).toBe(29);
-    expect(run.stderr.trim().split("\n").filter((l) => l.startsWith("Ovis: "))).toHaveLength(1);
+    expect(run.stderr.trim().split("\n").filter((l) => l.startsWith("Pastir: "))).toHaveLength(1);
     expect(await m.home()).toBe(home);
-    expect((await m.processes()).includes("ovis-server")).toBe(false);
+    expect((await m.processes()).includes("pastir-server")).toBe(false);
   }, 300_000);
 
-  test("3: beside his own Ovis on a herdr with six sessions, by flag and by question, his Ovis first and second; his files, process and port stay; the trial's command reads only its own settings", async () => {
-    // his shell exports settings of his own Ovis: they must not reach the trial (scripts/plugin.ts:72-76, :172)
-    const leaked = ["PORT=17999", "OVIS_TOKEN=his-own-token", "HOST=0.0.0.0"];
-    const m = await runnerMachine({ mounts: [`${server}:/opt/own/ovis-server:ro`], env: [PLAIN, ...leaked] });
-    // his Ovis plugin's settings, where herdr keeps a plugin's config and in the default folder, and the paths the rehearsal compares
-    expect((await m.sh("mkdir -p ~/.config/herdr/plugins/config/devswha.ovis ~/.config/ovis ~/.claude/herdr-statusline ~/.herdr"
-      + " && printf 'PORT=17998\\nOVIS_TOKEN=his-own-token\\n' | tee ~/.config/herdr/plugins/config/devswha.ovis/env > ~/.config/ovis/env"
+  test("3: beside his own Pastir on a herdr with six sessions, by flag and by question, his Pastir first and second; his files, process and port stay; the trial's command reads only its own settings", async () => {
+    // his shell exports settings of his own Pastir: they must not reach the trial (scripts/plugin.ts:72-76, :172)
+    const leaked = ["PORT=17999", "PASTIR_TOKEN=his-own-token", "HOST=0.0.0.0"];
+    const m = await runnerMachine({ mounts: [`${server}:/opt/own/pastir-server:ro`], env: [PLAIN, ...leaked] });
+    // his Pastir plugin's settings, where herdr keeps a plugin's config and in the default folder, and the paths the rehearsal compares
+    expect((await m.sh("mkdir -p ~/.config/herdr/plugins/config/devswha.pastir ~/.config/pastir ~/.claude/herdr-statusline ~/.herdr"
+      + " && printf 'PORT=17998\\nPASTIR_TOKEN=his-own-token\\n' | tee ~/.config/herdr/plugins/config/devswha.pastir/env > ~/.config/pastir/env"
       + " && echo '{}' > ~/.claude/settings.json && echo line > ~/.claude/herdr-statusline/status.sh && echo kept > ~/.herdr/note")).code).toBe(0);
-    // plain terminals, no agent reported: his Ovis records an agent's state changes in its own state folder
+    // plain terminals, no agent reported: his Pastir records an agent's state changes in its own state folder
     // (completions.json, server/core/status.ts:140) as herdr reports them, which the comparison would take for the trial's doing
     await serveHerdr(m, undefined, false);
     for (const session of ["s1", "s2", "s3", "s4", "s5"]) await serveHerdr(m, session, false);
     let ownServer: ReturnType<typeof stream> | undefined;
     const startOwn = async () => {
-      const own = stream(["docker", "exec", "-u", "runner", m.name, "sh", "-c", "cd && exec env -u HOST -u OVIS_TOKEN PORT=17317 OVIS_RUNTIME=herdr HERDR_SOCKET=$HOME/.config/herdr/herdr.sock OVIS_HERDR_BIN=$HOME/.local/bin/herdr /opt/own/ovis-server serve"]);
+      const own = stream(["docker", "exec", "-u", "runner", m.name, "sh", "-c", "cd && exec env -u HOST -u PASTIR_TOKEN PORT=17317 PASTIR_RUNTIME=herdr HERDR_SOCKET=$HOME/.config/herdr/herdr.sock PASTIR_HERDR_BIN=$HOME/.local/bin/herdr /opt/own/pastir-server serve"]);
       streams.push(own);
       ownServer = own;
-      // its own line once it listens (server/index.ts:832): no request reaches his Ovis (it would log it in its own state)
-      await own.until(/Ovis listening on http:\/\/127\.0\.0\.1:17317/, 60_000);
+      // its own line once it listens (server/index.ts:832): no request reaches his Pastir (it would log it in its own state)
+      await own.until(/Pastir listening on http:\/\/127\.0\.0\.1:17317/, 60_000);
     };
     await startOwn();
-    const HIS = "for p in .config/herdr-web-ui .config/ovis .claude/settings.json .claude/herdr-statusline .herdr .config/herdr/plugins .config/herdr/config.toml; do"
+    const HIS = "for p in .config/herdr-web-ui .config/pastir .claude/settings.json .claude/herdr-statusline .herdr .config/herdr/plugins .config/herdr/config.toml; do"
       + " [ -e \"$p\" ] && find \"$p\" -type f -exec sha256sum {} +; done | sort; echo ---units; ls ~/.config/systemd/user 2>/dev/null; echo ---cron; crontab -l 2>/dev/null";
     // the plain server of the test switch may register itself as this socket's bridge: that is recorded, not compared
-    // his Ovis writes its record of agents' finishes (.config/ovis/completions.json, server/core/status.ts:140) by itself
+    // his Pastir writes its record of agents' finishes (.config/pastir/completions.json, server/core/status.ts:140) by itself
     // at its first reading of the session, whenever herdr's events lead it to read one: that one file is recorded in the
     // evidence, not compared; every other file of his is compared byte for byte
-    const his = async () => (await m.sh(HIS)).stdout.split("\n").filter((line) => !/\/bridges\//.test(line) && !line.endsWith(" .config/ovis/completions.json")).join("\n");
-    const bridges = async () => (await m.sh("for f in ~/.config/herdr-web-ui/bridges/* ~/.config/ovis/bridges/*; do [ -f \"$f\" ] && { echo \"== $f\"; cat \"$f\"; echo; }; done")).stdout;
-    const ownPid = async () => (await m.sh("ps -eo pid,args --no-headers | awk '$2 == \"/opt/own/ovis-server\" { print $1 }'")).stdout.trim();
+    const his = async () => (await m.sh(HIS)).stdout.split("\n").filter((line) => !/\/bridges\//.test(line) && !line.endsWith(" .config/pastir/completions.json")).join("\n");
+    const bridges = async () => (await m.sh("for f in ~/.config/herdr-web-ui/bridges/* ~/.config/pastir/bridges/*; do [ -f \"$f\" ] && { echo \"== $f\"; cat \"$f\"; echo; }; done")).stdout;
+    const ownPid = async () => (await m.sh("ps -eo pid,args --no-headers | awk '$2 == \"/opt/own/pastir-server\" { print $1 }'")).stdout.trim();
     const sockets = async () => (await m.root("ss -Hltn | awk '{ print $4 }' | sort")).stdout;
     const identity = (path: string) => m.sh(`sha256sum ${path}/relay/identity.json 2>/dev/null | cut -c1-64`).then((r) => r.stdout.trim());
 
     const before = { files: await his(), pid: await ownPid(), sockets: await sockets() };
     expect(before.pid).not.toBe("");
-    note("case3", `--- his completions record before: ${(await m.sh("sha256sum .config/ovis/completions.json 2>&1")).stdout}--- his Ovis first. before:\n${JSON.stringify(before, null, 1)}\n--- bridges:\n${await bridges()}`);
+    note("case3", `--- his completions record before: ${(await m.sh("sha256sum .config/pastir/completions.json 2>&1")).stdout}--- his Pastir first. before:\n${JSON.stringify(before, null, 1)}\n--- bridges:\n${await bridges()}`);
     const byFlag = await joinToQr(m, `${kit.line} --session s3`, newAccount());
     note("case3", byFlag.text);
     expect(/process (\d+)\)/.exec(byFlag.text)?.[1]).toBe(before.pid);
     expect((await m.sh(`sed -n 's/^session //p' ${TRIAL}/trial`)).stdout.trim()).toBe("s3");
     const port = await trialPort(m);
-    const status = await m.sh(`${TRIAL}/bin/ovis-machine status`);
-    note("case3", `--- ovis-machine status with ${leaked.join(" ")} exported:\n${status.stdout}${status.stderr}`);
+    const status = await m.sh(`${TRIAL}/bin/pastir-machine status`);
+    note("case3", `--- pastir-machine status with ${leaked.join(" ")} exported:\n${status.stdout}${status.stderr}`);
     expect(status.stdout).toMatch(new RegExp(`^running http://127\\.0\\.0\\.1:${port}\\b`, "m"));
     expect(/^config: (.*)$/m.exec(status.stdout)?.[1]).toBe(`/home/runner/${TRIAL}/config/env`);
     const trialPid = (await m.sh(`cat ${TRIAL}/run/server.pid`)).stdout.trim();
-    expect((await m.sh(`tr '\\000' '\\n' < /proc/${trialPid}/environ | grep -c -e '^OVIS_TOKEN=' -e '^HOST=' -e '^PORT=17999$'`)).stdout.trim()).toBe("0");
+    expect((await m.sh(`tr '\\000' '\\n' < /proc/${trialPid}/environ | grep -c -e '^PASTIR_TOKEN=' -e '^HOST=' -e '^PORT=17999$'`)).stdout.trim()).toBe("0");
     const trialId = await identity(`${TRIAL}/state`);
     expect(trialId).not.toBe("");
-    expect(trialId).not.toBe(await identity(".config/ovis"));
-    note("case3", `--- during the join: sockets\n${await sockets()}--- bridges:\n${await bridges()}--- trial identity ${trialId}, his ${await identity(".config/ovis") || "(none: his Ovis has no relay on)"}`);
+    expect(trialId).not.toBe(await identity(".config/pastir"));
+    note("case3", `--- during the join: sockets\n${await sockets()}--- bridges:\n${await bridges()}--- trial identity ${trialId}, his ${await identity(".config/pastir") || "(none: his Pastir has no relay on)"}`);
     expect({ files: await his(), pid: await ownPid() }).toEqual({ files: before.files, pid: before.pid });
     const undo1 = await m.sh(byFlag.undo);
     note("case3", undo1.stdout);
     expect(undo1.code).toBe(0);
     expect({ files: await his(), pid: await ownPid(), sockets: await sockets() }).toEqual(before);
 
-    // the event: his Ovis's process ends (its sockets close with it)
-    await m.sh("pkill -TERM -x -f '/opt/own/ovis-server serve'");
-    await within(ownServer!.exited, 30_000, "his Ovis ending");
+    // the event: his Pastir's process ends (its sockets close with it)
+    await m.sh("pkill -TERM -x -f '/opt/own/pastir-server serve'");
+    await within(ownServer!.exited, 30_000, "his Pastir ending");
     const byQuestion = await joinToQr(m, kit.line, newAccount(), [[/Number \/ 번호:/, "4"]]);
     note("case3", `--- the trial server first:\n${byQuestion.text}`);
     expect(byQuestion.text).toMatch(/^ +4\) session s3\r?$/m);
@@ -633,9 +633,9 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const second = { files: await his(), pid: await ownPid(), sockets: await sockets() };
     const table = (await m.root("ps -eo pid,args --no-headers; ss -Hltnp")).stdout;
     note("case3", `--- the process and socket tables with both servers running:\n${table}`);
-    const trialSockets = await listening(m, `/home/runner/${TRIAL}/bin/ovis-server`);
+    const trialSockets = await listening(m, `/home/runner/${TRIAL}/bin/pastir-server`);
     expect(trialSockets).toContain(`127.0.0.1:${await trialPort(m)}`);
-    note("case3", `--- his Ovis started second: sockets\n${second.sockets}--- the trial server's own (ss -ltnp, every ovis-server but his):\n${trialSockets.join("\n")}\n--- bridges:\n${await bridges()}`);
+    note("case3", `--- his Pastir started second: sockets\n${second.sockets}--- the trial server's own (ss -ltnp, every pastir-server but his):\n${trialSockets.join("\n")}\n--- bridges:\n${await bridges()}`);
     const undo2 = await m.sh(byQuestion.undo);
     note("case3", undo2.stdout);
     expect(undo2.code).toBe(0);
@@ -669,8 +669,8 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     note("case4", [cut.text, again.text, third.text].join("\n=====\n"));
     expect((await health(m))?.web_ui?.server_id).toBe(first!.web_ui!.server_id!);
     expect((await world.pcs(account)).map((pc) => pc.server_id)).toEqual([first!.web_ui!.server_id!]);
-    expect((await m.sh(`ps -eo args --no-headers | grep -c '^/home/runner/${TRIAL}/bin/ovis-server serve'`)).stdout.trim()).toBe("1");
-    expect((await m.sh(`ls -d ~/.local/share/ovis-machine* | wc -l; sort ${TRIAL}/receipt | uniq -d | wc -l`)).stdout.trim().split("\n")).toEqual(["1", "0"]);
+    expect((await m.sh(`ps -eo args --no-headers | grep -c '^/home/runner/${TRIAL}/bin/pastir-server serve'`)).stdout.trim()).toBe("1");
+    expect((await m.sh(`ls -d ~/.local/share/pastir-machine* | wc -l; sort ${TRIAL}/receipt | uniq -d | wc -l`)).stdout.trim().split("\n")).toEqual(["1", "0"]);
     const undo = await m.sh(third.undo);
     note("case4", undo.stdout);
     expect(undo.code).toBe(0);
@@ -699,19 +699,19 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect(await m.processes()).toBe(table);
   }, 300_000);
 
-  test("2d: a trial state folder that leads into his Ovis's folder is refused; his folder is untouched and no server starts", async () => {
+  test("2d: a trial state folder that leads into his Pastir's folder is refused; his folder is untouched and no server starts", async () => {
     const m = await runnerMachine();
     await serveHerdr(m);
     // the trial folder can hold no link (each entry point refuses one), so the state folder leads elsewhere only through
-    // a parent: ~/.local/share a link to his Ovis's folder, so the trial's state would be inside it
-    expect((await m.sh("mkdir -p ~/.config/ovis && echo his-key > ~/.config/ovis/key && rm -rf ~/.local/share && ln -s ~/.config/ovis ~/.local/share")).code).toBe(0);
-    const his = async () => (await m.sh("find ~/.config/ovis -exec ls -ld --time-style=full-iso {} + | sort; find ~/.config/ovis -type f -exec sha256sum {} +")).stdout;
+    // a parent: ~/.local/share a link to his Pastir's folder, so the trial's state would be inside it
+    expect((await m.sh("mkdir -p ~/.config/pastir && echo his-key > ~/.config/pastir/key && rm -rf ~/.local/share && ln -s ~/.config/pastir ~/.local/share")).code).toBe(0);
+    const his = async () => (await m.sh("find ~/.config/pastir -exec ls -ld --time-style=full-iso {} + | sort; find ~/.config/pastir -type f -exec sha256sum {} +")).stdout;
     const before = await his();
     const run = await m.sh(`${kit.line} --yes </dev/null`);
     note("case2d", `exit ${run.code}\n${run.stdout}${run.stderr}`);
     expect(run.code).toBe(33);
     expect(await his()).toBe(before);
-    expect((await m.processes()).includes("ovis-server")).toBe(false);
+    expect((await m.processes()).includes("pastir-server")).toBe(false);
   }, 300_000);
 
   test("A: two herdr programs on the machine: the trial server is given the one whose server owns the socket", async () => {
@@ -726,35 +726,35 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const run = await m.sh(`PATH=$HOME/.local/bin:$PATH ${kit.line} --yes </dev/null`);
     note("caseA", `exit ${run.code}\n${run.stdout}${run.stderr}\n--- server.env:\n${(await m.sh(`cat ${TRIAL}/server.env`)).stdout}`);
     expect(run.code).toBe(30);
-    expect((await m.sh(`sed -n 's/^OVIS_HERDR_BIN=//p' ${TRIAL}/server.env`)).stdout.trim()).toBe("/home/runner/herdr-b/herdr");
+    expect((await m.sh(`sed -n 's/^PASTIR_HERDR_BIN=//p' ${TRIAL}/server.env`)).stdout.trim()).toBe("/home/runner/herdr-b/herdr");
     expect((await m.sh(`sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
     expect(await m.home()).toBe(home);
   }, 300_000);
 
   test("5b: a changed receipt cannot make the undo touch anything outside the trial folder", async () => {
     const m = await runnerMachine();
-    expect((await m.sh("rm -rf ~/.local/share/other-app && echo his > ~/victim && mkdir -p ~/other && echo his-unit > ~/other/ovis-machine.service")).code).toBe(0);
+    expect((await m.sh("rm -rf ~/.local/share/other-app && echo his > ~/victim && mkdir -p ~/other && echo his-unit > ~/other/pastir-machine.service")).code).toBe(0);
     await serveHerdr(m);
     const home = await m.home();
-    const outside = async () => (await m.sh("sha256sum ~/victim ~/other/ovis-machine.service; ls -ld ~/.local/share | cut -c1-10")).stdout;
+    const outside = async () => (await m.sh("sha256sum ~/victim ~/other/pastir-machine.service; ls -ld ~/.local/share | cut -c1-10")).stdout;
     const was = await outside();
     const installed = await m.sh(`${kit.line} --yes </dev/null`);
     expect(installed.code).toBe(30);
     // a same-named unit elsewhere under HOME: refused, nothing removed or stopped
-    expect((await m.sh(`printf 'unit %s/other/ovis-machine.service\\n' "$HOME" >> ${TRIAL}/receipt`)).code).toBe(0);
-    const trialWas = (await m.sh(`find ${TRIAL} | sort | sha256sum; pgrep -f '^/home/runner/${TRIAL}/bin/ovis-server serve'`)).stdout;
+    expect((await m.sh(`printf 'unit %s/other/pastir-machine.service\\n' "$HOME" >> ${TRIAL}/receipt`)).code).toBe(0);
+    const trialWas = (await m.sh(`find ${TRIAL} | sort | sha256sum; pgrep -f '^/home/runner/${TRIAL}/bin/pastir-server serve'`)).stdout;
     const refused = await m.sh(`sh ${TRIAL}/join.sh --uninstall`);
     note("case5b", `[a same-named unit elsewhere] exit ${refused.code}\n${refused.stdout}${refused.stderr}`);
     expect(refused.code).toBe(14);
     expect(await outside()).toBe(was);
-    expect((await m.sh(`find ${TRIAL} | sort | sha256sum; pgrep -f '^/home/runner/${TRIAL}/bin/ovis-server serve'`)).stdout).toBe(trialWas);
+    expect((await m.sh(`find ${TRIAL} | sort | sha256sum; pgrep -f '^/home/runner/${TRIAL}/bin/pastir-server serve'`)).stdout).toBe(trialWas);
     expect((await m.sh(`sed -i '$d' ${TRIAL}/receipt`)).code).toBe(0);
     // a unit at the trial's own path that the join did not write (no marker): refused, the file intact
-    expect((await m.sh("mkdir -p ~/.config/systemd/user && echo his-own > ~/.config/systemd/user/ovis-machine.service")).code).toBe(0);
+    expect((await m.sh("mkdir -p ~/.config/systemd/user && echo his-own > ~/.config/systemd/user/pastir-machine.service")).code).toBe(0);
     const unmarked = await m.sh(`sh ${TRIAL}/join.sh --uninstall`);
     note("case5b", `[a unit without the join's marker at its path] exit ${unmarked.code}\n${unmarked.stdout}${unmarked.stderr}`);
     expect(unmarked.code).toBe(14);
-    expect((await m.sh("cat ~/.config/systemd/user/ovis-machine.service")).stdout).toBe("his-own\n");
+    expect((await m.sh("cat ~/.config/systemd/user/pastir-machine.service")).stdout).toBe("his-own\n");
     expect((await m.sh("rm -r ~/.config/systemd")).code).toBe(0);
     // the run folder a link to an outside folder whose server.pid names a foreign process: refused (exit 14), that file
     // intact and that process not signalled
@@ -789,7 +789,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect(await m.home()).toBe(home);
   }, 300_000);
 
-  test("5b-stop: ovis-machine stop with its run folder a link to an outside folder says it stopped nothing and signals nothing", async () => {
+  test("5b-stop: pastir-machine stop with its run folder a link to an outside folder says it stopped nothing and signals nothing", async () => {
     const m = await runnerMachine();
     await serveHerdr(m);
     const installed = await m.sh(`${kit.line} --yes </dev/null`);
@@ -799,21 +799,21 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const foreignWas = await foreign();
     expect(foreignWas).toContain("sleep 4243");
     // the trial's own stop, through the same link: it says it stopped nothing, and signals nothing
-    const stopLinked = await m.sh(`${TRIAL}/bin/ovis-machine stop`);
-    note("case5b", `[ovis-machine stop, the run folder a link] exit ${stopLinked.code}\n${stopLinked.stdout}${stopLinked.stderr}`);
+    const stopLinked = await m.sh(`${TRIAL}/bin/pastir-machine stop`);
+    note("case5b", `[pastir-machine stop, the run folder a link] exit ${stopLinked.code}\n${stopLinked.stdout}${stopLinked.stderr}`);
     expect(stopLinked.code).not.toBe(0);
     expect(stopLinked.stdout).not.toContain("stopped.");
     expect(stopLinked.stderr).toContain("is a link");
     expect(await foreign()).toBe(foreignWas);
     expect((await m.sh(`kill $(cat ~/outside-run/server.pid); rm ${TRIAL}/run && mv ~/run-real ${TRIAL}/run && rm -r ~/outside-run`)).code).toBe(0);
     const serverPid = (await m.sh(`cat ${TRIAL}/run/server.pid`)).stdout.trim();
-    const stopped = await m.sh(`${TRIAL}/bin/ovis-machine stop`);
+    const stopped = await m.sh(`${TRIAL}/bin/pastir-machine stop`);
     expect(stopped.code).toBe(0);
     expect(stopped.stdout).toContain("stopped.");
-    // a login that exports OVIS_MACHINE_CLEAN=1 still gets the clean run: an env on PATH that records its arguments sees -i
+    // a login that exports PASTIR_MACHINE_CLEAN=1 still gets the clean run: an env on PATH that records its arguments sees -i
     expect((await m.sh("mkdir -p /var/tmp/env-stub && printf '#!/bin/sh\\necho \"$1\" >> /var/tmp/env-stub/calls\\nexec /usr/bin/env \"$@\"\\n' > /var/tmp/env-stub/env && chmod 755 /var/tmp/env-stub/env")).code).toBe(0);
-    const cleaned = await m.sh(`export OVIS_MACHINE_CLEAN=1 PATH=/var/tmp/env-stub:$PATH; ${TRIAL}/bin/ovis-machine stop`);
-    note("case5b", `[ovis-machine stop, OVIS_MACHINE_CLEAN=1 exported] exit ${cleaned.code}\n${cleaned.stdout}${cleaned.stderr}`);
+    const cleaned = await m.sh(`export PASTIR_MACHINE_CLEAN=1 PATH=/var/tmp/env-stub:$PATH; ${TRIAL}/bin/pastir-machine stop`);
+    note("case5b", `[pastir-machine stop, PASTIR_MACHINE_CLEAN=1 exported] exit ${cleaned.code}\n${cleaned.stdout}${cleaned.stderr}`);
     expect(cleaned.code).toBe(0);
     expect((await m.sh("cat /var/tmp/env-stub/calls")).stdout.split("\n")).toContain("-i");
     expect((await m.sh(`kill -0 ${serverPid}`)).code).not.toBe(0);
@@ -825,20 +825,20 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     await serveHerdr(m);
     const installed = await m.sh(`${kit.line} --yes </dev/null`);
     expect(installed.code).toBe(30);
-    expect((await m.sh(`${TRIAL}/bin/ovis-machine stop`)).code).toBe(0);
+    expect((await m.sh(`${TRIAL}/bin/pastir-machine stop`)).code).toBe(0);
     // the server's log a link to an outside file: the start, a run of the line again and the undo each refuse, and
     // that file is unchanged by all three
     expect((await m.sh(`echo his-log > ~/outside.log && mv ${TRIAL}/logs/server.log ~/log-real && ln -s ~/outside.log ${TRIAL}/logs/server.log`)).code).toBe(0);
     const logHash = async () => (await m.sh("sha256sum ~/outside.log")).stdout;
     const logWas = await logHash();
-    for (const [label, command] of [["ovis-machine start", `${TRIAL}/bin/ovis-machine start`], ["the line again", `${kit.line} --yes </dev/null`], ["the undo", `sh ${TRIAL}/join.sh --uninstall`]] as const) {
+    for (const [label, command] of [["pastir-machine start", `${TRIAL}/bin/pastir-machine start`], ["the line again", `${kit.line} --yes </dev/null`], ["the undo", `sh ${TRIAL}/join.sh --uninstall`]] as const) {
       const through = await m.sh(command);
       note("case5b", `[server.log a link: ${label}] exit ${through.code}\n${through.stdout}${through.stderr}`);
       expect(through.code, label).toBe(14);
       expect(through.stderr, label).toContain("is a link");
       expect(await logHash(), label).toBe(logWas);
     }
-    expect((await m.processes()).includes("ovis-server serve")).toBe(false);
+    expect((await m.processes()).includes("pastir-server serve")).toBe(false);
     expect((await m.sh(`rm ${TRIAL}/logs/server.log ~/outside.log && mv ~/log-real ${TRIAL}/logs/server.log`)).code).toBe(0);
     expect((await m.sh(`sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
@@ -850,7 +850,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     note("caseCode", `exit ${stopped.code}\n${stopped.text}`);
     // the join ends with 30 after its ending; script(1), which gives it the terminal here, reports a Ctrl+C as 130
     expect([30, 130]).toContain(stopped.code);
-    expect(stopped.text).toContain("it could not tell whether the machine is listed in your Ovis account; check with:");
+    expect(stopped.text).toContain("it could not tell whether the machine is listed in your Pastir account; check with:");
     expect(stopped.text).not.toContain("was not added");
     expect((await m.sh(`sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
@@ -864,8 +864,8 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     run.type("\x03");
     const code = await run.exited;
     note("caseInterrupt", `exit ${code}\n${run.text}`);
-    expect(run.text).toContain("Ovis: interrupted; nothing was kept");
-    expect((await m.processes()).includes("ovis-server serve")).toBe(false);
+    expect(run.text).toContain("Pastir: interrupted; nothing was kept");
+    expect((await m.processes()).includes("pastir-server serve")).toBe(false);
     expect(await m.home()).toBe(home);
   }, 300_000);
 
@@ -878,7 +878,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     note("caseListed", `exit ${run.code}\n${run.stdout}${run.stderr}`);
     // regression (exit 30 with the server left running before): the account it names may not be the one signed in to
     expect(run.code).toBe(37);
-    expect((await m.processes()).includes("ovis-server serve")).toBe(false);
+    expect((await m.processes()).includes("pastir-server serve")).toBe(false);
     expect(await m.home()).toBe(home);
   }, 300_000);
 
@@ -888,14 +888,14 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("touch /var/tmp/fake-add-fails /var/tmp/fake-account-null /var/tmp/fake-gate-closed")).code).toBe(0);
     const run = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseUnknown", `exit ${run.code}\n${run.stdout}${run.stderr}`);
-    expect([run.code, (await m.processes()).includes("ovis-server serve")]).toEqual([30, true]);
+    expect([run.code, (await m.processes()).includes("pastir-server serve")]).toEqual([30, true]);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-null /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
   test("a run again ended before it touches the earlier install, and one on a --port another program holds: the earlier trial server keeps running", async () => {
     const m = await runnerMachine();
     await serveHerdr(m);
-    const serving = async () => (await m.processes()).includes(`${TRIAL}/bin/ovis-server serve`);
+    const serving = async () => (await m.processes()).includes(`${TRIAL}/bin/pastir-server serve`);
     expect((await m.sh("touch /var/tmp/fake-add-fails /var/tmp/fake-account-null /var/tmp/fake-gate-closed")).code).toBe(0);
     expect((await m.sh(`${fakeKit.line} --yes </dev/null`)).code).toBe(30);
     expect(await serving()).toBe(true);
@@ -911,7 +911,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     run.type("\x03");
     await run.exited;
     note("caseAgainEnded", run.text);
-    expect(run.text).toContain("Ovis: interrupted; nothing was changed");
+    expect(run.text).toContain("Pastir: interrupted; nothing was changed");
     expect(await serving()).toBe(true);
     expect((await m.sh("rm /var/tmp/fake-probe-hangs /var/tmp/probe-started")).code).toBe(0);
     // a run again on a port another program listens on is refused before the earlier trial server is stopped
@@ -932,7 +932,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("touch /var/tmp/fake-add-fails /var/tmp/fake-gate-closed")).code).toBe(0);
     const run = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseUnreadable", `exit ${run.code}\n${run.stdout}${run.stderr}`);
-    expect([run.code, (await m.processes()).includes("ovis-server serve"), (await m.sh(`test -f ${TRIAL}/receipt`)).code]).toEqual([39, false, 0]);
+    expect([run.code, (await m.processes()).includes("pastir-server serve"), (await m.sh(`test -f ${TRIAL}/receipt`)).code]).toEqual([39, false, 0]);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -946,13 +946,13 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("touch /var/tmp/fake-add-links")).code).toBe(0);
     const second = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseRunAgain37", `exit ${second.code}\n${second.stdout}${second.stderr}`);
-    expect([second.code, (await m.sh(`test -e ${TRIAL}`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([37, 1, false]);
+    expect([second.code, (await m.sh(`test -e ${TRIAL}`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([37, 1, false]);
     expect(await m.home()).toBe(home);
     // the line again, the add returning at once: the machine is in an account no sign-in of this run put it in
     expect((await m.sh("rm /var/tmp/fake-add-fails /var/tmp/fake-add-links")).code).toBe(0);
     const third = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseRunAgain37", `exit ${third.code}\n${third.stdout}${third.stderr}`);
-    expect([third.code, third.stdout.includes("acct_standin"), (await m.processes()).includes("ovis-server serve")]).toEqual([38, true, true]);
+    expect([third.code, third.stdout.includes("acct_standin"), (await m.processes()).includes("pastir-server serve")]).toEqual([38, true, true]);
     expect((await m.sh(`rm /var/tmp/fake-account-listed /var/tmp/fake-account-null /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -964,7 +964,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("touch /var/tmp/fake-add-fails")).code).toBe(0);
     const again = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseSameAccount", `exit ${again.code}\n${again.stdout}${again.stderr}`);
-    expect([again.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([38, 0, true]);
+    expect([again.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([38, 0, true]);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-listed /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -976,7 +976,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("echo 1 > /var/tmp/fake-status-fails && touch /var/tmp/fake-add-fails")).code).toBe(0);
     const again = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseBeforeUnread", `[one failed read] exit ${again.code}\n${again.stdout}${again.stderr}`);
-    expect([again.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([38, 0, true]);
+    expect([again.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([38, 0, true]);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-listed /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -988,7 +988,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("echo 99 > /var/tmp/fake-status-fails && touch /var/tmp/fake-add-fails")).code).toBe(0);
     const again = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseBeforeUnread", `[no read answered] exit ${again.code}\n${again.stdout}${again.stderr}`);
-    expect([again.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([39, 0, false]);
+    expect([again.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([39, 0, false]);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-listed /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -1000,11 +1000,11 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("echo 99 > /var/tmp/fake-status-cut && touch /var/tmp/fake-add-fails")).code).toBe(0);
     const cut = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseBodyCut", `[cut off, every read] exit ${cut.code}\n${cut.stdout}${cut.stderr}`);
-    expect([cut.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([39, 0, false]);
+    expect([cut.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([39, 0, false]);
     expect((await m.sh("echo 1 > /var/tmp/fake-status-stall")).code).toBe(0);
     const stalled = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseBodyCut", `[cut off, then a timeout, once] exit ${stalled.code}\n${stalled.stdout}${stalled.stderr}`);
-    expect([stalled.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([38, 0, true]);
+    expect([stalled.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([38, 0, true]);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-listed /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -1016,7 +1016,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("echo 99 > /var/tmp/fake-status-malformed && touch /var/tmp/fake-add-fails")).code).toBe(0);
     const malformed = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseBodyMalformed", `exit ${malformed.code}\n${malformed.stdout}${malformed.stderr}`);
-    expect([malformed.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([39, 0, false]);
+    expect([malformed.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([39, 0, false]);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-listed /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -1030,7 +1030,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
       expect((await m.sh(`echo 99 > /var/tmp/fake-status-${how} && touch /var/tmp/fake-add-fails`)).code).toBe(0);
       const again = await m.sh(`${fakeKit.line} --yes </dev/null`);
       note("caseBodyExitStatus", `[${how}] exit ${again.code}\n${again.stdout}${again.stderr}`);
-      expect([how, again.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([how, 39, 0, false]);
+      expect([how, again.code, (await m.sh(`test -f ${TRIAL}/receipt`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([how, 39, 0, false]);
     }
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-listed /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
@@ -1041,10 +1041,10 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("printf null > /var/tmp/fake-account-id && touch /var/tmp/fake-gate-closed")).code).toBe(0);
     const run = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseAccountNullText", `exit ${run.code}\n${run.stdout}${run.stderr}`);
-    expect([run.code, run.stdout.includes("this machine is in the Ovis account null:"), (await m.processes()).includes("ovis-server serve")]).toEqual([38, true, true]);
+    expect([run.code, run.stdout.includes("this machine is in the Pastir account null:"), (await m.processes()).includes("pastir-server serve")]).toEqual([38, true, true]);
     const undo = await m.sh(`sh ${TRIAL}/join.sh --uninstall`);
     note("caseAccountNullText", `[undo] exit ${undo.code}\n${undo.stdout}${undo.stderr}`);
-    expect([undo.code, undo.stdout.includes("This machine was in the Ovis account null.")]).toEqual([0, true]);
+    expect([undo.code, undo.stdout.includes("This machine was in the Pastir account null.")]).toEqual([0, true]);
     expect((await m.sh("rm /var/tmp/fake-account-id /var/tmp/fake-gate-closed")).code).toBe(0);
   }, 300_000);
 
@@ -1055,7 +1055,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("echo 99 > /var/tmp/fake-status-fails && touch /var/tmp/fake-add-fails /var/tmp/fake-add-links")).code).toBe(0);
     const run = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseFresh37", `exit ${run.code}\n${run.stdout}${run.stderr}`);
-    expect([run.code, (await m.sh(`test -e ${TRIAL}`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([37, 1, false]);
+    expect([run.code, (await m.sh(`test -e ${TRIAL}`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([37, 1, false]);
     expect((await m.sh("rm /var/tmp/fake-add-fails /var/tmp/fake-add-links /var/tmp/fake-account-listed")).code).toBe(0);
     expect(await m.home()).toBe(home);
   }, 300_000);
@@ -1069,11 +1069,11 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const again = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseAlready", `exit ${again.code}\n${again.stdout}${again.stderr}`);
     // regression (before: exit 0, the machine said to be in the account of whoever ran the line)
-    expect([again.code, again.stdout.includes("acct_standin"), (await m.processes()).includes("ovis-server serve")]).toEqual([38, true, true]);
+    expect([again.code, again.stdout.includes("acct_standin"), (await m.processes()).includes("pastir-server serve")]).toEqual([38, true, true]);
     expect((await m.sh("rm /var/tmp/fake-gate-closed && touch /var/tmp/fake-gate-open")).code).toBe(0);
     const open = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseAlready", `exit ${open.code}\n${open.stdout}${open.stderr}`);
-    expect([open.code, (await m.processes()).includes("ovis-server serve")]).toEqual([34, false]);
+    expect([open.code, (await m.processes()).includes("pastir-server serve")]).toEqual([34, false]);
     expect((await m.sh(`rm /var/tmp/fake-account-listed /var/tmp/fake-gate-open && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -1084,7 +1084,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const run = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseFailedGateOpen", `exit ${run.code}\n${run.stdout}${run.stderr}`);
     // regression (before: exit 30, the gate never read, the server kept running)
-    expect([run.code, (await m.processes()).includes("ovis-server serve")]).toEqual([34, false]);
+    expect([run.code, (await m.processes()).includes("pastir-server serve")]).toEqual([34, false]);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-null /var/tmp/fake-gate-open && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -1097,10 +1097,10 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     run.type("\x03");
     await run.exited;
     note("caseGateInterrupt", run.text);
-    expect(run.text).toContain("Ovis: interrupted; nothing was kept");
+    expect(run.text).toContain("Pastir: interrupted; nothing was kept");
     // the add ran, so a device may have listed the machine in an account that the roll back does not reach
     expect(run.text).toContain("If the add already listed this machine, your account may still show it");
-    expect((await m.processes()).includes("ovis-server serve")).toBe(false);
+    expect((await m.processes()).includes("pastir-server serve")).toBe(false);
     expect(await m.home()).toBe(home);
   }, 300_000);
 
@@ -1113,7 +1113,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("pkill -HUP -f '[j]oin.sh --kit'")).code).toBe(0);
     await run.exited;
     note("caseHup", run.text);
-    expect((await m.processes()).includes("ovis-server serve")).toBe(false);
+    expect((await m.processes()).includes("pastir-server serve")).toBe(false);
     expect(await m.home()).toBe(home);
   }, 300_000);
 
@@ -1121,7 +1121,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const m = await runnerMachine();
     await serveHerdr(m);
     const home = await m.home();
-    const servers = async () => (await m.processes()).split("\n").filter((line) => line.includes(`${TRIAL}/bin/ovis-server serve`)).length;
+    const servers = async () => (await m.processes()).split("\n").filter((line) => line.includes(`${TRIAL}/bin/pastir-server serve`)).length;
     expect((await m.sh(`${kit.line} --yes </dev/null`)).code).toBe(30);
     expect(await servers()).toBe(1);
     expect((await m.sh(`rm ${TRIAL}/run/server.pid`)).code).toBe(0);
@@ -1156,11 +1156,11 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh(`kill -TERM $(ps -o ppid= -p ${probe})`)).code).toBe(0);
     await run.until(/JOIN-ENDED/, 120_000);
     const probeLeft = (await m.sh(`kill -0 ${probe} 2>/dev/null && echo alive || echo gone`)).stdout.trim();
-    const serversLeft = (await m.processes()).includes("ovis-server");
+    const serversLeft = (await m.processes()).includes("pastir-server");
     run.type("\x03");
     await run.exited;
     note("caseProbeTerm", `probe pid ${probe}\n${run.text}`);
-    expect(run.text).toContain("Ovis: interrupted; nothing was kept");
+    expect(run.text).toContain("Pastir: interrupted; nothing was kept");
     expect(probeLeft).toBe("gone");
     expect(serversLeft).toBe(false);
     expect((await m.sh("rm /var/tmp/fake-probe-hangs /var/tmp/fake-probe-ignores-term /var/tmp/probe-started")).code).toBe(0);
@@ -1177,7 +1177,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const run = await m.sh("timeout 100 sh /var/tmp/line.sh; echo \"rc=$?\"");
     note("caseProbeHangs", `${run.stdout}${run.stderr}`);
     const probe = (await m.sh("cat /var/tmp/probe-started")).stdout.trim();
-    expect([run.stdout.trim().split("\n").pop(), (await m.sh(`kill -0 ${probe}`)).code === 0, (await m.processes()).includes("ovis-server")]).toEqual(["rc=24", false, false]);
+    expect([run.stdout.trim().split("\n").pop(), (await m.sh(`kill -0 ${probe}`)).code === 0, (await m.processes()).includes("pastir-server")]).toEqual(["rc=24", false, false]);
     expect((await m.sh("rm /var/tmp/fake-probe-hangs /var/tmp/fake-probe-ignores-term /var/tmp/probe-started /var/tmp/line.sh")).code).toBe(0);
     expect(await m.home()).toBe(home);
   }, 300_000);
@@ -1201,7 +1201,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
       (await m.sh(`kill -0 ${probe}`)).code]).toEqual(["rc=14", true, false, false, 0]);
     // the join names it and leaves it; the test ends it, inside its own machine, only while its program still reads as
     // the stand-in's own, which it deleted
-    expect((await m.sh(`case "$(readlink /proc/${probe}/exe)" in */bin/ovis-server" (deleted)") kill -KILL ${probe} ;; *) exit 1 ;; esac`)).code).toBe(0);
+    expect((await m.sh(`case "$(readlink /proc/${probe}/exe)" in */bin/pastir-server" (deleted)") kill -KILL ${probe} ;; *) exit 1 ;; esac`)).code).toBe(0);
     expect((await m.sh("rm /var/tmp/fake-probe-hangs /var/tmp/fake-probe-leaves /var/tmp/probe-started /var/tmp/line.sh")).code).toBe(0);
     expect(await m.home()).toBe(home);
   }, 300_000);
@@ -1219,7 +1219,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     note("caseProbeUnreadable", `${run.stdout}${run.stderr}`);
     expect([run.stdout.trim().split("\n").pop(), /\(pid \d+\)/.test(run.stderr), /kill -/.test(run.stderr)]).toEqual(["rc=14", true, false]);
     // the namespace ends with the join, and the probe with it; nothing was installed
-    expect([(await m.processes()).includes("ovis-server"), (await m.sh(`test -e ${TRIAL}`)).code]).toEqual([false, 1]);
+    expect([(await m.processes()).includes("pastir-server"), (await m.sh(`test -e ${TRIAL}`)).code]).toEqual([false, 1]);
     expect((await m.sh("rm /var/tmp/line.sh")).code).toBe(0);
     expect(await m.home()).toBe(home);
   }, 300_000);
@@ -1232,7 +1232,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const run = await m.sh(`PATH=$HOME/stub:$PATH ${kit.line} --yes </dev/null`);
     note("caseHashFails", `exit ${run.code}\n${run.stdout}${run.stderr}`);
     // regression (before: both hashes empty, taken as equal: exit 30, installed and running)
-    expect([run.code, (await m.sh(`test -e ${TRIAL}`)).code, (await m.processes()).includes("ovis-server serve")]).toEqual([14, 1, false]);
+    expect([run.code, (await m.sh(`test -e ${TRIAL}`)).code, (await m.processes()).includes("pastir-server serve")]).toEqual([14, 1, false]);
     expect((await m.sh("rm -r ~/stub")).code).toBe(0);
     expect(await m.home()).toBe(home);
   }, 300_000);
@@ -1245,7 +1245,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect((await m.sh("command -v cmp")).code).not.toBe(0);
     const run = await m.sh(`${kit.line} --yes </dev/null`);
     note("caseNoCmp", `exit ${run.code}\n${run.stdout}${run.stderr}`);
-    const running = (await m.processes()).includes(`${TRIAL}/bin/ovis-server serve`);
+    const running = (await m.processes()).includes(`${TRIAL}/bin/pastir-server serve`);
     const undo = await m.sh(`sh ${TRIAL}/join.sh --uninstall`);
     note("caseNoCmp", `[undo] exit ${undo.code}\n${undo.stdout}${undo.stderr}`);
     expect((await m.root("mv /usr/bin/cmp.off /usr/bin/cmp")).code).toBe(0);
@@ -1259,12 +1259,12 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     // the add counted as done without a device (a switch of the test switch only): the relay never went on, so the
     // trial server's own health says the gate is open
     // a login that names an http proxy (a closed port) without no_proxy: requests to 127.0.0.1 never go through it
-    const run = await m.sh(`export OVIS_JOIN_TEST_ADD_DONE=1 http_proxy=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 no_proxy= NO_PROXY=; ${plainKit.line} --yes </dev/null`);
+    const run = await m.sh(`export PASTIR_JOIN_TEST_ADD_DONE=1 http_proxy=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 no_proxy= NO_PROXY=; ${plainKit.line} --yes </dev/null`);
     note("case34", `exit ${run.code}\n${run.stdout}${run.stderr}`);
     expect(run.code).toBe(34);
     expect(run.stdout).toContain("pairing gate is open");
     expect(run.stdout).toContain("so the trial server was stopped");
-    expect((await m.processes()).includes("ovis-server serve")).toBe(false);
+    expect((await m.processes()).includes("pastir-server serve")).toBe(false);
     expect((await m.sh(`sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -1272,7 +1272,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const m = await runnerMachine();
     await serveHerdr(m);
     const home = await m.home();
-    const run = await m.sh(`export OVIS_JOIN_TEST_ADD_DONE=1; ${plainOwnerKit.line} --yes </dev/null`);
+    const run = await m.sh(`export PASTIR_JOIN_TEST_ADD_DONE=1; ${plainOwnerKit.line} --yes </dev/null`);
     note("caseB", `exit ${run.code}\n${run.stdout}${run.stderr}`);
     expect(run.code).toBe(29);
     expect(run.stdout).toContain("this kit was not made for tests (it carries no TEST-KIT): both are ignored");
@@ -1285,16 +1285,16 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     await serveHerdr(m);
     expect((await m.root("ln -s /home /var/hl")).code).toBe(0);
     const as = "export HOME=/var/hl/runner/; cd;";
-    const serving = async () => (await m.processes()).includes("ovis-server serve");
+    const serving = async () => (await m.processes()).includes("pastir-server serve");
     expect((await m.sh("touch /var/tmp/fake-add-fails /var/tmp/fake-account-null /var/tmp/fake-gate-closed")).code).toBe(0);
     const joined = await m.sh(`${as} ${fakeKit.line} --yes </dev/null`);
     note("caseHome", `[join] exit ${joined.code}\n${joined.stdout}${joined.stderr}`);
     expect(joined.code).toBe(30);
-    expect(joined.stdout).toContain("sh /home/runner/.local/share/ovis-machine/join.sh --uninstall");
+    expect(joined.stdout).toContain("sh /home/runner/.local/share/pastir-machine/join.sh --uninstall");
     expect(await serving()).toBe(true);
-    const status = await m.sh(`${as} ~/.local/share/ovis-machine/bin/ovis-machine status`);
+    const status = await m.sh(`${as} ~/.local/share/pastir-machine/bin/pastir-machine status`);
     note("caseHome", `[status] exit ${status.code}\n${status.stdout}${status.stderr}`);
-    const stopped = await m.sh(`${as} ~/.local/share/ovis-machine/bin/ovis-machine stop`);
+    const stopped = await m.sh(`${as} ~/.local/share/pastir-machine/bin/pastir-machine stop`);
     note("caseHome", `[stop] exit ${stopped.code}\n${stopped.stdout}${stopped.stderr}`);
     expect(stopped.code).toBe(0);
     expect(stopped.stdout).toContain("stopped.");
@@ -1305,11 +1305,11 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     expect(gate.code).toBe(34);
     expect(gate.stdout).toContain("so the trial server was stopped");
     expect(await serving()).toBe(false);
-    const undo = await m.sh(`${as} sh ~/.local/share/ovis-machine/join.sh --uninstall`);
+    const undo = await m.sh(`${as} sh ~/.local/share/pastir-machine/join.sh --uninstall`);
     note("caseHome", `[undo] exit ${undo.code}\n${undo.stdout}${undo.stderr}`);
     expect(undo.code).toBe(0);
     expect(await serving()).toBe(false);
-    expect((await m.sh("test -e ~/.local/share/ovis-machine && echo there || echo none")).stdout.trim()).toBe("none");
+    expect((await m.sh("test -e ~/.local/share/pastir-machine && echo there || echo none")).stdout.trim()).toBe("none");
     expect((await m.sh("rm /var/tmp/fake-gate-open")).code).toBe(0);
   }, 300_000);
 
@@ -1323,9 +1323,9 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const joined = await m.sh(`cd; ${fakeKit.line} --yes </dev/null`);
     note("caseHomeHerdr", `[join] exit ${joined.code}\n${joined.stdout}${joined.stderr}`);
     expect(joined.code).toBe(30);
-    expect((await m.processes()).includes("/home/runner/.local/share/ovis-machine/bin/ovis-server serve")).toBe(true);
-    expect((await m.sh("sed -n 's/^socket //p' ~/.local/share/ovis-machine/trial")).stdout.trim()).toBe("/home/runner/.config/herdr/herdr.sock");
-    expect((await m.sh("rm /var/tmp/fake-add-fails /var/tmp/fake-account-null /var/tmp/fake-gate-closed && sh ~/.local/share/ovis-machine/join.sh --uninstall")).code).toBe(0);
+    expect((await m.processes()).includes("/home/runner/.local/share/pastir-machine/bin/pastir-server serve")).toBe(true);
+    expect((await m.sh("sed -n 's/^socket //p' ~/.local/share/pastir-machine/trial")).stdout.trim()).toBe("/home/runner/.config/herdr/herdr.sock");
+    expect((await m.sh("rm /var/tmp/fake-add-fails /var/tmp/fake-account-null /var/tmp/fake-gate-closed && sh ~/.local/share/pastir-machine/join.sh --uninstall")).code).toBe(0);
   }, 300_000);
 
   test("A: herdr's config folder a link (dotfiles): the join reads herdr's status where herdr keeps it, and joins", async () => {
@@ -1336,7 +1336,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     const joined = await m.sh(`${fakeKit.line} --yes </dev/null`);
     note("caseConfigLink", `[join] exit ${joined.code}\n${joined.stdout}${joined.stderr}`);
     expect(joined.code).toBe(30);
-    expect((await m.processes()).includes(`${TRIAL}/bin/ovis-server serve`)).toBe(true);
+    expect((await m.processes()).includes(`${TRIAL}/bin/pastir-server serve`)).toBe(true);
     expect((await m.sh(`rm /var/tmp/fake-add-fails /var/tmp/fake-account-null /var/tmp/fake-gate-closed && sh ${TRIAL}/join.sh --uninstall`)).code).toBe(0);
   }, 300_000);
 
@@ -1346,7 +1346,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
       const run = await sh(m.name, `${line} --yes`, who ?? m.who);
       note("case6", `[${label}] exit ${run.code}\n${run.stdout}${run.stderr}`);
       expect(run.code).toBe(code);
-      expect(run.stderr.trim().split("\n").filter((l) => l.startsWith("Ovis: "))).toHaveLength(1);
+      expect(run.stderr.trim().split("\n").filter((l) => l.startsWith("Pastir: "))).toHaveLength(1);
       expect(await m.home()).toBe(home);
       expect((await m.sh(`test -e ${TRIAL} && echo there || echo none`)).stdout.trim()).toBe("none");
     };
@@ -1374,7 +1374,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
       const before = (await m.sh(`sha256sum ${TRIAL}/*`)).stdout;
       const run = await m.sh(`${kit.line} --yes </dev/null`);
       note("case6", `[a receipt this join did not write] exit ${run.code}\n${run.stdout}${run.stderr}`);
-      expect([run.code, (await m.sh(`sha256sum ${TRIAL}/*`)).stdout, (await m.processes()).includes("ovis-server serve")]).toEqual([14, before, false]);
+      expect([run.code, (await m.sh(`sha256sum ${TRIAL}/*`)).stdout, (await m.processes()).includes("pastir-server serve")]).toEqual([14, before, false]);
     }, 300_000);
 
     test("a HOME holding a line break: refused (exit 2), the line's download folder removed", async () => {
@@ -1426,8 +1426,8 @@ else if (a === "status" && b === "server") console.log("status: running\\nversio
         change(dir);
         return dir;
       };
-      const differs = bad("differs", (dir) => appendFileSync(join(dir, "bin", "bin", "ovis-pty-sidecar"), "x"));
-      const missing = bad("missing", (dir) => rmSync(join(dir, "bin", "ovis-server")));
+      const differs = bad("differs", (dir) => appendFileSync(join(dir, "bin", "bin", "pastir-pty-sidecar"), "x"));
+      const missing = bad("missing", (dir) => rmSync(join(dir, "bin", "pastir-server")));
       const extra = bad("extra", (dir) => copyFileSync(join(dir, "join.sh"), join(dir, "bin", "extra")));
       const m = await runnerMachine({ mounts: [`${differs}:/kit-differs:ro`, `${missing}:/kit-missing:ro`, `${extra}:/kit-extra:ro`] });
       await serveHerdr(m);

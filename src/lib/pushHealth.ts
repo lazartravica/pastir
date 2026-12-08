@@ -81,7 +81,7 @@ export interface PushHealthState {
   delivered: boolean | null;
 }
 
-const DISMISSED_KEY = "ovis:push-notice-dismissed";
+const DISMISSED_KEY = "pastir:push-notice-dismissed";
 const PROBLEMS: readonly PushProblem[] = ["permission", "missing", "gone", "key-mismatch", "rejected"];
 
 function readDismissed(fallback: PushProblem | null = null): PushProblem | null {

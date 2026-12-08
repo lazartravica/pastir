@@ -6,7 +6,7 @@ import { fc } from "../shared/property.test-helpers.ts";
 import { ompBtwTopics } from "./omp-btw.ts";
 
 test("the topic item cap counts singleton arrays just as it counts their siblings (#3133)", () => {
-  const state = mkdtempSync(join(tmpdir(), "ovis-btw-property-"));
+  const state = mkdtempSync(join(tmpdir(), "pastir-btw-property-"));
   try {
     const history = join(state, "thread", "btw-history");
     mkdirSync(history, { recursive: true });

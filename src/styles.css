@@ -1,5 +1,5 @@
 /*
- * Shell layout + shared primitives for Ovis.
+ * Shell layout + shared primitives for Pastir.
  *
  * Every color, size and space is a :root token; DESIGN.md is the human-readable
  * mirror of this block and the two must not drift. Dark is the default theme and
@@ -2104,7 +2104,7 @@ button {
 
 /* Monochrome white mark inverts cleanly on light themes */
 [data-theme="light"] .brand-mark,
-[data-theme="light"] .ovis-mark,
+[data-theme="light"] .pastir-mark,
 [data-theme="light"] .access-gate-mark,
 [data-theme="light"] .relay-shell-mark {
   filter: brightness(0) opacity(0.86);
@@ -3012,7 +3012,7 @@ button {
   }
 }
 
-/* Ovis for Mac's window folds its title bar away too (app/mac/Resources/title-bar.js), and marks the
+/* Pastir for Mac's window folds its title bar away too (app/mac/Resources/title-bar.js), and marks the
    traffic lights' corner as an iPad window's (the rules below): the wide header takes the bar's height,
    which the app hands in with the lights' right edge. The narrow one keeps its own, which its 44px
    buttons need. The app moves the window from the top bars itself. */
@@ -3629,7 +3629,7 @@ button {
   color: var(--text-dim);
 }
 
-.menu-item .ovis-mark {
+.menu-item .pastir-mark {
   width: var(--icon-size-md);
   height: var(--icon-size-md);
   flex: 0 0 auto;

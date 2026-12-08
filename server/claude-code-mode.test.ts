@@ -193,7 +193,7 @@ describe("Claude Code's Code Mode in the chat", () => {
   });
 
   describe("whole output", () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-code-mode-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-code-mode-"));
     afterAll(() => rmSync(dir, { recursive: true, force: true }));
     const long = "x".repeat(6000);
     const printedByCall = "y".repeat(6000);

@@ -101,9 +101,9 @@ describe("running herdr discovery", () => {
   it("never lists this app's test sessions or a session under a throwaway config root", async () => {
     const f = fixture();
     const work = { socket_path: join(f.home, ".config/herdr/sessions/work/herdr.sock"), session: "work", label: "work" };
-    for (const session of ["work", "ovis-test", "ovis-test-gate", "ovis-demo", "check-873df7", "check-873df7-2"]) listening(join(f.home, `.config/herdr/sessions/${session}/herdr.sock`));
+    for (const session of ["work", "pastir-test", "pastir-test-gate", "pastir-demo", "check-873df7", "check-873df7-2"]) listening(join(f.home, `.config/herdr/sessions/${session}/herdr.sock`));
     const scratch = tempRoot("hd-tmp-");
-    const roots = [["trial", join(f.home, ".cache/ovis-tmp/trial/config"), ""], ["scratch", join(scratch, "config"), scratch]] as const;
+    const roots = [["trial", join(f.home, ".cache/pastir-tmp/trial/config"), ""], ["scratch", join(scratch, "config"), scratch]] as const;
     for (const [i, [session, xdg, tmp]] of roots.entries()) {
       listening(join(xdg, "herdr/sessions", session, "herdr.sock"));
       mkdirSync(join(f.procRoot, `${100 + i}`));
@@ -117,7 +117,7 @@ describe("running herdr discovery", () => {
     expect(await discoverHerdrSessions({ ...f, xdg: roots[1][1] })).toEqual([work]);
     // nor a test session behind a linked herdr folder
     const linked = fixture();
-    listening(join(linked.home, "dotfiles/herdr-config/sessions/ovis-test/herdr.sock"));
+    listening(join(linked.home, "dotfiles/herdr-config/sessions/pastir-test/herdr.sock"));
     mkdirSync(join(linked.home, ".config"));
     symlinkSync(join(linked.home, "dotfiles/herdr-config"), join(linked.home, ".config/herdr"));
     expect(await discoverHerdrSessions(linked)).toEqual([]);
@@ -138,11 +138,11 @@ describe("running herdr discovery", () => {
       writeFileSync(join(order.procRoot, pid, "environ"), environ);
     }
     expect(await discoverHerdrSessions(order)).toEqual([{ socket_path: join(order.home, ".config/herdr/sessions/work/herdr.sock"), session: "work", label: "work" }]);
-    const listed = ["ovis-test", "ovis-test-gate", "check-873df7"].map((session) => ({ socket_path: `/h/.config/herdr/sessions/${session}/herdr.sock`, session, label: session }));
-    const cached = { socket_path: "/h/.cache/ovis-tmp/trial/config/herdr/sessions/work/herdr.sock", session: "work", label: "work" };
+    const listed = ["pastir-test", "pastir-test-gate", "check-873df7"].map((session) => ({ socket_path: `/h/.config/herdr/sessions/${session}/herdr.sock`, session, label: session }));
+    const cached = { socket_path: "/h/.cache/pastir-tmp/trial/config/herdr/sessions/work/herdr.sock", session: "work", label: "work" };
     const temp = { socket_path: "/tmp/x/config/herdr/herdr.sock", label: "Default session" };
     const kept = { ...work, socket_path: "/h/.config/herdr/sessions/work/herdr.sock" };
-    const unnamed = { socket_path: "/h/.config/herdr/sessions/ovis-test/herdr.sock", label: "Default session" };
+    const unnamed = { socket_path: "/h/.config/herdr/sessions/pastir-test/herdr.sock", label: "Default session" };
     expect(parseFoundHerdrSessions([kept, ...listed, cached, temp, unnamed], "/h")).toEqual([kept]);
     // a temp folder named with . or .. is the folder it names; its sibling is not inside it
     expect(throwawayPath("/srv/scratch/trial/herdr/herdr.sock", "/h", "/srv/scratch/.")).toBe(true);

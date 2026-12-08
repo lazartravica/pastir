@@ -101,7 +101,7 @@ export class DeviceReadOnlyError extends Error {
  * joins a PC that has members by signing in to their account, with a member's approval (docs/account.md).
  */
 /** The final admission guard refused (G3): the PC is locked or closed to the key. Nothing was written. */
-/** What a key confirm proves to the admission guard: that code's reserved key, confirmed on this PC's screen or by ovis recover. */
+/** What a key confirm proves to the admission guard: that code's reserved key, confirmed on this PC's screen or by pastir recover. */
 export interface ConfirmProof { readonly codeId: string; readonly key: string; readonly source: "screen" | "recover"; readonly recoveredOver?: readonly string[] }
 /**
  * Why a key is kept out of a join: this PC cannot trust its account state (`closed`); a row of the key here has a pairing
@@ -121,12 +121,12 @@ export class AdmissionRefusedError extends Error {
 export class PcInAccountError extends Error {
   readonly code = "in_account";
   constructor() {
-    super("This PC is already in an Ovis account. Sign in to that account on the device to add it.");
+    super("This PC is already in an Pastir account. Sign in to that account on the device to add it.");
   }
 }
 
 /**
- * An offer named the code it is to carry by its id (`x-ovis-pairing`), and that code is no longer the one pending, or
+ * An offer named the code it is to carry by its id (`x-pastir-pairing`), and that code is no longer the one pending, or
  * not one the offer can carry: no code is started, and the one pending stays as it was (pairingForAccount).
  */
 export class PairingGoneError extends Error {
@@ -306,7 +306,7 @@ interface UnconfirmedFirstPair {
 
 /**
  * A browser's stream keys (shared/protocol.ts, "Browser stream keys"): HttpOnly cookies named
- * `ovis_stream_<32 hex>` with the value `1`. They grant nothing. The key is in the NAME, so
+ * `pastir_stream_<32 hex>` with the value `1`. They grant nothing. The key is in the NAME, so
  * two answers that each issue one (two tabs opening at once, before either had a key) add two
  * cookies instead of the second overwriting the first: every later request of that browser,
  * the pairing included, carries every key any of its streams was opened with.
@@ -621,7 +621,7 @@ export class DeviceStore {
    */
   /** `accountBlocked`: why account records cannot be trusted here (a sibling dir's tombstones that could not be merged). */
   /**
-   * `account`: the account-opens-all state, with OVIS_ACCOUNT_OPENS_ALL on. `pc`, this PC's account state
+   * `account`: the account-opens-all state, with PASTIR_ACCOUNT_OPENS_ALL on. `pc`, this PC's account state
    * (server/account/pc-binding.ts): while it fails closed no device signs in or pairs and account records are refused,
    * so only this PC itself gets in. With `pc`, every row admitted gets its origin and the PC's account is its binding,
    * not its rows.
@@ -927,7 +927,7 @@ export class DeviceStore {
   }
 
   /**
-   * The key a redemption reserved, confirmed: on this PC's screen (`screen`, origin pc) or by `ovis recover --admit`
+   * The key a redemption reserved, confirmed: on this PC's screen (`screen`, origin pc) or by `pastir recover --admit`
    * (`recover`). Every guard is asked again in this turn, and only the very key and code reserved commit. A key a row
    * already holds gives that row the new origin and makes no second row (T5 in 2d).
    */
@@ -997,7 +997,7 @@ export class DeviceStore {
     if (ownLeave) return true;
     if (row.held !== undefined && !this.listedKey(row.relay_public_key)) return false;
     if (!this.snapshotOnlyMember(row)) return true;
-    // Old Ovis releases cached admitted members in devices.json. A complete read supersedes that cache.
+    // Old Pastir releases cached admitted members in devices.json. A complete read supersedes that cache.
     if (!this.joinedRows?.account?.()) return row.held === undefined && row.carried_notice === undefined && !row.invalid_origin
       && (!row.imported || this.siblingLegacyCredential?.(row) === true);
     return this.listedKey(row.relay_public_key);
@@ -1055,7 +1055,7 @@ export class DeviceStore {
    */
   bindByService(account: string, listingId?: string): void {
     this.assertWritable();
-    if (this.pc === null) throw new Error("One press needs OVIS_ACCOUNT_OPENS_ALL");
+    if (this.pc === null) throw new Error("One press needs PASTIR_ACCOUNT_OPENS_ALL");
     if (this.account() !== null) throw new Error("This PC is already in an account");
     this.pc.bindByService(account, listingId);
   }
@@ -1068,7 +1068,7 @@ export class DeviceStore {
 
   rebindAccount(fromBindId: string, next: Parameters<PcAccountState["rebind"]>[1]): void {
     this.assertWritable();
-    if (this.pc === null) throw new Error("An account move needs OVIS_ACCOUNT_OPENS_ALL");
+    if (this.pc === null) throw new Error("An account move needs PASTIR_ACCOUNT_OPENS_ALL");
     // Until the old rows are saved as local pairings, a target snapshot must not replace their only copy.
     this.pc.rebind(fromBindId, next);
     this.movingRows = true;
@@ -1187,7 +1187,7 @@ export class DeviceStore {
   /** The PC leaves its account, for one of the named reasons (P12); nothing else clears the binding. */
   clearAccountBinding(reason: ClearReason, by: string): boolean {
     const pc = this.pc ?? (existsSync(join(this.stateDirPath, "account-pc.json")) ? PcAccountState.open(this.stateDirPath) : null);
-    // what another Ovis server on this folder wrote after this one read the file is asked of it, before a row is ended
+    // what another Pastir server on this folder wrote after this one read the file is asked of it, before a row is ended
     // for a clear that will not be written
     pc?.refresh();
     if (reason !== "revoke_all") this.resumeRevokeAll();
@@ -1547,7 +1547,7 @@ export class DeviceStore {
   /**
    * The code of the QR code that puts this PC in an account: a signed-in device that scans it links itself as the
    * PC's first member, with no approval here (the relay tab's QR code, POST /api/relay/offer with
-   * `x-ovis-no-account-only`). So it is made only while the PC is in no account (PcInAccountError otherwise, and the
+   * `x-pastir-no-account-only`). So it is made only while the PC is in no account (PcInAccountError otherwise, and the
    * code pending stays as it was), and it ends when the PC joins one (endNoAccountCode). The code pending when that
    * was made the same way, else a fresh one: never a code another place started, which may be on a screen as digits.
    * A device that pairs with it through the relay is no device yet: it waits to link (pairProvisional), and the
@@ -1586,7 +1586,7 @@ export class DeviceStore {
   }
 
   /**
-   * The code of an offer asked for with `x-ovis-expect-account: <account>` (docs/account.md, "A code made for an
+   * The code of an offer asked for with `x-pastir-expect-account: <account>` (docs/account.md, "A code made for an
    * account"): the code pending when that was made for the same account, else a fresh one (startAccountPairing).
    * `want`: the id of the code pending to carry; `new` asks for a fresh one. An id that names no code this offer can
    * carry starts none (PairingGoneError): a fresh code would replace the one pending, which another run may have made
@@ -1690,7 +1690,7 @@ export class DeviceStore {
   }
 
   /**
-   * The code of every other relay offer (POST /api/relay/offer without `x-ovis-no-account-only`): the code pending,
+   * The code of every other relay offer (POST /api/relay/offer without `x-pastir-no-account-only`): the code pending,
    * else a fresh one. Never the code made for a PC in no account (pairingForNoAccount): the device that pairs with
    * that one waits to link, and this offer is for a device that is paired at once. With that code pending a fresh
    * one is started, which replaces it as every new code does. `want` as in pairingForAccount, `by` as in startPairing.
@@ -2423,7 +2423,7 @@ export class DeviceStore {
 
   /** The transport owns a fresh 32-byte nonce per session and consumes AUTH only once. */
   async matchRelay(deviceId: string, nonce: Uint8Array, signature: string, serverId: string, now = Date.now()): Promise<DeviceMatch | null> {
-    // what another Ovis on this folder wrote to the account file since it was last read (a v 2 file fails closed)
+    // what another Pastir on this folder wrote to the account file since it was last read (a v 2 file fails closed)
     this.pc?.refresh();
     if (this.failsClosed) return null;
     const device = this.devices.find((d) => d.id === deviceId && d.relay_public_key !== undefined);
@@ -2936,7 +2936,7 @@ export class DeviceStore {
   }
 
   /**
-   * The rows the owner is shown apart (/api/account/status, the owner's /api/health, `ovis status`): relay rows in no
+   * The rows the owner is shown apart (/api/account/status, the owner's /api/health, `pastir status`): relay rows in no
    * account, and members whose link was on their own word (`joined_by`). A row is in one of them at most.
    */
   accountGroups(): { unlinked: { id: string; label: string }[]; own_word: { id: string; label: string }[] } {
@@ -3393,11 +3393,11 @@ export async function handleDeviceRequest(request: Request, pathname: string, st
   setRequestRoute("/api/devices/:device_id");
   if (!/^[0-9a-f]{16}$/.test(id)) return badRequest("invalid_device", "no such device");
   if (request.method === "DELETE") {
-    // `x-ovis-unless-account`: the caller removes the device because it is no member of that account (`ovis add`,
+    // `x-pastir-unless-account`: the caller removes the device because it is no member of that account (`pastir add`,
     // of a device its code let in). One that became a member of it since the caller read the list stays. The check
     // and the revoke are one step here, so no link comes between them. Membership is what the row says: a first
     // member linked itself and named its account, which nothing here proves (docs/account.md, rule 4)
-    const unless = request.headers.get("x-ovis-unless-account");
+    const unless = request.headers.get("x-pastir-unless-account");
     // Without PC-level authority, a paired caller can only Revoke by admission order (T19).
     if (orderedRevoke && store.has(id) && store.remoteRevoke(access.device?.id ?? null, id) !== "allowed") {
       return jsonResponse({ error: { code: "older_device", message: "removing an older device is done from that PC or from an older device" } }, 403);

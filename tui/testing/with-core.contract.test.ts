@@ -6,18 +6,18 @@ import { coreFolder, corePids, IsolatedCore, pidAlive } from "../../scripts/test
 import { processesWith } from "./processes.ts";
 
 /**
- * The helper end to end, against a real hc where OVIS_TEST_HC_BIN names one: the command's
+ * The helper end to end, against a real hc where PASTIR_TEST_HC_BIN names one: the command's
  * environment, its exit code, and that no exit path (the end, a failing command, a signal before
  * the core answered, while the command runs or during cleanup, the time limit, a stop that does
  * nothing) leaves a process, a socket or a folder behind.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 const HELPER = join(import.meta.dir, "with-core.ts");
 const PROBE_ECHO = join(import.meta.dir, "probe-echo.ts");
 const WAIT_MS = 30_000;
 const TEST_MS = 90_000;
 const callerHome = process.env["HOME"] ?? "";
-/** the Ovis server's old token setting, spelled in pieces so this file does not hold the old name the repo-wide scan looks for */
+/** the Pastir server's old token setting, spelled in pieces so this file does not hold the old name the repo-wide scan looks for */
 const OLD_TOKEN = ["HERDR", "WEB", "TOKEN"].join("_");
 
 /** the environment of the tools this test runs itself (mkfifo, timeout): never the inherited one */
@@ -46,10 +46,10 @@ afterAll(async () => {
   for (const [signal, handler] of handlers) process.off(signal, handler);
 });
 
-/** The caller's environment as a pane of someone's core would give it: an HC_TERMINAL_ID, an OVIS_TOKEN. */
+/** The caller's environment as a pane of someone's core would give it: an HC_TERMINAL_ID, an PASTIR_TOKEN. */
 function callerEnv(extra: Record<string, string | undefined> = {}): Record<string, string> {
   const own = Object.entries(process.env).filter((entry): entry is [string, string] => !entry[0].startsWith("HC_") && entry[1] !== undefined);
-  return Object.fromEntries(Object.entries({ ...Object.fromEntries(own), HC_TERMINAL_ID: "t99", HC_SCOPE: "someone", OVIS_TOKEN: "not-for-the-command", [OLD_TOKEN]: "not-either", ...extra }).filter((entry): entry is [string, string] => entry[1] !== undefined));
+  return Object.fromEntries(Object.entries({ ...Object.fromEntries(own), HC_TERMINAL_ID: "t99", HC_SCOPE: "someone", PASTIR_TOKEN: "not-for-the-command", [OLD_TOKEN]: "not-either", ...extra }).filter((entry): entry is [string, string] => entry[1] !== undefined));
 }
 
 interface Run {
@@ -229,7 +229,7 @@ describe("with-core's options", () => {
     ["no command", ["--no-core"], {}],
     ["a limit that is not a number", ["--limit", "soon", "--", "true"], {}],
     ["a limit longer than a timer holds", ["--no-core", "--limit", "2147484", "--", "true"], {}],
-    ["no hc named", ["--", "true"], { OVIS_TEST_HC_BIN: undefined }],
+    ["no hc named", ["--", "true"], { PASTIR_TEST_HC_BIN: undefined }],
   ] as const) {
     it(`exits 2 on ${what}, before anything runs`, async () => {
       const run = helper([...args], callerEnv(env));
@@ -239,7 +239,7 @@ describe("with-core's options", () => {
     }, TEST_MS);
   }
 
-  it("refuses --core-env with a socket outside ~/.cache/ovis-tmp/ before anything runs", async () => {
+  it("refuses --core-env with a socket outside ~/.cache/pastir-tmp/ before anything runs", async () => {
     const file = join(scratch, "outside.env");
     const marker = join(scratch, "ran");
     writeFileSync(file, "HC_SOCKET=/var/empty/hc.sock\nHC_SESSION=elsewhere\nXDG_RUNTIME_DIR=/var/empty\n");
@@ -249,15 +249,15 @@ describe("with-core's options", () => {
     expect(run.stderr()).not.toContain("root=");
   }, TEST_MS);
 
-  it("refuses --core-env with a relative socket, or a socket that is a link out of ~/.cache/ovis-tmp/, before anything runs", async () => {
-    // a HOME of the test's own, run from inside its ~/.cache/ovis-tmp/: each input would pass but for the check it tests, on any machine
+  it("refuses --core-env with a relative socket, or a socket that is a link out of ~/.cache/pastir-tmp/, before anything runs", async () => {
+    // a HOME of the test's own, run from inside its ~/.cache/pastir-tmp/: each input would pass but for the check it tests, on any machine
     const home = join(scratch, "home");
-    const trials = join(home, ".cache", "ovis-tmp");
+    const trials = join(home, ".cache", "pastir-tmp");
     const links = join(trials, "links");
     const cwd = join(trials, "cwd");
     mkdirSync(links, { recursive: true });
     mkdirSync(cwd);
-    // a link to a file that is there and one to nothing, both pointing outside that ~/.cache/ovis-tmp/
+    // a link to a file that is there and one to nothing, both pointing outside that ~/.cache/pastir-tmp/
     symlinkSync("/bin/sh", join(links, "there.sock"));
     symlinkSync("/var/empty/hc.sock", join(links, "nothing.sock"));
     for (const socket of ["run/hc.sock", join(links, "there.sock"), join(links, "nothing.sock")]) {
@@ -275,7 +275,7 @@ describe("with-core's options", () => {
     mkdirSync(dir);
     writeFileSync(join(dir, "-dash"), "#!/bin/sh\necho dashed \"$@\"\n");
     chmodSync(join(dir, "-dash"), 0o755);
-    const env = callerEnv({ PATH: `${dir}:${process.env["PATH"]}`, OVIS_TEST_HC_BIN: undefined });
+    const env = callerEnv({ PATH: `${dir}:${process.env["PATH"]}`, PASTIR_TEST_HC_BIN: undefined });
     const ran = helper(["--no-core", "--", "--", "-dash", "x"], env);
     expect(await ran.exited).toBe(0);
     expect(ran.stdout()).toBe("dashed x\n");
@@ -287,17 +287,17 @@ describe("with-core's options", () => {
 
   it("runs the command as the leader of a process group and session of its own", async () => {
     // `s` in ps's state is a session leader on both Linux and macOS.
-    const run = helper(["--no-core", "--", "sh", "-c", 'exec /bin/ps -p "$$" -o pid= -o pgid= -o stat='], callerEnv({ OVIS_TEST_HC_BIN: undefined }));
+    const run = helper(["--no-core", "--", "sh", "-c", 'exec /bin/ps -p "$$" -o pid= -o pgid= -o stat='], callerEnv({ PASTIR_TEST_HC_BIN: undefined }));
     expect(await run.exited).toBe(0);
     expect(run.stdout().trim()).toMatch(/^([1-9]\d*)\s+\1\s+\S*s\S*$/);
     expect(leftovers(run)).toEqual(NOTHING_LEFT);
   }, TEST_MS);
 
-  it("redirects plugin discovery and status away from the caller's herdr and Ovis", async () => {
+  it("redirects plugin discovery and status away from the caller's herdr and Pastir", async () => {
     const env = callerEnv({
       HERDR_SOCKET: "/not-the-test/herdr.sock", PORT: "7317",
       HERDR_PLUGIN_CONFIG_DIR: "/not-the-test/config", HERDR_PLUGIN_STATE_DIR: "/not-the-test/state",
-      HC_SOCKET: "/not-the-test/hc.sock", OVIS_TEST_HC_BIN: undefined,
+      HC_SOCKET: "/not-the-test/hc.sock", PASTIR_TEST_HC_BIN: undefined,
     });
     const run = helper(["--no-core", "--", "sh", "-c",
       'printf "%s\\n" "${HERDR_SOCKET-unset}" "$PORT" "$HC_SOCKET" "$HERDR_PLUGIN_CONFIG_DIR" "$HERDR_PLUGIN_STATE_DIR"'], env);
@@ -316,7 +316,7 @@ describe("with-core's options", () => {
     const log = join(dir, "calls.log");
     writeFileSync(join(dir, "hc"), `#!/bin/sh\necho "$@" >> '${log}'\n`);
     chmodSync(join(dir, "hc"), 0o755);
-    const env = callerEnv({ PATH: `${dir}:${process.env["PATH"]}`, OVIS_TEST_HC_BIN: join(dir, "hc") });
+    const env = callerEnv({ PATH: `${dir}:${process.env["PATH"]}`, PASTIR_TEST_HC_BIN: join(dir, "hc") });
     const run = helper(["--no-core", "--", "sh", "-c", 'test ! -e "$HC_SOCKET" && test "$HOME" != "$CALLER_HOME" && test -z "$HC_TERMINAL_ID"'], { ...env, CALLER_HOME: callerHome });
     expect(await run.exited).toBe(0);
     expect(existsSync(log)).toBe(false);
@@ -397,7 +397,7 @@ describe("with-core cleanup with a CLI stand-in", () => {
       let status: Promise<boolean> | null = null;
       try {
         await until("listening");
-        run = folder ? null : helper(["--limit", "1", "--", "/bin/true"], callerEnv({ OVIS_TEST_HC_BIN: path }));
+        run = folder ? null : helper(["--limit", "1", "--", "/bin/true"], callerEnv({ PASTIR_TEST_HC_BIN: path }));
         status = folder ? corePids(path, folder.env).then(() => false, (error: unknown) => error instanceof Error && error.message.includes("exited 124")) : null;
         await until("holding");
         holding = true;
@@ -429,7 +429,7 @@ describe("with-core cleanup with a CLI stand-in", () => {
   for (const verb of ["start", "status", "stop"] as const) {
     it(`an hc server ${verb} that ignores SIGTERM cannot strand cleanup`, async () => {
       const hc = standInHc(`blocked-${verb}`, verb);
-      const run = helper(["--limit", "1", "--", "/bin/true"], callerEnv({ OVIS_TEST_HC_BIN: hc.path }));
+      const run = helper(["--limit", "1", "--", "/bin/true"], callerEnv({ PASTIR_TEST_HC_BIN: hc.path }));
       // Once the command ended, with-core clears --limit before normal cleanup; its successful exit still wins.
       expect(await run.exited).toBe(verb === "stop" ? 0 : 124);
       expect(readFileSync(hc.log, "utf8")).toContain(`${verb}\n`);
@@ -442,7 +442,7 @@ describe("with-core cleanup with a CLI stand-in", () => {
     const hc = standInHc("dump-failure");
     const preload = join(scratch, "fail-dump.js");
     writeFileSync(preload, 'WebAssembly.Module = new Proxy(WebAssembly.Module, { construct() { throw new Error("forced dump WASM failure"); } });\n');
-    const run = helper(["--pty", "--dump", "--", "/bin/sh", "-c", "printf rendered"], callerEnv({ OVIS_TEST_HC_BIN: hc.path }), { preload });
+    const run = helper(["--pty", "--dump", "--", "/bin/sh", "-c", "printf rendered"], callerEnv({ PASTIR_TEST_HC_BIN: hc.path }), { preload });
     const code = await run.exited;
     expect({
       code, renderingFailed: run.stderr().includes("forced dump WASM failure"),
@@ -452,7 +452,7 @@ describe("with-core cleanup with a CLI stand-in", () => {
 });
 
 describe("with-core --pty", () => {
-  const noHc = () => callerEnv({ OVIS_TEST_HC_BIN: undefined });
+  const noHc = () => callerEnv({ PASTIR_TEST_HC_BIN: undefined });
 
   it("--dump preserves the last alternate screen even after the command restores the terminal", async () => {
     const run = helper(["--no-core", "--pty", "--size", "40x5", "--dump", "--", "sh", "-c",
@@ -534,20 +534,20 @@ describe("with-core --pty", () => {
 describe.skipIf(!bin)("with-core against a real hc", () => {
   it("gives the command an isolated core and none of the caller's settings", async () => {
     const check = [
-      'test -S "$HC_SOCKET"', 'test -z "$HC_TERMINAL_ID"', 'test -z "$HC_TERMINAL_SOCKET"', 'test -z "$HC_SCOPE"', 'test -z "$OVIS_TOKEN"', `test -z "$${OLD_TOKEN}"`,
-      'test -z "$OVIS_TEST_HC_BIN"', 'test -n "$HERDR_TEST_SESSION"', `test "$HOME" != '${callerHome}'`, 'test "$HC_SESSION" != default', 'echo isolated',
+      'test -S "$HC_SOCKET"', 'test -z "$HC_TERMINAL_ID"', 'test -z "$HC_TERMINAL_SOCKET"', 'test -z "$HC_SCOPE"', 'test -z "$PASTIR_TOKEN"', `test -z "$${OLD_TOKEN}"`,
+      'test -z "$PASTIR_TEST_HC_BIN"', 'test -n "$HERDR_TEST_SESSION"', `test "$HOME" != '${callerHome}'`, 'test "$HC_SESSION" != default', 'echo isolated',
     ].join(" && ");
-    const run = helper(["--", "sh", "-c", check], callerEnv({ OVIS_TEST_HC_BIN: bin, HC_TERMINAL_SOCKET: "/run/user/0/elsewhere.sock" }));
+    const run = helper(["--", "sh", "-c", check], callerEnv({ PASTIR_TEST_HC_BIN: bin, HC_TERMINAL_SOCKET: "/run/user/0/elsewhere.sock" }));
     expect(await run.exited).toBe(0);
     expect(run.stdout()).toContain("isolated");
     expect(leftovers(run)).toEqual(NOTHING_LEFT);
   }, TEST_MS);
 
   it("passes the command's exit code through, 128 plus the signal for a command a signal ended", async () => {
-    const failing = helper(["--", "sh", "-c", "exit 7"], callerEnv({ OVIS_TEST_HC_BIN: bin }));
+    const failing = helper(["--", "sh", "-c", "exit 7"], callerEnv({ PASTIR_TEST_HC_BIN: bin }));
     expect(await failing.exited).toBe(7);
     expect(leftovers(failing)).toEqual(NOTHING_LEFT);
-    const signalled = helper(["--", "sh", "-c", "kill -TERM $$"], callerEnv({ OVIS_TEST_HC_BIN: bin }));
+    const signalled = helper(["--", "sh", "-c", "kill -TERM $$"], callerEnv({ PASTIR_TEST_HC_BIN: bin }));
     expect(await signalled.exited).toBe(128 + constants.signals.SIGTERM);
     expect(leftovers(signalled)).toEqual(NOTHING_LEFT);
   }, TEST_MS);
@@ -556,7 +556,7 @@ describe.skipIf(!bin)("with-core against a real hc", () => {
     it(`${name} before the core answered: the core it then gets is still stopped`, async () => {
       const hc = gatedHc(`start-${name}`, { gate: "start" });
       const marker = join(scratch, `ran-${name}`);
-      const run = helper(["--", "sh", "-c", `touch '${marker}'`], callerEnv({ OVIS_TEST_HC_BIN: hc.path }));
+      const run = helper(["--", "sh", "-c", `touch '${marker}'`], callerEnv({ PASTIR_TEST_HC_BIN: hc.path }));
       await run.line(/root=/);
       run.signal(name);
       await hc.open();
@@ -567,7 +567,7 @@ describe.skipIf(!bin)("with-core against a real hc", () => {
     }, TEST_MS);
 
     it(`${name} while the command runs: the command's processes end, then the core`, async () => {
-      const run = helper(["--", "sh", "-c", "echo running $$; exec sleep 30"], callerEnv({ OVIS_TEST_HC_BIN: bin }));
+      const run = helper(["--", "sh", "-c", "echo running $$; exec sleep 30"], callerEnv({ PASTIR_TEST_HC_BIN: bin }));
       const command = Number((await run.line(/running (\d+)/))[1]);
       run.signal(name);
       expect(await run.exited).toBe(128 + constants.signals[name]);
@@ -577,7 +577,7 @@ describe.skipIf(!bin)("with-core against a real hc", () => {
 
     it(`${name} during cleanup: the cleanup still finishes`, async () => {
       const hc = gatedHc(`stop-${name}`, { gate: "stop" });
-      const run = helper(["--", "true"], callerEnv({ OVIS_TEST_HC_BIN: hc.path }));
+      const run = helper(["--", "true"], callerEnv({ PASTIR_TEST_HC_BIN: hc.path }));
       await run.line(/with-core: stopping/);
       run.signal(name);
       await hc.open();
@@ -587,7 +587,7 @@ describe.skipIf(!bin)("with-core against a real hc", () => {
   }
 
   it("a program that enters through tui/host detects synchronized output and gets exactly the typed --keys", async () => {
-    const run = helper(["--limit", "20", "--pty", "--size", "100x30", "--keys", "a,b,ctrl+b", "--", process.execPath, PROBE_ECHO], callerEnv({ OVIS_TEST_HC_BIN: bin }));
+    const run = helper(["--limit", "20", "--pty", "--size", "100x30", "--keys", "a,b,ctrl+b", "--", process.execPath, PROBE_ECHO], callerEnv({ PASTIR_TEST_HC_BIN: bin }));
     expect(await run.exited).toBe(0);
     expect(run.stdout()).toContain("SYNC true\r");
     // a read may cut the typed text in two: text events are taken a character at a time
@@ -598,7 +598,7 @@ describe.skipIf(!bin)("with-core against a real hc", () => {
 
   it("--limit ends the command and still cleans up", async () => {
     const started = Date.now();
-    const run = helper(["--limit", "2", "--", "sh", "-c", "echo running $$; exec sleep 30"], callerEnv({ OVIS_TEST_HC_BIN: bin }));
+    const run = helper(["--limit", "2", "--", "sh", "-c", "echo running $$; exec sleep 30"], callerEnv({ PASTIR_TEST_HC_BIN: bin }));
     const command = Number((await run.line(/running (\d+)/))[1]);
     expect(await run.exited).toBe(124);
     expect(Date.now() - started).toBeLessThan(20_000);
@@ -618,22 +618,22 @@ describe.skipIf(!bin)("with-core against a real hc", () => {
       'await hc.call("terminal.run", { argv: ["sleep", "1000"] });',
       "hc.close();",
     ].join("\n"));
-    const run = helper(["--", process.execPath, script], callerEnv({ OVIS_TEST_HC_BIN: hc.path }));
+    const run = helper(["--", process.execPath, script], callerEnv({ PASTIR_TEST_HC_BIN: hc.path }));
     expect(await run.exited).not.toBe(0);
     expect(run.stderr()).toMatch(/killed=\d+,\d+/);
     expect({ ...leftovers(run), socket: false }).toEqual(NOTHING_LEFT);
   }, TEST_MS);
 
-  it("--core-env runs the command against a core named in a file under ~/.cache/ovis-tmp/, and starts nothing", async () => {
+  it("--core-env runs the command against a core named in a file under ~/.cache/pastir-tmp/, and starts nothing", async () => {
     const core = new IsolatedCore(bin!);
     ownCore = core;
     try {
       await core.start();
-      const inside = core.socket.startsWith(`${callerHome}/.cache/ovis-tmp/`);
+      const inside = core.socket.startsWith(`${callerHome}/.cache/pastir-tmp/`);
       const file = join(scratch, "core.env");
       writeFileSync(file, Object.entries(core.env).filter(([key]) => key.startsWith("HC_") || key.startsWith("XDG_")).map(([key, value]) => `export ${key}='${value}'`).join("\n"));
-      const run = helper(["--core-env", file, "--", "sh", "-c", `test "$HC_SOCKET" = '${core.socket}' && test -S "$HC_SOCKET" && test "$HOME" != '${callerHome}'`], callerEnv({ OVIS_TEST_HC_BIN: undefined }));
-      // outside ~/.cache/ovis-tmp (a CI runner's temp folder) the same file is refused
+      const run = helper(["--core-env", file, "--", "sh", "-c", `test "$HC_SOCKET" = '${core.socket}' && test -S "$HC_SOCKET" && test "$HOME" != '${callerHome}'`], callerEnv({ PASTIR_TEST_HC_BIN: undefined }));
+      // outside ~/.cache/pastir-tmp (a CI runner's temp folder) the same file is refused
       expect(await run.exited).toBe(inside ? 0 : 2);
       expect(existsSync(core.socket)).toBe(true);
     } finally {

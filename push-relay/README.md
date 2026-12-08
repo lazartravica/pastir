@@ -1,6 +1,6 @@
 # Push relay
 
-The Cloudflare Worker that carries the PC's alerts to the Ovis phone app, at `push.ovis.sh`.
+The Cloudflare Worker that carries the PC's alerts to the Pastir phone app, at `push.pastir.invalid`.
 The app's web view gets no Web Push, so the relay stands in for a browser's push service: to the
 PC's `server/push.ts` it is one more Web Push endpoint, and it hands each push to Apple's push
 service (APNs) for the iOS app, or to Firebase Cloud Messaging (FCM) for the Android app. Why and how it fits the app: [docs/native-app.md](../docs/native-app.md#notifications).
@@ -24,7 +24,7 @@ P-256 point), the key a browser would pass to `pushManager.subscribe` as its
 from a development build. The Android app registers its FCM registration token instead,
 `{ "service": "fcm", "token": "<FCM registration token>", "vapid_key": "..." }`; a relay without
 FCM credentials (`FCM_SERVICE_ACCOUNT`, below) answers that with `501`. The answer is `201` with
-`{ "endpoint": "https://push.ovis.sh/v1/push/<id>" }`, where `<id>` is random and stands for the
+`{ "endpoint": "https://push.pastir.invalid/v1/push/<id>" }`, where `<id>` is random and stands for the
 token: the token itself never leaves the relay.
 
 - The endpoint is pinned to `vapid_key` from the start, as a browser's subscription is bound to
@@ -65,13 +65,13 @@ t=..., k=...` header (RFC 8292) whose token names this relay's origin as its aud
   across all its endpoints, so registering more endpoints buys no more pushes. Past either the
   answer is `429` with `Retry-After` until the window ends. A refused push does not count.
 - The push goes to APNs as a `mutable-content` alert:
-  `{"aps":{"alert":{"body":"herdr needs you"},"mutable-content":1},"ovis":"<ciphertext, base64>"}`.
+  `{"aps":{"alert":{"body":"herdr needs you"},"mutable-content":1},"pastir":"<ciphertext, base64>"}`.
   The extension replaces the alert with the decrypted title and body; the line in `aps` is what
   the phone shows when it cannot. `Urgency: high` becomes APNs priority 10 (any other, 5), `TTL`
   becomes `apns-expiration` (at most 28 days; `0` delivers now or never), and `Topic` becomes
   `apns-collapse-id`, so a newer push with the same topic replaces one still waiting.
 - To an FCM token the push goes as an FCM HTTP v1 data message,
-  `{"message":{"token":"...","data":{"ovis":"<ciphertext, base64>"},"android":{...}}}`, with no
+  `{"message":{"token":"...","data":{"pastir":"<ciphertext, base64>"},"android":{...}}}`, with no
   notification part: Android hands it to the app, which decrypts it and shows the PC's title and
   body (or "herdr needs you" when it cannot). `Urgency: high` becomes FCM priority `HIGH` (any
   other, `NORMAL`), `TTL` becomes `android.ttl`, and `Topic` becomes `android.collapse_key`. The
@@ -103,17 +103,17 @@ request log keeps the address either.
 
 ## Deploy
 
-The relay needs the `ovis.sh` zone on the Cloudflare account it deploys to (the route in
-`wrangler.toml` makes `push.ovis.sh` a custom domain of the Worker), and an APNs auth key
-(a `.p8` file) from the Apple developer account that owns `sh.ovis.app`; for Android, a service
-account key of the app's Firebase project ([app/android/ovis-push](../app/android/ovis-push/README.md)).
+The relay needs the `pastir.invalid` zone on the Cloudflare account it deploys to (the route in
+`wrangler.toml` makes `push.pastir.invalid` a custom domain of the Worker), and an APNs auth key
+(a `.p8` file) from the Apple developer account that owns `sh.pastir.app`; for Android, a service
+account key of the app's Firebase project ([app/android/pastir-push](../app/android/pastir-push/README.md)).
 Create the database and apply the schema once:
 
 ```sh
 cd push-relay
 bunx wrangler login
-bunx wrangler d1 create ovis-push-relay   # then put its database_id in wrangler.toml and commit it
-bunx wrangler d1 execute ovis-push-relay --remote --file schema.sql
+bunx wrangler d1 create pastir-push-relay   # then put its database_id in wrangler.toml and commit it
+bunx wrangler d1 execute pastir-push-relay --remote --file schema.sql
 ```
 
 The APNs and FCM credentials are Worker secrets, never files in the repository:
@@ -133,7 +133,7 @@ bunx wrangler secret put FCM_SERVICE_ACCOUNT < service-account.json   # then del
 bunx wrangler deploy
 ```
 
-`APNS_TOPIC` in `wrangler.toml` is the app's bundle ID (`sh.ovis.app`). One key pushes to both
+`APNS_TOPIC` in `wrangler.toml` is the app's bundle ID (`sh.pastir.app`). One key pushes to both
 APNs environments; a registration says which one its token belongs to. The deploy also sets up
 the daily cron (`[triggers]`) and the registration limiter (`[[ratelimits]]`); `namespace_id` only
 has to be unique among the account's rate limiters.

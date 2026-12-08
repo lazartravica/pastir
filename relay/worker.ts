@@ -55,8 +55,8 @@ export interface Env extends PassSettings {
  * sets it after checking the pass and drops any copy the request came with; the Durable Object is
  * reached only through the Worker, so it trusts it and checks no signature again.
  */
-const PASS_CHECKED = "x-ovis-relay-pass-checked";
-const SOURCE_BUCKET = "x-ovis-relay-source";
+const PASS_CHECKED = "x-pastir-relay-pass-checked";
+const SOURCE_BUCKET = "x-pastir-relay-source";
 const SOURCE_TAG_PATTERN = /^[0-9a-f]{16}$/;
 const PASS_UNTIL = "pass_until";
 
@@ -82,7 +82,7 @@ function isPassResult(value: unknown): value is PassResult {
 }
 
 /** the key a PC's usage is kept under: not its server_id itself */
-export const usageKey = (serverId: string) => bytesToHex(sha256(utf8ToBytes(`ovis-relay-usage-v1:${serverId}`))).slice(0, 32);
+export const usageKey = (serverId: string) => bytesToHex(sha256(utf8ToBytes(`pastir-relay-usage-v1:${serverId}`))).slice(0, 32);
 
 /**
  * One report as a data point: index1 the PC's usage key, blob1 the side (`pc` or `device`),

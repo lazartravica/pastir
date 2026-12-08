@@ -5,7 +5,7 @@
  * report none (no OSC7577_TOKEN in claude 2.1.330 or codex 0.171.0), so their pane came back as a bare shell and the
  * conversation was gone.
  *
- * Ovis reports for them, on their behalf as the protocol allows a helper to: for a Claude or Codex in front of a kept
+ * Pastir reports for them, on their behalf as the protocol allows a helper to: for a Claude or Codex in front of a kept
  * terminal, the command that opens the conversation it shows now (claudeResumeArgv, codexResumeArgv), written into that
  * terminal's own pty with the token hc gave it (Linux and macOS; Windows resumes through PowerShell, and keeps the shell
  * it brings back). Nothing of the agent's own settings or hooks is touched. hc keeps a

@@ -8,7 +8,7 @@
 import { newKey, type AccountSession, type AccountStore, type SignInKey } from "./store.ts";
 import { AccountServiceError, AccountServiceUnreachableError, sameSignIn, SignedOutError, type AccountService } from "./service.ts";
 
-export const SIGN_IN_KEY_REGISTERED_EVENT = "ovis:sign-in-key-registered";
+export const SIGN_IN_KEY_REGISTERED_EVENT = "pastir:sign-in-key-registered";
 
 /** This sign-in's registered key, named `label`; null when the service has no release (G5), and nothing is kept then. */
 export async function signInKey(store: AccountStore, service: AccountService, expected?: AccountSession, label?: string, signal?: AbortSignal): Promise<(SignInKey & { readonly no: number }) | null> {

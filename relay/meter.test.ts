@@ -9,7 +9,7 @@ const OTHER_ID = "fedcba9876543210fedcba9876543210";
 
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
-const tempDir = (): string => { const dir = mkdtempSync(join(tmpdir(), "ovis-meter-")); dirs.push(dir); return dir; };
+const tempDir = (): string => { const dir = mkdtempSync(join(tmpdir(), "pastir-meter-")); dirs.push(dir); return dir; };
 
 describe("relay monthly meter and control/metered separation", () => {
   it("tracks metered bytes per PC, keeps control traffic free within its bucket, and spills control abuse into metered bytes", () => {

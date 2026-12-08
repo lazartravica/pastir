@@ -30,7 +30,7 @@ let host: ServerBrowser;
 
 beforeAll(async () => {
   if (program === null) return;
-  root = mkdtempSync(join(tmpdir(), "ovis-server-browser-control-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-server-browser-control-"));
   mkdirSync(join(root, "tokens"), { mode: 0o700 });
   writeFileSync(join(root, "tokens", `${key}.token`), token, { mode: 0o600 });
   writeFileSync(join(root, "tokens", `${key}.pane`), "pa", { mode: 0o600 });
@@ -43,7 +43,7 @@ beforeAll(async () => {
     const page = path === "/upload" ? UPLOAD : path === "/parent" ? parent(site.port) : path === "/child" ? `<script src="/frame.js"></script>` : PAGE;
     return new Response(page, { headers: { "content-type": "text/html" } });
   } });
-  host = new ServerBrowser({ dir: join(root, "browser"), tokensDir: join(root, "tokens"), program: () => program, enabled: () => true, rules: { policy: () => ({ blocked: [], ovis: [] }), ownAddresses: () => [] } });
+  host = new ServerBrowser({ dir: join(root, "browser"), tokensDir: join(root, "tokens"), program: () => program, enabled: () => true, rules: { policy: () => ({ blocked: [], pastir: [] }), ownAddresses: () => [] } });
   await host.start();
   // the browser starts with the first agent that comes: once here, so no test's own connection waits out a cold start
   // on a busy machine
@@ -268,7 +268,7 @@ describe.skipIf(program === null)("a person taking an agent's tab of a server's 
 
 describe("a file chooser's files", () => {
   it("takes one file where the page asked for one, and at most 200 MB in all", () => {
-    const folder = mkdtempSync(join(tmpdir(), "ovis-browser-chooser-"));
+    const folder = mkdtempSync(join(tmpdir(), "pastir-browser-chooser-"));
     try {
       const chooser = new Chooser(1, false, folder);
       expect(chooser.write(0, "a.txt", 0, new Uint8Array(1))).toBeNull();

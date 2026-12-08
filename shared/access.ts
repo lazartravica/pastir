@@ -19,7 +19,7 @@ export function isDeviceKind(value: unknown): value is DeviceKind {
  */
 export function deviceKindFromUserAgent(userAgent: string | null | undefined, maxTouchPoints = 0): DeviceKind | undefined {
   if (!userAgent) return undefined;
-  if (/\b(?:OvisMac|Electron)\//.test(userAgent)) return "computer";
+  if (/\b(?:PastirMac|Electron)\//.test(userAgent)) return "computer";
   if (/iPhone|iPad|iPod|Android/.test(userAgent)) return "phone";
   if (/Macintosh/.test(userAgent)) return maxTouchPoints > 1 ? "phone" : "computer";
   if (/Windows Phone|IEMobile/i.test(userAgent)) return "phone";
@@ -87,7 +87,7 @@ export interface HealthAuth {
  * reach that address is let in (`open` in `server/access.ts`). It is a warning, never a gate:
  * nothing about who is let in changes because this field exists.
  *
- * Never sent to a request that did not get in. "This host runs Ovis with no token"
+ * Never sent to a request that did not get in. "This host runs Pastir with no token"
  * is reconnaissance for whoever is asking, not help.
  */
 export interface LanExposure {
@@ -188,7 +188,7 @@ export type DeviceRoute = "lan" | "tailscale" | "relay";
 
 export interface DeviceConnection {
   readonly route: DeviceRoute;
-  /** the relay's address (`wss://…`), for `relay` only: Ovis's regional ones are named by place */
+  /** the relay's address (`wss://…`), for `relay` only: Pastir's regional ones are named by place */
   readonly relay?: string;
   /** the latest keepalive's round trip, PC to device and back; null until one came back */
   readonly rtt_ms: number | null;
@@ -204,7 +204,7 @@ export interface PairingCode {
 
 /**
  * What POST /api/relay/code and POST /api/relay/offer add to their answer for a code made for an account
- * (`x-ovis-expect-account`; docs/account.md, "A code made for an account"). An older PC answers neither field.
+ * (`x-pastir-expect-account`; docs/account.md, "A code made for an account"). An older PC answers neither field.
  */
 export interface AccountPairing {
   /** the account the call named: only a device that links itself into it becomes a device of this PC */
@@ -270,7 +270,7 @@ export interface TailscaleAccess {
   readonly dns_name: string | null;
   /** the HTTPS address Tailscale already proxies to this server, when there is one */
   readonly serving_url: string | null;
-  /** otherwise, the command that publishes it on the first free of the usual HTTPS ports, or on the one OVIS_TAILSCALE_HTTPS_PORT names while it is free ... */
+  /** otherwise, the command that publishes it on the first free of the usual HTTPS ports, or on the one PASTIR_TAILSCALE_HTTPS_PORT names while it is free ... */
   readonly serve_command: string | null;
   /** ... and the address that command gives, when the DNS name is known */
   readonly serve_url: string | null;

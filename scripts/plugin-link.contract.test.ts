@@ -1,5 +1,5 @@
 /**
- * `ovis add` against this PC's own server (server/index.ts on a state folder of its own and a free port), with devices
+ * `pastir add` against this PC's own server (server/index.ts on a state folder of its own and a free port), with devices
  * coming through the relay's test harness (server/account/pairing.test-helpers.ts). Without --qr, a device of the
  * account that signed in presses Add, and this PC takes that admission from the command (POST /api/account/one-press)
  * on its own proof to the account service. With --qr, the code it shows is made for the account that signed in, so a
@@ -28,7 +28,7 @@ afterEach(async () => {
 const OWNER = "acct_owner";
 
 /**
- * `ovis add` run against a fresh PC, signed in to OWNER, until its QR code is on the screen. `look()` lets it take
+ * `pastir add` run against a fresh PC, signed in to OWNER, until its QR code is on the screen. `look()` lets it take
  * one more look at the PC and waits until it waits again; `die()` makes the PC unreachable for it from then on, as
  * for a command killed outright, whose code nobody takes back. `typed`: what happens on the PC once its code to type
  * was answered, before the command asks for its QR code.
@@ -39,7 +39,7 @@ async function adding(typed?: (pc: Pc) => void) {
   const clock = new TestClock();
   made.devices.useClock(clock);
   const origin = `http://127.0.0.1:${made.app.port}`;
-  // the command signs in to the service the PC's own Ovis uses (both read OVIS_ACCOUNT_SERVICE_URL): the PC's proof on
+  // the command signs in to the service the PC's own Pastir uses (both read PASTIR_ACCOUNT_SERVICE_URL): the PC's proof on
   // its listing is a challenge of that service
   const service = made.account;
   const stop = new AbortController();
@@ -56,7 +56,7 @@ async function adding(typed?: (pc: Pc) => void) {
     const path = new URL(request.url).pathname;
     if (dead) throw new TypeError("connection refused");
     if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
-    if (path === "/api/relay/offer" || path === "/api/relay/code") named.push(request.headers.get("x-ovis-expect-account"));
+    if (path === "/api/relay/offer" || path === "/api/relay/code") named.push(request.headers.get("x-pastir-expect-account"));
     const response = await globalThis.fetch(request);
     if (path === "/api/relay/code") typed?.(made);
     if (path === "/api/relay/offer" && response.ok) code = decodeOffer((await response.clone().json() as { url: string }).url)?.code ?? null;
@@ -102,7 +102,7 @@ async function adding(typed?: (pc: Pc) => void) {
   };
 }
 
-test("the code ovis add shows is made for the account that signed in: a device signed in to no account or to another gets nothing of the PC with it, and one of that account joins", async () => {
+test("the code pastir add shows is made for the account that signed in: a device signed in to no account or to another gets nothing of the PC with it, and one of that account joins", async () => {
   const add = await adding();
   expect(add.named).toEqual([OWNER, OWNER]);
   expect(add.text()).not.toContain("older than this command");
@@ -139,7 +139,7 @@ test("the code ovis add shows is made for the account that signed in: a device s
   expect((await add.pc.listed()).map((device) => device.id)).toEqual([owner.id]);
 });
 
-test("a code ovis add left behind, killed before it could take it back, still admits no device of another account or of none", async () => {
+test("a code pastir add left behind, killed before it could take it back, still admits no device of another account or of none", async () => {
   const add = await adding();
   add.die();
   add.stop.abort();
@@ -162,7 +162,7 @@ test("a code ovis add left behind, killed before it could take it back, still ad
   expect(await add.pc.status()).toMatchObject({ account: OWNER, members: 1 });
 });
 
-test("ovis add shows a code of its own when another run made a code for the same account between its code to type and its QR code, and takes back only its own", async () => {
+test("pastir add shows a code of its own when another run made a code for the same account between its code to type and its QR code, and takes back only its own", async () => {
   let other: { code: string; pairing: { id: string } } | null = null;
   const add = await adding((pc) => { other ??= pc.devices.startAccountPairing(OWNER); });
   // the QR code carries a code this run asked for, which replaced the other run's
@@ -180,7 +180,7 @@ test("ovis add shows a code of its own when another run made a code for the same
   expect(add.pc.devices.activePairing()).toBeNull();
 });
 
-test("ovis add --account, as a script or an agent runs it with no terminal: this PC takes the admission of a device of that account that pressed Add, on its own proof", async () => {
+test("pastir add --account, as a script or an agent runs it with no terminal: this PC takes the admission of a device of that account that pressed Add, on its own proof", async () => {
   const made = await pairingPc();
   pcs.push(made);
   const service = made.account;
@@ -218,7 +218,7 @@ test("ovis add --account, as a script or an agent runs it with no terminal: this
   }));
   expect((await pressed!)?.status).toBe(200);
   expect(code).toBe(0);
-  expect(out.join("")).toContain(`Ovis account ${OWNER.slice(0, 12)} (signed in with GitHub) is the one --account names.`);
+  expect(out.join("")).toContain(`Pastir account ${OWNER.slice(0, 12)} (signed in with GitHub) is the one --account names.`);
   expect(out.join("")).not.toContain("\x1b");
   expect(out.join("")).toContain("Added. Open ");
   // the first ask, with no account, only asked whether this PC takes such an add; every ask after it but the last found no admission yet
@@ -286,7 +286,7 @@ function joinWaiting(pc: Pc): Promise<void> {
 }
 
 /**
- * `ovis add --account` at a terminal on a fresh PC, run until it is added and asks for a phone's digits (its watch). A
+ * `pastir add --account` at a terminal on a fresh PC, run until it is added and asks for a phone's digits (its watch). A
  * device of the account presses Add as the command says to. `type` sends a line once the question could be read, on
  * the command's own clock.
  */
@@ -332,7 +332,7 @@ async function addedAtTerminal(made: Pc) {
   };
 }
 
-test("ovis add at a terminal goes on after Added: the first device that opens the PC asks for a first join, and the six digits it shows, typed here, let it in", async () => {
+test("pastir add at a terminal goes on after Added: the first device that opens the PC asks for a first join, and the six digits it shows, typed here, let it in", async () => {
   const made = await pairingPc({ server: { accountOpensAll: true, platform: "linux" } });
   pcs.push(made);
   const add = await addedAtTerminal(made);
@@ -345,7 +345,7 @@ test("ovis add at a terminal goes on after Added: the first device that opens th
   expect(join.approveOn).toBe("linux");
   await waiting;
   const question = await bounded(add.asked);
-  expect(question).toContain("Android · Chrome asks to open this PC (from Ovis account acct_owner,");
+  expect(question).toContain("Android · Chrome asks to open this PC (from Pastir account acct_owner,");
   expect(question).not.toContain(join.digits.slice(3));
   join.confirm();
   add.type(join.digits);
@@ -355,7 +355,7 @@ test("ovis add at a terminal goes on after Added: the first device that opens th
   expect(made.devices.hasKey(device.spki)).toBe(true);
 });
 
-test("ovis add at a terminal ends its watch when the phone, a row of the account's list it knew from the start, signs in with no join", async () => {
+test("pastir add at a terminal ends its watch when the phone, a row of the account's list it knew from the start, signs in with no join", async () => {
   const made = await pairingPc({ server: { accountOpensAll: true, platform: "linux" } });
   pcs.push(made);
   // the phone is on the account's list before the press: the PC's first read of that list lets it in
@@ -374,7 +374,7 @@ test("ovis add at a terminal ends its watch when the phone, a row of the account
   expect(add.text()).not.toContain("asks to open this PC");
 });
 
-/** A PC added to OWNER in one press, as `ovis add` leaves it: in the account, with no member to approve a join. */
+/** A PC added to OWNER in one press, as `pastir add` leaves it: in the account, with no member to approve a join. */
 async function addedPc(): Promise<Pc> {
   const made = await pairingPc({ server: { accountOpensAll: true, platform: "linux" } });
   pcs.push(made);
@@ -384,7 +384,7 @@ async function addedPc(): Promise<Pc> {
   if (named.status !== 204) throw new Error(`The account was not named: ${named.status} ${JSON.stringify(named.body)}`);
   const token = made.account.issueToken(OWNER, { twoStep: true });
   const call = (path: string, method: string) => made.account.fetch(new Request(`https://account.test${path}`, { method, headers: { authorization: `Bearer ${token}` },
-    body: JSON.stringify(method === "PUT" ? { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" } : {}) }));
+    body: JSON.stringify(method === "PUT" ? { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" } : {}) }));
   await call(`/v1/pcs/${identity.server_id}`, "PUT");
   await call(`/v1/pcs/${identity.server_id}/admit`, "POST");
   const pressed = await made.local("/api/account/one-press", { method: "POST", headers: { "x-herdr-machine": "1", "x-herdr-update": "1" }, body: { account: OWNER } });
@@ -394,7 +394,7 @@ async function addedPc(): Promise<Pc> {
 }
 
 /**
- * `ovis approve` at this PC's terminal (scripts/plugin.ts approvePairings): the joins this PC's own route lists to it,
+ * `pastir approve` at this PC's terminal (scripts/plugin.ts approvePairings): the joins this PC's own route lists to it,
  * each first join asked about with the six digits typed, sent to that route as the command sends them.
  */
 async function approving(pc: Pc, answer: (said: string, type: (line: string) => void) => void) {
@@ -417,7 +417,7 @@ async function approving(pc: Pc, answer: (said: string, type: (line: string) => 
   return { code, joins, text: out.join("") };
 }
 
-test("ovis approve lets in a first join, listed to this PC's terminal, with the six digits its device shows; wrong digits end it, and Enter leaves it waiting", async () => {
+test("pastir approve lets in a first join, listed to this PC's terminal, with the six digits its device shows; wrong digits end it, and Enter leaves it waiting", async () => {
   const pc = await addedPc();
   const device = await phone();
   await vouchFor(pc, OWNER, device);
@@ -428,7 +428,7 @@ test("ovis approve lets in a first join, listed to this PC's terminal, with the 
   const skip = await approving(pc, (said, type) => { if (said.includes("press Enter to skip")) type(""); });
   expect(skip.joins).toHaveLength(1);
   expect(skip.joins[0]!.digits).toBe(left.digits);
-  expect(skip.text).toContain("Android · Chrome asks to open this PC (from Ovis account acct_owner,");
+  expect(skip.text).toContain("Android · Chrome asks to open this PC (from Pastir account acct_owner,");
   expect(skip.text).not.toContain(left.digits.slice(3));
   expect(skip.text).toContain("Android · Chrome is left waiting until its time runs out.\n");
   expect(pc.app.context.services.relay.approvals.ownJoins()).toHaveLength(1);

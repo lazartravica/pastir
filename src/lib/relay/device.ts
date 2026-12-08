@@ -158,7 +158,7 @@ export const indexedPendingPush: PendingPushStore = {
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("ovis-relay", 2);
+    const request = indexedDB.open("pastir-relay", 2);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains("devices")) db.createObjectStore("devices", { keyPath: "server_id" });

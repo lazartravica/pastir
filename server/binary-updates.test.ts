@@ -10,7 +10,7 @@ import { binaryUpdates, installedBinaryUpdates, installedHome, tagCommits } from
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 const scratch = () => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "ovis-binary-updates-")));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "pastir-binary-updates-")));
   dirs.push(dir);
   return dir;
 };
@@ -34,7 +34,7 @@ describe.skipIf(process.platform === "win32")("an installed binary's updates", (
   async function installed() {
     const root = scratch();
     const releases = join(root, "release");
-    const home = join(root, "ovis");
+    const home = join(root, "pastir");
     const key = generateKeyPair();
     release(releases, "1.2.3", key.privateKeyPem, client(commit(1)));
     const first = await installServer({ home, version: "1.2.3", platform: "linux-x64", releases: `file://${releases}`, publicKey: key.publicKey });
@@ -50,7 +50,7 @@ describe.skipIf(process.platform === "win32")("an installed binary's updates", (
     expect(installedHome(join(home, "bin"))).toBe(home);
     rmSync(join(home, "bin"));
     expect(installedHome(running)).toBeNull();
-    const plugin = join(scratch(), ".ovis", "server", "releases", "0.5.4-abcd");
+    const plugin = join(scratch(), ".pastir", "server", "releases", "0.5.4-abcd");
     mkdirSync(plugin, { recursive: true });
     expect(installedHome(plugin)).toBeNull();
   });
@@ -80,7 +80,7 @@ describe.skipIf(process.platform === "win32")("an installed binary's updates", (
     release(releases, "1.2.4", key.privateKeyPem, client(commit(2)));
     const staged = await updates.stage("1.2.4", commit(2), signal);
     expect(staged.fresh).toBe(true);
-    expect(existsSync(join(staged.directory, "ovis-server"))).toBe(true);
+    expect(existsSync(join(staged.directory, "pastir-server"))).toBe(true);
     expect(readlinkSync(join(home, "bin"))).toBe(before);
   });
 
@@ -103,15 +103,15 @@ describe.skipIf(process.platform === "win32")("an installed binary's updates", (
 
   it("is on only for install.sh's layout, compiled, off Windows, under a launcher that points its link", async () => {
     const { running } = await installed();
-    const env = { OVIS_LAUNCHER_PROTOCOL: "2" };
+    const env = { PASTIR_LAUNCHER_PROTOCOL: "2" };
     expect(installedBinaryUpdates(env, true, "linux", running)?.running.directory).toBe(running);
-    expect(installedBinaryUpdates({ OVIS_LAUNCHER_PROTOCOL: "1" }, true, "linux", running)).toBeUndefined();
+    expect(installedBinaryUpdates({ PASTIR_LAUNCHER_PROTOCOL: "1" }, true, "linux", running)).toBeUndefined();
     expect(installedBinaryUpdates({}, true, "linux", running)).toBeUndefined();
     expect(installedBinaryUpdates(env, false, "linux", running)).toBeUndefined();
     expect(installedBinaryUpdates(env, true, "win32", running)).toBeUndefined();
     const notInstalled = join(scratch(), "server");
     mkdirSync(notInstalled);
-    writeFileSync(join(notInstalled, "ovis-server"), "");
+    writeFileSync(join(notInstalled, "pastir-server"), "");
     expect(installedBinaryUpdates(env, true, "linux", notInstalled)).toBeUndefined();
   });
 });

@@ -16,7 +16,7 @@ import { PortalService } from "./portal.ts";
 afterAll(unitHerdrOnly());
 const SECRET = "fictional-browser-token";
 const BRIDGE = "fictional-bridge-token";
-const stateDir = mkdtempSync(join(tmpdir(), "ovis-runtime-move-remote-"));
+const stateDir = mkdtempSync(join(tmpdir(), "pastir-runtime-move-remote-"));
 const facts_: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: { installed: true, running: true }, app_installed: true, switch_to: "herdr-core", locked: null };
 const runtimeService: RuntimeService = { facts: () => facts_, request: () => ({ ok: false, status: 409, code: "runtime_locked", message: "test" }) };
 const portal = new PortalService({ stateDir });
@@ -64,8 +64,8 @@ it("tells the runtime facts to the bridge token in the bridge's own health answe
 
 it("lets a relay device that drives this PC read its move, and refuses one that watches", async () => {
   for (const role of ["drive", "watch"] as const) {
-    const ctx: ServerContext = { ...app.context, peer: { kind: "relay", device: { id: "0123456789abcdef", label: "Ovis on another PC", role }, sessionId: `s-${role}`, serverId: "0123456789abcdef0123456789abcdef", key: "" }, requestIP: () => null, timeout: () => {} };
-    const response = await handleRequest(new Request("https://relay.ovis.invalid/api/runtime/move"), ctx);
+    const ctx: ServerContext = { ...app.context, peer: { kind: "relay", device: { id: "0123456789abcdef", label: "Pastir on another PC", role }, sessionId: `s-${role}`, serverId: "0123456789abcdef0123456789abcdef", key: "" }, requestIP: () => null, timeout: () => {} };
+    const response = await handleRequest(new Request("https://relay.pastir.invalid/api/runtime/move"), ctx);
     expect([role, response?.status]).toEqual([role, role === "drive" ? 200 : 403]);
   }
 });

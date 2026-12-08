@@ -38,7 +38,7 @@ let stateDir: string;
 let fake: FakePushService;
 
 beforeEach(async () => {
-  stateDir = mkdtempSync(join(tmpdir(), "ovis-push-"));
+  stateDir = mkdtempSync(join(tmpdir(), "pastir-push-"));
   fake = await startFakePushService();
 });
 
@@ -238,7 +238,7 @@ describe("push delivery", () => {
     expect(received!.vapidValid).toBe(true);
     expect(received!.vapidKey).toBe(push.publicKey());
     expect(received!.vapidClaims.aud).toBe(new URL(fake.subscription.endpoint).origin);
-    expect(received!.vapidClaims.sub).toBe("https://github.com/ovis-sh/ovis");
+    expect(received!.vapidClaims.sub).toBe("https://github.com/lazartravica/pastir");
   });
 
   it("writes an alert's words in the language the device said it reads, and every other field as before", async () => {
@@ -317,31 +317,31 @@ describe("push delivery", () => {
     const folder = { cwd: "/home/u/projects/distark_config" };
     push.seed([{ ...untitled, ...folder }, { ...pane("w1:p2", "working", ""), ...folder, tab_id: "t2" }, { ...pane("w1:p3", "working", ""), ...folder, tab_id: "t3" }], "local", undefined, undefined, {
       // the tab before t2 and t3 closed: herdr relabelled them by their new places, and they keep their numbers
-      tabs: [{ tab_id: "t1", workspace_id: "w1", label: "ovis", number: 7 }, { tab_id: "t2", workspace_id: "w1", label: "2", number: 3 }, { tab_id: "t3", workspace_id: "w1", label: "3", number: 4 }],
+      tabs: [{ tab_id: "t1", workspace_id: "w1", label: "pastir", number: 7 }, { tab_id: "t2", workspace_id: "w1", label: "2", number: 3 }, { tab_id: "t3", workspace_id: "w1", label: "3", number: 4 }],
     });
     await push.onStatus("w1:p1", "blocked");
     await push.onStatus("w1:p2", "blocked");
     await push.onStatus("w1:p3", "blocked");
-    expect(fake.received.map((received) => received.payload.title)).toEqual(["distark_config · ovis", "distark_config", "distark_config"]);
+    expect(fake.received.map((received) => received.payload.title)).toEqual(["distark_config · pastir", "distark_config", "distark_config"]);
   });
 
   it("says a pane named as its window once, after another PC's name", async () => {
     const push = subscribed();
-    push.seed([pane("w1:p1", "working", "ovis"), pane("w1:p2", "working", "api")], "pc-a", "Work PC", undefined, {
-      tabs: [{ tab_id: "t1", workspace_id: "w1", label: "ovis", number: 7 }],
+    push.seed([pane("w1:p1", "working", "pastir"), pane("w1:p2", "working", "api")], "pc-a", "Work PC", undefined, {
+      tabs: [{ tab_id: "t1", workspace_id: "w1", label: "pastir", number: 7 }],
     });
     await push.onStatus("w1:p1", "blocked", "pc-a");
     await push.onStatus("w1:p2", "blocked", "pc-a");
-    expect(fake.received.map((received) => received.payload.title)).toEqual(["Work PC · ovis", "Work PC · api · ovis"]);
+    expect(fake.received.map((received) => received.payload.title)).toEqual(["Work PC · pastir", "Work PC · api · pastir"]);
   });
 
   it("names the window on a fresh lookup of the pane, not only from the seeded title", async () => {
     const push = subscribed({ lookupPane: async () => ({ title: "distark_config" }) });
     push.seed([{ ...pane("w1:p1", "working", ""), cwd: "/home/u/projects/distark_config" }], "local", undefined, undefined, {
-      tabs: [{ tab_id: "t1", workspace_id: "w1", label: "ovis", number: 7 }],
+      tabs: [{ tab_id: "t1", workspace_id: "w1", label: "pastir", number: 7 }],
     });
     await push.onStatus("w1:p1", "blocked");
-    expect(fake.received.map((received) => received.payload.title)).toEqual(["distark_config · ovis"]);
+    expect(fake.received.map((received) => received.payload.title)).toEqual(["distark_config · pastir"]);
   });
 
   it("tells the device a pane's terminal ended, under its last known title", async () => {
@@ -998,7 +998,7 @@ it("tells every other subscriber of a durable enrollment at once, and never the 
     devices.match(tablet.token);
     expect(deliveries).toHaveLength(1);
     await Promise.all(deliveries);
-    expect(fake.received.map((push) => push.payload)).toEqual([{ pane_id: null, title: "Ovis", body: "New device paired: Tablet", tag: expect.stringMatching(/^herdr-device-paired-[0-9a-f]{16}$/) }]);
+    expect(fake.received.map((push) => push.payload)).toEqual([{ pane_id: null, title: "Pastir", body: "New device paired: Tablet", tag: expect.stringMatching(/^herdr-device-paired-[0-9a-f]{16}$/) }]);
     expect(fake.received[0]!.urgency).toBe("high");
     expect(other.received).toHaveLength(0);
     // a gated pairing is durable at once: both the PC's browser and the tablet hear of the phone
@@ -1622,7 +1622,7 @@ it("names the window of a pane that moved while its title was read", async () =>
   const push = createPushService({ loopbackHttp: true, stateDir, timing: { short: 0, long: 0, longTurn: 0 },
     lookupPane: async () => { asked.resolve(); await looked.promise; return { title: "distark_config" }; } });
   push.subscribe(fake.subscription);
-  push.seed([pane("w1:p1", "working", "")], "local", undefined, undefined, { tabs: [{ tab_id: "t1", workspace_id: "w1", label: "ovis", number: 7 }] });
+  push.seed([pane("w1:p1", "working", "")], "local", undefined, undefined, { tabs: [{ tab_id: "t1", workspace_id: "w1", label: "pastir", number: 7 }] });
   await push.onStatus("w1:p1", "done");
   await asked.promise;
   try {
@@ -1630,7 +1630,7 @@ it("names the window of a pane that moved while its title was read", async () =>
   } finally { looked.resolve(); }
 
   await push.settled();
-  expect(fake.received.map(({ payload }) => [payload.title, payload.pane_id])).toEqual([["distark_config · ovis", "w2:p1"]]);
+  expect(fake.received.map(({ payload }) => [payload.title, payload.pane_id])).toEqual([["distark_config · pastir", "w2:p1"]]);
 });
 
 describe("the shared pane mute (shared/preferences.ts muted_panes)", () => {

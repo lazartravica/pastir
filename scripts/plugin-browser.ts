@@ -1,6 +1,6 @@
 /**
- * `ovis browser <verb> ...`: the browser calls (`ovis_browser_*`, server/agent-tools/browser-calls.ts) from an agent's
- * shell, for an agent with no MCP door of Ovis's: one typed in a terminal of Ovis on this PC, whose pane the server
+ * `pastir browser <verb> ...`: the browser calls (`pastir_browser_*`, server/agent-tools/browser-calls.ts) from an agent's
+ * shell, for an agent with no MCP door of Pastir's: one typed in a terminal of Pastir on this PC, whose pane the server
  * proves, or a shell of a launch with its token (plugin-agent.ts callFace). It prints the page's outline as text, and
  * every other answer, errors included, as one JSON line; `--json` prints the answer as it came.
  */
@@ -9,7 +9,7 @@ import { BROWSER_USAGE } from "./plugin-cli.ts";
 
 type Json = Record<string, unknown>;
 
-/** the words after `ovis browser` as one call and its parameters, or why they are not one */
+/** the words after `pastir browser` as one call and its parameters, or why they are not one */
 export function browserWords(words: readonly string[]): { name: string; params: Json; json: boolean } | string {
   // --json is a flag only before `--`: after it, a word is typed as it is
   const end = words.indexOf("--");
@@ -31,51 +31,51 @@ export function browserWords(words: readonly string[]): { name: string; params: 
   }
   const known = (...names: string[]) => Object.keys(flags).every((flag) => names.includes(flag));
   const one = (): string | null => positional.length === 1 ? positional[0]! : null;
-  const call = (name: string, params: Json) => ({ name: `ovis_browser_${name}`, params, json });
+  const call = (name: string, params: Json) => ({ name: `pastir_browser_${name}`, params, json });
   switch (verb) {
     case "open": {
       const url = one();
-      return url !== null && known("new-tab") ? call("open", { url, ...(flags["new-tab"] ? { new_tab: true } : {}) }) : "Usage: ovis browser open <url> [--new-tab]";
+      return url !== null && known("new-tab") ? call("open", { url, ...(flags["new-tab"] ? { new_tab: true } : {}) }) : "Usage: pastir browser open <url> [--new-tab]";
     }
     case "snapshot":
     case "back":
-      return positional.length === 0 && known() ? call(verb, {}) : `Usage: ovis browser ${verb}`;
+      return positional.length === 0 && known() ? call(verb, {}) : `Usage: pastir browser ${verb}`;
     case "click": {
       const ref = one();
-      if (flags["button"] !== undefined && !["left", "right", "middle"].includes(String(flags["button"]))) return "Usage: ovis browser click <ref> [--double] [--button left|right|middle]";
-      return ref !== null && known("double", "button") ? call("click", { ref, ...(flags["double"] ? { double: true } : {}), ...(flags["button"] ? { button: flags["button"] } : {}) }) : "Usage: ovis browser click <ref> [--double] [--button left|right|middle]";
+      if (flags["button"] !== undefined && !["left", "right", "middle"].includes(String(flags["button"]))) return "Usage: pastir browser click <ref> [--double] [--button left|right|middle]";
+      return ref !== null && known("double", "button") ? call("click", { ref, ...(flags["double"] ? { double: true } : {}), ...(flags["button"] ? { button: flags["button"] } : {}) }) : "Usage: pastir browser click <ref> [--double] [--button left|right|middle]";
     }
     case "hover": {
       const ref = one();
-      return ref !== null && known() ? call("hover", { ref }) : "Usage: ovis browser hover <ref>";
+      return ref !== null && known() ? call("hover", { ref }) : "Usage: pastir browser hover <ref>";
     }
     case "type": {
       const [ref, text, ...extra] = positional;
-      return ref !== undefined && extra.length === 0 && known("submit") ? call("type", { ref, ...(text ? { text } : {}), ...(flags["submit"] ? { submit: true } : {}) }) : "Usage: ovis browser type <ref> [<text>] [--submit]";
+      return ref !== undefined && extra.length === 0 && known("submit") ? call("type", { ref, ...(text ? { text } : {}), ...(flags["submit"] ? { submit: true } : {}) }) : "Usage: pastir browser type <ref> [<text>] [--submit]";
     }
     case "press": {
       const key = one();
-      return key !== null && known() ? call("press", { key }) : "Usage: ovis browser press <key>";
+      return key !== null && known() ? call("press", { key }) : "Usage: pastir browser press <key>";
     }
     case "select": {
       const [ref, ...values] = positional;
-      return ref !== undefined && values.length > 0 && known() ? call("select", { ref, values }) : "Usage: ovis browser select <ref> <value>...";
+      return ref !== undefined && values.length > 0 && known() ? call("select", { ref, values }) : "Usage: pastir browser select <ref> <value>...";
     }
     case "wait": {
       const seconds = flags["seconds"] === undefined ? undefined : Number(flags["seconds"]);
-      if (positional.length > 0 || !known("text", "gone", "seconds") || (!flags["text"] && !flags["gone"]) || (seconds !== undefined && !Number.isInteger(seconds))) return "Usage: ovis browser wait --text <text> | --gone <text> [--seconds <most>]";
+      if (positional.length > 0 || !known("text", "gone", "seconds") || (!flags["text"] && !flags["gone"]) || (seconds !== undefined && !Number.isInteger(seconds))) return "Usage: pastir browser wait --text <text> | --gone <text> [--seconds <most>]";
       return call("wait", { ...(flags["text"] ? { text: flags["text"] } : {}), ...(flags["gone"] ? { text_gone: flags["gone"] } : {}), ...(seconds !== undefined ? { seconds } : {}) });
     }
     case "screenshot":
-      return positional.length === 0 && known("full-page") ? call("screenshot", flags["full-page"] ? { full_page: true } : {}) : "Usage: ovis browser screenshot [--full-page]";
+      return positional.length === 0 && known("full-page") ? call("screenshot", flags["full-page"] ? { full_page: true } : {}) : "Usage: pastir browser screenshot [--full-page]";
     case "tabs": {
       const [action = "list", target, ...extra] = positional;
-      if (!["list", "new", "select", "close"].includes(action) || extra.length > 0 || !known() || (action === "list" && target !== undefined) || (action === "select" && target === undefined)) return "Usage: ovis browser tabs [list | new [<url>] | select <tab> | close [<tab>]]";
+      if (!["list", "new", "select", "close"].includes(action) || extra.length > 0 || !known() || (action === "list" && target !== undefined) || (action === "select" && target === undefined)) return "Usage: pastir browser tabs [list | new [<url>] | select <tab> | close [<tab>]]";
       return call("tabs", { action, ...(target === undefined ? {} : action === "new" ? { url: target } : { tab: target }) });
     }
     case "evaluate": {
       const expression = positional.join(" ");
-      return expression !== "" && known() ? call("evaluate", { expression }) : "Usage: ovis browser evaluate <expression>";
+      return expression !== "" && known() ? call("evaluate", { expression }) : "Usage: pastir browser evaluate <expression>";
     }
     default:
       return `Usage:\n  ${BROWSER_USAGE}`;
@@ -86,7 +86,7 @@ const shown = (value: unknown): unknown => typeof value === "object" && value !=
 
 export async function runBrowser(words: readonly string[]): Promise<number> {
   if (process.platform === "win32") {
-    console.log(JSON.stringify({ kind: "error", error: { code: "unsupported", message: "ovis browser does not work on Windows yet: a shell there cannot reach Ovis's agent tools. An agent Ovis starts on Windows gets no Ovis browser either.", next_action: "Do not retry on this PC.", details: { op: "ovis_browser", ovis_code: "not_on_windows" } } }));
+    console.log(JSON.stringify({ kind: "error", error: { code: "unsupported", message: "pastir browser does not work on Windows yet: a shell there cannot reach Pastir's agent tools. An agent Pastir starts on Windows gets no Pastir browser either.", next_action: "Do not retry on this PC.", details: { op: "pastir_browser", pastir_code: "not_on_windows" } } }));
     return 1;
   }
   const parsed = browserWords(words);

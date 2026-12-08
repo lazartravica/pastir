@@ -313,7 +313,7 @@ export class PendingInputs<Owner, Lease> {
   }
 
   /**
-   * The agent itself tells the end of the turn the pane runs (a Codex on the server Ovis started for it: that turn's
+   * The agent itself tells the end of the turn the pane runs (a Codex on the server Pastir started for it: that turn's
    * turn/completed). Until `turnOver` takes the wait this gives, the queue gives out no message of the pane, whatever
    * herdr reads of it, and no start timeout decides anything for it (expire). The turn's wait is that of the Enter
    * committed for it, or one made here for a turn the queue did not start: herdr may have read that one at work already,

@@ -342,7 +342,7 @@ it("types no queued Codex message into a process that took the agent's PID while
   expect(await drain({ mode: "codex-queued", screen: CODEX_COMPOSER, after: (pane) => { pane.onScreenRead = () => { pane.birth = 5_000; }; } })).toEqual([]);
 });
 
-it("keeps a Pi receipt waiting while the agent's start reads as unknown for a moment, and confirms it after", async () => withTempDir("ovis-pi-birth-", async (dir) => {
+it("keeps a Pi receipt waiting while the agent's start reads as unknown for a moment, and confirms it after", async () => withTempDir("pastir-pi-birth-", async (dir) => {
   const path = join(dir, "session.jsonl");
   writeFileSync(path, `${JSON.stringify({ type: "session", version: 3, id: "session" })}\n${JSON.stringify({ type: "message", id: "base", parentId: null, message: { role: "assistant", content: [] } })}\n`);
   let birth: number | null = 1_000;

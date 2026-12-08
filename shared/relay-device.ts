@@ -28,7 +28,7 @@ export interface RelayDevice {
   readonly account?: string;
   readonly introduced_at?: number;
   readonly direct?: readonly string[];
-  /** Ovis's relays the PC named in its last AUTH_OK (shared/relay-regions.ts hintedRelays): the ones a connection races */
+  /** Pastir's relays the PC named in its last AUTH_OK (shared/relay-regions.ts hintedRelays): the ones a connection races */
   readonly relays?: readonly string[];
 }
 
@@ -72,7 +72,7 @@ export async function getDevice(offer: RelayOffer, store: RelayDeviceStore, labe
 export async function sign(device: RelayDevice, nonce: Uint8Array, serverId: string): Promise<string> {
   if (nonce.length !== 32 || serverId !== device.server_id) throw new TypeError("Invalid relay authentication challenge");
   const encoder = new TextEncoder();
-  const domain = encoder.encode("ovis-relay-auth/1");
+  const domain = encoder.encode("pastir-relay-auth/1");
   const id = encoder.encode(serverId);
   const message = new Uint8Array(domain.length + nonce.length + id.length);
   message.set(domain);

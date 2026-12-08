@@ -39,7 +39,7 @@ export interface RelayLinkOptions {
   readonly identity: RelayIdentity;
   readonly services: RequestServices;
   readonly port: number;
-  /** Opens a socket; `headers` carries the relay pass on Ovis's relays. */
+  /** Opens a socket; `headers` carries the relay pass on Pastir's relays. */
   readonly connect?: (url: string, headers?: Record<string, string>) => WebSocket;
   /** This PC's relay pass for this relay, or null: sent with every PC socket (shared/relay-pass.ts). */
   readonly pass?: () => string | null;
@@ -289,7 +289,7 @@ export class RelayLink {
         this.options.onPassRefused?.();
         // a relay moved back to grace or off lets the PC in without a pass: look again now and then
         this.cancelRetry = this.clock.setTimeout(() => { if (this.passRefused && !this.control) { this.passRefused = false; this.armWake(); this.openControl(); } }, PASS_REFUSED_RETRY_MS);
-        this.options.onState("error", `The Ovis relay needs a signed-in account (${event.reason || "relay pass required"}).`, "pass_required");
+        this.options.onState("error", `The Pastir relay needs a signed-in account (${event.reason || "relay pass required"}).`, "pass_required");
         return;
       }
       if (!this.stopped) this.retry();

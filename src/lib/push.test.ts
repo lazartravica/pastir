@@ -278,7 +278,7 @@ describe("in the phone app", () => {
         }
         if (method === "subscribe") {
           expect(options).toEqual({ applicationServerKey: SERVER_KEY });
-          app.saved ??= `https://push.ovis.sh/v1/push/${++app.made}`;
+          app.saved ??= `https://push.pastir.invalid/v1/push/${++app.made}`;
           return { subscription: subscription(app.saved) };
         }
         if (method === "getSubscription") return { subscription: app.saved === null ? null : subscription(app.saved) };
@@ -298,7 +298,7 @@ describe("in the phone app", () => {
       if (url !== "/api/push") sent.push({ url, method: init?.method, body: init?.body === undefined ? undefined : JSON.parse(String(init.body)) });
       return url === "/api/push/test" ? new Response(null, { status: 204 }) : server(url, init);
     }) as typeof fetch;
-    standInApp(["HerdrShell", "OvisPush"]);
+    standInApp(["HerdrShell", "PastirPush"]);
     await refreshNotificationState();
   });
 
@@ -314,7 +314,7 @@ describe("in the phone app", () => {
     }
     expect(await requestNotificationPermission()).toBe("granted");
     expect(notificationState()).toBe("granted");
-    expect(app.calls.filter((call) => call === "OvisPush.requestPermissions")).toHaveLength(1);
+    expect(app.calls.filter((call) => call === "PastirPush.requestPermissions")).toHaveLength(1);
   });
 
   it("keeps the permission the user just gave when an older check answers after it, and subscribes", async () => {
@@ -328,9 +328,9 @@ describe("in the phone app", () => {
     held.resolve();
     expect(await late).toBe("granted");
     expect(notificationState()).toBe("granted");
-    expect(await ensurePushSubscription()).toBe("https://push.ovis.sh/v1/push/1");
-    expect(app.calls).toContain("OvisPush.subscribe");
-    expect(registered).toEqual(["https://push.ovis.sh/v1/push/1"]);
+    expect(await ensurePushSubscription()).toBe("https://push.pastir.invalid/v1/push/1");
+    expect(app.calls).toContain("PastirPush.subscribe");
+    expect(registered).toEqual(["https://push.pastir.invalid/v1/push/1"]);
     app.permission = "denied";
     expect(await refreshNotificationState()).toBe("denied");
   });
@@ -338,7 +338,7 @@ describe("in the phone app", () => {
   it("subscribes through the app with the PC's key and hands the PC the app's subscription", async () => {
     expect(pushSupported()).toBe(true);
     const endpoint = await ensurePushSubscription({ input: true, done: "long" });
-    expect(endpoint).toBe("https://push.ovis.sh/v1/push/1");
+    expect(endpoint).toBe("https://push.pastir.invalid/v1/push/1");
     expect(sent).toEqual([{ url: "/api/push/subscribe", method: "POST", body: { subscription: subscription(endpoint!), alerts: { input: true, done: "long" } } }]);
     expect(await ensurePushSubscription()).toBe(endpoint);
     expect(app.made).toBe(1);
@@ -349,7 +349,7 @@ describe("in the phone app", () => {
     app.permission = "denied";
     await refreshNotificationState();
     expect(await ensurePushSubscription()).toBeNull();
-    expect(app.calls).not.toContain("OvisPush.subscribe");
+    expect(app.calls).not.toContain("PastirPush.subscribe");
     expect(sent).toEqual([]);
   });
 
@@ -358,8 +358,8 @@ describe("in the phone app", () => {
     retired.add(first!);
     app.calls = [];
     const repaired = await ensurePushSubscription();
-    expect(repaired).toBe("https://push.ovis.sh/v1/push/2");
-    expect(app.calls).toEqual(["OvisPush.subscribe", "OvisPush.unsubscribe", "OvisPush.subscribe"]);
+    expect(repaired).toBe("https://push.pastir.invalid/v1/push/2");
+    expect(app.calls).toEqual(["PastirPush.subscribe", "PastirPush.unsubscribe", "PastirPush.subscribe"]);
     expect(registered).toEqual([first!, repaired!]);
   });
 
@@ -371,7 +371,7 @@ describe("in the phone app", () => {
     expect(app.saved).toBeNull();
     app.calls = [];
     await removePushSubscription();
-    expect(app.calls).toEqual(["OvisPush.getSubscription"]);
+    expect(app.calls).toEqual(["PastirPush.getSubscription"]);
   });
 
   function pcRefusesRemoval() {
@@ -396,7 +396,7 @@ describe("in the phone app", () => {
     const pc = pcRefusesRemoval();
     await expect(removePushSubscription()).rejects.toBeInstanceOf(ApiError);
     expect(app.saved).toBe(endpoint);
-    expect(app.calls).not.toContain("OvisPush.unsubscribe");
+    expect(app.calls).not.toContain("PastirPush.unsubscribe");
     pc.answer();
     await removePushSubscription();
     expect(sent).toEqual([{ url: "/api/push/subscribe", method: "DELETE", body: { endpoint } }]);
@@ -469,7 +469,7 @@ describe("in the phone app", () => {
 
   it("tests the app's kept subscription without making one", async () => {
     expect(await testDevicePush()).toBe("missing");
-    expect(app.calls).not.toContain("OvisPush.subscribe");
+    expect(app.calls).not.toContain("PastirPush.subscribe");
     const endpoint = await ensurePushSubscription();
     sent = [];
     expect(await testDevicePush()).toBe("sent");

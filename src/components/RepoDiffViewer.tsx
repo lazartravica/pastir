@@ -61,7 +61,7 @@ function readDiffTargetDraft(target: RepoDiffTarget): DiffNoteDraft | null {
   const mem = diffTargetDrafts.get(key);
   if (mem !== undefined) return mem;
   try {
-    const raw = window.sessionStorage?.getItem(`ovis:diff-note-target:${key}`);
+    const raw = window.sessionStorage?.getItem(`pastir:diff-note-target:${key}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<DiffNoteDraft>;
     if (parsed.writing && typeof parsed.text === "string") {
@@ -75,11 +75,11 @@ function writeDiffTargetDraft(target: RepoDiffTarget, draft: DiffNoteDraft | nul
   const key = diffTargetDraftKey(target);
   if (draft === null || draft.text.trim() === "") {
     diffTargetDrafts.delete(key);
-    try { window.sessionStorage?.removeItem(`ovis:diff-note-target:${key}`); } catch {}
+    try { window.sessionStorage?.removeItem(`pastir:diff-note-target:${key}`); } catch {}
     return;
   }
   diffTargetDrafts.set(key, draft);
-  try { window.sessionStorage?.setItem(`ovis:diff-note-target:${key}`, JSON.stringify(draft)); } catch {}
+  try { window.sessionStorage?.setItem(`pastir:diff-note-target:${key}`, JSON.stringify(draft)); } catch {}
 }
 
 function readDiffLineDraft(target: RepoDiffTarget, line: Pick<DiffFindLine, "side" | "line">): DiffLineDraft | null {
@@ -87,7 +87,7 @@ function readDiffLineDraft(target: RepoDiffTarget, line: Pick<DiffFindLine, "sid
   const mem = diffLineDrafts.get(key);
   if (mem !== undefined) return mem;
   try {
-    const raw = window.sessionStorage?.getItem(`ovis:diff-note-line:${key}`);
+    const raw = window.sessionStorage?.getItem(`pastir:diff-note-line:${key}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<DiffLineDraft>;
     if (typeof parsed.text === "string" && typeof parsed.quote === "string") return { text: parsed.text, quote: parsed.quote };
@@ -99,12 +99,12 @@ function writeDiffLineDraft(target: RepoDiffTarget, writing: Writing, text: stri
   const key = diffLineDraftKey(target, writing.line);
   if (text.trim() === "") {
     diffLineDrafts.delete(key);
-    try { window.sessionStorage?.removeItem(`ovis:diff-note-line:${key}`); } catch {}
+    try { window.sessionStorage?.removeItem(`pastir:diff-note-line:${key}`); } catch {}
     return;
   }
   const draft = { text, quote: writing.quote };
   diffLineDrafts.set(key, draft);
-  try { window.sessionStorage?.setItem(`ovis:diff-note-line:${key}`, JSON.stringify(draft)); } catch {}
+  try { window.sessionStorage?.setItem(`pastir:diff-note-line:${key}`, JSON.stringify(draft)); } catch {}
 }
 
 type Load = { status: "pending" } | { status: "failed"; error: unknown } | { status: "stale" } | { status: "ready"; answer: RepoDiffFilePatch };
@@ -344,7 +344,7 @@ export function RepoDiffViewer({ target, onClose, onOpenFile, keyboardActive = t
   };
   const saveNote = (): void => {
     if (writing === null || commentsKey === null || target.paneId === null || noteText.trim() === "" || blocked !== null) return;
-    const draft = composerDrafts.read(`ovis:composer-draft:${paneStorageId(target.machineId, target.paneId)}`).text;
+    const draft = composerDrafts.read(`pastir:composer-draft:${paneStorageId(target.machineId, target.paneId)}`).text;
     if (noteOverflows(replyComments.unreserved(replyComments.read(commentsKey)), draft, writing.quote, noteText)) {
       setNoteError(t("This note would make your next message too long. Shorten the note or the message, or remove a waiting comment."));
       return;

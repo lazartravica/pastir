@@ -26,7 +26,7 @@ await withLiveBrowser({
   const executable = join(root, "grok");
   copyFileSync(SLEEP, join(root, "grok-1.0.50-linux-x86_64")); symlinkSync("grok-1.0.50-linux-x86_64", executable); chmodSync(executable, 0o755);
 
-  const created = await createWorkspace({ cwd: root, label: "ovis-test-grok-browser" });
+  const created = await createWorkspace({ cwd: root, label: "pastir-test-grok-browser" });
   const pane = created.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: pane, text: `${executable} 600 3<${events}\n` });
   await waitUntil(async () => (await sessionSnapshot()).panes.find((p) => p.pane_id === pane)?.agent === "grok", "fictional Grok process did not start", 10_000);
@@ -35,7 +35,7 @@ await withLiveBrowser({
   await openPage({
     viewport: { width: 1100, height: 800 },
     timeoutMs: 12_000,
-    storage: { [`ovis:view:${pane}`]: "chat" },
+    storage: { [`pastir:view:${pane}`]: "chat" },
     url: `${origin}/?pane=${encodeURIComponent(pane)}`,
     checkErrors: true,
   }, async ({ page }) => {

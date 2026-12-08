@@ -18,7 +18,7 @@ assert.notEqual(process.env["HEADED"], "1", "The release benchmark requires head
 assert.ok(await Bun.file(join(baselineDir, "demo-transport.js")).exists(), "Build the baseline with its scripts/demo-build.ts");
 
 const injection = {
-  beforeTransport: "<script>window.__ovisDemoHoldTurn = true;</script>",
+  beforeTransport: "<script>window.__pastirDemoHoldTurn = true;</script>",
   afterTransport: `<script>
     (${installRenderFixture.toString()})({
       pane: new URLSearchParams(location.search).get("pane"),
@@ -31,7 +31,7 @@ const scenes = SCENES.map(({ name }) => ({
   name, baseline: [] as RenderSample[], candidate: [] as RenderSample[],
 }));
 
-await withDemoBrowser({ tempPrefix: "ovis-render-bench-", ...injection }, async ({ openPage, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-render-bench-", ...injection }, async ({ openPage, baseUrl }) => {
   const baseline = serveDemo(baselineDir, {
     handle: (_request, url) => url.pathname === DEMO_PREFIX ? new Response(baselineHtml, { headers: { "content-type": "text/html" } }) : null,
   });

@@ -16,7 +16,7 @@ const cleanups: (() => void)[] = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
 
 it("tells how long until it tries a PC again on its own only while that try waits", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-retry-at-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-retry-at-"));
   const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("fixture local offline"); });
   const internals = manager as unknown as Internals;
   const reconnect = spyOn(internals, "reconnect").mockImplementation(async () => {});
@@ -42,7 +42,7 @@ it("tells how long until it tries a PC again on its own only while that try wait
 });
 
 it("tells the time left in the machine events SSE and the socket send, read again when sidebar tokens change", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-retry-in-events-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-retry-in-events-"));
   const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("fixture local offline"); });
   const internals = manager as unknown as Internals;
   const reconnect = spyOn(internals, "reconnect").mockImplementation(async () => {});

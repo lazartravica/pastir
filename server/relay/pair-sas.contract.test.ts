@@ -100,7 +100,7 @@ async function phone(transport: Transport, serverKey: string) {
     channel, inbox, publicKey, keys, closed: closed.promise, send,
     binding: () => { const binding = channelBinding(channel); if (!binding) throw new Error("No binding"); return binding; },
     async hello(features = [PAIR_SAS_FEATURE]) {
-      await send({ type: FrameType.HELLO, flags: 0, stream_id: 0, payload: { protocol: "ovis-mux", versions: [1], features, required_features: [] } });
+      await send({ type: FrameType.HELLO, flags: 0, stream_id: 0, payload: { protocol: "pastir-mux", versions: [1], features, required_features: [] } });
       let welcome = await inbox.next();
       if (welcome.type === FrameType.WELCOME && welcome.payload.provisional && features.length > 0) welcome = await inbox.next();
       if (welcome.type !== FrameType.WELCOME) throw new Error(`Expected WELCOME, got ${welcome.type}`);
@@ -212,7 +212,7 @@ test("a phone that requires the feature is given it where this PC can bind the d
   const f = fixture();
   const { p } = await direct(f);
   await p.send({ type: FrameType.HELLO, flags: 0, stream_id: 0,
-    payload: { protocol: "ovis-mux", versions: [1], features: [PAIR_SAS_FEATURE], required_features: [PAIR_SAS_FEATURE] } });
+    payload: { protocol: "pastir-mux", versions: [1], features: [PAIR_SAS_FEATURE], required_features: [PAIR_SAS_FEATURE] } });
   const welcome = await p.inbox.next();
   expect(welcome.type === FrameType.WELCOME && welcome.payload.features).toEqual([PAIR_SAS_FEATURE]);
 });
@@ -240,7 +240,7 @@ test("a PC whose owner copied no link without a code refuses a comparison before
   await p.hello();
   const nonce = randomPairNonce();
   await p.send({ type: FrameType.PAIR_REQUEST, flags: 0, stream_id: 0,
-    payload: { label: "Ovis update - click Approve", public_key: p.publicKey, commitment: toBase64Url(pairCommitment(p.binding(), p.publicKey, nonce)) } });
+    payload: { label: "Pastir update - click Approve", public_key: p.publicKey, commitment: toBase64Url(pairCommitment(p.binding(), p.publicKey, nonce)) } });
   expect(await sessionError(p)).toBe("auth_failed");
   expect(made.app.context.services.relay.approvals.list()).toEqual([]);
   // twenty refusals later a QR code still pairs: the closed window spent none of the budget
@@ -630,7 +630,7 @@ test("a phone may ask to join the account with its comparison, with one intent a
   expect((await (await direct(f)).p.hello([PAIR_INTENT_ACCOUNT])).features).toEqual([]);
   const { p } = await direct(f);
   await p.send({ type: FrameType.HELLO, flags: 0, stream_id: 0,
-    payload: { protocol: "ovis-mux", versions: [1], features: [PAIR_SAS_FEATURE, PAIR_INTENT_PC, PAIR_INTENT_ACCOUNT], required_features: [] } });
+    payload: { protocol: "pastir-mux", versions: [1], features: [PAIR_SAS_FEATURE, PAIR_INTENT_PC, PAIR_INTENT_ACCOUNT], required_features: [] } });
   expect(await sessionError(p)).toBe("protocol_error");
 });
 
@@ -702,7 +702,7 @@ test("a watch device on the PC's own address cannot read the digits of a waiting
   const paired = store.pair(store.startPairing().code, "Watcher", "watch")!;
   store.match(paired.token);
   const { request } = await accountComparison(f);
-  const response = await fetch(`http://127.0.0.1:${f.app.port}/api/relay/pairings`, { headers: { cookie: `ovis_device=${paired.token}` } });
+  const response = await fetch(`http://127.0.0.1:${f.app.port}/api/relay/pairings`, { headers: { cookie: `pastir_device=${paired.token}` } });
   expect(response.status).toBe(403);
   expect(await response.text()).not.toContain(request.digits);
 });
@@ -716,7 +716,7 @@ async function joinFixture(clock: () => number = Date.now, journal = false) {
   const tokens = { acct_1: service.issueToken("acct_1"), acct_2: service.issueToken("acct_2") };
   for (const token of Object.values(tokens)) {
     await service.fetch(new Request(`https://account.test/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${token}` },
-      body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+      body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" }) }));
   }
   const admit = (key: string, account: keyof typeof tokens = "acct_1") => service.fetch(new Request("https://account.test/v1/admissions", {
     method: "POST", headers: { authorization: `Bearer ${tokens[account]}` }, body: JSON.stringify({ server_id: identity.server_id, label: "Mac app", key }),
@@ -862,7 +862,7 @@ test("a PC vouched for is selected only alongside pair-sas, and alone among the 
   expect((await (await direct(f)).p.hello([PAIR_INTENT_VOUCHED, "pair-pc-proof"])).features).toEqual([]);
   const { p } = await direct(f);
   await p.send({ type: FrameType.HELLO, flags: 0, stream_id: 0,
-    payload: { protocol: "ovis-mux", versions: [1], features: [PAIR_SAS_FEATURE, PAIR_INTENT_PC, PAIR_INTENT_VOUCHED], required_features: [] } });
+    payload: { protocol: "pastir-mux", versions: [1], features: [PAIR_SAS_FEATURE, PAIR_INTENT_PC, PAIR_INTENT_VOUCHED], required_features: [] } });
   expect(await sessionError(p)).toBe("protocol_error");
 });
 

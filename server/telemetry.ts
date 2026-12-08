@@ -23,9 +23,9 @@ import { badRequest, errorResponse, isJsonObject, jsonResponse } from "./http.ts
 import { FileBusyError } from "./file-pool.ts";
 import { updateRequestAllowed } from "./update-api.ts";
 
-export const TELEMETRY_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/events";
-export const ACTIVE_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/active";
-export const COUNTS_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/counts";
+export const TELEMETRY_URL = "https://pastir.invalid/v1/events";
+export const ACTIVE_URL = "https://pastir.invalid/v1/active";
+export const COUNTS_URL = "https://pastir.invalid/v1/counts";
 const FILE = "telemetry.json";
 /** Each off replaces this mark. An on acknowledges the mark it saw without removing it. */
 const OFF_FILE = "telemetry-off";
@@ -38,7 +38,7 @@ const LOCK_STALE_MS = 5_000;
 /** a section holds the lock for well under a millisecond: one held this long, by anyone, was left behind */
 const LOCK_MAX_HOLD_MS = 5 * 60_000;
 const heldLocks = new Set<string>();
-const CHANGE_BUSY = "Another Ovis server on this PC is changing the usage counts; try again";
+const CHANGE_BUSY = "Another Pastir server on this PC is changing the usage counts; try again";
 
 function sleepSync(ms: number): void { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
 
@@ -120,21 +120,21 @@ interface ActiveDay {
   answer_counts: Partial<Record<TelemetryAnswerWay, number>>;
 }
 
-/** What a visit saw of one pane: its agent, whether an Ovis server started it (launched-agents.ts), and the version its session names. */
+/** What a visit saw of one pane: its agent, whether an Pastir server started it (launched-agents.ts), and the version its session names. */
 export interface VisitPane {
   agent: string | null | undefined;
-  ovis?: boolean;
+  pastir?: boolean;
   version?: string | null;
 }
 
 /** `agents` with what one visit saw added: per kind, the most panes of each origin at one visit, and the versions named. */
 function withPanes(agents: Partial<Record<TelemetryHarness, TelemetryAgentDay>>, panes: readonly VisitPane[]): Partial<Record<TelemetryHarness, TelemetryAgentDay>> {
-  const seen = new Map<TelemetryHarness, { ovis: number; other: number; versions: Set<string> }>();
+  const seen = new Map<TelemetryHarness, { pastir: number; other: number; versions: Set<string> }>();
   for (const pane of panes) {
     const kind = harnessOf(pane.agent);
     if (kind === null) continue;
-    const day = seen.get(kind) ?? { ovis: 0, other: 0, versions: new Set<string>() };
-    if (pane.ovis) day.ovis += 1; else day.other += 1;
+    const day = seen.get(kind) ?? { pastir: 0, other: 0, versions: new Set<string>() };
+    if (pane.pastir) day.pastir += 1; else day.other += 1;
     const version = telemetryAgentVersion(pane.version);
     if (version !== null) day.versions.add(version);
     seen.set(kind, day);
@@ -143,7 +143,7 @@ function withPanes(agents: Partial<Record<TelemetryHarness, TelemetryAgentDay>>,
   for (const [kind, now] of seen) {
     const before = agents[kind];
     next[kind] = {
-      ovis: Math.min(Math.max(before?.ovis ?? 0, now.ovis), TELEMETRY_COUNT_MAX),
+      pastir: Math.min(Math.max(before?.pastir ?? 0, now.pastir), TELEMETRY_COUNT_MAX),
       other: Math.min(Math.max(before?.other ?? 0, now.other), TELEMETRY_COUNT_MAX),
       versions: [...new Set([...(before?.versions ?? []), ...now.versions])].sort().slice(0, TELEMETRY_VERSIONS_MAX),
     };
@@ -168,7 +168,7 @@ function withKind<T extends string>(list: readonly T[], item: T | null | undefin
 interface Timer { clear(): void }
 
 /**
- * a pane's agent waiting for its user: whether an answer from Ovis was delivered to it, whether it is over (and waits only
+ * a pane's agent waiting for its user: whether an answer from Pastir was delivered to it, whether it is over (and waits only
  * for the pane's answers under way), and the counting generation it began under (null: begun while nothing was counted)
  */
 interface PaneWait { answered: boolean; ended: boolean; generation: number | null }
@@ -291,7 +291,7 @@ interface Saved {
 type Env = Record<string, string | undefined>;
 
 export function telemetryBlocked(env: Env): boolean {
-  const own = env["OVIS_TELEMETRY"]?.trim().toLowerCase();
+  const own = env["PASTIR_TELEMETRY"]?.trim().toLowerCase();
   if (own && ["0", "false", "off", "no"].includes(own)) return true;
   const dnt = env["DO_NOT_TRACK"]?.trim();
   if (dnt && dnt !== "0") return true;
@@ -309,7 +309,7 @@ export function visitSurface(asked: string | null): TelemetrySurface | null | fa
 
 export function installMethod(env: Env): InstallMethod {
   if (env["HERDR_PLUGIN_ROOT"]) return "plugin";
-  return env["OVIS_MANAGED"] === "1" ? "managed" : "source";
+  return env["PASTIR_MANAGED"] === "1" ? "managed" : "source";
 }
 
 function telemetryChange(value: unknown): TelemetryChange | null {
@@ -479,7 +479,7 @@ export class Telemetry {
   private writable = true;
   /** each pane whose agent waits for its user (`paneStatus`), in memory only */
   private readonly waits = new Map<string, PaneWait>();
-  /** each pane's answers from Ovis under way (`answering`) */
+  /** each pane's answers from Pastir under way (`answering`) */
   private readonly inFlight = new Map<string, number>();
 
   constructor(private readonly options: {
@@ -808,15 +808,15 @@ export class Telemetry {
   /** the counting generation now, or null while nothing is counted: what began under another is not counted when it ends */
   private generation(): number | null { return this.countingUsage() ? this.saved.forgotten : null; }
 
-  /** One answer that went the given way: counted under its way, and as a prompt answer when it went from Ovis. */
+  /** One answer that went the given way: counted under its way, and as a prompt answer when it went from Pastir. */
   private tallyAnswer(way: TelemetryAnswerWay, generation: number | null): void {
     if (generation === null || generation !== this.saved.forgotten) return;
     this.countToday(`the ${way} answer count`, (entry) => {
       const count = Math.min((entry.answer_counts[way] ?? 0) + 1, TELEMETRY_COUNT_MAX);
       entry.answer_counts = { ...entry.answer_counts, [way]: count };
       const bucket = countBucket(count) as TelemetryBucket;
-      const fromOvis = way !== "terminal" && entry.usage.prompt_answers < TELEMETRY_COUNT_MAX;
-      entry.usage = { ...entry.usage, answers: { ...entry.usage.answers, [way]: bucket }, ...(fromOvis ? { prompt_answers: entry.usage.prompt_answers + 1 } : {}) };
+      const fromPastir = way !== "terminal" && entry.usage.prompt_answers < TELEMETRY_COUNT_MAX;
+      entry.usage = { ...entry.usage, answers: { ...entry.usage.answers, [way]: bucket }, ...(fromPastir ? { prompt_answers: entry.usage.prompt_answers + 1 } : {}) };
       return true;
     });
   }
@@ -843,7 +843,7 @@ export class Telemetry {
 
   /**
    * The status a pane's agent reported. `blocked` begins a wait for its user; any other status ends it (once an answer
-   * under way has ended), as answered at the terminal when no answer from Ovis was delivered to it.
+   * under way has ended), as answered at the terminal when no answer from Pastir was delivered to it.
    */
   paneStatus(paneId: string, status: string): void {
     const wait = this.waits.get(paneId);

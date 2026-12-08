@@ -1,5 +1,5 @@
 /**
- * On the runner the cache is read-only: a build goes to OVIS_BUILD_CACHE_OUTBOX, and the launcher
+ * On the runner the cache is read-only: a build goes to PASTIR_BUILD_CACHE_OUTBOX, and the launcher
  * moves it in only for a trusted run (build-cache-promote.sh), writing the manifest of every file's
  * sha256 that a restore checks. An entry there belongs to the run that built it: the launcher files
  * it under the run GitHub confirmed, `<run id>/<key>`, and a job reads only under its own
@@ -113,7 +113,7 @@ export function restore(cacheDir: string, key: string, dist: string, outbox?: st
   // beside dist/ (one file system, for the rename), under a directory git ignores: a crash leaves the checkout clean
   const scratch = join(dirname(dist), "node_modules", ".cache");
   mkdirSync(scratch, { recursive: true });
-  const staging = mkdtempSync(join(scratch, "ovis-build-cache-restore-"));
+  const staging = mkdtempSync(join(scratch, "pastir-build-cache-restore-"));
   try {
     cpSync(entry, staging, { recursive: true, verbatimSymlinks: true });
     const expected = parseManifest(readFileSync(join(staging, MANIFEST), "utf8"));
@@ -281,19 +281,19 @@ async function viteBuildAsync(args: readonly string[]): Promise<number> {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  const cacheDir = process.env["OVIS_BUILD_CACHE_DIR"];
+  const cacheDir = process.env["PASTIR_BUILD_CACHE_DIR"];
   if (!cacheDir) process.exit(viteBuild(args));
-  const outbox = process.env["OVIS_BUILD_CACHE_OUTBOX"];
+  const outbox = process.env["PASTIR_BUILD_CACHE_OUTBOX"];
   const run = process.env["GITHUB_RUN_ID"] ?? "";
   const entries = entriesOf(cacheDir, outbox, run);
   if (entries === null) {
     console.log("build cache: not used (on the runner an entry is read under its run, and GITHUB_RUN_ID names none)");
     process.exit(viteBuild(args));
   }
-  const lockDir = process.env["OVIS_BUILD_CACHE_LOCKS"] ?? cacheDir;
+  const lockDir = process.env["PASTIR_BUILD_CACHE_LOCKS"] ?? cacheDir;
   const root = process.cwd();
   const dist = join(root, "dist");
-  const maxBytes = Number(process.env["OVIS_BUILD_CACHE_MAX_MB"] ?? "2048") * 1024 * 1024;
+  const maxBytes = Number(process.env["PASTIR_BUILD_CACHE_MAX_MB"] ?? "2048") * 1024 * 1024;
   const keyNow = (): Key => {
     try { return cacheKey(root, process.env, args); } catch (error) { return { bypass: `no key (${(error as Error).message})` }; }
   };
@@ -315,7 +315,7 @@ if (import.meta.main) {
     }
   };
   if (restored()) process.exit(0);
-  if (!mayWrite(process.env, process.env["OVIS_BUILD_CACHE_WRITER"])) {
+  if (!mayWrite(process.env, process.env["PASTIR_BUILD_CACHE_WRITER"])) {
     console.log(`build cache: miss ${name}; building (this run does not write the cache)`);
     process.exit(viteBuild(args));
   }
@@ -325,7 +325,7 @@ if (import.meta.main) {
     owner = takeLock(lockDir, lock);
     if (!owner) {
       console.log(`build cache: another job is building ${name}; waiting for it`);
-      await awaitBuild(entries, key.key, Number(process.env["OVIS_BUILD_CACHE_WAIT_SECONDS"] ?? "300") * 1000, { lock: join(lockDir, `.lock-${lock}`) });
+      await awaitBuild(entries, key.key, Number(process.env["PASTIR_BUILD_CACHE_WAIT_SECONDS"] ?? "300") * 1000, { lock: join(lockDir, `.lock-${lock}`) });
       if (restored()) process.exit(0);
       owner = takeLock(lockDir, lock);
     }
@@ -349,7 +349,7 @@ if (import.meta.main) {
     try {
       if (!/^\d+$/.test(attempt)) throw new Error("no attempt of the run to name");
       deliver(outbox, key.key, dist, run, attempt);
-      await awaitBuild(entries, key.key, Number(process.env["OVIS_BUILD_CACHE_PROMOTE_SECONDS"] ?? "60") * 1000, { verdict: join(outbox, `judged-${key.key}`) });
+      await awaitBuild(entries, key.key, Number(process.env["PASTIR_BUILD_CACHE_PROMOTE_SECONDS"] ?? "60") * 1000, { verdict: join(outbox, `judged-${key.key}`) });
       if (existsSync(join(entries, key.key, MANIFEST))) console.log(`build cache: stored ${name}`);
       else if (existsSync(join(cacheDir, key.key, MANIFEST))) console.log(`build cache: ${name} was not filed under this run but by its key alone, as a launcher from before entries were kept per run does (scripts/self-hosted-runner/README.md, Build cache)`);
       else console.log(`build cache: ${name} was not taken in (only trusted runs write the cache)`);

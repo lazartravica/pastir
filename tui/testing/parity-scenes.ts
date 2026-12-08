@@ -137,7 +137,7 @@ export interface Scene {
   readonly id: string;
   /** what opens it on herdr and on the screen; absent: the world's first picture */
   readonly herdr?: SceneKeys;
-  readonly ovis?: SceneKeys;
+  readonly pastir?: SceneKeys;
   /** what closes it on herdr (Esc when absent) */
   readonly herdrLeave?: SceneKeys;
   /** the keys may change nothing on herdr (it has no such screen) */
@@ -152,7 +152,7 @@ export interface Scene {
 
 const PREFIX = "\x02";
 const type = (text: string): SceneKeys => ({ kind: "type", text });
-const both = (keys: SceneKeys) => ({ herdr: keys, ovis: keys });
+const both = (keys: SceneKeys) => ({ herdr: keys, pastir: keys });
 const rclick = (label: string, dx = 0, row?: number): SceneKeys => ({ kind: "rclick", label, dx, ...(row === undefined ? {} : { row }) });
 const click = (label: string): SceneKeys => ({ kind: "click", labels: [label] });
 const steps = (...keys: SceneKeys[]): SceneKeys => ({ kind: "steps", steps: keys });
@@ -168,7 +168,7 @@ export const SCENES: Readonly<Record<WorldName, readonly Scene[]>> = {
     { id: "help", ...both(type(`${PREFIX}?`)) },
     { id: "help-scroll", ...both(type(`${PREFIX}?\x1b[6~`)) },
     { id: "help-filter", ...both(type(`${PREFIX}?/zoom`)) },
-    { id: "menu", herdr: { kind: "click", labels: ["menu", "switch"] }, ovis: type(`${PREFIX}\r`) },
+    { id: "menu", herdr: { kind: "click", labels: ["menu", "switch"] }, pastir: type(`${PREFIX}\r`) },
     { id: "picker", ...both(type(`${PREFIX}g`)) },
     { id: "navigate", ...both(type(`${PREFIX}w`)) },
     { id: "confirm", ...both(type(`${PREFIX}D`)) },
@@ -189,7 +189,7 @@ export const SCENES: Readonly<Record<WorldName, readonly Scene[]>> = {
     { id: "agents-collapsed", ...both(type(`${PREFIX}b`)), herdrLeave: type(`${PREFIX}b`), maySame: true },
     { id: "agents-picker", ...both(type(`${PREFIX}g`)) },
     { id: "agents-list", ...both(type(`${PREFIX}a`)), maySame: true },
-    { id: "agents-menu", herdr: { kind: "click", labels: ["menu", "switch"] }, ovis: type(`${PREFIX}\r`) },
+    { id: "agents-menu", herdr: { kind: "click", labels: ["menu", "switch"] }, pastir: type(`${PREFIX}\r`) },
     { id: "toast-agent", ...both({ kind: "report", pane: "A-WORK", state: "blocked" }), expect: /needs attention|claude waiting/, herdrLeave: { kind: "report", pane: "A-WORK", state: "working" }, lingerMs: 12000 },
     { id: "agents-tab", ...both(type(`${PREFIX}w\x1b[B\r`)), last: true },
   ],
@@ -215,11 +215,11 @@ export const SCENES: Readonly<Record<WorldName, readonly Scene[]>> = {
     // Enter on the linked worktree's checkout in Open worktree... goes to its workspace and groups it under the repository's
     // (R7): herdr keeps the group from here on, so on herdr each scene below starts where the one before it ended, and on
     // the screen from the world's start
-    { id: "rc-group", herdr: GROUP, ovis: GROUP, herdrLeave: type("") },
-    { id: "rc-workspace-group", herdr: rclick("repo", 0, 4), ovis: steps(GROUPED, rclick("repo", 0, 4)) },
-    { id: "rc-workspace-worktree", herdr: rclick("└─", 5), ovis: steps(GROUPED, rclick("└─", 5)) },
-    { id: "rc-collapse", herdr: steps(rclick("repo", 0, 4), click("Collapse")), ovis: steps(GROUPED, rclick("repo", 0, 4), click("Collapse")), herdrLeave: steps(rclick("repo", 0, 4), click("Expand")) },
-    { id: "rc-close-group", herdr: steps(rclick("repo", 0, 4), click("Close group")), ovis: steps(GROUPED, rclick("repo", 0, 4), click("Close group")), last: true },
+    { id: "rc-group", herdr: GROUP, pastir: GROUP, herdrLeave: type("") },
+    { id: "rc-workspace-group", herdr: rclick("repo", 0, 4), pastir: steps(GROUPED, rclick("repo", 0, 4)) },
+    { id: "rc-workspace-worktree", herdr: rclick("└─", 5), pastir: steps(GROUPED, rclick("└─", 5)) },
+    { id: "rc-collapse", herdr: steps(rclick("repo", 0, 4), click("Collapse")), pastir: steps(GROUPED, rclick("repo", 0, 4), click("Collapse")), herdrLeave: steps(rclick("repo", 0, 4), click("Expand")) },
+    { id: "rc-close-group", herdr: steps(rclick("repo", 0, 4), click("Close group")), pastir: steps(GROUPED, rclick("repo", 0, 4), click("Close group")), last: true },
   ],
   mouse: [
     { id: "mouse-base" },

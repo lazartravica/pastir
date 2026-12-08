@@ -6,7 +6,7 @@
  *
  * Builds the demo app from this checkout (scripts/demo-build.ts) into a temporary directory, serves
  * it on 127.0.0.1 (a free port) and visits every SURFACE at 1440x900 and 390x844, light and dark,
- * each in a fresh browser context (Korean, the theme preset in ovis:settings; the phone with touch).
+ * each in a fresh browser context (Korean, the theme preset in pastir:settings; the phone with touch).
  * On each visit it runs the CHECKS and writes <out>/shots/<surface>--<viewport>--<theme>.png and
  * <out>/report.json: { generatedAt, commit, surfaces, failures[], counts }. A failure is
  * { check, surface, viewport, theme, key, detail }; its key (a short class path of the element plus
@@ -166,7 +166,7 @@ const DOCS = {
   ].join("\n") },
 };
 
-const ACCOUNT = { service: "https://account.ovis.sh", providers: { providers: ["github", "google", "apple"], device: ["github", "google"], device_page: [] } };
+const ACCOUNT = { service: "https://account.pastir.invalid", providers: { providers: ["github", "google", "apple"], device: ["github", "google"], device_page: [] } };
 
 const RUNNING_VERSION = (JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as { version: string }).version;
 const OFFERED_VERSION = RUNNING_VERSION.replace(/(\d+)$/, (n) => String(Number(n) + 1));
@@ -205,9 +205,9 @@ const MOVE_PLAN = {
 
 const minutesAgo = (n: number): number => Date.now() - minutes(n);
 const UNSENT_STORAGE = {
-  "ovis:unsent:gate-unsent-1": JSON.stringify({ machine_id: "local", pane_id: "w1C:p1", pane_title: "checkout-api", kind: "message", text: "재시도 예산을 업로드 클라이언트에 추가해 줘. 4xx는 다시 시도하지 말고 테스트도 같이.", at: minutesAgo(42) }),
-  "ovis:unsent:gate-unsent-2": JSON.stringify({ machine_id: "local", pane_id: "w1G:p1", pane_title: "release", kind: "line", text: "git push origin release/0.5.1 --tags", at: minutesAgo(55) }),
-  "ovis:unsent:gate-unsent-3": JSON.stringify({ machine_id: "local", pane_id: "w1D:p1", pane_title: "web-dashboard", kind: "held", text: "y", at: minutesAgo(58) }),
+  "pastir:unsent:gate-unsent-1": JSON.stringify({ machine_id: "local", pane_id: "w1C:p1", pane_title: "checkout-api", kind: "message", text: "재시도 예산을 업로드 클라이언트에 추가해 줘. 4xx는 다시 시도하지 말고 테스트도 같이.", at: minutesAgo(42) }),
+  "pastir:unsent:gate-unsent-2": JSON.stringify({ machine_id: "local", pane_id: "w1G:p1", pane_title: "release", kind: "line", text: "git push origin release/0.5.1 --tags", at: minutesAgo(55) }),
+  "pastir:unsent:gate-unsent-3": JSON.stringify({ machine_id: "local", pane_id: "w1D:p1", pane_title: "web-dashboard", kind: "held", text: "y", at: minutesAgo(58) }),
 };
 
 const TAB_LABELS = ["api", "web", "docs", "deploy", "review", "tests", "release-notes", "migrations", "infra", "billing", "search", "mobile", "analytics", "onboarding"];
@@ -221,7 +221,7 @@ const STAGE_HOOKS = `<script>(() => {
   const json = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
   if (stage.account) {
     const meta = document.createElement("meta");
-    meta.name = "ovis-pc-account-service";
+    meta.name = "pastir-pc-account-service";
     meta.content = stage.account.service;
     document.head.appendChild(meta);
   }
@@ -327,7 +327,7 @@ async function openRuntimeMove(page: Page, env: Env): Promise<void> {
   await settle(page);
 }
 const pcLoad = (on: boolean): Surface => ({
-  id: on ? "pc-load-on" : "pc-load-off", pane: panes.api, storage: { "ovis:pc-load": String(on) },
+  id: on ? "pc-load-on" : "pc-load-off", pane: panes.api, storage: { "pastir:pc-load": String(on) },
   run: async (page, env) => {
     if (env.phone) { await openDrawer(page, env); return; }
     await page.locator(".status-bar").waitFor({ state: "visible" });
@@ -370,7 +370,7 @@ const SURFACES: Surface[] = [
     run: async (page, env) => {
       await current(page).locator(".chat-turn").first().waitFor();
       await page.getByRole("textbox", { name: label("Message"), exact: true }).fill("업로드 클라이언트에 재시도 예산을 추가해 줘.\n4xx는 절대 다시 시도하지 말고, 테스트도 같이 써 줘.");
-      await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("ovis:composer-draft:")));
+      await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("pastir:composer-draft:")));
       env.steps.push("two Korean lines typed in the message box, not sent");
     },
   },
@@ -381,7 +381,7 @@ const SURFACES: Surface[] = [
         const response = await fetch("/api/workspace/create", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cwd: "/home/demo/new-project", agent: { kind: "claude" } }) });
         return ((await response.json()) as { pane_id: string }).pane_id;
       });
-      await page.evaluate((id) => localStorage.setItem(`ovis:view:${id}`, "chat"), pane);
+      await page.evaluate((id) => localStorage.setItem(`pastir:view:${id}`, "chat"), pane);
       const row = page.locator(`.pane-select[title^="${pane} —"]`).first();
       await row.waitFor({ state: "attached" });
       await row.evaluate((node: HTMLElement) => node.click());
@@ -440,8 +440,8 @@ const SURFACES: Surface[] = [
     id: "held-messages", pane: panes.web,
     storage: {
       // kept under the demo's herdr: with no record they would be an earlier release's and go to Recover unsent text
-      "ovis:pane-lifetime:local": "demo-local",
-      [`ovis:queue:${panes.web}`]: JSON.stringify({ version: 1, messages: [{ id: "gate-q1", text: "끝나면 /metrics 응답 예시도 README에 넣어 줘." }, { id: "gate-q2", text: "그리고 재생 카운터에 대한 테스트를 하나 더." }] }),
+      "pastir:pane-lifetime:local": "demo-local",
+      [`pastir:queue:${panes.web}`]: JSON.stringify({ version: 1, messages: [{ id: "gate-q1", text: "끝나면 /metrics 응답 예시도 README에 넣어 줘." }, { id: "gate-q2", text: "그리고 재생 카운터에 대한 테스트를 하나 더." }] }),
     },
     run: async (page, env) => {
       const toggle = page.locator(".composer-queue-toggle");
@@ -477,7 +477,7 @@ const SURFACES: Surface[] = [
     },
   },
   {
-    id: "welcome", plain: true, storage: { "ovis:setup-guide": JSON.stringify({ status: "open", state: { step: "welcome" } }) },
+    id: "welcome", plain: true, storage: { "pastir:setup-guide": JSON.stringify({ status: "open", state: { step: "welcome" } }) },
     run: async (page) => { await page.locator(".setup-dialog .setup-choices").waitFor(); await settle(page); },
   },
   {
@@ -500,7 +500,7 @@ const SURFACES: Surface[] = [
     },
   },
   {
-    id: "setup-guide", plain: true, storage: { "ovis:setup-guide": JSON.stringify({ status: "open", state: { step: "setup" } }) },
+    id: "setup-guide", plain: true, storage: { "pastir:setup-guide": JSON.stringify({ status: "open", state: { step: "setup" } }) },
     run: async (page) => {
       await page.locator(".setup-dialog .setup-tile").first().waitFor();
       await settle(page);
@@ -1076,7 +1076,7 @@ async function visit(browser: Browser, origin: string, surface: Surface, viewpor
   });
   try {
     await context.addInitScript(([settings, stage, storage]) => {
-      if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", settings);
+      if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", settings);
       for (const [key, value] of Object.entries(storage)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
       (window as unknown as { __gateStage: unknown }).__gateStage = stage;
     }, [JSON.stringify({ ...surface.settings, language: "ko", theme }), (typeof surface.stage === "function" ? surface.stage() : surface.stage) ?? {}, surface.storage ?? {}] as const);
@@ -1156,7 +1156,7 @@ for (const entry of allow) if (!entry.check || !entry.key || !entry.reason?.trim
 const baseline = baselinePath ? JSON.parse(readFileSync(baselinePath, "utf8")) as { failures: Failure[] } : null;
 const layoutBaseline = layoutBaselinePath ? JSON.parse(readFileSync(layoutBaselinePath, "utf8")) as Layout : null;
 
-const app = mkdtempSync(join(tmpdir(), "ovis-design-gate-"));
+const app = mkdtempSync(join(tmpdir(), "pastir-design-gate-"));
 let server: ReturnType<typeof Bun.serve> | null = null;
 let browser: Browser | null = null;
 const cleanup = async (): Promise<void> => {

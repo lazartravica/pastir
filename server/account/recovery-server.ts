@@ -11,11 +11,11 @@ import { openRecoverySocket } from "./recovery.ts";
 export function openPcAccountSocket(options: { readonly stateDir: string; readonly devices: DeviceStore;
   readonly relay: RelayService; readonly accountMailbox: AccountMailbox; readonly addedRelayOnlineMs?: number | undefined }) {
   const { stateDir, devices, relay, accountMailbox } = options;
-  // a bridge this app started on another PC's behalf is never that PC's own Ovis: it is not added to an account
-  const managed = () => process.env["OVIS_REMOTE"] === "1";
+  // a bridge this app started on another PC's behalf is never that PC's own Pastir: it is not added to an account
+  const managed = () => process.env["PASTIR_REMOTE"] === "1";
   const accountAdd = {
     inspect: () => {
-      if (managed()) return { refused: "This is a bridge another PC started, not this PC's own Ovis", code: "managed" };
+      if (managed()) return { refused: "This is a bridge another PC started, not this PC's own Pastir", code: "managed" };
       // an SSH install skips the first browser visit: the add itself makes the missing identity, never a damaged one's
       try { relay.ensureIdentity(); }
       catch (error) {
@@ -28,7 +28,7 @@ export function openPcAccountSocket(options: { readonly stateDir: string; readon
       return { ...shown, label: (name ?? fields.server_id.slice(0, 8)).slice(0, 48), account: devices.account() };
     },
     take: async (account: string, serverId: string) => {
-      if (managed()) return { refused: "This is a bridge another PC started, not this PC's own Ovis", code: "managed" };
+      if (managed()) return { refused: "This is a bridge another PC started, not this PC's own Pastir", code: "managed" };
       const taken = await takeForAccount({ devices, relay, accountMailbox }, account, serverId, options.addedRelayOnlineMs);
       return "refused" in taken ? { refused: taken.refused.message, code: taken.refused.code } : taken;
     },

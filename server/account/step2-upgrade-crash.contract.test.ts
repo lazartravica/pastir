@@ -9,7 +9,7 @@ import { ACCOUNT } from "./listed-pc.test-helpers.ts";
 import { phone } from "./pairing.test-helpers.ts";
 import { credentialStatus, hasReleaseFixtures, v057Fixture } from "./step2-upgrade-v057.test-helpers.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-upgrade-crash-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-upgrade-crash-"));
 let release: Awaited<ReturnType<typeof v057Fixture>>;
 const available = hasReleaseFixtures();
 beforeAll(async () => { if (available) release = await v057Fixture(join(root, "release")); }, 30_000);

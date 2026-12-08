@@ -7,7 +7,7 @@ import { createShellTestPage } from "./shell.test.tsx";
 
 // The front page's list of the account's PCs while another tab signs in as someone else, or out, between two reads:
 // the rows of the earlier sign-in are never drawn under the one stored now, whichever read fails or hangs.
-const SERVICE = "https://account.ovis.sh";
+const SERVICE = "https://account.pastir.invalid";
 const session = (account: string): AccountSession => ({ service: SERVICE, account, provider: account === "acct-a" ? "github" : "google", access_token: `access-${account}`, refresh_token: `refresh-${account}`, expires_at: Date.now() + 3_600_000, sign_in_id: `sign-in-${account}` });
 const rowOf = (account: string) => ({ server_id: (account === "acct-a" ? "a1" : "b2").repeat(16), label: `${account}'s PC`, added_at: "2026-11-24T00:00:00.000Z", last_seen_at: null, public_key: null, relay: null });
 // a step the read waits for in the pairings list: lets a test store another sign-in inside a failed read's handling
@@ -34,7 +34,7 @@ describe("the account's PCs when another tab changes the sign-in between reads",
   };
   const controller = () => {
     const made_ = createAccountController({
-      container: Object.create(null), entryUrl: "https://app.ovis.sh/", store: empty, accountStore, accountService: SERVICE,
+      container: Object.create(null), entryUrl: "https://app.pastir.invalid/", store: empty, accountStore, accountService: SERVICE,
       accountFetch: async (input, init) => {
         const { pathname } = new URL(new Request(input).url);
         if (pathname !== "/v1/pcs") return Response.json({ error: { code: "not_found", message: "No such route" } }, { status: 404 });

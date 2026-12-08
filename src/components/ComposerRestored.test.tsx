@@ -11,13 +11,13 @@ import { composerDrafts } from "../lib/composerDraft.ts";
 import { replyComments } from "../lib/replyComments.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
-const pane = "restored-pane", draftKey = `ovis:composer-draft:${pane}`, commentsKey = `ovis:reply-comments:${pane}`;
+const pane = "restored-pane", draftKey = `pastir:composer-draft:${pane}`, commentsKey = `pastir:reply-comments:${pane}`;
 const browserGlobals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"] as const;
 const saved = new Map<string, PropertyDescriptor | undefined>();
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const [key, value] of Object.entries({ languages: ["en"], userAgent: "test", maxTouchPoints: 0 })) {
     Object.defineProperty(page.window.navigator, key, { configurable: true, value });
   }

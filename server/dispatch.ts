@@ -130,7 +130,7 @@ export interface RequestServices {
   readonly accountMove: AccountMove | null;
   readonly accountIntroductions: AccountIntroductions;
   readonly accountHolds: { enrolling(): boolean };
-  /** the account safety log; null while OVIS_ACCOUNT_OPENS_ALL is off */
+  /** the account safety log; null while PASTIR_ACCOUNT_OPENS_ALL is off */
   /** Step 2 (S2-27): the wait after a start for rows not paired at this PC; null with the release flag off. */
   /** Step 2 (S2-25): the account-joined rows of this PC's relay identity; null with the release flag off. */
   readonly accountRows: ReturnType<typeof accountRowsFor> | null;
@@ -164,7 +164,7 @@ export interface RequestServices {
   readonly memory: MemoryStore;
   /** the browser this PC runs for its agents (server/browser-host/host.ts), null without one */
   readonly serverBrowser: ServerBrowser | null;
-  /** what each pane's agent did in the browser Ovis drives for it (server/agent-tools/browser-calls.ts steps); unset without agent tools */
+  /** what each pane's agent did in the browser Pastir drives for it (server/agent-tools/browser-calls.ts steps); unset without agent tools */
   readonly browserSteps?: () => BrowserPaneSteps[];
   /** Chrome for Testing for this PC's own browser where it has no Chrome or Edge (browser-host/download.ts) */
   readonly chromeDownload?: ChromeDownloadService | null;
@@ -179,13 +179,13 @@ export interface RequestServices {
   readonly requestLog: RequestLog;
   /** acts waiting for this PC's screen (server/account/local-confirm.ts); only with the Step 2 release flag */
   readonly localConfirms?: LocalConfirms;
-  /** releases `ovis recover` made since this start (server/account/recovery.ts); only with the release flag */
+  /** releases `pastir recover` made since this start (server/account/recovery.ts); only with the release flag */
   /** devices waiting for this PC's screen to approve their key (server/account/pending.ts); only with the release flag */
   readonly pendingRedemptions?: PendingRedemptions;
   /** pairings that prove their key and wait for this PC's screen (server/account/key-proof.ts); Linux with the flag only */
   readonly keyProofPairings?: KeyProofPairings;
   /**
-   * Opens this PC's local confirm page in a browser on its own desktop, as `ovis confirm` does, so its port stays in no
+   * Opens this PC's local confirm page in a browser on its own desktop, as `pastir confirm` does, so its port stays in no
    * answer (R8). False when no page listens or there is no desktop to open it on.
    */
   readonly openConfirmPage?: () => Promise<boolean>;
@@ -275,7 +275,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
   }
   const bridgeAuthorized = options.profile !== "machine" && relayPeer === undefined && ctx.lanHttps !== true && isAuthenticated(request, bridgeToken);
   // the connection server that reaches this one as its PC reads its update status and asks for the
-  // update on offer: an Ovis run on this PC by itself is updated through its own updater, never
+  // update on offer: an Pastir run on this PC by itself is updated through its own updater, never
   // replaced (server/machines.ts ownOffer). An install still names the offered revision and the
   // custom header (update-api.ts), and whoever holds the token already drives every pane here. Only those two
   // requests, each by its own method and with no query: the token opens nothing else of these routes (#2054)
@@ -380,9 +380,9 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     if (!ownWindow) return refuse("local_required", "Open the confirm page on this PC's own screen.", 403);
     if (!sameOrigin(request) || request.headers.get("x-herdr-machine") !== "1") return refuse("invalid_origin", "Open it from this app", 403);
     return await ctx.services.openConfirmPage() ? new Response(null, { status: 204, headers: { "cache-control": "no-store" } })
-      : refuse("confirm_page_unavailable", "The confirm page could not be opened here. Run ovis confirm on this PC.", 409);
+      : refuse("confirm_page_unavailable", "The confirm page could not be opened here. Run pastir confirm on this PC.", 409);
   }
-  // a Tailscale change (serve Ovis on the tailnet, open the app) is asked only from this PC's own window: any other
+  // a Tailscale change (serve Pastir on the tailnet, open the app) is asked only from this PC's own window: any other
   // caller, a relayed or account-joined one included, is told so before anything is read or run
   const tailscaleControl = pathname === TAILSCALE_CONTROLS.serve || pathname === TAILSCALE_CONTROLS.open;
   if (tailscaleControl && !ownWindow) {
@@ -514,7 +514,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     setRequestRoute("owner-refusal");
     return jsonResponse({ error: { code: "owner_only", message: "Add another PC to your account from this PC itself." } }, 403);
   }
-  // so does this PC's own proof for its listing, which lists it again after `ovis logout` left the account
+  // so does this PC's own proof for its listing, which lists it again after `pastir logout` left the account
   if ((pathname === "/api/account/one-press" || pathname === "/api/account/pc-proof") && !ownWindow) {
     setRequestRoute("owner-refusal");
     return jsonResponse({ error: { code: "owner_only", message: "Add this PC to your account on this PC itself." } }, 403);
@@ -549,7 +549,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     setRequestRoute("owner-refusal");
     return jsonResponse({ error: { code: "owner_only", message: ACCOUNT_PC_OWNER_ONLY } }, 403);
   }
-  // so is another PC's Ovis added by its address: this PC would keep a device token that drives it
+  // so is another PC's Pastir added by its address: this PC would keep a device token that drives it
   if (pathname === "/api/machines/address" && access.level === "full" && (access.via === "open" || access.via === "portal" || access.via === "relay")) {
     setRequestRoute("owner-refusal");
     return jsonResponse({ error: { code: "owner_only", message: "Add a PC by its address on this PC itself, or from a device paired with it directly." } }, 403);
@@ -587,7 +587,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       const served = options.machineFiles ? await handleMachineFileRequest(request, url, pathname, options.machineFiles(), paneCwd) : null;
       if (served !== null) return served;
     } catch (error) { return errorResponse(error); }
-    return jsonResponse({ error: { code: "unsupported", message: "Diffs, git, edits and searches of another machine of herdr-core are not reachable from Ovis yet" } }, 501);
+    return jsonResponse({ error: { code: "unsupported", message: "Diffs, git, edits and searches of another machine of herdr-core are not reachable from Pastir yet" } }, 501);
   }
 
   if (pathname === "/api/bridge") {
@@ -699,7 +699,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     const ingress: TelemetryIngress | undefined = observed === "direct" ? (loopback ? "local" : "lan") : observed;
     // Reuse the terminal socket for the same authorized event document as /api/machines/events.
     const listed = devices.isAccountRow(deviceId ?? "");
-    const eventsEnabled = !bridgeAuthorized && process.env["OVIS_MACHINE_EVENTS_WS"] !== "0";
+    const eventsEnabled = !bridgeAuthorized && process.env["PASTIR_MACHINE_EVENTS_WS"] !== "0";
     const useMachineEvents = machines && eventsEnabled && !listed;
     const localRoster = machines && eventsEnabled && listed ? (tell: (rows: Machine[]) => void) => machines.subscribe(event => {
       if (event.type === "machines") tell(accountRoster(herdrSidebar.get(), event.machines));
@@ -761,7 +761,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     } catch (error) { return errorResponse(error); }
   }
 
-  // installing an update on this PC (Ovis or herdr; a check installs too where OVIS_AUTO_UPDATE=1) is the owner's, as changing its PCs is (machine-api.ts): from any device
+  // installing an update on this PC (Pastir or herdr; a check installs too where PASTIR_AUTO_UPDATE=1) is the owner's, as changing its PCs is (machine-api.ts): from any device
   // he signed in or paired himself. The connection server's bridge token asks its own install by revision (bridgeUpdatePath)
   if (request.method === "POST" && (pathname === "/api/updates/install" || pathname === "/api/updates/cancel" || pathname === "/api/updates/check" || pathname === "/api/herdr/update") && !ownerAccess(access) && !(bridgeAuthorized && bridgeUpdatePath)) {
     setRequestRoute(pathname);
@@ -990,7 +990,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     const owner = access.level === "full" && access.role === "drive" && access.via !== "open" && access.via !== "portal";
     // the connection server that reaches this PC with its bridge token shows its move badge from them
     const herdr_runtime = owner || bridgeAuthorized ? options.runtimeService?.facts() : undefined;
-    // the devices the owner is shown apart (`ovis status`): outside the account, and members on their own word
+    // the devices the owner is shown apart (`pastir status`): outside the account, and members on their own word
     const account_devices = owner ? devices.accountGroups() : undefined;
     if (options.profile === "machine") {
       const health = await machineHealth(options.machineEngine ?? "herdr", await options.machineRefusal?.());
@@ -1010,7 +1010,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       const herdr = attachableIdentity(info, sidecar);
       // this server's own version (its build's, as Settings shows it), told with the other facts to a client that got in
       return jsonResponse({ ok: true, herdr, auth, ...(access.level === "full" ? { version: appBuild.version() } : {}), ...relay, ...exposure, ...(security ? { security } : {}), ...(herdr_core ? { herdr_core } : {}), ...(herdr_runtime ? { herdr_runtime } : {}), ...(account_devices ? { account_devices } : {}),
-        web_ui: { boot_id: bootId, revision: process.env["OVIS_REVISION"] ?? null, ...(serverId ? { server_id: serverId } : {}) } }, 200, securityHeaders);
+        web_ui: { boot_id: bootId, revision: process.env["PASTIR_REVISION"] ?? null, ...(serverId ? { server_id: serverId } : {}) } }, 200, securityHeaders);
     } catch (error) {
       const failed = errorResponse(error);
       if (!lan_exposure && !direct_exposure) return failed;
@@ -1057,7 +1057,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     try {
       const refused = await move.install();
       if (refused === null) return jsonResponse({ installed: true });
-      return jsonResponse({ error: { code: refused, message: refused === "installing" ? "herdr-core is already being installed" : "Ovis offers no herdr-core install here" } }, 409);
+      return jsonResponse({ error: { code: refused, message: refused === "installing" ? "herdr-core is already being installed" : "Pastir offers no herdr-core install here" } }, 409);
     } catch (error) {
       return jsonResponse({ error: { code: "install_failed", message: error instanceof Error ? error.message : String(error) } }, 502);
     }
@@ -1126,7 +1126,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     try {
       const refused = await move.start(revision);
       if (refused === null) return jsonResponse({ accepted: true }, 202);
-      if (refused === "locked") return jsonResponse({ error: { code: "already_moving", message: "Another Ovis on this PC is moving this herdr session already: its own page, or a connection server reaching it. Wait for that move to end; a holder that stopped lets go on its own." } }, 409);
+      if (refused === "locked") return jsonResponse({ error: { code: "already_moving", message: "Another Pastir on this PC is moving this herdr session already: its own page, or a connection server reaching it. Wait for that move to end; a holder that stopped lets go on its own." } }, 409);
       // why the lock cannot be taken here, in MoveLockUnsafe's own words (none names a path)
       if (typeof refused === "object") return jsonResponse({ error: { code: "move_lock_unsafe", message: refused.lock_unsafe } }, 409);
       return jsonResponse({ error: { code: refused, message: refused === "plan_changed" ? "the panes changed since the plan was shown: look again" : refused === "already_moving" ? "a move is already waiting or running" : refused === "runtime_switching" ? "the server is switching its runtime: try again once it is back" : "no move to herdr-core is offered here" } }, 409);
@@ -1153,13 +1153,13 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       return refuse(opened.code, "This PC has no Tailscale app to open.", 409);
     }
     // a tailnet request gets in as this PC's owner only by that login (server/access.ts decideAccess): with no owner
-    // known, a serve could open Ovis to another login's tailnet request, so nothing is run
-    if ((await identityOf(false, requestHost, true)).owner === null) return refuse("tailscale_owner_unknown", "This PC's Tailscale login is not known: Ovis is not served.", 409);
+    // known, a serve could open Pastir to another login's tailnet request, so nothing is run
+    if ((await identityOf(false, requestHost, true)).owner === null) return refuse("tailscale_owner_unknown", "This PC's Tailscale login is not known: Pastir is not served.", 409);
     const served = await serveTailscale(ctx.port ?? DEFAULT_PORT, undefined, tailscaleCli(ctx));
     if (served.ok) return jsonResponse({ ...served.access, relay: ctx.services.relay.status() }, 200, { "cache-control": "no-store" });
     // the CLI's own words go to this PC's log only, never to the page
     if (served.detail !== undefined) console.warn(`tailscale serve refused: ${served.detail}`);
-    return refuse(served.code, "Tailscale did not serve Ovis here.", 409, served.operator === true ? { operator: true } : {});
+    return refuse(served.code, "Tailscale did not serve Pastir here.", 409, served.operator === true ? { operator: true } : {});
   }
 
   if (pathname === "/api/access") {
@@ -1171,7 +1171,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
   if (pathname === "/api/session") {
     setRequestRoute(pathname);
     try {
-      // another Ovis server reading this PC (its bridge token) applies its own rows; a browser gets this server's
+      // another Pastir server reading this PC (its bridge token) applies its own rows; a browser gets this server's
       const snapshot = await clientSnapshot();
       return jsonResponse({ snapshot: bridgeAuthorized ? snapshot : browserSnapshot(snapshot) }, 200, wordedHeaders());
     } catch (error) {
@@ -1363,9 +1363,9 @@ function stopRefusalText(refused: StopRefusal): string {
     case "not_waiting": return "no move is waiting";
     case "not_running": return "that pane is not a shell running a command";
     case "changed": return "the panes changed since you looked: look again";
-    case "own_server": return "that pane runs this Ovis server";
-    case "own_group_unknown": return "Ovis cannot tell its own process group here, so it ends nothing";
+    case "own_server": return "that pane runs this Pastir server";
+    case "own_group_unknown": return "Pastir cannot tell its own process group here, so it ends nothing";
     case "not_tried": return "send Ctrl+C first, and force only once it has had a few seconds";
-    case "not_local": return "this PC does not show that command in front of its shell, so Ovis does not signal it";
+    case "not_local": return "this PC does not show that command in front of its shell, so Pastir does not signal it";
   }
 }

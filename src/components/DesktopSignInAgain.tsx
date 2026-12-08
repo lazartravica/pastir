@@ -5,7 +5,7 @@ import type { AccountSession } from "../lib/account/store.ts";
 import { useT } from "../lib/i18n.ts";
 import { useSignInAgainHere } from "./AccountSection.tsx";
 
-const closedKey = (session: AccountSession): string => `ovis:desktop-sign-in-again:${session.account}:${session.sign_in_id ?? ""}`;
+const closedKey = (session: AccountSession): string => `pastir:desktop-sign-in-again:${session.account}:${session.sign_in_id ?? ""}`;
 
 /**
  * The desktop app signed in before it registered keys of its own (desktopPcs.ts): the account's PCs open from this

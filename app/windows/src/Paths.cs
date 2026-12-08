@@ -5,16 +5,16 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Ovis
+namespace Pastir
 {
     internal static class Links
     {
-        public const string PluginId = "devswha.ovis";
+        public const string PluginId = "devswha.pastir";
         public const string LegacyPluginId = "devswha.herdr-web-ui";
-        public const string PluginSource = "ovis-sh/ovis";
-        public const string Repository = "https://github.com/ovis-sh/ovis.git";
-        public const string InstallCommand = "irm https://ovis.sh/install.ps1 | iex";
-        public const string Support = "https://ovis.sh/support/";
+        public const string PluginSource = "lazartravica/pastir";
+        public const string Repository = "https://github.com/lazartravica/pastir.git";
+        public const string InstallCommand = "irm https://pastir.invalid/install.ps1 | iex";
+        public const string Support = "https://pastir.invalid/support/";
         public const string GitDownload = "https://git-scm.com/download/win";
         public const string TailscaleDownload = "https://tailscale.com/download/windows";
     }
@@ -24,8 +24,8 @@ namespace Ovis
         public static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         public static readonly string LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
-        public static readonly string InstalledExe = Path.Combine(LocalAppData, "Programs", "Ovis", "Ovis.exe");
-        public static readonly string StartMenuShortcut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Ovis.lnk");
+        public static readonly string InstalledExe = Path.Combine(LocalAppData, "Programs", "Pastir", "Pastir.exe");
+        public static readonly string StartMenuShortcut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Pastir.lnk");
 
         /// <summary>
         /// The PATH a new terminal would get, read again from the registry: an app opened from Explorer keeps the

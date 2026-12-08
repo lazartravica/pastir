@@ -377,7 +377,7 @@ describe("pi-ask bridge extension", () => {
       expect(session.calls).toEqual([]);
     });
 
-    it("answers the composer's model API through Ovis's pi driver, from pi's state after each change", async () => {
+    it("answers the composer's model API through Pastir's pi driver, from pi's state after each change", async () => {
       if (!posix) return;
       const { path, session } = await serve([sonnet, mini], sonnet, new Set(["anthropic"]));
       const control = piModelControl("pane-4242", async () => ({ pid: 4242, socket: path, still: async () => true }));

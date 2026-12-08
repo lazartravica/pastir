@@ -143,7 +143,7 @@ describe("an unsent message on the pane this device has open", () => {
     const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } };
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
     Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: storage } });
-    data.set("ovis:pane-lifetime:local", "test-herdr");
+    data.set("pastir:pane-lifetime:local", "test-herdr");
     paneLifetimes.observe([{ id: "local", snapshot: { panes: [], herdr_lifetime: "test-herdr" } } as unknown as Machine], (item) => item.pane_id);
   });
   afterEach(() => {
@@ -156,7 +156,7 @@ describe("an unsent message on the pane this device has open", () => {
   const pane = (paneId: string) => ({ machineId: "local", paneId });
 
   it("keeps a pane whose composer draft holds text", () => {
-    data.set(`ovis:composer-draft:${paneStorageId("local", "w9:p1")}`, "half a sentence");
+    data.set(`pastir:composer-draft:${paneStorageId("local", "w9:p1")}`, "half a sentence");
     expect(unsentDraft(pane("w9:p1"))).toBe(true);
   });
 
@@ -166,12 +166,12 @@ describe("an unsent message on the pane this device has open", () => {
   });
 
   it("keeps a pane whose terminal held what was typed while it was disconnected", () => {
-    data.set(`ovis:terminal-draft:${paneStorageId("local", "w9:p3")}`, JSON.stringify({ text: "echo ", at: Date.now(), v: HELD_RECORD_VERSION }));
+    data.set(`pastir:terminal-draft:${paneStorageId("local", "w9:p3")}`, JSON.stringify({ text: "echo ", at: Date.now(), v: HELD_RECORD_VERSION }));
     expect(unsentDraft(pane("w9:p3"))).toBe(true);
   });
 
   it("does not hold a pane with blank or no drafts, or no pane", () => {
-    data.set(`ovis:composer-draft:${paneStorageId("local", "w9:p4")}`, "  \n");
+    data.set(`pastir:composer-draft:${paneStorageId("local", "w9:p4")}`, "  \n");
     expect(unsentDraft(pane("w9:p4"))).toBe(false);
     expect(unsentDraft(pane("w9:p5"))).toBe(false);
     expect(unsentDraft({ machineId: "local", paneId: null })).toBe(false);

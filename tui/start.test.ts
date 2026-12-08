@@ -35,15 +35,15 @@ describe("which core the screen joins", () => {
 });
 
 describe("the state folder", () => {
-  it("is OVIS_TUI_STATE_DIR, else ovis-tui under XDG_STATE_HOME, else under ~/.local/state", () => {
-    expect(stateFolder({ OVIS_TUI_STATE_DIR: "/s", XDG_STATE_HOME: "/x" }, "/home/u")).toBe("/s");
-    expect(stateFolder({ XDG_STATE_HOME: "/x" }, "/home/u")).toBe("/x/ovis-tui");
-    expect(stateFolder({}, "/home/u")).toBe("/home/u/.local/state/ovis-tui");
+  it("is PASTIR_TUI_STATE_DIR, else pastir-tui under XDG_STATE_HOME, else under ~/.local/state", () => {
+    expect(stateFolder({ PASTIR_TUI_STATE_DIR: "/s", XDG_STATE_HOME: "/x" }, "/home/u")).toBe("/s");
+    expect(stateFolder({ XDG_STATE_HOME: "/x" }, "/home/u")).toBe("/x/pastir-tui");
+    expect(stateFolder({}, "/home/u")).toBe("/home/u/.local/state/pastir-tui");
   });
 });
 
 describe("the folder the screen offers a new workspace in", () => {
-  it("is the one `ovis tui` was typed in, as the launcher names it, else the screen's own working folder", () => {
+  it("is the one `pastir tui` was typed in, as the launcher names it, else the screen's own working folder", () => {
     expect(screenFolder({ [SCREEN_FOLDER]: "/home/me/project" }, "/install")).toBe("/home/me/project");
     expect(screenFolder({}, "/home/me/elsewhere")).toBe("/home/me/elsewhere");
     expect(screenFolder({ [SCREEN_FOLDER]: "" }, "/home/me/elsewhere")).toBe("/home/me/elsewhere");

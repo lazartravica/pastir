@@ -39,7 +39,7 @@ function fixtureSettings() {
 
 /** A real app page and local API; the injected transport cannot reach the production receiver. */
 export async function checkTelemetrySettings(browser: Browser): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "ovis-telemetry-regression-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-telemetry-regression-"));
   const serverState = join(root, "server-state");
   const telemetryState = join(root, "telemetry-state");
   const sent: TelemetryEvent[] = [];
@@ -214,5 +214,5 @@ export async function checkTelemetrySettings(browser: Browser): Promise<void> {
 
 // Focused QA entry point, e.g. `bun run check run --build bun scripts/telemetry-regression.ts`.
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-telemetry-main-", server: false, args: ["--no-sandbox", "--accept-lang=en-US"] }, ({ browser }) => checkTelemetrySettings(browser));
+  await withLiveBrowser({ tempPrefix: "pastir-telemetry-main-", server: false, args: ["--no-sandbox", "--accept-lang=en-US"] }, ({ browser }) => checkTelemetrySettings(browser));
 }

@@ -1,6 +1,6 @@
 /**
  * The front of the Chrome DevTools Protocol endpoint an agent's own browser tool (Playwright MCP, Puppeteer-based
- * servers, omowright) reaches the Ovis browser by, shared by the desktop app's built-in browser
+ * servers, omowright) reaches the Pastir browser by, shared by the desktop app's built-in browser
  * (app/electron/src/browserCdp.ts) and the browser a server runs itself (server/browser-host/): the address, the token,
  * the refusals and the CDP wire. What a connection may do there is the back's (`CdpBack`).
  *
@@ -16,10 +16,10 @@ import { dirname, join } from "node:path";
 import type { Duplex } from "node:stream";
 import { BROWSER_OWNER_FILE, BROWSER_PANE_ID, BROWSER_TOKEN_FILE } from "./browser-tools.ts";
 
-/** browser-level methods answered as done without doing anything: they only tune a browser Ovis keeps to its own rules */
+/** browser-level methods answered as done without doing anything: they only tune a browser Pastir keeps to its own rules */
 export const CDP_NOOP = new Set(["Browser.setDownloadBehavior", "Browser.grantPermissions", "Browser.resetPermissions", "Target.activateTarget", "Target.setRemoteLocations", "Browser.setWindowBounds", "Target.exposeDevToolsProtocol", "Storage.getCookies"]);
 
-/** a launch given the Ovis browser: its token's key and the pane its agent runs in now */
+/** a launch given the Pastir browser: its token's key and the pane its agent runs in now */
 export interface AgentGrant {
   grant: string;
   pane: string;
@@ -205,7 +205,7 @@ class WsConnection {
   }
 }
 
-const TAKEN_BACK = "This agent's token for the Ovis browser was taken back.";
+const TAKEN_BACK = "This agent's token for the Pastir browser was taken back.";
 
 export class CdpDoor {
   private server: Server | null = null;

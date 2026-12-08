@@ -4,56 +4,56 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { coreEnvFix, coreEnvironment, coreStartEnv, envAfterCommand, fixCoreEnvironment, forCore, loginTerminalEnv, terminalEnvFor, userTerminalEnv, withShellHook, withTerminalCommand, writeShellHooks } from "./terminal-env.ts";
 
-it("puts the desktop app's ovis command first on its terminals' PATH, once, and names it in full in OVIS_CLI", () => {
+it("puts the desktop app's pastir command first on its terminals' PATH, once, and names it in full in PASTIR_CLI", () => {
   const list = (...folders: string[]) => folders.join(delimiter);
-  const folder = join("/", "Application Support", "Ovis", "cli");
-  const OVIS_CLI = join(folder, process.platform === "win32" ? "ovis.cmd" : "ovis");
-  const base = { PATH: list("/usr/bin", "/bin"), OVIS_TERMINAL_COMMAND_DIR: folder };
-  expect(withTerminalCommand({ PATH: list("/home/me/bin", "/usr/bin") }, base)).toEqual({ PATH: list(folder, "/home/me/bin", "/usr/bin"), OVIS_CLI });
-  expect(withTerminalCommand({}, base)).toEqual({ PATH: list(folder, "/usr/bin", "/bin"), OVIS_CLI });
-  expect(withTerminalCommand({ PATH: list("/usr/bin", folder) }, base)).toEqual({ PATH: list(folder, "/usr/bin"), OVIS_CLI });
-  if (delimiter === ":") expect(coreStartEnv({ PATH: "/home/me/bin:/usr/bin", OVIS_TERMINAL_COMMAND_DIR: folder }, { PATH: "/usr/bin" })["PATH"]).toBe(`${folder}:/usr/bin:/home/me/bin`);
+  const folder = join("/", "Application Support", "Pastir", "cli");
+  const PASTIR_CLI = join(folder, process.platform === "win32" ? "pastir.cmd" : "pastir");
+  const base = { PATH: list("/usr/bin", "/bin"), PASTIR_TERMINAL_COMMAND_DIR: folder };
+  expect(withTerminalCommand({ PATH: list("/home/me/bin", "/usr/bin") }, base)).toEqual({ PATH: list(folder, "/home/me/bin", "/usr/bin"), PASTIR_CLI });
+  expect(withTerminalCommand({}, base)).toEqual({ PATH: list(folder, "/usr/bin", "/bin"), PASTIR_CLI });
+  expect(withTerminalCommand({ PATH: list("/usr/bin", folder) }, base)).toEqual({ PATH: list(folder, "/usr/bin"), PASTIR_CLI });
+  if (delimiter === ":") expect(coreStartEnv({ PATH: "/home/me/bin:/usr/bin", PASTIR_TERMINAL_COMMAND_DIR: folder }, { PATH: "/usr/bin" })["PATH"]).toBe(`${folder}:/usr/bin:/home/me/bin`);
   // an empty entry (the current folder) stays where it was
   if (delimiter === ":") expect(withTerminalCommand({ PATH: ":/usr/bin" }, base)["PATH"]).toBe(`${folder}::/usr/bin`);
   expect(withTerminalCommand({ TERM: "x" }, { PATH: "/bin" })).toEqual({ TERM: "x" });
-  expect(withTerminalCommand({ TERM: "x" }, { PATH: "/bin", OVIS_TERMINAL_COMMAND_DIR: "relative/cli" })).toEqual({ TERM: "x" });
+  expect(withTerminalCommand({ TERM: "x" }, { PATH: "/bin", PASTIR_TERMINAL_COMMAND_DIR: "relative/cli" })).toEqual({ TERM: "x" });
 });
 
-it.skipIf(process.platform === "win32")("names install.sh's ovis in OVIS_CLI, and puts its folder last where the PATH lacks it, but no other ovis there", () => {
+it.skipIf(process.platform === "win32")("names install.sh's pastir in PASTIR_CLI, and puts its folder last where the PATH lacks it, but no other pastir there", () => {
   const home = mkdtempSync(join(dir, "installed-"));
   const bin = join(home, ".local", "bin");
   mkdirSync(bin, { recursive: true });
   const base = { HOME: home, PATH: "/usr/bin:/bin" };
-  writeFileSync(join(bin, "ovis"), "#!/bin/sh\n# someone's own ovis\n");
+  writeFileSync(join(bin, "pastir"), "#!/bin/sh\n# someone's own pastir\n");
   expect(withTerminalCommand({ PATH: "/usr/bin" }, base)).toEqual({ PATH: "/usr/bin" });
-  writeFileSync(join(bin, "ovis"), "#!/bin/sh\n# ovis launcher, written by install.sh\n");
-  expect(withTerminalCommand({ PATH: "/usr/bin" }, base)).toEqual({ PATH: `/usr/bin:${bin}`, OVIS_CLI: join(bin, "ovis") });
-  expect(withTerminalCommand({ PATH: `/opt/x:${bin}:/usr/bin` }, base)).toEqual({ PATH: `/opt/x:${bin}:/usr/bin`, OVIS_CLI: join(bin, "ovis") });
+  writeFileSync(join(bin, "pastir"), "#!/bin/sh\n# pastir launcher, written by install.sh\n");
+  expect(withTerminalCommand({ PATH: "/usr/bin" }, base)).toEqual({ PATH: `/usr/bin:${bin}`, PASTIR_CLI: join(bin, "pastir") });
+  expect(withTerminalCommand({ PATH: `/opt/x:${bin}:/usr/bin` }, base)).toEqual({ PATH: `/opt/x:${bin}:/usr/bin`, PASTIR_CLI: join(bin, "pastir") });
   // the desktop app's own wins: its terminals belong to its server
-  expect(withTerminalCommand({ PATH: "/usr/bin" }, { ...base, OVIS_TERMINAL_COMMAND_DIR: "/app/cli" })).toEqual({ PATH: "/app/cli:/usr/bin", OVIS_CLI: "/app/cli/ovis" });
+  expect(withTerminalCommand({ PATH: "/usr/bin" }, { ...base, PASTIR_TERMINAL_COMMAND_DIR: "/app/cli" })).toEqual({ PATH: "/app/cli:/usr/bin", PASTIR_CLI: "/app/cli/pastir" });
 });
 
-it.skipIf(process.platform === "win32")("takes no FIFO in ovis's place for install.sh's launcher, and reads none", async () => {
+it.skipIf(process.platform === "win32")("takes no FIFO in pastir's place for install.sh's launcher, and reads none", async () => {
   const home = mkdtempSync(join(dir, "fifo-"));
   mkdirSync(join(home, ".local", "bin"), { recursive: true });
-  expect(await Bun.spawn(["mkfifo", join(home, ".local", "bin", "ovis")]).exited).toBe(0);
+  expect(await Bun.spawn(["mkfifo", join(home, ".local", "bin", "pastir")]).exited).toBe(0);
   expect(withTerminalCommand({ PATH: "/usr/bin" }, { HOME: home })).toEqual({ PATH: "/usr/bin" });
 });
 
 it.skipIf(process.platform === "win32")("gives a terminal whose login set no PATH the core's, with the command, not the server's", async () => {
   const running = { call: async () => ({}) } as never;
-  const env = terminalEnvFor(running, {}, { PATH: "/usr/bin", OVIS_TERMINAL_COMMAND_DIR: "/app/cli" }, async () => ({ PATH: "/opt/core-only/bin:/usr/bin" }));
-  expect(await env()).toEqual({ PATH: "/app/cli:/opt/core-only/bin:/usr/bin", OVIS_CLI: "/app/cli/ovis" });
+  const env = terminalEnvFor(running, {}, { PATH: "/usr/bin", PASTIR_TERMINAL_COMMAND_DIR: "/app/cli" }, async () => ({ PATH: "/opt/core-only/bin:/usr/bin" }));
+  expect(await env()).toEqual({ PATH: "/app/cli:/opt/core-only/bin:/usr/bin", PASTIR_CLI: "/app/cli/pastir" });
 });
 
-const dir = mkdtempSync(join(tmpdir(), "ovis-terminal-env-"));
+const dir = mkdtempSync(join(tmpdir(), "pastir-terminal-env-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const win = process.platform === "win32";
 
 it.skipIf(win)("starts zsh in the hook's ZDOTDIR with the person's own passed on, and gives bash the hook before their PROMPT_COMMAND", () => {
-  const env = { PATH: "/app/cli:/usr/bin", OVIS_CLI: "/app/cli/ovis" };
+  const env = { PATH: "/app/cli:/usr/bin", PASTIR_CLI: "/app/cli/pastir" };
   expect(withShellHook({ ...env, SHELL: "/bin/zsh" }, {}, "/s/zsh")).toEqual({ ...env, SHELL: "/bin/zsh", ZDOTDIR: "/s/zsh" });
-  expect(withShellHook(env, { SHELL: "/bin/zsh", ZDOTDIR: "/home/me/.config/zsh" }, "/s/zsh")).toEqual({ ...env, ZDOTDIR: "/s/zsh", OVIS_ZDOTDIR: "/home/me/.config/zsh" });
+  expect(withShellHook(env, { SHELL: "/bin/zsh", ZDOTDIR: "/home/me/.config/zsh" }, "/s/zsh")).toEqual({ ...env, ZDOTDIR: "/s/zsh", PASTIR_ZDOTDIR: "/home/me/.config/zsh" });
   const bash = withShellHook({ ...env, SHELL: "/bin/bash", PROMPT_COMMAND: "history -a" }, {}, "/s/zsh");
   expect(bash["PROMPT_COMMAND"]).toEndWith("; history -a");
   expect(withShellHook({ ...env, SHELL: "/usr/bin/fish" }, {}, "/s/zsh")).toEqual({ ...env, SHELL: "/usr/bin/fish" });
@@ -63,9 +63,9 @@ it.skipIf(win)("starts zsh in the hook's ZDOTDIR with the person's own passed on
 
 it.skipIf(win)("writes the shell hooks only as the first terminal opens, never at the server's start", async () => {
   const hooks = join(mkdtempSync(join(dir, "state-")), "shell");
-  const env = terminalEnvFor({ call: async () => ({}) } as never, {}, { PATH: "/usr/bin", SHELL: "/bin/zsh", OVIS_TERMINAL_COMMAND_DIR: "/app/cli" }, async () => null, hooks);
+  const env = terminalEnvFor({ call: async () => ({}) } as never, {}, { PATH: "/usr/bin", SHELL: "/bin/zsh", PASTIR_TERMINAL_COMMAND_DIR: "/app/cli" }, async () => null, hooks);
   expect(existsSync(hooks)).toBe(false);
-  expect(await env()).toMatchObject({ ZDOTDIR: hooks, OVIS_CLI: "/app/cli/ovis" });
+  expect(await env()).toMatchObject({ ZDOTDIR: hooks, PASTIR_CLI: "/app/cli/pastir" });
   expect(existsSync(join(hooks, ".zshenv"))).toBe(true);
 });
 
@@ -81,7 +81,7 @@ async function shellSays(argv: string[], env: Record<string, string>, typed: str
   return out.replaceAll("\r", "");
 }
 
-it.skipIf(win || !Bun.which("zsh"))("puts the ovis folder back after a .zshrc that sets PATH afresh, and zsh runs the person's files from their own ZDOTDIR", async () => {
+it.skipIf(win || !Bun.which("zsh"))("puts the pastir folder back after a .zshrc that sets PATH afresh, and zsh runs the person's files from their own ZDOTDIR", async () => {
   const home = mkdtempSync(join(dir, "zsh-home-"));
   const own = join(home, "own zdotdir");
   mkdirSync(own);
@@ -91,19 +91,19 @@ it.skipIf(win || !Bun.which("zsh"))("puts the ovis folder back after a .zshrc th
   const base = { HOME: home, PATH: "/usr/bin:/bin", TERM: "dumb", SHELL: Bun.which("zsh")! };
   const typed = 'print -r -- "P=[$PATH] RAN=[$RAN] Z=[${ZDOTDIR-none}]"';
   for (const [given, ran, zdotdir] of [[{}, "home", "none"], [{ ZDOTDIR: own }, "own", own]] as const) {
-    const env = withShellHook(withTerminalCommand({}, { ...base, OVIS_TERMINAL_COMMAND_DIR: cli }), { ...base, ...given }, hooks);
+    const env = withShellHook(withTerminalCommand({}, { ...base, PASTIR_TERMINAL_COMMAND_DIR: cli }), { ...base, ...given }, hooks);
     expect(await shellSays([base.SHELL, "-l", "-i"], { ...base, ...env }, typed)).toContain(`P=[/usr/bin:/bin:${cli}] RAN=[${ran}] Z=[${zdotdir}]`);
   }
 });
 
-it.skipIf(win || !Bun.which("bash"))("puts the ovis folder back after a .bashrc that sets PATH afresh, keeping the last status for the person's prompt code", async () => {
+it.skipIf(win || !Bun.which("bash"))("puts the pastir folder back after a .bashrc that sets PATH afresh, keeping the last status for the person's prompt code", async () => {
   const home = mkdtempSync(join(dir, "bash-home-"));
   writeFileSync(join(home, ".bash_profile"), ". ~/.bashrc\n");
   // the person's prompt code runs after what PROMPT_COMMAND had, as many .bashrc files add theirs
   writeFileSync(join(home, ".bashrc"), 'export PATH=/usr/bin:/bin\nPROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }seen=\\$?"\n');
   const cli = join(home, "app cli");
   const base = { HOME: home, PATH: "/usr/bin:/bin", TERM: "dumb", SHELL: Bun.which("bash")! };
-  const env = withShellHook(withTerminalCommand({}, { ...base, OVIS_TERMINAL_COMMAND_DIR: cli }), base, join(home, "unused"));
+  const env = withShellHook(withTerminalCommand({}, { ...base, PASTIR_TERMINAL_COMMAND_DIR: cli }), base, join(home, "unused"));
   expect(await shellSays([base.SHELL, "-l", "-i"], { ...base, ...env }, '(exit 7)\necho "P=[$PATH] SEEN=[$seen]"')).toContain(`P=[/usr/bin:/bin:${cli}] SEEN=[7]`);
 });
 /** hello of a core older than hc 0.1.20, which takes no environment on a restart */
@@ -118,14 +118,14 @@ function homeWith(profile: string): string {
 const fromAgent = (home: string) => ({
   HOME: home, PATH: "/usr/bin:/bin", SHELL: "/bin/sh", LANG: "C.UTF-8", SSH_AUTH_SOCK: join(dir, "agent.sock"),
   TERM: "dumb", COLORTERM: "", NO_COLOR: "1", AGENT_SESSION_VAR: "agent",
-  PORT: "7317", OVIS_TOKEN: "secret", HERDR_PANE_ID: "w1:p1", HC_TERMINAL_ID: "t9",
+  PORT: "7317", PASTIR_TOKEN: "secret", HERDR_PANE_ID: "w1:p1", HC_TERMINAL_ID: "t9",
 });
 
-it.skipIf(win)("gives a terminal the login shell's environment in colour, without the agent's or Ovis's own variables", async () => {
+it.skipIf(win)("gives a terminal the login shell's environment in colour, without the agent's or Pastir's own variables", async () => {
   // regression: a core an agent's shell started gave every pane its NO_COLOR, and none of the tokens the profile exports
   const env = await loginTerminalEnv({ env: fromAgent(homeWith("export GH_TOKEN=from-profile\n")), shell: "/bin/sh" });
   expect(env).toMatchObject({ GH_TOKEN: "from-profile", TERM: "xterm-256color", COLORTERM: "truecolor" });
-  for (const name of ["NO_COLOR", "SSH_AUTH_SOCK", "AGENT_SESSION_VAR", "PORT", "OVIS_TOKEN", "HERDR_PANE_ID", "HC_TERMINAL_ID", "PWD", "OLDPWD", "SHLVL", "_"]) expect(env).not.toHaveProperty(name);
+  for (const name of ["NO_COLOR", "SSH_AUTH_SOCK", "AGENT_SESSION_VAR", "PORT", "PASTIR_TOKEN", "HERDR_PANE_ID", "HC_TERMINAL_ID", "PWD", "OLDPWD", "SHLVL", "_"]) expect(env).not.toHaveProperty(name);
 });
 
 it.skipIf(win)("never hands a terminal BUN_BE_BUN, which the compiled server sets to run its own probe as Bun", async () => {
@@ -207,7 +207,7 @@ it("fits each terminal to the core as it is then, so a core restarted with anoth
 });
 
 it("reads the variables macOS's ps -wwE prints after the command line", () => {
-  const command = "/Users/u/Library/Application Support/Ovis/bin/herdr-core hold --socket /tmp/x.sock\n";
+  const command = "/Users/u/Library/Application Support/Pastir/bin/herdr-core hold --socket /tmp/x.sock\n";
   const withEnv = `${command.trimEnd()} HOME=/Users/u NO_COLOR=1 PATH=/usr/bin:/Users/u/My Tools/bin TMPDIR=/var/folders/T/\n`;
   expect(envAfterCommand(command, withEnv)).toEqual({ HOME: "/Users/u", NO_COLOR: "1", PATH: "/usr/bin:/Users/u/My Tools/bin", TMPDIR: "/var/folders/T/" });
   expect(envAfterCommand(command, command)).toEqual({});
@@ -301,7 +301,7 @@ it("finds a running core's environment wrong only where forCore patches each ter
   // an agent's `hc server start`: its NO_COLOR and its short PATH
   expect(coreEnvFix({ PATH: "/usr/bin", NO_COLOR: "1", HOME: "/home/u", AGENT: "x" }, login)).toEqual({ PATH: "/home/u/.local/bin:/usr/bin", HOME: "/home/u", AGENT: "x" });
   expect(coreEnvFix({ PATH: "/home/u/.local/bin:/usr/bin:/opt/bin", HOME: "/home/u" }, login)).toBeNull();
-  // a PATH alone is no reason to restart: the login's can differ at every read (fnm), and forCore covers Ovis's panes
+  // a PATH alone is no reason to restart: the login's can differ at every read (fnm), and forCore covers Pastir's panes
   expect(coreEnvFix({ PATH: "/usr/bin", HOME: "/home/u" }, login)).toBeNull();
   // the login's own NO_COLOR is the person's choice
   expect(coreEnvFix({ PATH: "/home/u/.local/bin:/usr/bin", NO_COLOR: "1" }, { ...login, NO_COLOR: "1" })).toBeNull();

@@ -1,11 +1,11 @@
 import { isRecord } from "../../shared/harness-tool.ts";
 
 /**
- * FAP `json_schema` (structured output): the subset of JSON Schema Ovis checks an answer against, the stricter form an
+ * FAP `json_schema` (structured output): the subset of JSON Schema Pastir checks an answer against, the stricter form an
  * agent that enforces a schema itself needs (Codex's output schema), and the answer's last JSON block.
  */
 type Json = Record<string, unknown>;
-/** where in the schema a keyword or form is not one Ovis can hold, and what it needs instead */
+/** where in the schema a keyword or form is not one Pastir can hold, and what it needs instead */
 export interface SchemaProblem { readonly path: string; readonly needs: string }
 
 /** the most bytes a schema may take: it rides on every prompt of its thread */
@@ -20,7 +20,7 @@ const COMPOSED = ["anyOf", "oneOf", "allOf"] as const;
 /** the deepest nesting a strict schema may have (OpenAI structured outputs) */
 const STRICT_DEPTH = 10;
 
-/** The first part of `schema` Ovis cannot check an answer against, or null. */
+/** The first part of `schema` Pastir cannot check an answer against, or null. */
 export function schemaProblem(schema: unknown, path = "$"): SchemaProblem | null {
   if (path === "$" && Buffer.byteLength(JSON.stringify(schema ?? null)) > SCHEMA_MAX_BYTES) return { path, needs: `a schema of at most ${SCHEMA_MAX_BYTES} bytes` };
   if (!isRecord(schema)) return { path, needs: "an object" };
@@ -48,7 +48,7 @@ export function schemaProblem(schema: unknown, path = "$"): SchemaProblem | null
 
 /**
  * The first part of `schema` an agent that enforces it strictly cannot take: the root is an object, no composition
- * keyword appears, and every object closes its properties and requires each of them. Ovis never rewrites a schema to
+ * keyword appears, and every object closes its properties and requires each of them. Pastir never rewrites a schema to
  * fit: the caller changes it.
  */
 export function strictProblem(schema: unknown, path = "$", depth = 0): SchemaProblem | null {
@@ -178,7 +178,7 @@ export function structuredAnswer(schema: Json, answer: string | null): { output:
  * so a later read that finds the answer checks it.
  */
 export function structuredOutcome(schema: Json, message: { text?: unknown; truncated?: unknown } | null): { outcome: { output: unknown } | { error: string }; keep: boolean } {
-  if (message?.truncated === true) return { outcome: { error: "The answer is longer than Ovis keeps, so its JSON block was not checked." }, keep: true };
+  if (message?.truncated === true) return { outcome: { error: "The answer is longer than Pastir keeps, so its JSON block was not checked." }, keep: true };
   const text = typeof message?.text === "string" ? message.text : null;
   return { outcome: structuredAnswer(schema, text), keep: text !== null };
 }

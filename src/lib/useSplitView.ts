@@ -9,7 +9,7 @@ import { otherPcServer } from "./relay/otherPcs.ts";
 import { serverIdOfPath, shellMode } from "./shellMode.ts";
 import { startPaneTiming } from "./deviceTimings.ts";
 
-const SELECTION_KEY = "ovis:selection";
+const SELECTION_KEY = "pastir:selection";
 /** `page`: the PC whose page of the hosted app kept it, which every PC's page shares */
 type StoredSelection = { machine_id?: string; pane_id?: string | null; page?: string };
 

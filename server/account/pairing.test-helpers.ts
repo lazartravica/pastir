@@ -87,20 +87,20 @@ export async function memberRow(account: string) {
 
 /**
  * `accountFetch`: what the PC's calls to the account service reach, given the test account service; that service
- * itself by default. `accountService`: OVIS_ACCOUNT_SERVICE_URL's value (`off` turns it off). `server`: further options
+ * itself by default. `accountService`: PASTIR_ACCOUNT_SERVICE_URL's value (`off` turns it off). `server`: further options
  * of createServer. `relayPort`: a relay the test runs on this machine (relay/bun.ts), which its relay links to and comes
  * online on, over plain ws at its `wss://` name, in place of a socket that never opens.
  */
 export async function pairingPc(options: { rows?: readonly { created_at: string }[]; accountFetch?: (request: Request, service: FakeAccountService) => Promise<Response>; accountService?: string; server?: Partial<Parameters<typeof createServer>[0]>; prepare?: (stateDir: string) => void; startRelay?: boolean; relayPort?: number; relayPass?: boolean } = {}) {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-pairing-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-pairing-"));
   const first = options.rows?.[0];
   if (first) writeFileSync(join(stateDir, "devices.json"), JSON.stringify({ gate_closed_at: first.created_at, devices: options.rows }), { mode: 0o600 });
   options.prepare?.(stateDir);
   const account = new FakeAccountService();
   const accountFetch = options.accountFetch;
   const port = options.relayPort;
-  // `relayPass`: the relay keeps a pass from the test account service, as a PC on one of Ovis's relays does
-  const pass = options.relayPass ? { accountService: "https://account.test", ovisRelays: ["wss://relay.test"],
+  // `relayPass`: the relay keeps a pass from the test account service, as a PC on one of Pastir's relays does
+  const pass = options.relayPass ? { accountService: "https://account.test", pastirRelays: ["wss://relay.test"],
     accountFetch: (request: Request) => accountFetch ? accountFetch(request, account) : account.fetch(request) } : {};
   const service = port === undefined ? new RelayService({ stateDir, relay: "wss://relay.test", app: GLOBAL_APP, connect: () => idleSocket(), ...pass })
     : new RelayService({ stateDir, relay: `wss://127.0.0.1:${port}`, app: GLOBAL_APP, connect: (url) => { const target = new URL(url); return new WebSocket(`ws://127.0.0.1:${port}${target.pathname}${target.search}`); } });
@@ -132,11 +132,11 @@ export async function pairingPc(options: { rows?: readonly { created_at: string 
   return {
     stateDir, app, closes, local, account,
     devices: app.context.services.devices,
-    /** The code of the relay tab's QR code: POST /api/relay/offer with `x-ovis-no-account-only`, on a PC an account was named for (setUpFor). */
-    tabCode: () => offered({ "x-ovis-no-account-only": "1" }),
+    /** The code of the relay tab's QR code: POST /api/relay/offer with `x-pastir-no-account-only`, on a PC an account was named for (setUpFor). */
+    tabCode: () => offered({ "x-pastir-no-account-only": "1" }),
     /** The code of an offer asked for with no header and with no pairing started first: the first-run guide's QR code, a phone's Connect another device. */
     offerCode: () => offered(),
-    /** The code `ovis pair` shows: a pairing started on this PC, carried by a relay offer asked for with no header. */
+    /** The code `pastir pair` shows: a pairing started on this PC, carried by a relay offer asked for with no header. */
     async startedCode(): Promise<string> {
       const pairing = await local("/api/devices/pair/start", { method: "POST", headers: { "x-herdr-machine": "1" }, body: {} });
       if (pairing.status !== 200) throw new Error(`No pairing was started: ${pairing.status} ${JSON.stringify(pairing.body)}`);
@@ -178,7 +178,7 @@ export async function vouchFor(pc: Pc, account: string, device: Phone, options: 
   const token = pc.account.issueToken(account);
   const call = (path: string, method: string, body: unknown) =>
     pc.account.fetch(new Request(`https://account.test${path}`, { method, headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }));
-  const listed = await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" });
+  const listed = await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.pastir.invalid" });
   if (!listed.ok) throw new Error(`The PC was not listed: ${listed.status} ${await listed.text()}`);
   const posted = await call("/v1/admissions", "POST", { server_id: identity.server_id, label: "Phone", key: device.spki, ...(options.quiet === undefined ? {} : { quiet: options.quiet }) });
   if (!posted.ok) throw new Error(`The admission was refused: ${posted.status} ${await posted.text()}`);

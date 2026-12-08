@@ -8,11 +8,11 @@ import { join } from "node:path";
 import { createServer } from "../index.ts";
 import { coreConnection, hcMachine, setRuntime, startRuntime } from "./runtime.ts";
 
-const stateDir = process.env["OVIS_HC_MACHINE_STATE"];
+const stateDir = process.env["PASTIR_HC_MACHINE_STATE"];
 if (hcMachine() === null || !stateDir) throw new Error("machine-entry.ts runs only as machine-bridge.ts starts it");
 setRuntime("herdr-core");
 // the adapter's socket in a short folder of its own: under a long state folder its path would pass a unix socket's limit
-const socketDir = mkdtempSync(join(tmpdir(), "ovis-hc-"));
+const socketDir = mkdtempSync(join(tmpdir(), "pastir-hc-"));
 const core = await startRuntime(socketDir);
 const token = randomBytes(32).toString("hex");
 // that machine's files are not on this disk: nothing here reads or makes them for it, the core reads them there

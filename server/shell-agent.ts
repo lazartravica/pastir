@@ -55,13 +55,13 @@ const isExecutableFile = (path: string): boolean => {
   } catch { return false; }
 };
 
-const LOGIN_PATH_START = "__OVIS_LOGIN_PATH__";
-const LOGIN_PATH_END = "__OVIS_LOGIN_PATH_END__";
+const LOGIN_PATH_START = "__PASTIR_LOGIN_PATH__";
+const LOGIN_PATH_END = "__PASTIR_LOGIN_PATH_END__";
 /** The fixed text the login shell runs: no request's kind or argument is ever part of it. printenv prints PATH joined by `:` in fish too. */
 const LOGIN_PATH_SCRIPT = `printf '\\n%s\\n' ${LOGIN_PATH_START}; printenv PATH; printf '%s\\n' ${LOGIN_PATH_END}`;
-const ALIASES_START = "__OVIS_ALIASES__";
-const ALIASES_END = "__OVIS_ALIASES_END__";
-const ALIAS_NAME = "__OVIS_ALIAS__";
+const ALIASES_START = "__PASTIR_ALIASES__";
+const ALIASES_END = "__PASTIR_ALIASES_END__";
+const ALIAS_NAME = "__PASTIR_ALIAS__";
 /** The agents' fixed names (the catalog's binaries) an interactive shell is asked for an alias of (#3727). */
 const CATALOG_NAMES = [...new Set(AGENT_CATALOG.flatMap((entry) => entry.detect.binaries))];
 /**
@@ -70,8 +70,8 @@ const CATALOG_NAMES = [...new Set(AGENT_CATALOG.flatMap((entry) => entry.detect.
  */
 const aliasScript = (names: readonly string[]): string =>
   `printf '%s\\n' ${ALIASES_START}; ${names.map((name) => `printf '%s\\n' '${ALIAS_NAME} ${name}'; alias ${name} || true; `).join("")}printf '%s\\n' ${ALIASES_END}`;
-const LOGIN_ENV_START = "__OVIS_LOGIN_ENV__";
-const LOGIN_ENV_END = "__OVIS_LOGIN_ENV_END__";
+const LOGIN_ENV_START = "__PASTIR_LOGIN_ENV__";
+const LOGIN_ENV_END = "__PASTIR_LOGIN_ENV_END__";
 /**
  * The same for the whole environment, printed as JSON by this server's own runtime: `env` prints one
  * `NAME=value` per line, which a value holding a newline or an exported bash function
@@ -148,9 +148,9 @@ export interface LoginPathProbe {
 /**
  * Set in the environment of every shell agentPathProbe runs: a profile line that starts something
  * that outlives the shell (`eval "$(ssh-agent -s)"`, `tmux new -d`) can skip it there:
- * `[ -n "$OVIS_PATH_PROBE" ] || eval "$(ssh-agent -s)"`.
+ * `[ -n "$PASTIR_PATH_PROBE" ] || eval "$(ssh-agent -s)"`.
  */
-export const PATH_PROBE_MARKER = "OVIS_PATH_PROBE";
+export const PATH_PROBE_MARKER = "PASTIR_PATH_PROBE";
 
 /**
  * A shell SIGKILL cannot end (blocked in the kernel, say on a hung home) is answered for `graceMs`

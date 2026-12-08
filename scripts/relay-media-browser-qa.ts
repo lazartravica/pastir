@@ -91,7 +91,7 @@ export async function relayMediaQa(tree: RelayServerTree): Promise<void> {
     const attack = (id: string): string => `(async () => {
       if (document.body) document.body.dataset.ran = "1";
       const result = {};
-      try { indexedDB.open("ovis-relay"); result.indexedDB = "allowed"; } catch (e) { result.indexedDB = e.name; }
+      try { indexedDB.open("pastir-relay"); result.indexedDB = "allowed"; } catch (e) { result.indexedDB = e.name; }
       try { void parent.document.body; result.parent = "allowed"; } catch (e) { result.parent = e.name; }
       try { top.location.hash = "untrusted-navigation"; result.top = "allowed"; } catch (e) { result.top = e.name; }
       try { await fetch(${JSON.stringify(`/s/${id}/~/api/fs/file?path=/etc/hostname`)}); result.fetch = "allowed"; } catch (e) { result.fetch = e.name; }
@@ -175,7 +175,7 @@ export async function relayMediaQa(tree: RelayServerTree): Promise<void> {
       await ctx.routeWebSocket(/^wss:\/\/relay\.test\//, (ws) => relayBrowserSocket(ws, () => relayAddress(ws.url())));
       await ctx.addInitScript(({ blob }) => {
         if (window !== window.top) return;
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" }));
         if (blob) Reflect.deleteProperty(Navigator.prototype, "serviceWorker");
         const results: unknown[] = [];
         Object.defineProperty(window, "isolationResults", { value: results });
@@ -186,7 +186,7 @@ export async function relayMediaQa(tree: RelayServerTree): Promise<void> {
         if (!blob) {
           const post = ServiceWorker.prototype.postMessage;
           ServiceWorker.prototype.postMessage = function (...args) {
-            if (args[0]?.type === "ovis-relay-resources-v1") {
+            if (args[0]?.type === "pastir-relay-resources-v1") {
               Object.defineProperty(window, "resourceProbed", { configurable: true, value: true });
               dispatchEvent(new Event("resource-probe"));
             }
@@ -484,7 +484,7 @@ export async function relayMediaQa(tree: RelayServerTree): Promise<void> {
           await page.evaluate((html) => {
             const frame = document.createElement("iframe");
             frame.sandbox.add("allow-scripts");
-            frame.onload = () => { frame.onload = null; frame.contentWindow?.postMessage({ type: "ovis-render", html, scripts: true }, "*"); };
+            frame.onload = () => { frame.onload = null; frame.contentWindow?.postMessage({ type: "pastir-render", html, scripts: true }, "*"); };
             frame.src = `${location.pathname}~render`;
             document.body.append(frame);
           }, `<!doctype html><body>${svg}</body>`);

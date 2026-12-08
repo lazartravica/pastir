@@ -154,7 +154,7 @@ describe("a Letta pane's status in the hub, where no report gives one", () => {
     expect(h.last().status).toBe("blocked");
   });
 
-  it("keeps tracking a pane through a replay after a gap, which carries Ovis's own Letta status, not a report", async () => {
+  it("keeps tracking a pane through a replay after a gap, which carries Pastir's own Letta status, not a report", async () => {
     core();
     const store = join(root, "letta-store-replay");
     const agent = "agent-local-d";

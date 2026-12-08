@@ -10,7 +10,7 @@ import { adoptLegacyDir, defaultStateDir, linkLegacyRegistry, moveLegacyStateDir
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 const configHome = (): string => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-state-dir-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-state-dir-"));
   roots.push(root);
   return root;
 };
@@ -31,7 +31,7 @@ describe("the state dir from before the rename", () => {
   it("moves the old dir even when a retired restamp marker names the destination", () => {
     const config = configHome();
     const legacy = withDevices(join(config, "herdr-web-ui"));
-    const next = join(config, "ovis");
+    const next = join(config, "pastir");
     writeFileSync(join(legacy, "restamp-participant.json"), JSON.stringify({ origin: next, digest: "a".repeat(64) }));
     adoptLegacyDir(legacy, next);
     expect(lstatSync(legacy).isSymbolicLink()).toBe(true);
@@ -41,7 +41,7 @@ describe("the state dir from before the rename", () => {
   it("keeps an installed supervisor on its checkout and port's state when both names hold files", () => {
     const config = configHome();
     const root = join(config, "checkout");
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     const legacy = withDevices(join(config, "herdr-web-ui"));
     writeFileSync(join(legacy, "devices.json"), "{\"paired\":2}");
     const port = 7317;
@@ -54,15 +54,15 @@ describe("the state dir from before the rename", () => {
     expect(readFileSync(join(legacy, "devices.json"), "utf8")).toBe("{\"paired\":2}");
     expect(defaultStateDir({ XDG_CONFIG_HOME: config }, { ...supervisor, port: port + 1 })).toBe(legacy);
     expect(defaultStateDir({ XDG_CONFIG_HOME: config }, { ...supervisor, root: join(config, "other") })).toBe(legacy);
-    expect(defaultStateDir({ XDG_CONFIG_HOME: config, OVIS_STATE_DIR: "/srv/ovis" }, supervisor)).toBe("/srv/ovis");
+    expect(defaultStateDir({ XDG_CONFIG_HOME: config, PASTIR_STATE_DIR: "/srv/pastir" }, supervisor)).toBe("/srv/pastir");
   });
 
   it("is not the state when it holds only the bridge registry, and is linked to the new dir for older launchers", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     const legacy = withRegistry(join(config, "herdr-web-ui"));
     expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(next);
-    moveLegacyStateDir({ XDG_CONFIG_HOME: config, OVIS_STATE_DIR: next });
+    moveLegacyStateDir({ XDG_CONFIG_HOME: config, PASTIR_STATE_DIR: next });
     expect(lstatSync(legacy).isSymbolicLink()).toBe(true);
     expect(realpathSync(legacy)).toBe(realpathSync(next));
     expect(readFileSync(join(legacy, "bridges", "local.json"), "utf8")).toBe("{\"port\":7317}");
@@ -73,7 +73,7 @@ describe("the state dir from before the rename", () => {
 
   it("joins a registry left in the new dir by a link that did not finish, the old name's files winning", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     mkdirSync(join(next, "bridges"));
     writeFileSync(join(next, "bridges", "local.json"), "{\"port\":1}");
     const legacy = withRegistry(join(config, "herdr-web-ui"));
@@ -85,16 +85,16 @@ describe("the state dir from before the rename", () => {
 
   it("is left alone by a process told to use a dir apart from the default ones", () => {
     const config = configHome();
-    withDevices(join(config, "ovis"));
+    withDevices(join(config, "pastir"));
     const legacy = withRegistry(join(config, "herdr-web-ui"));
-    moveLegacyStateDir({ XDG_CONFIG_HOME: config, OVIS_STATE_DIR: join(config, "elsewhere") });
+    moveLegacyStateDir({ XDG_CONFIG_HOME: config, PASTIR_STATE_DIR: join(config, "elsewhere") });
     expect(lstatSync(legacy).isDirectory()).toBe(true);
     expect(readFileSync(join(legacy, "bridges", "local.json"), "utf8")).toBe("{\"port\":7317}");
   });
 
   it("moves nothing where the link cannot be made", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     const legacy = withRegistry(join(config, "herdr-web-ui"));
     const denied = spyOn(fs, "symlinkSync").mockImplementation(() => { throw Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" }); });
     const said = spyOn(console, "error").mockImplementation(() => {});
@@ -107,7 +107,7 @@ describe("the state dir from before the rename", () => {
 
   it("keeps the old name a dir of its own when the link cannot take it at the end", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     const legacy = withRegistry(join(config, "herdr-web-ui"));
     const rename = fs.renameSync;
     const denied = spyOn(fs, "renameSync").mockImplementation((from, to) => {
@@ -132,7 +132,7 @@ describe("the state dir from before the rename", () => {
 
   it("finishes a link that a process made and stopped before it took the old name", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     mkdirSync(join(next, "bridges"));
     const legacy = join(config, "herdr-web-ui");
     // left by a process that is gone: no pid that high runs
@@ -145,7 +145,7 @@ describe("the state dir from before the rename", () => {
 
   it("keeps the old name a dir of its own when an interrupted link cannot take it either", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     writeFileSync(join(next, "devices.json"), JSON.stringify({ gate_closed_at: "2026-10-25T05:20:00.000Z", devices: [] }));
     mkdirSync(join(next, "bridges"));
     const legacy = join(config, "herdr-web-ui");
@@ -169,7 +169,7 @@ describe("the state dir from before the rename", () => {
 
   it("waits while a bridge registered under the old name runs", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     const legacy = withRegistry(join(config, "herdr-web-ui"));
     writeFileSync(join(legacy, "bridges", "remote.json"), JSON.stringify({ pid: process.ppid }));
     linkLegacyRegistry(legacy, next);
@@ -179,7 +179,7 @@ describe("the state dir from before the rename", () => {
 
   it("takes in what a writer put back under the old name while the registry moved", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     const legacy = withRegistry(join(config, "herdr-web-ui"));
     const rename = fs.renameSync;
     const writer = spyOn(fs, "renameSync").mockImplementation((from, to) => {
@@ -196,7 +196,7 @@ describe("the state dir from before the rename", () => {
 
   it("merges a bridge's state dir held under both names by a move that did not finish", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     mkdirSync(join(next, "bridges", "remote.json.state"), { recursive: true });
     writeFileSync(join(next, "bridges", "remote.json.state", "preferences.json"), "{\"language\":\"ko\"}");
     const legacy = join(config, "herdr-web-ui");
@@ -210,7 +210,7 @@ describe("the state dir from before the rename", () => {
 
   it("is linked when it holds only the merge's copies of the new dir's files and its backups", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     writeFileSync(join(next, "state-merge.json"), "{\"seq\":2}");
     const legacy = withRegistry(join(config, "herdr-web-ui"));
     for (const name of ["devices.json", "state-merge.json"]) writeFileSync(join(legacy, name), readFileSync(join(next, name)));
@@ -225,7 +225,7 @@ describe("the state dir from before the rename", () => {
 
   it("stays a dir of its own while a copy differs from the new dir's file", () => {
     const config = configHome();
-    const next = withDevices(join(config, "ovis"));
+    const next = withDevices(join(config, "pastir"));
     const legacy = withRegistry(join(config, "herdr-web-ui"));
     writeFileSync(join(legacy, "devices.json"), "{\"paired\":2}");
     linkLegacyRegistry(legacy, next);
@@ -234,12 +234,12 @@ describe("the state dir from before the rename", () => {
     expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(legacy);
   });
 
-  it("leaves the registry alone without a new dir, under OVIS_STATE_DIR", () => {
+  it("leaves the registry alone without a new dir, under PASTIR_STATE_DIR", () => {
     const config = configHome();
     const legacy = withRegistry(join(config, "herdr-web-ui"));
-    moveLegacyStateDir({ XDG_CONFIG_HOME: config, OVIS_STATE_DIR: "/srv/ovis" });
+    moveLegacyStateDir({ XDG_CONFIG_HOME: config, PASTIR_STATE_DIR: "/srv/pastir" });
     expect(lstatSync(legacy).isDirectory()).toBe(true);
-    expect(existsSync(join(config, "ovis"))).toBe(false);
+    expect(existsSync(join(config, "pastir"))).toBe(false);
   });
 
   it("stays where it is until its owner moves it, so resolving the dir never moves anything", () => {
@@ -247,16 +247,16 @@ describe("the state dir from before the rename", () => {
     withDevices(join(config, "herdr-web-ui"));
     expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(join(config, "herdr-web-ui"));
     expect(lstatSync(join(config, "herdr-web-ui")).isDirectory()).toBe(true);
-    expect(existsSync(join(config, "ovis"))).toBe(false);
+    expect(existsSync(join(config, "pastir"))).toBe(false);
   });
 
   it("moves to its new name, leaving a link at the old name, and a second move changes nothing", () => {
     const config = configHome();
     withDevices(join(config, "herdr-web-ui"));
-    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "ovis"));
-    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "ovis"));
-    expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(join(config, "ovis"));
-    expect(readFileSync(join(config, "ovis", "devices.json"), "utf8")).toBe("{\"paired\":1}");
+    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "pastir"));
+    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "pastir"));
+    expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(join(config, "pastir"));
+    expect(readFileSync(join(config, "pastir", "devices.json"), "utf8")).toBe("{\"paired\":1}");
     expect(lstatSync(join(config, "herdr-web-ui")).isSymbolicLink()).toBe(true);
     expect(readFileSync(join(config, "herdr-web-ui", "devices.json"), "utf8")).toBe("{\"paired\":1}");
   });
@@ -266,7 +266,7 @@ describe("the state dir from before the rename", () => {
     const elsewhere = withDevices(join(config, "elsewhere"));
     symlinkSync(elsewhere, join(config, "herdr-web-ui"));
     expect(readFileSync(join(defaultStateDir({ XDG_CONFIG_HOME: config }), "devices.json"), "utf8")).toBe("{\"paired\":1}");
-    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "ovis"));
+    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "pastir"));
     expect(readFileSync(join(defaultStateDir({ XDG_CONFIG_HOME: config }), "devices.json"), "utf8")).toBe("{\"paired\":1}");
     expect(readFileSync(join(elsewhere, "devices.json"), "utf8")).toBe("{\"paired\":1}");
   });
@@ -274,20 +274,20 @@ describe("the state dir from before the rename", () => {
   it("is not left behind for an empty new dir", () => {
     const config = configHome();
     withDevices(join(config, "herdr-web-ui"));
-    mkdirSync(join(config, "ovis"));
+    mkdirSync(join(config, "pastir"));
     expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(join(config, "herdr-web-ui"));
-    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "ovis"));
+    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "pastir"));
     expect(readFileSync(join(defaultStateDir({ XDG_CONFIG_HOME: config }), "devices.json"), "utf8")).toBe("{\"paired\":1}");
   });
 
   it("stays in use, and says so, when the new dir already holds other files", () => {
     const config = configHome();
     withDevices(join(config, "herdr-web-ui"));
-    mkdirSync(join(config, "ovis"));
-    writeFileSync(join(config, "ovis", "other.json"), "{}");
+    mkdirSync(join(config, "pastir"));
+    writeFileSync(join(config, "pastir", "other.json"), "{}");
     const said = spyOn(console, "error").mockImplementation(() => {});
     try {
-      adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "ovis"));
+      adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "pastir"));
       expect(said).toHaveBeenCalledTimes(1);
     } finally { said.mockRestore(); }
     expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(join(config, "herdr-web-ui"));
@@ -296,15 +296,15 @@ describe("the state dir from before the rename", () => {
 
   it("is not created for a fresh install", () => {
     const config = configHome();
-    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "ovis"));
-    expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(join(config, "ovis"));
+    adoptLegacyDir(join(config, "herdr-web-ui"), join(config, "pastir"));
+    expect(defaultStateDir({ XDG_CONFIG_HOME: config })).toBe(join(config, "pastir"));
     expect(existsSync(join(config, "herdr-web-ui"))).toBe(false);
   });
 
-  it("is moved once per process, and not at all under OVIS_STATE_DIR", () => {
+  it("is moved once per process, and not at all under PASTIR_STATE_DIR", () => {
     const [skipped, first, later] = [configHome(), configHome(), configHome()];
     for (const config of [skipped, first, later]) withDevices(join(config, "herdr-web-ui"));
-    moveLegacyStateDir({ XDG_CONFIG_HOME: skipped, OVIS_STATE_DIR: "/srv/ovis" });
+    moveLegacyStateDir({ XDG_CONFIG_HOME: skipped, PASTIR_STATE_DIR: "/srv/pastir" });
     moveLegacyStateDir({ XDG_CONFIG_HOME: first });
     moveLegacyStateDir({ XDG_CONFIG_HOME: later });
     expect(lstatSync(join(skipped, "herdr-web-ui")).isDirectory()).toBe(true);
@@ -312,10 +312,10 @@ describe("the state dir from before the rename", () => {
     expect(lstatSync(join(later, "herdr-web-ui")).isDirectory()).toBe(true);
   });
 
-  it("gives way to OVIS_STATE_DIR", () => {
+  it("gives way to PASTIR_STATE_DIR", () => {
     const config = configHome();
     withDevices(join(config, "herdr-web-ui"));
-    expect(defaultStateDir({ XDG_CONFIG_HOME: config, OVIS_STATE_DIR: "/srv/ovis" })).toBe("/srv/ovis");
+    expect(defaultStateDir({ XDG_CONFIG_HOME: config, PASTIR_STATE_DIR: "/srv/pastir" })).toBe("/srv/pastir");
   });
 });
 
@@ -329,7 +329,7 @@ describe("a state dir reached through a symlink", () => {
     const home = join(base, "home");
     symlinkSync(volume, home);
     const config = join(home, ".config");
-    const next = join(config, "ovis");
+    const next = join(config, "pastir");
     const root = join(base, "checkout");
     const port = 7317;
     const release = join(updateStateDir(root, port, next), "release-next");

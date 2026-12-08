@@ -83,7 +83,7 @@ export class AgentChanges {
         if (!sameSeen(before, next)) { this.seen.set(key, next); changed = true; }
         at = next.at;
       }
-      // a remote PC's own Ovis may name a time of its clock: only this server's is told
+      // a remote PC's own Pastir may name a time of its clock: only this server's is told
       if (pane.changed_at === at) return pane;
       panesChanged = true;
       const { changed_at: _theirs, ...own } = pane;

@@ -31,7 +31,7 @@ it("offers only PCs whose account join completed or whose mailbox has checked in
     const key = generateKeyPair().publicKey;
     const at = new Date().toISOString();
     return {
-      server_id: deriveServerId(key), public_key: bytesToHex(key), relay: "wss://relay.ovis.sh",
+      server_id: deriveServerId(key), public_key: bytesToHex(key), relay: "wss://relay.pastir.invalid",
       label: name, added_at: at, last_seen_at: seen ? at : null, completed_at: completed ? at : null,
       admitted_at: at, new_until: null,
     };
@@ -48,7 +48,7 @@ it("does not offer a directory PC with malformed check-in timestamps", async () 
   const pcs = ["", "not a date", "0", "2026-02-30T00:00:00.000Z"].map((timestamp) => {
     const key = generateKeyPair().publicKey;
     return {
-      server_id: deriveServerId(key), public_key: bytesToHex(key), relay: "wss://relay.ovis.sh",
+      server_id: deriveServerId(key), public_key: bytesToHex(key), relay: "wss://relay.pastir.invalid",
       label: `PC (${timestamp})`, added_at: new Date().toISOString(), last_seen_at: timestamp,
       completed_at: null,
     };
@@ -64,7 +64,7 @@ it("admits under the sign-in stored now when the page signed in again to the acc
   expect(await source.list()).toMatchObject({ account: "acct" });
   // signed out and in again to the same account: the retry the sidebar makes then needs no new read of the list
   account.store(session("acct", 2));
-  await source.admit("a".repeat(32), "Ovis on desk", "key");
+  await source.admit("a".repeat(32), "Pastir on desk", "key");
   expect(account.admitted).toEqual(["r-2"]);
 });
 
@@ -74,7 +74,7 @@ it("admits nothing once the page is signed in to another account, or to none: th
   await source.list();
   for (const now of [session("other", 3), undefined]) {
     account.store(now);
-    await expect(source.admit("a".repeat(32), "Ovis on desk", "key")).rejects.toBeInstanceOf(SignedOutError);
+    await expect(source.admit("a".repeat(32), "Pastir on desk", "key")).rejects.toBeInstanceOf(SignedOutError);
   }
   expect(account.admitted).toEqual([]);
 });
@@ -85,6 +85,6 @@ it("carries an unreadable new-PC window from the account service to the sidebar"
   const store = memoryAccountStore();
   await store.set("session", session("acct", 1));
   const account = new AccountService({ store, fetch: async () => Response.json({ pcs: [{ server_id: deriveServerId(key), public_key: bytesToHex(key),
-    label: "Desk", relay: "wss://relay.ovis.sh", added_at: at, last_seen_at: at, completed_at: at, new_until: "unreadable" }] }) });
+    label: "Desk", relay: "wss://relay.pastir.invalid", added_at: at, last_seen_at: at, completed_at: at, new_until: "unreadable" }] }) });
   expect((await signedInAccount(account).list())?.pcs).toMatchObject([{ new_until_unreadable: true }]);
 });

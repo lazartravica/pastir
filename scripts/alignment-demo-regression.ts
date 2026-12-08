@@ -19,7 +19,7 @@ async function meterLayout(row: Locator): Promise<boolean> {
   });
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-alignment-", prefix: "/" }, async ({ baseUrl, evidence, newContext }) => {
+await withDemoBrowser({ tempPrefix: "pastir-alignment-", prefix: "/" }, async ({ baseUrl, evidence, newContext }) => {
   const failures: string[] = [];
   const repetitions = Number(process.env.UI_ALIGNMENT_REPEAT ?? 1);
   const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.5;
@@ -36,7 +36,7 @@ await withDemoBrowser({ tempPrefix: "ovis-alignment-", prefix: "/" }, async ({ b
       });
       try {
         await context.addInitScript((theme) => {
-          localStorage.setItem("ovis:settings", JSON.stringify({
+          localStorage.setItem("pastir:settings", JSON.stringify({
             language: "en", theme, showUsage: true, usageCount: "left", sidebarRows: "two", statusIndicators: "dots",
           }));
         }, theme);

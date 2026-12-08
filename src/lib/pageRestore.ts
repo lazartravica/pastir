@@ -15,7 +15,7 @@ function setRefusals(next: number): void { refusals = next; for (const watch of 
 /**
  * A page WebKit kept whole in its back/forward cache and shows again (pageshow, persisted): in the phone app nothing it
  * waits on will come, whatever its sockets say, because Capacitor drops every native listener as a navigation starts
- * (WebViewDelegationHandler → CapacitorBridge.reset) and OvisDirect closes the page's direct sockets as it is left. So it
+ * (WebViewDelegationHandler → CapacitorBridge.reset) and PastirDirect closes the page's direct sockets as it is left. So it
  * loads again, once what it holds in memory alone is in storage (`handOver`, PaneLifetimes.carry, as when the app
  * replaces a page) or it holds none. When storage refuses it, the page stays as it is, its text in its fields, and waits
  * for the person (restoreHeld, retryRestore). In a browser the transports reconnect in place (lib/ws.ts,

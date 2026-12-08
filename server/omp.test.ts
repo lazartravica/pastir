@@ -48,7 +48,7 @@ it("keeps a process's sessions where its profile puts them, and nowhere it canno
 });
 
 it("sees herdr's omp integration wherever omp loads extensions from, and only there", () => {
-  const home = mkdtempSync(join(tmpdir(), "ovis-omp-integration-"));
+  const home = mkdtempSync(join(tmpdir(), "pastir-omp-integration-"));
   try {
     const install = (...dir: string[]) => {
       mkdirSync(join(home, ...dir), { recursive: true });

@@ -34,7 +34,7 @@ export class MessageQueueStore {
   /** Another herdr took the PC's pane IDs: its queues are read again from where they now are. */
   forget(machineId: string): void {
     for (const [owner, messages] of [...this.queues]) {
-      const pane = paneStateKey(`ovis:queue:${owner}`);
+      const pane = paneStateKey(`pastir:queue:${owner}`);
       if (pane?.machineId !== machineId) continue;
       if (this.unsaved.has(owner)) paneLifetimes.keepAll(machineId, pane.paneId, "pending", messages.map((message) => ({ text: message.text, agentOnly: false, messageId: message.id })));
       this.queues.delete(owner);
@@ -47,7 +47,7 @@ export class MessageQueueStore {
   refresh(owner: string): void {
     if (this.unsaved.has(owner)) return;
     try {
-      const raw = this.storage().getItem(`ovis:queue:${owner}`);
+      const raw = this.storage().getItem(`pastir:queue:${owner}`);
       if (this.saved.has(owner) && raw === this.saved.get(owner)) return;
       this.queues.delete(owner);
       this.read(owner);
@@ -59,7 +59,7 @@ export class MessageQueueStore {
     const cached = this.queues.get(owner);
     if (cached) return cached;
     let raw: string | null = null;
-    try { raw = this.storage().getItem(`ovis:queue:${owner}`); } catch { /* private mode */ }
+    try { raw = this.storage().getItem(`pastir:queue:${owner}`); } catch { /* private mode */ }
     let messages: HeldMessage[] = raw ? [{ id: newId(), text: raw }] : [];
     try {
       const data = JSON.parse(raw ?? "null");
@@ -81,7 +81,7 @@ export class MessageQueueStore {
   private write(owner: string, messages: HeldMessage[]): void {
     this.queues.set(owner, messages);
     try {
-      const key = `ovis:queue:${owner}`;
+      const key = `pastir:queue:${owner}`;
       const raw = messages.length ? JSON.stringify({ version: 1, messages }) : null;
       if (raw !== null) this.storage().setItem(key, raw);
       else this.storage().removeItem(key);
@@ -111,7 +111,7 @@ paneLifetimes.onRetire((machineId) => messageQueues.forget(machineId));
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
-    const prefix = "ovis:queue:";
+    const prefix = "pastir:queue:";
     if (event.key?.startsWith(prefix)) messageQueues.refresh(event.key.slice(prefix.length));
   });
 }

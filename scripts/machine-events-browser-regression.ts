@@ -6,10 +6,10 @@ import { join } from "node:path";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 
 const TABS = 8;
-const previous = process.env["OVIS_MACHINE_EVENTS_WS"];
-delete process.env["OVIS_MACHINE_EVENTS_WS"];
+const previous = process.env["PASTIR_MACHINE_EVENTS_WS"];
+delete process.env["PASTIR_MACHINE_EVENTS_WS"];
 try {
-  await withLiveBrowser({ tempPrefix: "ovis-machine-browser-", server: { sidecar: false } }, async ({ browser, origin: base }) => {
+  await withLiveBrowser({ tempPrefix: "pastir-machine-browser-", server: { sidecar: false } }, async ({ browser, origin: base }) => {
     const context = await browser.newContext();
     try {
       let sse = 0;
@@ -52,11 +52,11 @@ try {
         (window as unknown as { machineEventTest: { preference: number } }).machineEventTest.preference === revision, revision)));
       const report = { tabs: pages.length, sseRequests: sse, preferenceRevisionDeliveredToAll: revision, healthMaxMs: Math.round(Math.max(...latencies)) };
       console.log(JSON.stringify(report));
-      writeFileSync(process.env["MACHINE_EVENTS_REPORT"] ?? join(tmpdir(), "ovis-machine-events-browser-report.json"), JSON.stringify(report, null, 2));
+      writeFileSync(process.env["MACHINE_EVENTS_REPORT"] ?? join(tmpdir(), "pastir-machine-events-browser-report.json"), JSON.stringify(report, null, 2));
     } finally {
       await context.close();
     }
   });
 } finally {
-  if (previous === undefined) delete process.env["OVIS_MACHINE_EVENTS_WS"]; else process.env["OVIS_MACHINE_EVENTS_WS"] = previous;
+  if (previous === undefined) delete process.env["PASTIR_MACHINE_EVENTS_WS"]; else process.env["PASTIR_MACHINE_EVENTS_WS"] = previous;
 }

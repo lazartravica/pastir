@@ -63,7 +63,7 @@ describe.skipIf(process.platform === "win32")("status-line lock", () => {
   });
 
   function setup() {
-    const home = fs.mkdtempSync(join(tmpdir(), "ovis-statusline-lock-"));
+    const home = fs.mkdtempSync(join(tmpdir(), "pastir-statusline-lock-"));
     const config = join(home, ".claude");
     fs.mkdirSync(config);
     fs.writeFileSync(join(config, "settings.json"), ORIGINAL);

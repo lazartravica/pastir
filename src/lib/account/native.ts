@@ -1,7 +1,7 @@
 /**
- * Signing in from the phone app (app/ios/App/App/OvisAuthPlugin.swift, app/android/.../OvisAuthPlugin.java).
+ * Signing in from the phone app (app/ios/App/App/PastirAuthPlugin.swift, app/android/.../PastirAuthPlugin.java).
  * GitHub, and Apple on Android, open in the system's sign-in sheet or browser and come back to
- * ovis://account/callback; the page finishes with the PKCE verifier it kept, as in a browser. On
+ * pastir://account/callback; the page finishes with the PKCE verifier it kept, as in a browser. On
  * iOS, Sign in with Apple runs natively: Apple signs the SHA-256 of a random nonce into its
  * identity token, and the account service checks the nonce itself against it (`apple_id_token`).
  * Adding Apple on iOS uses the sheet instead: the link token goes through the redirect flow.
@@ -12,8 +12,8 @@ import { AccountService, AccountServiceError, requestToken } from "./service.ts"
 import { beginSignIn, finishIssuedSignIn, finishOwnSignIn, SignInError, takePendingSignIn, type FinishOptions, type SignInPurpose } from "./signin.ts";
 import type { AccountProvider, AccountSession, AccountStore, LinkSignIn } from "./store.ts";
 
-export const AUTH_PLUGIN = "OvisAuth";
-export const NATIVE_REDIRECT = "ovis://account/callback";
+export const AUTH_PLUGIN = "PastirAuth";
+export const NATIVE_REDIRECT = "pastir://account/callback";
 
 export function nativeSignInAvailable(): boolean {
   return hasNativePlugin(AUTH_PLUGIN);

@@ -128,7 +128,7 @@ export function useWindowPcTunnels({ enabled, publicKey, store, reread }: Window
       // an opened PC's roster deadline: a window PC with no good roster (its herdr away or hung, or none listed) by then
       // fails as `pc-unresponsive`, is closed on the server, and waits for Check again (pcHub windowCanOffer). Only each
       // open's first roster is waited for: after it, the window PC's state is the server's connection to the PC (a
-      // laptop waking, the PC restarting Ovis), which the server reconnects on its own (`rostered`)
+      // laptop waking, the PC restarting Pastir), which the server reconnects on its own (`rostered`)
       const rosterDeadlines = new Map<string, ReturnType<typeof setTimeout>>();
       const rostered = new Set<string>();
       // tunnels this key offered before a window reload, resumed with no open of this window's: the server reconnects

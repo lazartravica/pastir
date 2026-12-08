@@ -62,7 +62,7 @@ async function listedByDeviceCode(pc = newPc()): Promise<{ serverId: string; pub
   const token = fake.issueToken(ACCOUNT, { device: true });
   const response = await fake.fetch(`${ORIGIN}/v1/pcs/${pc.serverId}`, {
     method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ label: "Desk", public_key: pc.publicKey, relay: "wss://relay.ovis.sh" }),
+    body: JSON.stringify({ label: "Desk", public_key: pc.publicKey, relay: "wss://relay.pastir.invalid" }),
   });
   expect(response.ok).toBe(true);
   return { ...pc, listing: fake.pcs(ACCOUNT).find((row) => row.server_id === pc.serverId)!.listing_id! };
@@ -180,12 +180,12 @@ describe("a sign-in's key proof for adding a PC", () => {
     const key = await registerKey(session);
     now += 30 * DAY;
     const pc = newPc();
-    await service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.ovis.sh" }, undefined, undefined, { prove: true });
+    await service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.pastir.invalid" }, undefined, undefined, { prove: true });
     const [listed] = sent.filter((each) => each.method === "PUT");
     expect(await provedBy(key, listed!.body!.key_proof, "list", pc.serverId, "")).toBe(true);
     expect((await service.listPcs()).map((row) => row.server_id)).toEqual([pc.serverId]);
     sent = [];
-    await service.putPc(pc.serverId, { label: "Desk 2", public_key: pc.publicKey, relay: "wss://relay.ovis.sh" }, undefined, undefined, { prove: true });
+    await service.putPc(pc.serverId, { label: "Desk 2", public_key: pc.publicKey, relay: "wss://relay.pastir.invalid" }, undefined, undefined, { prove: true });
     expect(asked("/v1/pcs/challenge")).toBe(0);
     expect(sent.filter((each) => each.method === "PUT").map((each) => each.body?.key_proof)).toEqual([undefined]);
   });
@@ -194,7 +194,7 @@ describe("a sign-in's key proof for adding a PC", () => {
     await signIn();
     now += 30 * DAY;
     const pc = newPc();
-    await expect(service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.ovis.sh" }, undefined, undefined, { prove: true })).rejects.toMatchObject({ code: "session_not_fresh" });
+    await expect(service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.pastir.invalid" }, undefined, undefined, { prove: true })).rejects.toMatchObject({ code: "session_not_fresh" });
     expect(fake.pcs(ACCOUNT)).toEqual([]);
   });
 
@@ -204,7 +204,7 @@ describe("a sign-in's key proof for adding a PC", () => {
     now += 30 * DAY;
     const pc = newPc();
     fake.listProofRequired = false;
-    await service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.ovis.sh" });
+    await service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.pastir.invalid" });
     expect(asked("/v1/pcs/challenge")).toBe(0);
     expect(asked("/v1/pcs?include=unconfirmed")).toBe(0);
     expect((await service.listPcs()).map((row) => row.server_id)).toEqual([pc.serverId]);
@@ -220,7 +220,7 @@ describe("a sign-in's key proof for adding a PC", () => {
       if (request.method === "PUT" && spent-- > 0) return Response.json({ error: { code: "challenge_invalid", message: "x" } }, { status: 400 });
       return fake.fetch(request);
     }) });
-    await service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.ovis.sh" }, undefined, undefined, { prove: true });
+    await service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.pastir.invalid" }, undefined, undefined, { prove: true });
     const puts = sent.filter((each) => each.method === "PUT");
     expect(puts).toHaveLength(2);
     expect(asked("/v1/pcs/challenge")).toBe(2);
@@ -229,7 +229,7 @@ describe("a sign-in's key proof for adding a PC", () => {
     spent = 2;
     sent = [];
     const other = newPc();
-    await expect(service.putPc(other.serverId, { label: "Desk", public_key: other.publicKey, relay: "wss://relay.ovis.sh" }, undefined, undefined, { prove: true })).rejects.toMatchObject({ code: "challenge_invalid" });
+    await expect(service.putPc(other.serverId, { label: "Desk", public_key: other.publicKey, relay: "wss://relay.pastir.invalid" }, undefined, undefined, { prove: true })).rejects.toMatchObject({ code: "challenge_invalid" });
     expect(sent.filter((each) => each.method === "PUT")).toHaveLength(2);
   });
 
@@ -239,7 +239,7 @@ describe("a sign-in's key proof for adding a PC", () => {
     now += 30 * DAY;
     const pc = newPc();
     const before: number[] = [];
-    await service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.ovis.sh" }, undefined,
+    await service.putPc(pc.serverId, { label: "Desk", public_key: pc.publicKey, relay: "wss://relay.pastir.invalid" }, undefined,
       { sends: 2, before: async (send) => { before.push(send); }, wait: async () => false }, { prove: true });
     // the directory read, the challenge and the listing each went through it
     expect(before).toEqual([1, 1, 1]);

@@ -43,7 +43,7 @@ describe("access state", () => {
   describe("pairing links", () => {
     for (const outcome of ["success", "failure"] as const) {
       it(`consumes an address code before a ${outcome}, including another attempt before React renders`, async () => {
-        const page = await at("https://ovis.example/?pair=123456");
+        const page = await at("https://pastir.example/?pair=123456");
         expect(page.access().pairCode).toBe("123456");
         await act(async () => {
           const consume = page.access().consumePairCode;

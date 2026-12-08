@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
-namespace Ovis
+namespace Pastir
 {
     internal struct RunResult
     {
@@ -262,7 +262,7 @@ namespace Ovis
                     var id = ++created;
                     for (var i = 0; i < words.Length; i++)
                     {
-                        var name = "OVIS_RUN_" + id + "_" + i;
+                        var name = "PASTIR_RUN_" + id + "_" + i;
                         Environment.SetEnvironmentVariable(name, words[i]);
                         names.Add(name);
                     }

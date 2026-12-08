@@ -55,7 +55,7 @@ it.each(["before Escape", "after Escape", "after repaint"])("a click on a picker
   await run.settle();
   expect(program.receivedHex()).toBe(hex(press));
   expect(run.loop.report().mode.overlays).toEqual(["goto"]);
-  expect([run.loop.model().focus.workspace, run.loop.model().focus.panes["t-main"]]).toEqual(["w-ovis", "t1"]);
+  expect([run.loop.model().focus.workspace, run.loop.model().focus.panes["t-main"]]).toEqual(["w-pastir", "t1"]);
   if (ordering !== "before Escape") run.type("\x1b[27u");
   if (ordering === "after repaint") await run.advance(FRAME_PASS_MS);
   run.type("\x1b[<1;34;6m");
@@ -98,7 +98,7 @@ it.each(["the pointer moved onto the row before its terminal ended", "a key move
     // the row under the pointer is the next workspace's terminal in the list now
     run.type(click(col, row));
     await run.settle();
-    expect([run.loop.report().mode.overlays, run.loop.model().focus.workspace, run.loop.model().focus.panes["t-main"]]).toEqual([["goto"], "w-ovis", "t1"]);
+    expect([run.loop.report().mode.overlays, run.loop.model().focus.workspace, run.loop.model().focus.panes["t-main"]]).toEqual([["goto"], "w-pastir", "t1"]);
     // the next frame shows the list as it is, without logs: a click on a row it shows goes there
     await run.advance(FRAME_PASS_MS);
     const shown = run.grid();

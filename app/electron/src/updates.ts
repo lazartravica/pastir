@@ -1,6 +1,6 @@
 /**
  * Whether the app updates itself, and from where. A packaged build does when it was built with a
- * feed (OVIS_UPDATE_FEED at build time writes electron-builder's app-update.yml); OVIS_UPDATE_URL
+ * feed (PASTIR_UPDATE_FEED at build time writes electron-builder's app-update.yml); PASTIR_UPDATE_URL
  * only replaces that feed, since electron-updater reads app-update.yml again when it downloads.
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -10,9 +10,9 @@ import { readUpdateChannel, type UpdateChannel } from "../../../shared/update.ts
 
 type Env = Record<string, string | undefined>;
 
-export const BETA_FEED = "https://github.com/ovis-sh/ovis/releases/download/desktop-beta";
+export const BETA_FEED = "https://github.com/lazartravica/pastir/releases/download/desktop-beta";
 /** What every release and beta build has in its app-update.yml (desktop.yml's UPDATE_FEED, beta.yml's STABLE_FEED) */
-export const STABLE_FEED = "https://github.com/ovis-sh/ovis/releases/latest/download";
+export const STABLE_FEED = "https://github.com/lazartravica/pastir/releases/latest/download";
 const CHANNEL_FILE = "update-channel";
 
 export type Installer = "default" | "appimage" | "deb";
@@ -37,12 +37,12 @@ export function debInstallCommand(file: string, prompted: boolean): string[] {
 const betaBuild = (version: string) => /-beta\.\d+$/.test(version);
 
 /**
- * The channel the app updates from: OVIS_UPDATE_CHANNEL, then the server state dir's update-channel
+ * The channel the app updates from: PASTIR_UPDATE_CHANNEL, then the server state dir's update-channel
  * file (About's Get beta updates writes it), else the running build's own. A beta build is built with
  * the stable feed (beta.yml), so on stable it would never be offered the next beta.
  */
 export function updateChannel(env: Env, stateDir: string, version: string): UpdateChannel {
-  const set = readUpdateChannel(env["OVIS_UPDATE_CHANNEL"]);
+  const set = readUpdateChannel(env["PASTIR_UPDATE_CHANNEL"]);
   if (set) return set;
   const built: UpdateChannel = betaBuild(version) ? "beta" : "stable";
   try { return readUpdateChannel(readFileSync(join(stateDir, CHANNEL_FILE), "utf8")) ?? built; }
@@ -52,10 +52,10 @@ export function updateChannel(env: Env, stateDir: string, version: string): Upda
 /**
  * A beta build writes the channel it follows (beta) to the update-channel file when the file names none, so the release
  * it updates to on a release day keeps following the betas: a release build has no Get beta updates switch to turn them
- * back on. A channel already there (the switch's, or one written by hand) and OVIS_UPDATE_CHANNEL are left alone.
+ * back on. A channel already there (the switch's, or one written by hand) and PASTIR_UPDATE_CHANNEL are left alone.
  */
 export function keepBetaChannel(env: Env, stateDir: string, version: string): boolean {
-  if (!betaBuild(version) || readUpdateChannel(env["OVIS_UPDATE_CHANNEL"])) return false;
+  if (!betaBuild(version) || readUpdateChannel(env["PASTIR_UPDATE_CHANNEL"])) return false;
   try { if (readUpdateChannel(readFileSync(join(stateDir, CHANNEL_FILE), "utf8"))) return false; } catch {}
   writeUpdateChannel(stateDir, "beta");
   return true;
@@ -72,17 +72,17 @@ export function writeUpdateChannel(stateDir: string, channel: UpdateChannel): vo
  * The channel About's Get beta updates shows, or null where it has nothing to change: a release build
  * (it is offered in beta builds only; an update-channel file of beta still counts there), an app that
  * does not update itself, Windows (no beta builds of the app), a staging build (only its own preview
- * feed), and an OVIS_UPDATE_CHANNEL, which wins over the file the switch writes.
+ * feed), and an PASTIR_UPDATE_CHANNEL, which wins over the file the switch writes.
  */
 export function channelSwitch(plan: UpdatePlan, options: { version: string; platform: string; staging: boolean; env: Env }): UpdateChannel | null {
-  if (!betaBuild(options.version) || !plan.enabled || options.platform === "win32" || options.staging || readUpdateChannel(options.env["OVIS_UPDATE_CHANNEL"])) return null;
+  if (!betaBuild(options.version) || !plan.enabled || options.platform === "win32" || options.staging || readUpdateChannel(options.env["PASTIR_UPDATE_CHANNEL"])) return null;
   return plan.channel;
 }
 
 export function updatePlan(options: { packaged: boolean; env: Env; platform: string; builtWithFeed: boolean; channel?: UpdateChannel; linuxPackage?: string | null; execPath?: string; writable?: (folder: string) => boolean }): UpdatePlan {
   const { env } = options;
   const channel = options.channel ?? "stable";
-  if (["0", "false", "off", "no"].includes(env["OVIS_UPDATES"]?.trim().toLowerCase() ?? "")) return { enabled: false, reason: "turned off with OVIS_UPDATES" };
+  if (["0", "false", "off", "no"].includes(env["PASTIR_UPDATES"]?.trim().toLowerCase() ?? "")) return { enabled: false, reason: "turned off with PASTIR_UPDATES" };
   if (!options.packaged) return { enabled: false, reason: "a development run" };
   // without app-update.yml electron-updater finds an update but fails to download it. Asked first:
   // a Linux package gets its package-type file only from a build with a feed
@@ -106,11 +106,11 @@ export function updatePlan(options: { packaged: boolean; env: Env; platform: str
     else if (options.linuxPackage === "deb") installer = "deb";
     else return { enabled: false, reason: "only the AppImage and the .deb install update themselves" };
   }
-  const override = env["OVIS_UPDATE_URL"]?.trim();
+  const override = env["PASTIR_UPDATE_URL"]?.trim();
   if (override) {
     let url: URL;
-    try { url = new URL(override); } catch { return { enabled: false, reason: `OVIS_UPDATE_URL is not an address: ${override}` }; }
-    if (url.protocol !== "https:") return { enabled: false, reason: "OVIS_UPDATE_URL must be an https address" };
+    try { url = new URL(override); } catch { return { enabled: false, reason: `PASTIR_UPDATE_URL is not an address: ${override}` }; }
+    if (url.protocol !== "https:") return { enabled: false, reason: "PASTIR_UPDATE_URL must be an https address" };
     return { enabled: true, feed: url.href, channel, installer };
   }
   if (channel === "beta" && options.platform === "win32") return { enabled: true, feed: null, channel: "stable", installer };
@@ -134,7 +134,7 @@ export interface FeedSource {
 export function checkFeeds(plan: Extract<UpdatePlan, { enabled: true }>): FeedSource[] {
   if (plan.channel === "stable") return [{ feed: plan.feed, channel: "latest", prerelease: false }];
   const beta: FeedSource = { feed: plan.feed, channel: "beta", prerelease: true };
-  // OVIS_UPDATE_URL names the one feed to read
+  // PASTIR_UPDATE_URL names the one feed to read
   return plan.feed === BETA_FEED ? [beta, { feed: STABLE_FEED, channel: "latest", prerelease: false }] : [beta];
 }
 
@@ -239,7 +239,7 @@ export async function checkForUpdates(updater: Pick<AppUpdater, "checkForUpdates
 export type AppCheck = { is: "idle" } | { is: "checking" } | { is: "latest" } | { is: "rolling"; version: string } | { is: "downloading"; version: string; percent: number | null } | { is: "failed"; error: string };
 
 /**
- * What Settings → About shows of the app's own update (preload `ovisUpdate.state`): the running
+ * What Settings → About shows of the app's own update (preload `pastirUpdate.state`): the running
  * version and one phase. A check or a download under way comes first; then an update the app holds
  * (a Mac's still staging in Squirrel counts as downloading); then how the last check ended. Up to
  * date names the newer version that is still rolling out to other installs first, if there is one.

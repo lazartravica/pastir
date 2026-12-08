@@ -20,7 +20,7 @@ it.skipIf(process.platform !== "linux").each([
   { label: "a replaced database path", stores: 1, rollout: true, explicit: false, replace: true, found: false },
   { label: "an incomplete descriptor scan", stores: 1, rollout: true, explicit: false, overflow: true, found: false },
 ])("resolves $label", async ({ stores, rollout, explicit, found, named, source, replace, overflow, inspectFailure, closedDescriptor }) => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-codex-process-store-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-codex-process-store-"));
   const homes = Array.from({ length: stores }, (_, index) => join(root, `project ${index}`, ".codex"));
   const files: string[] = [];
   for (const home of homes) {
@@ -41,9 +41,9 @@ it.skipIf(process.platform !== "linux").each([
     const { openSync } = require("node:fs");
     const { closeSync } = require("node:fs");
     const { createInterface } = require("node:readline");
-    const files = JSON.parse(process.env.OVIS_TEST_OPEN_FILES);
+    const files = JSON.parse(process.env.PASTIR_TEST_OPEN_FILES);
     const descriptors = files.map(path => openSync(path, "r"));
-    if (process.env.OVIS_TEST_OVERFLOW === "1") for (let i = 0; i < 513; i++) descriptors.push(openSync(files[0], "r"));
+    if (process.env.PASTIR_TEST_OVERFLOW === "1") for (let i = 0; i < 513; i++) descriptors.push(openSync(files[0], "r"));
     console.log("ready");
     for await (const line of createInterface({ input: process.stdin })) {
       if (line === "close") for (const fd of descriptors.splice(0)) closeSync(fd);
@@ -51,7 +51,7 @@ it.skipIf(process.platform !== "linux").each([
       console.log(line);
     }
   `], {
-    env: { ...env, OVIS_TEST_OPEN_FILES: JSON.stringify(files), OVIS_TEST_OVERFLOW: overflow ? "1" : "0",
+    env: { ...env, PASTIR_TEST_OPEN_FILES: JSON.stringify(files), PASTIR_TEST_OVERFLOW: overflow ? "1" : "0",
       ...(named !== undefined ? { CODEX_HOME: named } : {}), ...(explicit ? { CODEX_HOME: explicitHome } : {}) },
     stdin: "pipe", stdout: "pipe", stderr: "pipe",
   });

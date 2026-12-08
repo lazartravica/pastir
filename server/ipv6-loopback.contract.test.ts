@@ -17,7 +17,7 @@ const ipv6Available = (() => {
 })();
 
 test.skipIf(!ipv6Available)("IPv4, IPv6 and localhost share one server without redirecting origins", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-ipv6-loopback-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-ipv6-loopback-"));
   let app: ReturnType<typeof createServer> | undefined;
   try {
     app = createServer({ hostname: "127.0.0.1", port: 0, stateDir, ipv6Loopback: true });
@@ -48,7 +48,7 @@ test.skipIf(!ipv6Available)("IPv4, IPv6 and localhost share one server without r
 });
 
 test.skipIf(!ipv6Available)("a taken ::1 port fails the start and frees the IPv4 port", () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-ipv6-loopback-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-ipv6-loopback-"));
   const taken = Bun.serve({ hostname: "::1", port: 0, fetch: () => new Response("taken") });
   try {
     expect(() => createServer({ hostname: "127.0.0.1", port: taken.port, stateDir, ipv6Loopback: true })).toThrow();

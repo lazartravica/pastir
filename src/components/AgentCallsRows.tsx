@@ -35,7 +35,7 @@ export function AgentCallsPage({ watching }: { watching: boolean }) {
 }
 
 /**
- * Whether an agent Ovis starts on this PC may start other agents and give them work (docs/harness-tool.md). Off, it may
+ * Whether an agent Pastir starts on this PC may start other agents and give them work (docs/harness-tool.md). Off, it may
  * only look. The list offers installed agents with an ACP launch; actual starts still have to pass the server's checks.
  * Those that never ask before acting are named under it and are not selected for the person.
  * The grant is this PC's own: it is written straight to this PC's server, never through the tab's preference sync,

@@ -10,8 +10,8 @@ import { RelayNotice, relayNoticeText } from "./RelayNotice.tsx";
 
 const baseRelay: RelayStatus = {
   phase: "online",
-  relay: "wss://relay.ovis.sh",
-  app: "https://app.ovis.sh",
+  relay: "wss://relay.pastir.invalid",
+  app: "https://app.pastir.invalid",
   sessions: 0,
   blocked: null,
   error: null,
@@ -125,7 +125,7 @@ describe("relayNoticeFromStatus before the announced date", () => {
 
   it("reads a refusal before the date from the global link's own word of the pass", () => {
     for (const error_code of ["pass_required", "pass_not_listed", "pass_limit", "pass_unavailable", "pass_refused", "pass_unsupported"] as const) {
-      const refused = { ...baseRelay, phase: "error", error: "The Ovis relay needs a signed-in account (relay pass required).", error_code } as const;
+      const refused = { ...baseRelay, phase: "error", error: "The Pastir relay needs a signed-in account (relay pass required).", error_code } as const;
       expect(relayNoticeFromStatus({ ...refused, pass: { state: "no_account", relay: null, enforce_at: future, refused: true } }, false, now))
         .toEqual({ kind: "sign-in-required", enforceAt: null });
       expect(relayNoticeFromStatus({ ...refused, pass: { state: "not_listed", relay: "missing", enforce_at: future, refused: true } }, true, now))
@@ -204,7 +204,7 @@ describe("a dismissed relay notice before the announced date", () => {
   ];
 
   it.each(cases)("stays dismissed while the PC looks again and is refused again: $kind", async ({ kind, pass, error_code }) => {
-    const refused: RelayStatus = { ...baseRelay, phase: "error", error: "The Ovis relay needs a signed-in account (relay pass required).", error_code, pass };
+    const refused: RelayStatus = { ...baseRelay, phase: "error", error: "The Pastir relay needs a signed-in account (relay pass required).", error_code, pass };
     const trying: RelayStatus = { ...baseRelay, phase: "connecting", error_code: null, pass };
     expect(relayNoticeFromStatus(refused, true, now)).toEqual({ kind, enforceAt: null });
     const page = await load(refused);
@@ -212,7 +212,7 @@ describe("a dismissed relay notice before the announced date", () => {
     await act(async () => { page.latest().dismiss(); });
     expect(page.latest().dismissed).toBe(true);
     await page.answer(trying);
-    expect(browser.window.localStorage.getItem("ovis:relay-notice-dismissed")).toBe(JSON.stringify([` ${kind}`]));
+    expect(browser.window.localStorage.getItem("pastir:relay-notice-dismissed")).toBe(JSON.stringify([` ${kind}`]));
     await page.answer(refused);
     expect(page.latest().dismissed).toBe(true);
     await page.answer(trying);
@@ -225,7 +225,7 @@ describe("a dismissed relay notice before the announced date", () => {
   });
 
   it.each(cases)("comes back once the relay let the PC in and refuses it again: $kind", async ({ pass, error_code }) => {
-    const refused: RelayStatus = { ...baseRelay, phase: "error", error: "The Ovis relay needs a signed-in account (relay pass required).", error_code, pass };
+    const refused: RelayStatus = { ...baseRelay, phase: "error", error: "The Pastir relay needs a signed-in account (relay pass required).", error_code, pass };
     const page = await load(refused);
     await act(async () => { page.latest().dismiss(); });
     await page.answer({ ...baseRelay, phase: "connecting", error_code: null, pass });
@@ -236,7 +236,7 @@ describe("a dismissed relay notice before the announced date", () => {
 
   it("forgets the dismissal once the global relay lets the PC in while only a regional relay's flag stands", async () => {
     const { pass, error_code } = cases[0]!;
-    const refused: RelayStatus = { ...baseRelay, phase: "error", error: "The Ovis relay needs a signed-in account (relay pass required).", error_code, pass };
+    const refused: RelayStatus = { ...baseRelay, phase: "error", error: "The Pastir relay needs a signed-in account (relay pass required).", error_code, pass };
     const page = await load(refused);
     await act(async () => { page.latest().dismiss(); });
     expect(relayNoticeFromStatus({ ...baseRelay, error_code: null, pass }, true, now)).toBeNull();
@@ -275,7 +275,7 @@ describe("relayNoticeOf", () => {
 describe("RelayNotice", () => {
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
 
-  it("renders the sign-in notice and dismiss button for an unsigned PC on the Ovis relay", () => {
+  it("renders the sign-in notice and dismiss button for an unsigned PC on the Pastir relay", () => {
     const languages = Object.getOwnPropertyDescriptor(navigator, "languages");
     Object.defineProperty(navigator, "languages", { configurable: true, value: ["en"] });
     try {
@@ -288,7 +288,7 @@ describe("RelayNotice", () => {
       }));
       expect(html).toContain(`data-testid="relay-notice"`);
       expect(html).toContain(`data-relay-notice="sign-in-grace"`);
-      expect(html).toContain("Sign-in will be required for the Ovis relay.");
+      expect(html).toContain("Sign-in will be required for the Pastir relay.");
       expect(html).toContain(">Sign in</button>");
       expect(html).toContain(`aria-label="Dismiss"`);
     } finally {
@@ -299,7 +299,7 @@ describe("RelayNotice", () => {
 
   it("maps each notice kind to its action label and direct connection guidance", () => {
     expect(relayNoticeText(t, { kind: "sign-in-required", enforceAt: null })).toEqual({
-      text: "The Ovis relay needs an Ovis account. Sign in, or connect over the same Wi-Fi or Tailscale.",
+      text: "The Pastir relay needs an Pastir account. Sign in, or connect over the same Wi-Fi or Tailscale.",
       actionLabel: "Sign in",
     });
     expect(relayNoticeText(t, { kind: "not-listed", enforceAt: null }).actionLabel).toBe("Account");

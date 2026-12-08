@@ -39,7 +39,7 @@ async function unitRun(event: string, names: readonly ("flaky" | "broken" | "fin
       cwd: dir,
       env: {
         PATH: process.env["PATH"], HOME: process.env["HOME"], TMPDIR: dir,
-        OVIS_PTY_SIDECAR_BIN: host, UNIT_TEST_WORKERS: workers, CHECK_DIR: join(dir, ".ci"),
+        PASTIR_PTY_SIDECAR_BIN: host, UNIT_TEST_WORKERS: workers, CHECK_DIR: join(dir, ".ci"),
         GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: event, GITHUB_STEP_SUMMARY: summary,
         GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "owner/repo", GITHUB_RUN_ID: "7", GITHUB_RUN_ATTEMPT: "1", RUNNER_NAME: "runner-1", GITHUB_JOB: "fast",
       },
@@ -136,7 +136,7 @@ describe("the warnings that carry the records", () => {
       expect(warnings.length).toBe(MAX_WARNINGS);
       expect(warnings.every(({ message }) => message.length <= MAX_MESSAGE)).toBe(true);
       const carried = keys(warnings.flatMap((annotation) => recordsOf(annotation).records)).length;
-      expect(warnings.at(-1)!.message).toEndWith(`\novis-flake-more: ${12 * 25 - carried}`);
+      expect(warnings.at(-1)!.message).toEndWith(`\npastir-flake-more: ${12 * 25 - carried}`);
       expect(morePastWarnings(warnings)).toBe(true);
       expect(morePastWarnings(warnings.slice(0, -1))).toBe(false);
       // the job's log as GitHub serves it: every printed line after the runner's timestamp
@@ -199,7 +199,7 @@ describe("the tracking issue", () => {
   });
 
   it("reads only well-formed record lines from a warning of its title, and counts the others", () => {
-    const line = (json: string) => `ovis-flake: ${json}`;
+    const line = (json: string) => `pastir-flake: ${json}`;
     const good = JSON.stringify(record);
     expect(recordsOf({ title: FLAKE_TITLE, message: `head\n${line(good)}\n${line(good)}` })).toEqual({ records: [record, record], unreadable: 0 });
     expect(recordsOf({ title: "Flaky browser script", message: line(good) })).toEqual({ records: [], unreadable: 0 });

@@ -22,12 +22,12 @@ import { ExternalLink } from "../lib/externalLink.ts";
 const BLOCKED_REASONS: ReadonlyArray<{ is: (reason: string) => boolean; words: (t: Translate) => string }> = [
   { is: (reason) => reason === "Start with bun run start or the herdr plugin to enable updates.", words: (t) => t("Start with bun run start or the herdr plugin to enable updates.") },
   { is: (reason) => reason === "Switch the source checkout to main to update.", words: (t) => t("Switch the source checkout to main to update.") },
-  { is: (reason) => reason.startsWith("Ovis runs here as an installed release"), words: (t) => t("Ovis runs here as an installed release: update it by running the installer again (curl -fsSL https://ovis.sh/install.sh | sh, or irm https://ovis.sh/install.ps1 | iex on Windows), then restart Ovis.") },
-  { is: (reason) => reason.startsWith("Ovis runs here as the herdr plugin's compiled server"), words: (t) => t("Ovis runs here as the herdr plugin's compiled server: update it with herdr (herdr plugin update devswha.ovis), then restart Ovis.") },
+  { is: (reason) => reason.startsWith("Pastir runs here as an installed release"), words: (t) => t("Pastir runs here as an installed release: update it by running the installer again (curl -fsSL https://pastir.invalid/install.sh | sh, or irm https://pastir.invalid/install.ps1 | iex on Windows), then restart Pastir.") },
+  { is: (reason) => reason.startsWith("Pastir runs here as the herdr plugin's compiled server"), words: (t) => t("Pastir runs here as the herdr plugin's compiled server: update it with herdr (herdr plugin update devswha.pastir), then restart Pastir.") },
   { is: (reason) => reason === CHECKOUT_CHANGED_REASON, words: (t) => t("The source checkout changed. Restart the app before updating.") },
   { is: (reason) => reason === "The source checkout has local changes. Commit or move them before updating.", words: (t) => t("The source checkout has local changes. Commit or move them before updating.") },
   { is: (reason) => reason === "Updates require a Git checkout on the main branch.", words: (t) => t("Updates require a Git checkout on the main branch.") },
-  { is: (reason) => reason.startsWith("This server runs from an installed update's folder"), words: (t) => t("This server runs from an installed update's folder, not from its source checkout. Restart Ovis from its source checkout (the herdr plugin's Stop, then Start, or bun run start there) to update.") },
+  { is: (reason) => reason.startsWith("This server runs from an installed update's folder"), words: (t) => t("This server runs from an installed update's folder, not from its source checkout. Restart Pastir from its source checkout (the herdr plugin's Stop, then Start, or bun run start there) to update.") },
   { is: (reason) => reason.startsWith("The running version is not part of the release history"), words: (t) => t("The running version is not part of the release history; automatic downgrade is disabled.") },
 ];
 
@@ -37,8 +37,8 @@ export function blockedReasonWords(reason: string, t: Translate): string {
 
 declare const __APP_VERSION__: string;
 
-const CHANGELOG = "https://github.com/ovis-sh/ovis/blob/main/CHANGELOG.md";
-const RESTART_HELP = "https://github.com/ovis-sh/ovis/blob/main/docs/guide.md#updates";
+const CHANGELOG = "https://github.com/lazartravica/pastir/blob/main/CHANGELOG.md";
+const RESTART_HELP = "https://github.com/lazartravica/pastir/blob/main/docs/guide.md#updates";
 
 function ReleaseNotes({ notes, label }: { notes: Pick<UpdateNotes, "releases" | "omitted" | "truncated">; label: string }) {
   const t = useT();
@@ -92,9 +92,9 @@ function AppUpdateRow({ app }: { app: DesktopAppUpdate }) {
       case "off": return t("This build of the app does not update itself.");
       case "idle": case "failed": return null;
       case "checking": return t("Checking for updates…");
-      case "latest": return state.update === null ? t("Up to date.") : t("Up to date. Ovis {version} goes to some installs first and reaches this one later.", { version: state.update });
-      case "downloading": return state.percent === null ? t("Downloading Ovis {version}…", { version: update }) : t("Downloading Ovis {version}… {percent}%", { version: update, percent: state.percent });
-      case "ready": return t("Ovis {version} is ready.", { version: update });
+      case "latest": return state.update === null ? t("Up to date.") : t("Up to date. Pastir {version} goes to some installs first and reaches this one later.", { version: state.update });
+      case "downloading": return state.percent === null ? t("Downloading Pastir {version}…", { version: update }) : t("Downloading Pastir {version}… {percent}%", { version: update, percent: state.percent });
+      case "ready": return t("Pastir {version} is ready.", { version: update });
     }
   })();
   // one line: the updater's errors run to several (an HTTP answer's headers), the first says what went wrong
@@ -145,7 +145,7 @@ export function UpdateControls({ updates, bridgesFollow = false }: { updates: Up
   const installing = busy && (status?.phase === "building" || status?.phase === "restarting");
   const tabVersion = staleClientVersion(status, __APP_VERSION__);
   const restart = needsReload && reload === "restart";
-  const reason = status?.blocked_reason === DESKTOP_APP_UPDATES ? t("This server is part of the Ovis app, which updates them together: updates come with the app, not from here.")
+  const reason = status?.blocked_reason === DESKTOP_APP_UPDATES ? t("This server is part of the Pastir app, which updates them together: updates come with the app, not from here.")
     : status?.blocked_reason ? blockedReasonWords(status.blocked_reason, t) : null;
   const blocked = restart && status?.blocked_reason === CHECKOUT_CHANGED_REASON ? null : reason;
   const bare = useContext(SettingsBare);
@@ -156,9 +156,9 @@ export function UpdateControls({ updates, bridgesFollow = false }: { updates: Up
     return <section className="settings-section settings-updates" data-section="updates" tabIndex={-1} aria-labelledby="settings-updates-title">
       <h3 id="settings-updates-title" className="visually-hidden">{t("Updates")}</h3>
       <div className="settings-card">
-        {desktop ? <SettingsRow label="Ovis" description={t("The version of the Ovis app on this PC. The app downloads updates by itself, and Restart to Update installs one.")} icon={Info}>
+        {desktop ? <SettingsRow label="Pastir" description={t("The version of the Pastir app on this PC. The app downloads updates by itself, and Restart to Update installs one.")} icon={Info}>
           <AppUpdateRow app={desktop} />
-        </SettingsRow> : <SettingsRow label="Ovis" description={t("The version of Ovis running on this PC. Update and restart installs the release shown and then restarts Ovis.")} icon={Info}>
+        </SettingsRow> : <SettingsRow label="Pastir" description={t("The version of Pastir running on this PC. Update and restart installs the release shown and then restarts Pastir.")} icon={Info}>
           <span className="settings-fact">{t("Running {version}", { version: runningAppVersion(status, __APP_VERSION__) })}</span>
           {state && <span className="settings-hint" role="status">{state}</span>}
           {status?.managed && (status.available
@@ -177,11 +177,11 @@ export function UpdateControls({ updates, bridgesFollow = false }: { updates: Up
     <p className="settings-hint">{t("Running {version}", { version: runningAppVersion(status, __APP_VERSION__) })}</p>
     {tabVersion && reload !== "restart" && <p className="settings-hint">{t("This tab still runs {version} until it is reloaded.", { version: tabVersion })}</p>}
     {installing && !error ? <div role="status"><UpdateProgress status={status} fallback={t(status?.phase === "building" ? "Installing dependencies and building…" : "Restarting the bridge…")} /></div> : <p className="settings-hint" role={error || status?.error || failure === "offer-changed" ? "alert" : "status"}>
-      {(failure === "offer-changed" ? t("A newer release was published after you chose this update, so nothing was installed. Check again to review it.") : null) ?? error ?? status?.error ?? (restart ? <><span>{t("Ovis was updated on this PC. Restart it there to load the update.")}</span> <ExternalLink kind="link" className="settings-link" href={RESTART_HELP}>{t("How to restart")}</ExternalLink></> : null) ?? blocked ?? (busy ? t("Checking for updates…") :
+      {(failure === "offer-changed" ? t("A newer release was published after you chose this update, so nothing was installed. Check again to review it.") : null) ?? error ?? status?.error ?? (restart ? <><span>{t("Pastir was updated on this PC. Restart it there to load the update.")}</span> <ExternalLink kind="link" className="settings-link" href={RESTART_HELP}>{t("How to restart")}</ExternalLink></> : null) ?? blocked ?? (busy ? t("Checking for updates…") :
         status?.available ? t("Version {version} is available.", { version: versionLabel(status.latest_version, status.latest_revision) ?? "" }) : status?.checked_at ? t("Up to date.") : t("Waiting for an update check…"))}
     </p>}
     {restart && !error && !status?.error && blocked && <p className="settings-hint">{blocked}</p>}
-    {!installing && failure === "restart" && <p className="settings-hint">{t("Restart Ovis on this PC to update from here: the server running now cannot install exactly the release shown.")}</p>}
+    {!installing && failure === "restart" && <p className="settings-hint">{t("Restart Pastir on this PC to update from here: the server running now cannot install exactly the release shown.")}</p>}
     {notes && <ReleaseNotes notes={notes} label={t("What's new")} />}
     {installed && installed.releases.length > 0 && <ReleaseNotes notes={installed} label={t("What the last update brought")} />}
     {status?.managed && <>
@@ -261,7 +261,7 @@ export function UpdateNotice({ updates, onOpen }: { updates: UpdatesModel; onOpe
     if (!installed?.version || !announcesUpdate(status, installed, announced, Date.now())) return null;
     const version = installed.version;
     const close = () => { writeAnnounced(version); setAnnounced(version); };
-    const text = t("Ovis was updated to v{version}.", { version });
+    const text = t("Pastir was updated to v{version}.", { version });
     return <div className="update-notice is-line" role="status">
       <span title={text}>{text}</span>
       {installed.releases.length > 0 && <button type="button" className="btn btn-ghost" onClick={() => { close(); onOpen(); }}>{t("What's new")}</button>}
@@ -275,7 +275,7 @@ export function UpdateNotice({ updates, onOpen }: { updates: UpdatesModel; onOpe
   }
   if (needsReload) {
     if (reload === "restart") return <div className="update-notice is-line is-warning" role="status">
-      <span>{t("Ovis was updated on this PC. Restart it there to load the update.")}</span>
+      <span>{t("Pastir was updated on this PC. Restart it there to load the update.")}</span>
       <ExternalLink kind="link" className="btn" href={RESTART_HELP}>{t("How to restart")}</ExternalLink>
     </div>;
     const text = reload === "updated" ? t("App updated. Save unsent drafts before reloading.") : t("Part of the app could not load. Save unsent drafts, then reload.");
@@ -286,7 +286,7 @@ export function UpdateNotice({ updates, onOpen }: { updates: UpdatesModel; onOpe
   }
   // a server that cannot install by revision is sent no install: the line says to restart it
   if (failure === "restart") return <div className="update-notice is-line is-warning" role="status">
-    <span>{t("Restart Ovis on this PC to update from here: the server running now cannot install exactly the release shown.")}</span>
+    <span>{t("Restart Pastir on this PC to update from here: the server running now cannot install exactly the release shown.")}</span>
     <ExternalLink kind="link" className="btn" href={RESTART_HELP}>{t("How to restart")}</ExternalLink>
   </div>;
   // A release that replaced the one asked for is looked at again too, never installed from here unseen.
@@ -294,7 +294,7 @@ export function UpdateNotice({ updates, onOpen }: { updates: UpdatesModel; onOpe
   const changed = failure === "offer-changed";
   const offer = !failed && !changed && !attempted ? status?.latest_revision ?? null : null;
   if (offer !== null && offer === closedOffer) return null;
-  const text = changed ? t("A newer release was published after you chose this update, so nothing was installed. Check again to review it.") : failed ? t("The update could not be installed.") : status?.latest_version ? t("Ovis v{version} is available.", { version: status.latest_version }) : t("An Ovis update is available.");
+  const text = changed ? t("A newer release was published after you chose this update, so nothing was installed. Check again to review it.") : failed ? t("The update could not be installed.") : status?.latest_version ? t("Pastir v{version} is available.", { version: status.latest_version }) : t("An Pastir update is available.");
   return <div className={changed ? "update-notice is-line is-warning" : "update-notice is-line"} role="status">
     <span title={text}>{text}</span>
     {failed ? <button type="button" className="btn btn-ghost" onClick={onOpen}>{t("Details")}</button>
@@ -314,7 +314,7 @@ export function UpdateNotice({ updates, onOpen }: { updates: UpdatesModel; onOpe
 export function DesktopUpdateNotice({ update }: { update: DesktopUpdateLine | null }) {
   const t = useT();
   if (update === null) return null;
-  const text = t("Ovis {version} is ready.", { version: update.version });
+  const text = t("Pastir {version} is ready.", { version: update.version });
   return <div className="update-notice is-line" role="status">
     <span title={text}>{text}</span>
     <button type="button" className="btn btn-primary" disabled={update.installing} onClick={update.install}>{t("Restart to Update")}</button>

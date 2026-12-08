@@ -91,7 +91,7 @@ const PERMISSION_HEADER = "Permission required: bash";
 const PERMISSION_COMMAND_RE = /^\s*Command: \$ /;
 
 /**
- * The shell command of OmO's permission dialog (its permission system's prompt), and of the one Ovis's pi extension
+ * The shell command of OmO's permission dialog (its permission system's prompt), and of the one Pastir's pi extension
  * draws like it (server/approvals/pi.ts), for the approval hub to bind a held request to: `Permission required: bash`,
  * a blank line, OmO's `Description:` line, `Command: $ ` and the command over as many lines as it takes (the pane
  * wraps a long one), then OmO's blank line, `Patterns:` and its list, over the blank line above the rows. Undefined for

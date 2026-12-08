@@ -12,7 +12,7 @@ const roots: string[] = [];
 const services: MoveService[] = [];
 
 function world() {
-  const root = mkdtempSync(join(tmpdir(), "ovis-runtime-move-stop-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-runtime-move-stop-"));
   roots.push(root);
   const fronts: Record<string, { shell: number; group: number; name?: string }> = { p1: { shell: 101, group: 201 }, p2: { shell: 102, group: 202 } };
   const terminals: Record<number, number> = { 101: 201, 102: 202 };

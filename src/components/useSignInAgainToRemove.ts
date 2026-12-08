@@ -32,7 +32,7 @@ export function useSignInAgainToRemove(): SignInAgainToRemove | undefined {
       return signal.aborted ? null : again;
     } catch (error) {
       // the sign-in's own words (a provider's, the service's) are not shown: the surface says it did not finish
-      console.warn("Ovis: the sign-in again for a removal did not finish", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the sign-in again for a removal did not finish", error instanceof Error ? error.name : error);
       return null;
     }
   };

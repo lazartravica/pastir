@@ -10,8 +10,8 @@ import { detach, fidelityScene, livePane } from "./testing/fidelity-scene.ts";
 import { keyBytes } from "./testing/keys.ts";
 import { gridText, hostCursorReport, screenOutput, stopAllPtyRuns, type SupervisedRun } from "./testing/pty.ts";
 
-const bin = process.env["OVIS_TEST_HC_BIN"];
-const grids = process.env["OVIS_TEST_ENTRY_GRIDS"] === "1";
+const bin = process.env["PASTIR_TEST_HC_BIN"];
+const grids = process.env["PASTIR_TEST_ENTRY_GRIDS"] === "1";
 const TIMEOUT = 60_000;
 const CSI = "\x1b[";
 const BEGIN_FRAME = `${CSI}?2026h`;
@@ -73,7 +73,7 @@ async function dump(run: SupervisedRun, name: string, cols = 100, rows = 30): Pr
   return grid;
 }
 
-describe.skipIf(!bin || process.platform === "win32")("terminal fidelity through the real Ovis launcher", () => {
+describe.skipIf(!bin || process.platform === "win32")("terminal fidelity through the real Pastir launcher", () => {
   let scene: Awaited<ReturnType<typeof fidelityScene>>;
   let core: IsolatedCore | undefined;
   let returnedCore: IsolatedCore | undefined;
@@ -462,7 +462,7 @@ describe.skipIf(!bin || process.platform === "win32")("terminal fidelity through
     run.type("X");
     expect(asText(await pane.received(1))).toBe("X");
     const reopened = scene.wire.requests.slice(requests);
-    expect(reopened.filter(({ method }) => method === "doc.get").map(({ params }) => params["name"])).toEqual(["herdr-app", "ovis-layout"]);
+    expect(reopened.filter(({ method }) => method === "doc.get").map(({ params }) => params["name"])).toEqual(["herdr-app", "pastir-layout"]);
     expect(reopened.filter(({ method, params }) => method === "terminal.attach" && params["terminal"] === pane.id)).toHaveLength(1);
     from = run.output().length;
     expect(await scene.wire.stopCore()).toMatchObject({ result: { stopped: true } });
@@ -508,7 +508,7 @@ describe.skipIf(!bin || process.platform === "win32")("terminal fidelity through
       if (bytes.includes(0x21)) throw new Error("fidelity panic");
     });\n`);
     const states = join(scene.core.root, "panic-state");
-    const run = scene.screen({}, 100, 30, [process.execPath, "--preload", preload, join(import.meta.dir, "main.ts")], { OVIS_TUI_STATE_DIR: states });
+    const run = scene.screen({}, 100, 30, [process.execPath, "--preload", preload, join(import.meta.dir, "main.ts")], { PASTIR_TUI_STATE_DIR: states });
     await livePane(run, pane.name);
     run.type("!");
     const end = await run.ended;

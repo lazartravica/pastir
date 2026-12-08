@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Ovis
+namespace Pastir
 {
     /// <summary>
     /// The herdr answers are shaped as herdr 0.9.3 and 0.9.5 print them.
@@ -120,7 +120,7 @@ namespace Ovis
                     }
                     Equal(UpdateReason.Older, Setup.Reason(Setup.ParsePlugin(List(Entry(Links.PluginId, "0.4.1", "github", "0.9.0", "DevSwha"))), "0.4.1", null, true, App));
                     // installed from the organisation the repository moves to: ours, not a fork
-                    Equal(UpdateReason.Older, Setup.Reason(Setup.ParsePlugin(List(Entry(Links.PluginId, "0.4.1", "github", "0.9.0", "ovis-sh"))), "0.4.1", null, true, App));
+                    Equal(UpdateReason.Older, Setup.Reason(Setup.ParsePlugin(List(Entry(Links.PluginId, "0.4.1", "github", "0.9.0", "pastir-sh"))), "0.4.1", null, true, App));
                     Equal(UpdateReason.None, Setup.Reason(Setup.ParsePlugin(List(Entry(Links.PluginId, "0.4.1"))), "0.4.1", null, true, null));
                 }),
                 Case("a prerelease of the app's version is older than it; a newer one is not", () =>
@@ -150,7 +150,7 @@ namespace Ovis
                     Equal("0.9.0", both.MinHerdr);
                     Equal(false, both.NotOurs);
                     Equal(null, Setup.ParsePlugin("herdr: unknown command"));
-                    Equal(null, Setup.ParsePlugin("{\"result\":{\"plugins\":[{\"plugin_id\":\"devswha.ovis\"}]}}"));
+                    Equal(null, Setup.ParsePlugin("{\"result\":{\"plugins\":[{\"plugin_id\":\"devswha.pastir\"}]}}"));
                     Equal(null, Setup.ParsePlugin(List(Entry("someone.else", "1.0.0"))));
                 }),
                 Case("what the server says: the status's version line and /api/updates' current_version", () =>
@@ -165,9 +165,9 @@ namespace Ovis
                     Equal((int?)null, Setup.StatusPid("down http://127.0.0.1:7317 (pid x)\n"));
                     Equal((int?)null, Setup.StatusPid(null));
                     // what the plugin's own stop says when it ended a server it verified, in every release's words
-                    Equal(true, Setup.StoppedServer("stopped Ovis (pid 4)\r\n"));
+                    Equal(true, Setup.StoppedServer("stopped Pastir (pid 4)\r\n"));
                     Equal(true, Setup.StoppedServer("stopped herdr web ui (pid 4)\n"));
-                    Equal(false, Setup.StoppedServer("Ovis is not running\n"));
+                    Equal(false, Setup.StoppedServer("Pastir is not running\n"));
                     Equal(false, Setup.StoppedServer("herdr web ui is not running\n"));
                     Equal(false, Setup.StoppedServer(null));
                     // the app's own bridge health, which needs no herdr, and not another program's answer on the port
@@ -183,24 +183,24 @@ namespace Ovis
                 }),
                 Case("the token the plugin's settings give the server: .env wins over env, the new name over the old", () =>
                 {
-                    Equal("b", Setup.EnvToken(new[] { "OVIS_TOKEN=a\n", "# note\nOVIS_TOKEN=\"b\"\r\n" }));
-                    Equal("a", Setup.EnvToken(new[] { "OVIS_TOKEN=a\n", "PORT=1\n" }));
-                    Equal("new", Setup.EnvToken(new[] { "HERDR_WEB_TOKEN=old\nOVIS_TOKEN=new\n" }));
+                    Equal("b", Setup.EnvToken(new[] { "PASTIR_TOKEN=a\n", "# note\nPASTIR_TOKEN=\"b\"\r\n" }));
+                    Equal("a", Setup.EnvToken(new[] { "PASTIR_TOKEN=a\n", "PORT=1\n" }));
+                    Equal("new", Setup.EnvToken(new[] { "HERDR_WEB_TOKEN=old\nPASTIR_TOKEN=new\n" }));
                     Equal("old", Setup.EnvToken(new[] { "HERDR_WEB_TOKEN=old\n" }));
-                    Equal(null, Setup.EnvToken(new[] { "OVIS_TOKEN=\n", "PORT=1" }));
+                    Equal(null, Setup.EnvToken(new[] { "PASTIR_TOKEN=\n", "PORT=1" }));
                     // the environment as a layer under the files: only the old name set there still counts
                     var oldOnly = new Dictionary<string, string> { { "HERDR_WEB_TOKEN", "legacy" } };
                     Equal("legacy", Setup.EnvToken(new[] { Setup.EnvironmentLayer(name => oldOnly.ContainsKey(name) ? oldOnly[name] : null), "PORT=1\n" }));
-                    Equal("file", Setup.EnvToken(new[] { Setup.EnvironmentLayer(name => oldOnly.ContainsKey(name) ? oldOnly[name] : null), "OVIS_TOKEN=file\n" }));
+                    Equal("file", Setup.EnvToken(new[] { Setup.EnvironmentLayer(name => oldOnly.ContainsKey(name) ? oldOnly[name] : null), "PASTIR_TOKEN=file\n" }));
                     Equal("", Setup.EnvironmentLayer(name => null));
                 }),
                 Case("install.ps1's compiled server is asked through its run.ps1, which needs no Bun; a checkout through plugin.ts with Bun", () =>
                 {
-                    // install.ps1 (0.5.4 and newer) links %LOCALAPPDATA%\ovis\plugin, which holds herdr-plugin.toml and run.ps1 alone
-                    var linked = @"C:\Users\u\AppData\Local\ovis\plugin";
+                    // install.ps1 (0.5.4 and newer) links %LOCALAPPDATA%\pastir\plugin, which holds herdr-plugin.toml and run.ps1 alone
+                    var linked = @"C:\Users\u\AppData\Local\pastir\plugin";
                     var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { linked + @"\herdr-plugin.toml", linked + @"\run.ps1" };
                     Equal("powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " + linked + @"\run.ps1 status", string.Join(" ", Setup.PluginCommandLine(linked, "status", files.Contains)));
-                    var checkout = @"C:\Users\u\AppData\Roaming\herdr\plugins\github\devswha.ovis-aa47ee43150f";
+                    var checkout = @"C:\Users\u\AppData\Roaming\herdr\plugins\github\devswha.pastir-aa47ee43150f";
                     files.Add(checkout + @"\herdr-plugin.toml");
                     files.Add(checkout + @"\scripts\plugin.ts");
                     files.Add(checkout + @"\scripts\plugin.ps1");
@@ -210,20 +210,20 @@ namespace Ovis
                 }),
                 Case("Start's stop --if-down reaches plugin.ts and run.ps1 alike, after the command", () =>
                 {
-                    var linked = @"C:\Users\u\AppData\Local\ovis\plugin";
+                    var linked = @"C:\Users\u\AppData\Local\pastir\plugin";
                     var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { linked + @"\run.ps1" };
                     Equal("powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " + linked + @"\run.ps1 stop --if-down", string.Join(" ", Setup.PluginCommandLine(linked, "stop", files.Contains, "--if-down")));
-                    var checkout = @"C:\Users\u\AppData\Roaming\herdr\plugins\github\devswha.ovis-aa47ee43150f";
+                    var checkout = @"C:\Users\u\AppData\Roaming\herdr\plugins\github\devswha.pastir-aa47ee43150f";
                     files.Add(checkout + @"\scripts\plugin.ts");
                     Equal("bun " + checkout + @"\scripts\plugin.ts stop --if-down", string.Join(" ", Setup.PluginCommandLine(checkout, "stop", files.Contains, "--if-down")));
                 }),
                 Case("Start reports a failed stop; a plugin from before --if-down's reused-pid line is passed over, as before", () =>
                 {
-                    var unverified = "could not verify the recorded Ovis process; it was left running and its pid file was kept\n";
-                    Equal(false, Setup.StopFailed(0, "Ovis is not running (pid 5472 now belongs to another process)\n", false));
+                    var unverified = "could not verify the recorded Pastir process; it was left running and its pid file was kept\n";
+                    Equal(false, Setup.StopFailed(0, "Pastir is not running (pid 5472 now belongs to another process)\n", false));
                     Equal(true, Setup.StopFailed(1, unverified, false));
                     Equal(false, Setup.StopFailed(1, unverified, true));
-                    Equal(true, Setup.StopFailed(1, "could not stop Ovis: Access is denied.\n", true));
+                    Equal(true, Setup.StopFailed(1, "could not stop Pastir: Access is denied.\n", true));
                     Equal(true, Setup.StopFailed(1, null, true));
                 }),
                 Case("the old id's plugin.ts is told the state dir herdr keeps for it, found as herdr finds it", () =>
@@ -312,8 +312,8 @@ namespace Ovis
         private static string Entry(string id, string version, string kind = "github", string minHerdr = "0.9.0", string owner = "devswha")
         {
             var root = (@"C:\Users\u\AppData\Roaming\herdr\plugins\" + id).Replace(@"\", @"\\");
-            return "{\"enabled\":true,\"manifest_path\":\"" + root + "\\\\herdr-plugin.toml\",\"min_herdr_version\":\"" + minHerdr + "\",\"name\":\"Ovis\",\"platforms\":[\"linux\",\"macos\",\"windows\"],\"plugin_id\":\"" + id +
-                   "\",\"plugin_root\":\"" + root + "\",\"source\":{\"kind\":\"" + kind + "\",\"owner\":\"" + owner + "\",\"repo\":\"ovis\",\"requested_ref\":\"v" + (version ?? "0.4.14") + "\"}" +
+            return "{\"enabled\":true,\"manifest_path\":\"" + root + "\\\\herdr-plugin.toml\",\"min_herdr_version\":\"" + minHerdr + "\",\"name\":\"Pastir\",\"platforms\":[\"linux\",\"macos\",\"windows\"],\"plugin_id\":\"" + id +
+                   "\",\"plugin_root\":\"" + root + "\",\"source\":{\"kind\":\"" + kind + "\",\"owner\":\"" + owner + "\",\"repo\":\"pastir\",\"requested_ref\":\"v" + (version ?? "0.4.14") + "\"}" +
                    (version == null ? "" : ",\"version\":\"" + version + "\"") + ",\"actions\":[]}";
         }
 

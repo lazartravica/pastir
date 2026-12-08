@@ -37,7 +37,7 @@ afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup();
 
 describe("the update routes", () => {
   const manager = () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-update-access-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-update-access-"));
     const reconnect = spyOn(MachineManager.prototype as unknown as { reconnect(): Promise<void> }, "reconnect").mockImplementation(async () => {});
     const made = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("isolated local offline"); });
     cleanups.push(() => { made.stop(); reconnect.mockRestore(); rmSync(dir, { recursive: true, force: true }); });
@@ -58,7 +58,7 @@ describe("the update routes", () => {
   });
 
   it("refuses an open-LAN visitor through the server, and lets this PC's owner in", async () => {
-    const state = mkdtempSync(join(tmpdir(), "ovis-update-open-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-update-open-"));
     // on loopback only: a visitor of an open install is told by the forwarded address it comes from (access.ts)
     const open = createServer({ port: 0, hostname: "127.0.0.1", stateDir: state, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false });
     cleanups.push(() => { open.stop(); rmSync(state, { recursive: true, force: true }); });

@@ -10,17 +10,17 @@
 		<string>ko</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>Ovis</string>
+	<string>Pastir</string>
 	<key>CFBundleExecutable</key>
-	<string>Ovis</string>
+	<string>Pastir</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>sh.ovis.mac</string>
+	<string>sh.pastir.mac</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Ovis</string>
+	<string>Pastir</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -32,11 +32,11 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Ovis saves the files you download from it in Downloads.</string>
+	<string>Pastir saves the files you download from it in Downloads.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Ovis uses the microphone only while you dictate a message.</string>
+	<string>Pastir uses the microphone only while you dictate a message.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Ovis turns what you dictate into text.</string>
+	<string>Pastir turns what you dictate into text.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>

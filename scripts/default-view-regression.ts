@@ -7,7 +7,7 @@ import { herdrRpc, paneSplit, workspaceClose, workspaceCreate } from "../server/
 import { openSettingsPage } from "./settings-page.ts";
 
 export async function checkDefaultView(browser: Browser, origin: string): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "ovis-view-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-view-"));
   const workspaces: string[] = [];
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   try {
@@ -15,16 +15,16 @@ export async function checkDefaultView(browser: Browser, origin: string): Promis
     for (const name of ["one", "two"]) {
       const cwd = join(root, name);
       mkdirSync(cwd);
-      const created = await workspaceCreate({ cwd, label: `ovis-test-view-${name}` });
+      const created = await workspaceCreate({ cwd, label: `pastir-test-view-${name}` });
       workspaces.push(created.workspace.workspace_id);
       panes.push(created.root_pane.pane_id);
       await herdrRpc("pane.report_agent", { pane_id: created.root_pane.pane_id, source: "manual", agent: "claude", state: "idle" });
     }
     const [one, two] = panes as [string, string];
     await context.addInitScript((pane) => {
-      if (localStorage.getItem("ovis:settings") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-      localStorage.setItem(`ovis:view:local:${pane}`, "terminal");
+      if (localStorage.getItem("pastir:settings") !== null) return;
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+      localStorage.setItem(`pastir:view:local:${pane}`, "terminal");
     }, two);
     const page = await context.newPage();
     const errors: string[] = [];
@@ -41,7 +41,7 @@ export async function checkDefaultView(browser: Browser, origin: string): Promis
     await page.waitForFunction(() => document.querySelector(".view-switch button[aria-pressed='true']")?.getAttribute("title")?.startsWith("Chat transcript") === true);
     await page.locator(`.pane-select[title^="${two} —"]`).click();
     await page.waitForFunction(() => document.querySelector(".view-switch button[aria-pressed='true']")?.getAttribute("title")?.startsWith("Chat transcript") === true);
-    assert.equal(await page.evaluate((pane) => localStorage.getItem(`ovis:view:local:${pane}`), two), null, "what a pane remembered gives way to the choice");
+    assert.equal(await page.evaluate((pane) => localStorage.getItem(`pastir:view:local:${pane}`), two), null, "what a pane remembered gives way to the choice");
     await page.getByTitle(/^Live terminal \(.+\)$/).click();
     await page.locator(`.pane-select[title^="${one} —"]`).click();
     await page.locator(`.pane-select[title^="${two} —"]`).click();

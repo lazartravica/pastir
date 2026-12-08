@@ -29,7 +29,7 @@ interface Rpc {
 }
 
 async function codexModels(rpc: Rpc): Promise<AgentModels | null> {
-  if (await rpc.request("initialize", { clientInfo: { name: "ovis", title: "Ovis", version: "0" }, capabilities: { experimentalApi: true } }) === null) return null;
+  if (await rpc.request("initialize", { clientInfo: { name: "pastir", title: "Pastir", version: "0" }, capabilities: { experimentalApi: true } }) === null) return null;
   await rpc.notify("initialized");
   const models: AgentModelChoice[] = [];
   let cursor: string | null = null;

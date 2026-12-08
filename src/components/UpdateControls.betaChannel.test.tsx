@@ -19,7 +19,7 @@ const desktopServer = {
   request: async () => undefined, failure: null, offered: null,
 } as unknown as UpdatesModel;
 
-/** The app's preload bridge (app/electron/src/preload.ts ovisUpdate), answered as main does: the state follows a written channel */
+/** The app's preload bridge (app/electron/src/preload.ts pastirUpdate), answered as main does: the state follows a written channel */
 function appBridge(channel: UpdateChannel | null, withSwitch = true) {
   const chosen: UpdateChannel[] = [];
   const listeners = new Set<(state: unknown) => void>();
@@ -45,7 +45,7 @@ beforeEach(() => { page = openPage(); });
 afterEach(async () => { await page.close(); });
 
 const mount = async (bridge: object) => {
-  Object.assign(page.window, { ovisUpdate: bridge });
+  Object.assign(page.window, { pastirUpdate: bridge });
   await page.render(createElement(SettingsProvider, null,
     createElement(SettingsBare.Provider, { value: true }, createElement(UpdateControls, { updates: desktopServer }))));
   // the bridge's first answer

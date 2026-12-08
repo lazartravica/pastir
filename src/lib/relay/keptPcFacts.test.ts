@@ -20,17 +20,17 @@ afterEach(() => {
 });
 
 const pc = "a".repeat(32);
-const route = { server_public_key: "key", relay: "wss://relay.ovis.sh" };
+const route = { server_public_key: "key", relay: "wss://relay.pastir.invalid" };
 
 it("says a kept check only for the route it checked, a live session's for any, and neither once 15 minutes passed", () => {
   const at = Date.now();
   keepFinding(pc, { kind: "offline", reason: "pc", at }, route, at);
   expect(keptFinding(pc, route, at + 1)).toEqual({ kind: "offline", reason: "pc", at });
-  expect(keptFinding(pc, { ...route, relay: "wss://relay-ap.ovis.sh" }, at + 1)).toBeUndefined();
+  expect(keptFinding(pc, { ...route, relay: "wss://relay-ap.pastir.invalid" }, at + 1)).toBeUndefined();
   expect(keptFinding(pc, route, at + OFFLINE_AFTER_MS)).toBeUndefined();
-  keepFinding(pc, { kind: "answered", route: "relay", relay: "wss://relay.ovis.sh", rttMs: 0 }, null, at);
+  keepFinding(pc, { kind: "answered", route: "relay", relay: "wss://relay.pastir.invalid", rttMs: 0 }, null, at);
   // the relay a check answered on stays the page's own: only what the row says is kept
-  expect(keptFinding(pc, { ...route, relay: "wss://relay-ap.ovis.sh" }, at + 1)).toEqual({ kind: "answered", route: "relay", rttMs: 0 });
+  expect(keptFinding(pc, { ...route, relay: "wss://relay-ap.pastir.invalid" }, at + 1)).toEqual({ kind: "answered", route: "relay", rttMs: 0 });
 });
 
 it("keeps a failed open until an open succeeds, and drops every kept fact with the account's PCs at sign-out", () => {

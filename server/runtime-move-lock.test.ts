@@ -16,7 +16,7 @@ import { createServer as listenOn } from "node:net";
 
 afterAll(unitHerdrOnly());
 const facts: HerdrRuntimeFacts = { serving: "herdr", source: "detected", tui: { installed: true, running: true }, app_installed: false, switch_to: "herdr-core", locked: null };
-const root = mkdtempSync(join(tmpdir(), "ovis-runtime-move-lock-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-runtime-move-lock-"));
 const lockPath = moveLockPath(join(root, "herdr.sock"));
 const services: MoveService[] = [];
 const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: join(root, "app"), token: "fictional-token", tailscaleOwner: null, machines: false, sidecar: false });
@@ -48,7 +48,7 @@ it("lets one server of a herdr session move it at a time, and the other once tha
   const revision = ((await bridge.read()) as Extract<MovePlanResponse, { available: true }>).plan.revision;
   const refused = await handleRequest(new Request("http://127.0.0.1/api/runtime/move", { method: "POST", body: JSON.stringify({ revision }),
     headers: { host: "127.0.0.1", authorization: "Bearer fictional-token", "content-type": "application/json", "x-herdr-update": "1" } }), ctx);
-  expect([refused?.status, await refused?.json()]).toEqual([409, { error: { code: "already_moving", message: expect.stringContaining("Another Ovis on this PC is moving this herdr session already") } }]);
+  expect([refused?.status, await refused?.json()]).toEqual([409, { error: { code: "already_moving", message: expect.stringContaining("Another Pastir on this PC is moving this herdr session already") } }]);
   own.cancel();
   expect(existsSync(lockPath)).toBe(false);
   expect(await start(bridge)).toBeNull();

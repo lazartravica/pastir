@@ -79,7 +79,7 @@ export async function relayPhone(transport: Transport, serverPublicKey: string) 
     },
   });
   const engine = mux;
-  engine.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0, payload: { protocol: "ovis-mux", versions: [1], features: [], required_features: [] } });
+  engine.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0, payload: { protocol: "pastir-mux", versions: [1], features: [], required_features: [] } });
   const greeting = (await bounded(welcome.promise)).payload;
   return {
     admitted: admitted.promise, error: error.promise,
@@ -89,7 +89,7 @@ export async function relayPhone(transport: Transport, serverPublicKey: string) 
     },
     async auth(device: { id: string; keys: CryptoKeyPair }, serverId: string) {
       const signature = Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, device.keys.privateKey,
-        Buffer.concat([Buffer.from("ovis-relay-auth/1"), Buffer.from(greeting.nonce, "base64url"), Buffer.from(serverId)]))).toString("base64url");
+        Buffer.concat([Buffer.from("pastir-relay-auth/1"), Buffer.from(greeting.nonce, "base64url"), Buffer.from(serverId)]))).toString("base64url");
       engine.sendSession({ type: FrameType.AUTH, flags: 0, stream_id: 0, payload: { scheme: "device-key", device_id: device.id, signature } });
     },
   };
@@ -120,7 +120,7 @@ class DuplexTransport implements Transport {
 }
 
 export function relayFixture(serveOnly = false, options: NonNullable<Parameters<typeof createServer>[0]> = {}) {
-  const stateDir = options.stateDir ?? mkdtempSync(join(tmpdir(), "ovis-relay-session-"));
+  const stateDir = options.stateDir ?? mkdtempSync(join(tmpdir(), "pastir-relay-session-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, sidecar: false, tailscaleServeOnly: serveOnly, ...options, stateDir });
   const closes: (() => void)[] = [];
   return {
@@ -139,7 +139,7 @@ export async function relayAccountFixture(role: "drive" | "watch" = "drive", acc
   } = {}) {
   const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   const publicKey = Buffer.from(await crypto.subtle.exportKey("spki", keys.publicKey)).toString("base64url");
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-account-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-account-"));
   const member = { id: randomBytes(8).toString("hex"), label: "Account phone", role, token_hash: randomBytes(32).toString("hex"),
     relay_public_key: publicKey, account, created_at: new Date(Date.now()).toISOString(), last_seen_at: null };
   const row = origin === undefined ? member : { ...member, origin: origin(member.created_at) };
@@ -229,13 +229,13 @@ export async function relayConnection(fixture: ReturnType<typeof relayFixture>,
     set transformClientFrame(change: ((bytes: Uint8Array) => Uint8Array) | undefined) { transform = change; },
     async hello(features: readonly string[] = [], required: readonly string[] = []) {
       mux.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0,
-        payload: { protocol: "ovis-mux", versions: [1], features, required_features: required } });
+        payload: { protocol: "pastir-mux", versions: [1], features, required_features: required } });
       return (await bounded(beforeClose(welcome.promise))).payload;
     },
     async auth(device: Awaited<ReturnType<typeof relayDevice>>, features: readonly string[] = [], required: readonly string[] = []) {
       const greeting = await this.hello(features, required);
       const signature = Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, device.keys.privateKey,
-        Buffer.concat([Buffer.from("ovis-relay-auth/1"), Buffer.from(greeting.nonce, "base64url"),
+        Buffer.concat([Buffer.from("pastir-relay-auth/1"), Buffer.from(greeting.nonce, "base64url"),
           Buffer.from(options.serverId ?? "0123456789abcdef0123456789abcdef")]))).toString("base64url");
       mux.sendSession({ type: FrameType.AUTH, flags: 0, stream_id: 0,
         payload: { scheme: "device-key", device_id: device.id, signature } });

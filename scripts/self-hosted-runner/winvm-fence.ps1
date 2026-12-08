@@ -8,7 +8,7 @@
 # appear between a worker read and that service's Stop-Service, milliseconds apart.
 param([switch]$IncludeOwn)
 $ErrorActionPreference = 'Stop'
-$own = 'C:\actions-runners\ovis-win\*'
+$own = 'C:\actions-runners\pastir-win\*'
 $workers = { @(Get-Process -Name Runner.Worker -ErrorAction SilentlyContinue | Where-Object { $_.Path -notlike $own }) }
 $mine = { @(Get-Process -Name Runner.Worker -ErrorAction SilentlyContinue | Where-Object { $_.Path -like $own }) }
 $services = { @(Get-CimInstance Win32_Service -Filter "Name LIKE 'actions.runner.%' AND State <> 'Stopped'") }

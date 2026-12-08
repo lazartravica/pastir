@@ -46,12 +46,12 @@ export function headerConnection(facts: ConnectionFacts, track: ConnectionTrack)
 
 /**
  * The header's one line for a connection. A failed reconnect says what the relay found: nobody there for the PC
- * (its Ovis is not running) or no relay at all.
+ * (its Pastir is not running) or no relay at all.
  */
 export function connectionWord(connection: Exclude<HeaderConnection, null>, t: Translate): string {
   if (connection === "connected") return t("Connected");
   if (connection === "reconnecting") return t("Reconnecting…");
-  return getTransport().unreached === "pc" ? t("Turn on Ovis on the PC") : t("Can't reach the PC");
+  return getTransport().unreached === "pc" ? t("Turn on Pastir on the PC") : t("Can't reach the PC");
 }
 
 const noChange = (): (() => void) => () => {};

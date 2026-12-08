@@ -147,7 +147,7 @@ async function toFollowedEnd(page: Page, jump: Locator) {
   // follows from: the reader, following now, scrolls the rest of the way
   await page.locator(".chat-view").evaluate((node) => { node.scrollTop = node.scrollHeight; });
   await settleBottom(page);
-  await page.waitForFunction(() => (JSON.parse(sessionStorage.getItem("ovis:chat-positions") ?? "[]") as [string, { atEnd: boolean }][]).some(([id, place]) => id === "same-pane" && place.atEnd));
+  await page.waitForFunction(() => (JSON.parse(sessionStorage.getItem("pastir:chat-positions") ?? "[]") as [string, { atEnd: boolean }][]).some(([id, place]) => id === "same-pane" && place.atEnd));
 }
 async function update(page: Page) {
   const response = page.waitForResponse((response) => response.url().includes("/conversation?") && !new URL(response.url()).searchParams.has("before"));
@@ -264,7 +264,7 @@ try {
   for (const [width, status, reducedMotion] of [[1440, "idle", "no-preference"], [390, "idle", "no-preference"], [1440, "working", "no-preference"], [390, "working", "no-preference"], [1440, "working", "reduce"], [390, "working", "reduce"]] as const) {
     longRead = { asked: Promise.withResolvers<void>(), answer: Promise.withResolvers<void>() };
     const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, locale: "en-US", reducedMotion });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" })));
     const page = await context.newPage();
     activePage = page;
     page.setDefaultTimeout(15_000);
@@ -308,7 +308,7 @@ try {
   {
     longRead = { asked: Promise.withResolvers<void>(), answer: Promise.withResolvers<void>() };
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" })));
     const page = await context.newPage();
     activePage = page;
     page.setDefaultTimeout(15_000);
@@ -362,7 +362,7 @@ try {
   }
   for (const width of [1440, 390] as const) {
     const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, locale: "en-US" });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" })));
     const page = await context.newPage();
     activePage = page;
     page.setDefaultTimeout(15_000);
@@ -475,7 +475,7 @@ try {
   }
   for (const width of [1440, 390] as const) {
     const context = await appContext(browser, { viewport: { width, height: width === 390 ? 844 : 900 } });
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark" })));
     const page = await context.newPage();
     activePage = page;
     page.setDefaultTimeout(15_000);
@@ -513,7 +513,7 @@ try {
     newestStart = 0; beginsAtOrigin = false; slideReads = 0;
     const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, colorScheme: theme, locale: "en-US" });
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await context.addInitScript((theme) => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme })), theme);
+    await context.addInitScript((theme) => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme })), theme);
     const page = await context.newPage();
     activePage = page;
     page.setDefaultTimeout(15_000);

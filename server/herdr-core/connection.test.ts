@@ -8,7 +8,7 @@ import { spawnHcConnect } from "./hc-connect.ts";
 import { HcConnection, HcError, HcReplyError } from "./connection.ts";
 import { FakeHcCore } from "./core.fake.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "ovis-hc-connect-env-"));
+const dir = mkdtempSync(join(tmpdir(), "pastir-hc-connect-env-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** what a fake `hc connect` was started with: the env a core it starts (`hc serve`) would hand every pane */
@@ -22,9 +22,9 @@ async function connectEnv(env?: Record<string, string | undefined>): Promise<Rec
 }
 
 it.skipIf(process.platform === "win32")("runs hc connect without the server's own variables, keeping the user's", async () => {
-  // regression (#3336): a core `hc connect` started gave every pane Ovis's PORT, so a dev server there took Ovis's port
-  const server = { PORT: "7317", HOST: "100.64.0.1", OVIS_BOOT_ID: "boot", OVIS_TOKEN: "secret", [legacyName("OVIS_TOKEN")!]: "old-secret", HERDR_PLUGIN_ID: "devswha.herdr-web-ui",
-    // the herdr pane Ovis was started from: an agent in a core's pane would take that pane's reports (#3260)
+  // regression (#3336): a core `hc connect` started gave every pane Pastir's PORT, so a dev server there took Pastir's port
+  const server = { PORT: "7317", HOST: "100.64.0.1", PASTIR_BOOT_ID: "boot", PASTIR_TOKEN: "secret", [legacyName("PASTIR_TOKEN")!]: "old-secret", HERDR_PLUGIN_ID: "devswha.herdr-web-ui",
+    // the herdr pane Pastir was started from: an agent in a core's pane would take that pane's reports (#3260)
     HERDR_ENV: "1", HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: "w1:t1", HERDR_WORKSPACE_ID: "w1", HERDR_SOCKET_PATH: join(dir, "herdr.sock"), HERDR_AGENT: "claude", HERDR_BIN_PATH: "/usr/bin/herdr" };
   const user = { HC_SOCKET: join(dir, "hc.sock"), XDG_RUNTIME_DIR: join(dir, "run"), LANG: "ko_KR.UTF-8", SSH_AUTH_SOCK: join(dir, "agent.sock"), PATH: process.env["PATH"] ?? "/usr/bin:/bin" };
   const leaked = (env: Record<string, string>) => Object.keys(server).filter((name) => name in env);
@@ -43,11 +43,11 @@ it.skipIf(process.platform === "win32")("runs hc connect without the server's ow
 });
 
 it.skipIf(process.platform === "win32").each([
-  ["starts a missing core outside Ovis, with only hc's settings over the user's own environment, then connects", false, 1, true],
+  ["starts a missing core outside Pastir, with only hc's settings over the user's own environment, then connects", false, 1, true],
   ["leaves a running core to hc connect", true, 1, false],
-  ["leaves a services-session Ovis (no desktop) to hc connect's own start, and its refusals", false, 0, false],
+  ["leaves a services-session Pastir (no desktop) to hc connect's own start, and its refusals", false, 0, false],
 ] as const)("on Windows %s", async (_name, running, session, started) => {
-  // regression (W20b): a core `hc connect` started was Ovis's descendant, and stopping Ovis (`taskkill /T`) ended it
+  // regression (W20b): a core `hc connect` started was Pastir's descendant, and stopping Pastir (`taskkill /T`) ended it
   const flag = join(dir, `core-${crypto.randomUUID()}`);
   const connected = join(dir, `connected-${crypto.randomUUID()}`);
   const bin = join(dir, `hc-${crypto.randomUUID()}`);
@@ -62,7 +62,7 @@ it.skipIf(process.platform === "win32").each([
   const platform = process.platform;
   Object.defineProperty(process, "platform", { value: "win32" });
   try {
-    await spawnHcConnect(bin, { HC_SESSION: "qa", XDG_CONFIG_HOME: join(dir, "config"), PORT: "7317", OVIS_TOKEN: "secret", GITHUB_TOKEN: "ovis-process-only", PATH: process.env["PATH"] }).exited;
+    await spawnHcConnect(bin, { HC_SESSION: "qa", XDG_CONFIG_HOME: join(dir, "config"), PORT: "7317", PASTIR_TOKEN: "secret", GITHUB_TOKEN: "pastir-process-only", PATH: process.env["PATH"] }).exited;
   } finally {
     Object.defineProperty(process, "platform", { value: platform });
     for (const spy of spies) spy.mockRestore();

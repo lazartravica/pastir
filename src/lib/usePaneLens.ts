@@ -36,7 +36,7 @@ export function storedView(lenses: PaneLenses, picks: ReadonlyMap<string, PaneVi
   const picked = picks.get(key);
   if (picked !== undefined) return picked;
   try {
-    const stored = paneLifetimes.paneStorage.getItem(`ovis:view:${paneStorageId(machineId, paneId)}`);
+    const stored = paneLifetimes.paneStorage.getItem(`pastir:view:${paneStorageId(machineId, paneId)}`);
     if (stored === "chat" || stored === "terminal") return stored;
   } catch {
   }
@@ -118,7 +118,7 @@ export function usePaneViewPicks({ setViewPicks, setNotificationViewTarget, setT
     const key = lensOwner(machineId, paneId);
     setViewPicks((current) => current.get(key) === next ? current : new Map(current).set(key, next));
     try {
-      paneLifetimes.paneStorage.setItem(`ovis:view:${paneStorageId(machineId, paneId)}`, next);
+      paneLifetimes.paneStorage.setItem(`pastir:view:${paneStorageId(machineId, paneId)}`, next);
     } catch {
     }
   }, []);

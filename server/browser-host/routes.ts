@@ -29,7 +29,7 @@ export const SERVER_BROWSER_OWN = "/api/browser/own";
 /** POST: an agent's window in the person's own browser comes to the front on this PC */
 export const SERVER_BROWSER_FRONT = /^\/api\/browser\/tabs\/([A-Za-z0-9_-]{1,64})\/front$/;
 /**
- * GET: what each pane's agent did in whichever browser Ovis drives for it (the desktop app's, this PC's own, or another
+ * GET: what each pane's agent did in whichever browser Pastir drives for it (the desktop app's, this PC's own, or another
  * the agent tools reach), as the right panel tells it in a line (server/agent-tools/browser-calls.ts steps): asked of a
  * PC whether or not it runs a browser of its own, so it is answered in dispatch.ts, not here.
  */
@@ -46,7 +46,7 @@ export async function handleServerBrowserRequest(request: Request, pathname: str
     return own === null ? refused("not_found", "This PC does not look for browsers", 404) : json(own());
   }
   if (pathname === SERVER_BROWSER_CHROME) {
-    if (download === null) return json({ error: { code: "no_download", message: "This PC has a browser of its own, or none Ovis can download" } }, 404);
+    if (download === null) return json({ error: { code: "no_download", message: "This PC has a browser of its own, or none Pastir can download" } }, 404);
     if (request.method === "GET") return json(download.state);
     if (request.method !== "POST") return json({ error: { code: "method_not_allowed", message: "Use GET or POST" } }, 405);
     if (!owner) return json({ error: { code: "forbidden", message: "Only this PC's owner can download its browser" } }, 403);
@@ -63,7 +63,7 @@ export async function handleServerBrowserRequest(request: Request, pathname: str
     return await browser.front(front) ? new Response(null, { status: 204 }) : refused("not_found", "No such window of an agent in your browser", 404);
   }
   if (request.method !== "GET") return refused("method_not_allowed", "Use GET", 405);
-  // `browser`: the name of the person's own browser the tabs are in, null for the Ovis one
+  // `browser`: the name of the person's own browser the tabs are in, null for the Pastir one
   if (pathname === SERVER_BROWSER_TABS) return json({ tabs: await browser.tabs(), browser: browser.attached?.name ?? null });
   if (pathname === SERVER_BROWSER_RESULTS) return json({ results: await browser.results() });
   const result = /^\/api\/browser\/results\/([A-Za-z0-9_-]{1,64})$/.exec(pathname)?.[1];

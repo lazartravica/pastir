@@ -1,5 +1,5 @@
 // Copyright (c) The xterm.js authors. MIT License.
-// Adapted for Ovis.
+// Adapted for Pastir.
 
 export function prepareTextForTerminal(text: string): string {
   return text.replace(/\r?\n/g, "\r");

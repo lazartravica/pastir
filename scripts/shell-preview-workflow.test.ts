@@ -82,7 +82,7 @@ test("it deploys release.yml's pinned wrangler to the fixed preview branch of th
   expect(previewBranch).toBe("preview");
   expect(run.match(/--branch/g)).toHaveLength(1);
   const url = `https://${previewBranch}.${flag(run, "project-name")}.pages.dev`;
-  expect(url).toBe("https://preview.ovis-app.pages.dev");
+  expect(url).toBe("https://pastir.invalid");
   const environment = deploy().environment;
   expect(typeof environment === "string" ? undefined : environment?.url).toBe(`${url}/`);
   expect(find(deploy(), (step) => step.env?.SHELL_BUILD_URL !== undefined).env).toEqual({ SHELL_BUILD_URL: `${url}/build.json`, EXPECTED_REVISION: "${{ github.sha }}" });

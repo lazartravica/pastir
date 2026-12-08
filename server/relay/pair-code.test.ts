@@ -19,7 +19,7 @@ class FakeSocket extends EventTarget {
 }
 
 function codes(keepaliveMs?: number) {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-pair-code-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-pair-code-"));
   const sockets: FakeSocket[] = [];
   const devices = new DeviceStore(dir);
   const identity = loadRelayIdentity(dir);

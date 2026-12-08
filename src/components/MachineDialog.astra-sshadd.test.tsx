@@ -7,8 +7,8 @@ import * as i18n from "../lib/i18n.ts";
 import { getTransport, setTransport } from "../lib/transport.ts";
 import { MachineDialog } from "./MachineDialog.tsx";
 
-const PC_META = "ovis-pc-account-service";
-const HOSTED_META = "ovis-account-service";
+const PC_META = "pastir-pc-account-service";
+const HOSTED_META = "pastir-account-service";
 let page: Page;
 
 beforeEach(() => {
@@ -33,7 +33,7 @@ const submit = () => act(async () => {
   forms[0].dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
 });
 
-async function exercise(action: "install_ovis" | "update_bridge") {
+async function exercise(action: "install_pastir" | "update_bridge") {
   let poll: (() => void) | undefined;
   pcPage(PC_META);
   Object.defineProperty(page.window, "setTimeout", { configurable: true, value: (callback: () => void) => { poll = callback; return 1; } });
@@ -43,7 +43,7 @@ async function exercise(action: "install_ovis" | "update_bridge") {
   const transport = getTransport();
   const sent: SetupRequest[] = [];
   const failed: SetupJob = { id: "first", machine_id: "initial", phase: "failed", step: "Failed", action_required: action, error: "Setup needed", challenge: null, installations: [], ssh_output: null, target: { destination: "lab" },
-    ...(action === "update_bridge" ? { remote_ovis: { version: "0.5.8", latest_version: "0.5.10", updatable: true, reason: null, address: "lab", url: null } } : {}) };
+    ...(action === "update_bridge" ? { remote_pastir: { version: "0.5.8", latest_version: "0.5.10", updatable: true, reason: null, address: "lab", url: null } } : {}) };
   const lookup = Promise.withResolvers<Response>();
   let lookedUp = false;
   setTransport({ ...transport, fetch: async (input, init) => {
@@ -67,13 +67,13 @@ async function exercise(action: "install_ovis" | "update_bridge") {
     await submit();
     expect(sent[0]).toEqual({ destination: "lab", account_add: true });
     if (action === "update_bridge") {
-      expect(buttons().some((button) => button.textContent === "Update this PC's Ovis and connect")).toBe(true);
+      expect(buttons().some((button) => button.textContent === "Update this PC's Pastir and connect")).toBe(true);
       await submit();
       expect(sent.filter((request) => request.update_remote && request.account_add)).toEqual([]);
       // then the add, as its own setup, on the PC the update connected
       expect(sent.slice(1)).toEqual([{ destination: "lab", update_remote: true }, { destination: "lab", machine_id: "lab-pc", account_add: true }]);
     } else {
-      await act(async () => { buttons().find((button) => button.textContent === "Install Ovis there")!.click(); });
+      await act(async () => { buttons().find((button) => button.textContent === "Install Pastir there")!.click(); });
       await act(async () => { poll!(); });
       expect(lookedUp).toBe(true);
       await act(async () => { lookup.resolve(Response.json({ ...failed, phase: "connected", machine_id: "installed", id: "connected-setup" })); });
@@ -85,12 +85,12 @@ async function exercise(action: "install_ovis" | "update_bridge") {
   }
 }
 
-test("install completion resumes the account add after its setup lookup returns", () => exercise("install_ovis"));
+test("install completion resumes the account add after its setup lookup returns", () => exercise("install_pastir"));
 test("update-and-connect submits a setup the server accepts", () => exercise("update_bridge"));
 
 /**
  * An update asked with Add it to my account runs the add only once the update connects, from this dialog: while that
- * update runs, the dialog asks to stay open rather than offering to go on in the background (a PC's own Ovis updated
+ * update runs, the dialog asks to stay open rather than offering to go on in the background (a PC's own Pastir updated
  * from a closed dialog ended a plain SSH PC, never added). `account`: the PC's account, or none (no add offered).
  */
 async function whileUpdating(account: string | null): Promise<{ background: boolean; closable: boolean; keepOpen: boolean }> {
@@ -101,7 +101,7 @@ async function whileUpdating(account: string | null): Promise<{ background: bool
   const session = spyOn(AccountService.prototype, "session").mockResolvedValue({ service: "https://account.test", account: "acct_1", provider: "google", access_token: "test", refresh_token: "test", expires_at: Date.now() + 60_000 });
   const transport = getTransport();
   const failed: SetupJob = { id: "first", machine_id: "initial", phase: "failed", step: "Failed", action_required: "update_bridge", error: "Setup needed", challenge: null, installations: [], ssh_output: null, target: { destination: "lab" },
-    remote_ovis: { version: "0.5.10", latest_version: "0.5.11", updatable: true, reason: null, address: "lab", url: null } };
+    remote_pastir: { version: "0.5.10", latest_version: "0.5.11", updatable: true, reason: null, address: "lab", url: null } };
   setTransport({ ...transport, fetch: async (input, init) => {
     switch (String(input)) {
       case "/api/health": return Response.json({ auth: { via: "local" } });
@@ -144,7 +144,7 @@ test("an update whose approval answers only after it connected still runs the ad
   const transport = getTransport();
   const sent: SetupRequest[] = [];
   const failed: SetupJob = { id: "first", machine_id: "initial", phase: "failed", step: "Failed", action_required: "update_bridge", error: "Setup needed", challenge: null, installations: [], ssh_output: null, target: { destination: "lab" },
-    remote_ovis: { version: "0.5.10", latest_version: "0.5.11", updatable: true, reason: null, address: "lab", url: null } };
+    remote_pastir: { version: "0.5.10", latest_version: "0.5.11", updatable: true, reason: null, address: "lab", url: null } };
   const connected: SetupJob = { ...failed, id: "updating", machine_id: "lab-pc", phase: "connected", action_required: null, error: null };
   const approved = Promise.withResolvers<Response>();
   setTransport({ ...transport, fetch: async (input, init) => {
@@ -155,7 +155,7 @@ test("an update whose approval answers only after it connected still runs the ad
         const request = JSON.parse(String(init?.body)) as SetupRequest;
         sent.push(request);
         if (request.account_add && request.machine_id) return new Promise<Response>(() => {});
-        return Response.json(request.update_remote ? { ...failed, id: "updating", phase: "approval", action_required: null, error: null, installations: ["Ovis 0.5.11"] } : failed);
+        return Response.json(request.update_remote ? { ...failed, id: "updating", phase: "approval", action_required: null, error: null, installations: ["Pastir 0.5.11"] } : failed);
       }
       // the approval's answer comes late; the poll sees the update connected first
       case "/api/machines/setup/updating": return init?.method === "POST" ? approved.promise : Response.json(connected);

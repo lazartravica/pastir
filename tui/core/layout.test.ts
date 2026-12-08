@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { ovisServer } from "./ovis-server.ts";
+import { pastirServer } from "./pastir-server.ts";
 import { HcConnection, HcError, HcReplyError } from "../../server/herdr-core/connection.ts";
 import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { leaves, type LayoutNode, OVIS_LAYOUT_DOC, place as placeTree } from "../../server/herdr-core/layout-doc.ts";
+import { leaves, type LayoutNode, PASTIR_LAYOUT_DOC, place as placeTree } from "../../server/herdr-core/layout-doc.ts";
 import { editLayout, zoomEdit } from "../../server/herdr-core/layout-ops.ts";
 import { buildSnapshot, LAYOUT_DOC, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import type { HelloInfo } from "../../server/herdr-core/connection.ts";
@@ -29,7 +29,7 @@ function twoWorkspaces(): FakeHcCore {
 /** The screen's layout writes on a line of its own to `core`, and what they answered. */
 function screen(core: FakeHcCore, folder?: string, hc: Pick<HcConnection, "call" | "hello"> = new HcConnection(() => core.transport())) {
   const answers: LayoutAnswer[] = [];
-  const writes = new LayoutWrites({ hc, model: new CoreWorld().model, folder, answer: (answer) => answers.push(answer), server: ovisServer(null) });
+  const writes = new LayoutWrites({ hc, model: new CoreWorld().model, folder, answer: (answer) => answers.push(answer), server: pastirServer(null) });
   const run = (action: RunEffect["action"], target: Target | null = null, more: Partial<RunEffect> = {}) => writes.run({ type: "run", action, target, index: null, name: null, ...more });
   const notices = (): Record<string, unknown>[] => answers.flatMap((answer) => answer.type === "notice" ? [{ code: answer.code, ...answer.data, ...(answer.calm ? { calm: true } : {}) }] : []);
   return { answers, writes, run, notices };
@@ -39,14 +39,14 @@ const pane = (id: string): Target => ({ kind: "pane", id });
 const calls = (core: FakeHcCore, ...methods: string[]) => core.calls().filter((call) => methods.includes(call.method));
 const docSets = (core: FakeHcCore) => calls(core, "doc.set");
 const conflicts = (core: FakeHcCore) => core.log.filter((entry) => entry.what === "reply" && entry.method === "doc.set" && entry.error?.kind === "conflict").length;
-const layoutDoc = (core: FakeHcCore) => core.docs.get(OVIS_LAYOUT_DOC)?.value as { workspaces: { id: string; tabs: { id: string; root: LayoutNode; zoomed: string | null }[] }[] } | undefined;
+const layoutDoc = (core: FakeHcCore) => core.docs.get(PASTIR_LAYOUT_DOC)?.value as { workspaces: { id: string; tabs: { id: string; root: LayoutNode; zoomed: string | null }[] }[] } | undefined;
 const tabOf = (core: FakeHcCore, id: string) => layoutDoc(core)!.workspaces.flatMap((workspace) => workspace.tabs).find((tab) => tab.id === id)!;
 const created = (core: FakeHcCore, address: string) => core.terminal(address).created_ms;
 /** The core as the browser's snapshot shows it. */
 async function snapshotOf(core: FakeHcCore) {
   const hc = new HcConnection(() => core.transport());
   const list = await hc.call("terminal.list", {});
-  return buildSnapshot(list.terminals, core.docs.get(LAYOUT_DOC)?.value ?? null, "0.1.18", () => 0, core.docs.get(OVIS_LAYOUT_DOC)?.value ?? null);
+  return buildSnapshot(list.terminals, core.docs.get(LAYOUT_DOC)?.value ?? null, "0.1.18", () => 0, core.docs.get(PASTIR_LAYOUT_DOC)?.value ?? null);
 }
 
 const runs: Run[] = [];
@@ -106,7 +106,7 @@ describe("the screen's layout writes", () => {
     const lost = screen(twice);
     twice.conflictNext(2);
     await lost.run("zoom", pane("t1"));
-    expect({ conflicts: conflicts(twice), value: twice.docs.get(OVIS_LAYOUT_DOC)?.value ?? null, notices: lost.notices() })
+    expect({ conflicts: conflicts(twice), value: twice.docs.get(PASTIR_LAYOUT_DOC)?.value ?? null, notices: lost.notices() })
       .toEqual({ conflicts: 2, value: null, notices: [{ code: "layout_conflict", action: "zoom", calm: true }] });
   }, TEST_MS);
 
@@ -135,7 +135,7 @@ describe("the screen's layout writes", () => {
     const terminals = (await hc.call("terminal.list", { all: true })).terminals;
     const world = new CoreWorld();
     world.notice({ type: "snapshot", epoch: 1, cause: "connect", seq: 1, terminals });
-    world.notice({ type: "doc", epoch: 1, name: OVIS_LAYOUT_DOC, doc: core.docs.get(OVIS_LAYOUT_DOC)! });
+    world.notice({ type: "doc", epoch: 1, name: PASTIR_LAYOUT_DOC, doc: core.docs.get(PASTIR_LAYOUT_DOC)! });
     const view = world.view();
     const shown = await snapshotOf(core);
     const picture = view.world.workspaces.map((workspace) => ({ id: workspace.id, tabs: workspace.tabs.map((tab) => ({ id: tab.id, panes: tab.panes.map((one) => one.id), rects: placeTree(view.tabs.get(tab.id)!.root).panes })) }));
@@ -239,7 +239,7 @@ describe("the screen's layout writes", () => {
     ];
     for (const [action, target, more] of every) await ours.run(action, target, more ?? {});
     const named = docSets(core).map((call) => call.params["name"]);
-    expect({ appWrites: core.herdrAppWrites, named: [...new Set(named)], refused: ours.notices().filter((notice) => notice.code !== "layout_unchanged") }).toEqual({ appWrites: [], named: [OVIS_LAYOUT_DOC], refused: [] });
+    expect({ appWrites: core.herdrAppWrites, named: [...new Set(named)], refused: ours.notices().filter((notice) => notice.code !== "layout_unchanged") }).toEqual({ appWrites: [], named: [PASTIR_LAYOUT_DOC], refused: [] });
     // a new terminal runs in the core's environment plus exactly TERM and COLORTERM; a new workspace in the screen's folder
     const started = calls(core, "terminal.run");
     expect([started.length, started.every((call) => JSON.stringify(call.params["env"]) === JSON.stringify({ TERM: "xterm-256color", COLORTERM: "truecolor" })), started[0]!.params["cwd"]]).toEqual([4, true, "/home/u/project"]);
@@ -343,7 +343,7 @@ describe("the first workspace", () => {
     // null for a start in no folder: toEqual takes an undefined item at the end for none
     expect(calls(core, "terminal.run").map((call) => call.params["cwd"] ?? null)).toEqual(["/work/place"]);
     expect([done, notices(), answers.filter((answer) => answer.type === "follow")]).toEqual([{ ended: [], inputTarget: "t1" }, [], [{ type: "follow", target: pane("t1"), away: null }]]);
-    expect(Object.keys((core.docs.get(OVIS_LAYOUT_DOC)?.value ?? {}) as object)).not.toContain("first_workspace");
+    expect(Object.keys((core.docs.get(PASTIR_LAYOUT_DOC)?.value ?? {}) as object)).not.toContain("first_workspace");
   }, TEST_MS);
 
   it("a folder the core refuses gives way to the core's own, and a start it refuses for any other reason to nothing", async () => {
@@ -363,7 +363,7 @@ describe("the first workspace", () => {
     const other = screen(core, "/work/place", hc);
     expect(await other.writes.openFirst()).toEqual({ ended: [] });
     expect([other.notices(), calls(core, "terminal.run")]).toEqual([[{ code: "layout_refused", action: "new_workspace", reason: "blocked" }], []]);
-    expect(Object.keys((core.docs.get(OVIS_LAYOUT_DOC)?.value ?? {}) as object)).not.toContain("first_workspace");
+    expect(Object.keys((core.docs.get(PASTIR_LAYOUT_DOC)?.value ?? {}) as object)).not.toContain("first_workspace");
   }, TEST_MS);
 });
 

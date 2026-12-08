@@ -12,7 +12,7 @@ const result = (id: string, parentId: string, toolId: string) => entry(id, paren
 const user = entry("root", null, { role: "user", content: "Synthetic branch fixture" });
 
 function withTranscript(run: (path: string, write: (entries: object[]) => void, append: (item: object) => void) => void) {
-  withTempDir("ovis-questionnaire-branch-", (root) => {
+  withTempDir("pastir-questionnaire-branch-", (root) => {
     const path = join(root, "session.jsonl");
     const write = (entries: object[]) => writeFileSync(path, [
       { type: "session", id: "session", version: 3, cwd: root }, ...entries,

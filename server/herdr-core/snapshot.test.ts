@@ -103,14 +103,14 @@ describe("buildSnapshot", () => {
     const snapshot = buildSnapshot([
       claude("t3", { "herdr.space": "s1", "herdr.tab": "s1t1" }),
       claude("t4", { "herdr.space": "s1", "herdr.tab": "s1t2" }),
-      claude("t5", { "herdr.space": "s1", "herdr.tab": "ovis-tb", where: "api / Claude Code" }),
+      claude("t5", { "herdr.space": "s1", "herdr.tab": "pastir-tb", where: "api / Claude Code" }),
     ], layout, "0.1.14");
-    expect(snapshot.tabs.map((t) => [t.tab_id, t.label])).toEqual([["s1t1", "1"], ["s1t2", "fix login"], ["ovis-tb", "3"]]);
+    expect(snapshot.tabs.map((t) => [t.tab_id, t.label])).toEqual([["s1t1", "1"], ["s1t2", "fix login"], ["pastir-tb", "3"]]);
   });
 
-  it("keeps an agent's name given through Ovis as a tab's name, with or without the app", () => {
-    const claude = (address: string, tab: string, name: string) => terminal(address, { status: { app: "claude-code", state: "idle" }, labels: { "herdr.space": "s1", "herdr.tab": tab, "ovis.tab": name } });
-    const given = [claude("t1", "ovis-ta", "Claude Code"), claude("t2", "ovis-tb", "claude")];
+  it("keeps an agent's name given through Pastir as a tab's name, with or without the app", () => {
+    const claude = (address: string, tab: string, name: string) => terminal(address, { status: { app: "claude-code", state: "idle" }, labels: { "herdr.space": "s1", "herdr.tab": tab, "pastir.tab": name } });
+    const given = [claude("t1", "pastir-ta", "Claude Code"), claude("t2", "pastir-tb", "claude")];
     expect(buildSnapshot(given, null, "0.1.17").tabs.map((t) => t.label)).toEqual(["Claude Code", "claude"]);
     const layout = { spaces: [{ id: "s1", name: "api", tabs: [{ id: "s1t1", name: "", root: block("t3") }] }] };
     expect(buildSnapshot([terminal("t3"), ...given], layout, "0.1.14").tabs.map((t) => t.label)).toEqual(["1", "Claude Code", "claude"]);
@@ -140,14 +140,14 @@ describe("buildSnapshot", () => {
   }, "0.1.17").workspaces[0]!.label;
 
   it("names a space with nothing else to go by after the last folder of a Windows path", () => {
-    expect(named("C:\\repos\\ovis-app")).toBe("ovis-app");
-    expect(named("C:\\repos\\ovis-app\\")).toBe("ovis-app");
-    expect(named("C:/repos\\ovis-app")).toBe("ovis-app");
+    expect(named("C:\\repos\\pastir-app")).toBe("pastir-app");
+    expect(named("C:\\repos\\pastir-app\\")).toBe("pastir-app");
+    expect(named("C:/repos\\pastir-app")).toBe("pastir-app");
     expect(named("c:\\work\\web")).toBe("web");
     expect(named("\\\\server\\share\\site")).toBe("site");
     expect(named("/home/u", "D:\\work\\web\\")).toBe("web");
-    const unplaced = buildSnapshot([terminal("t2", { cwd: "C:\\Users\\u\\api", labels: { "herdr.space": "ovis-s1" } })], null, "0.1.17");
-    expect(unplaced.workspaces.map((w) => [w.workspace_id, w.label])).toEqual([["ovis-s1", "api"]]);
+    const unplaced = buildSnapshot([terminal("t2", { cwd: "C:\\Users\\u\\api", labels: { "herdr.space": "pastir-s1" } })], null, "0.1.17");
+    expect(unplaced.workspaces.map((w) => [w.workspace_id, w.label])).toEqual([["pastir-s1", "api"]]);
     const adopted = (folder?: string) => buildSnapshot([terminal("t5", { cwd: "C:\\Users\\u\\api", labels: { "herdr.space": "s1" } })], {
       spaces: [{ id: "s1", name: "", ...(folder === undefined ? {} : { folder }), tabs: [{ id: "s1t1", name: "", root: block("t1") }] }],
     }, "0.1.17").workspaces[0]!.label;
@@ -171,7 +171,7 @@ describe("buildSnapshot", () => {
     expect(named("C:\\")).toBe("C:\\");
     expect(named("C:/")).toBe("C:/");
     expect(named("\\\\?\\C:\\")).toBe("\\\\?\\C:\\");
-    expect(named("\\\\?\\C:\\repos\\ovis-app")).toBe("ovis-app");
+    expect(named("\\\\?\\C:\\repos\\pastir-app")).toBe("pastir-app");
   });
 
   it("leaves out finished terminals and tabs left with none, and gives a terminal no tab holds a tab of its own", () => {
@@ -290,7 +290,7 @@ describe("buildSnapshot", () => {
     expect(heights([sized("t1", { px: 1200 }), block("t2"), block("t3")], "row")).toEqual([900, 50, 50]);
   });
 
-  it("shows every child of a stack and a hidden node in the app's tab, once, as Ovis can neither switch nor show them", () => {
+  it("shows every child of a stack and a hidden node in the app's tab, once, as Pastir can neither switch nor show them", () => {
     const hidden = { ...block("t3"), hidden: true };
     const layout = { spaces: [{ id: "s1", name: "a", tabs: [{ id: "s1t1", name: "", root: { type: "row", id: "r", children: [
       { type: "stack", id: "st", active: "p-t2", children: [block("t1"), block("t2")] }, hidden, block("t4"),
@@ -320,17 +320,17 @@ describe("buildSnapshot, terminals the app has not placed", () => {
     const layout = { spaces: [{ id: "s1", name: "api", tabs: [{ id: "s1t1", name: "", root: block("t1") }] }] };
     const snapshot = buildSnapshot([
       terminal("t1"),
-      terminal("t2", { labels: { "herdr.space": "s1", "herdr.tab": "ovis-tb", "ovis.tab": "logs" } }),
-      terminal("t3", { cwd: "/work/web", labels: { "herdr.space": "ovis-s9", "herdr.tab": "ovis-tc", "ovis.workspace": "web stuff" } }),
-      terminal("t4", { labels: { "herdr.space": "ovis-s9", "herdr.tab": "ovis-tc" } }),
-      terminal("t5", { cwd: "/srv/db", labels: { "herdr.space": "ovis-s7" } }),
+      terminal("t2", { labels: { "herdr.space": "s1", "herdr.tab": "pastir-tb", "pastir.tab": "logs" } }),
+      terminal("t3", { cwd: "/work/web", labels: { "herdr.space": "pastir-s9", "herdr.tab": "pastir-tc", "pastir.workspace": "web stuff" } }),
+      terminal("t4", { labels: { "herdr.space": "pastir-s9", "herdr.tab": "pastir-tc" } }),
+      terminal("t5", { cwd: "/srv/db", labels: { "herdr.space": "pastir-s7" } }),
       terminal("t6"),
     ], layout, "0.1.14");
-    expect(snapshot.workspaces.map((w) => [w.workspace_id, w.label])).toEqual([["s1", "api"], ["ovis-s9", "web stuff"], ["ovis-s7", "db"], [OTHER_WORKSPACE_ID, "Other terminals"]]);
+    expect(snapshot.workspaces.map((w) => [w.workspace_id, w.label])).toEqual([["s1", "api"], ["pastir-s9", "web stuff"], ["pastir-s7", "db"], [OTHER_WORKSPACE_ID, "Other terminals"]]);
     expect(snapshot.tabs.map((t) => [t.tab_id, t.workspace_id, t.label])).toEqual([
-      ["s1t1", "s1", "1"], ["ovis-tb", "s1", "logs"], ["ovis-tc", "ovis-s9", "1"], ["ovis-s7:t5", "ovis-s7", "1"], [`${OTHER_WORKSPACE_ID}:t6`, OTHER_WORKSPACE_ID, "t6"],
+      ["s1t1", "s1", "1"], ["pastir-tb", "s1", "logs"], ["pastir-tc", "pastir-s9", "1"], ["pastir-s7:t5", "pastir-s7", "1"], [`${OTHER_WORKSPACE_ID}:t6`, OTHER_WORKSPACE_ID, "t6"],
     ]);
-    expect(snapshot.panes.filter((p) => p.tab_id === "ovis-tc").map((p) => p.pane_id)).toEqual(["t3", "t4"]);
+    expect(snapshot.panes.filter((p) => p.tab_id === "pastir-tc").map((p) => p.pane_id)).toEqual(["t3", "t4"]);
   });
 
   it("numbers an unnamed tab by its place among the tabs shown, past an app tab whose terminals are gone", () => {
@@ -339,8 +339,8 @@ describe("buildSnapshot, terminals the app has not placed", () => {
       { id: "s1t2", name: "", root: block("t2") },
       { id: "s1t3", name: "", root: block("t3") },
     ] }] };
-    const snapshot = buildSnapshot([terminal("t1", { labels: { where: "api / 1" } }), terminal("t3", { labels: { where: "api / 3" } }), terminal("t4", { labels: { "herdr.space": "s1", "herdr.tab": "ovis-tb" } })], layout, "0.1.14");
-    expect(snapshot.tabs.map((t) => [t.tab_id, t.label, t.number])).toEqual([["s1t1", "1", 1], ["s1t3", "2", 2], ["ovis-tb", "3", 3]]);
+    const snapshot = buildSnapshot([terminal("t1", { labels: { where: "api / 1" } }), terminal("t3", { labels: { where: "api / 3" } }), terminal("t4", { labels: { "herdr.space": "s1", "herdr.tab": "pastir-tb" } })], layout, "0.1.14");
+    expect(snapshot.tabs.map((t) => [t.tab_id, t.label, t.number])).toEqual([["s1t1", "1", 1], ["s1t3", "2", 2], ["pastir-tb", "3", 3]]);
   });
 
   it("numbers a tab the app has not placed by its place among the tabs shown, not by the app's number in its `where` label", () => {
@@ -393,13 +393,13 @@ describe("buildSnapshot, terminals the app has not placed", () => {
 
   it("names an unnamed space and tab of the app's after the terminal it gets, as after adoption", () => {
     const layout = { spaces: [{ id: "S", name: "", folder: "/srv/site", tabs: [{ id: "T", name: "", root: { type: "block", id: "b", content: { terminal: "t1" } } }] }] };
-    const snapshot = buildSnapshot([terminal("t5", { labels: { "herdr.space": "S", "herdr.tab": "T", "ovis.workspace": "Web", "ovis.tab": "Logs" } })], layout, "0.1.14");
+    const snapshot = buildSnapshot([terminal("t5", { labels: { "herdr.space": "S", "herdr.tab": "T", "pastir.workspace": "Web", "pastir.tab": "Logs" } })], layout, "0.1.14");
     expect([snapshot.workspaces[0]!.label, snapshot.tabs[0]!.label]).toEqual(["Web", "Logs"]);
   });
 
   it("names an unnamed space and tab of the app's from the app's own `where` label first", () => {
     const layout = { spaces: [{ id: "S", name: "", tabs: [{ id: "T", name: "", root: { type: "block", id: "b", content: { terminal: "t1" } } }] }] };
-    const snapshot = buildSnapshot([terminal("t5", { labels: { "herdr.space": "S", "herdr.tab": "T", where: "Work / Logs", "ovis.workspace": "Web", "ovis.tab": "Tail" } })], layout, "0.1.14");
+    const snapshot = buildSnapshot([terminal("t5", { labels: { "herdr.space": "S", "herdr.tab": "T", where: "Work / Logs", "pastir.workspace": "Web", "pastir.tab": "Tail" } })], layout, "0.1.14");
     expect([snapshot.workspaces[0]!.label, snapshot.tabs[0]!.label]).toEqual(["Work", "Logs"]);
   });
 
@@ -425,8 +425,8 @@ describe("buildSnapshot, terminals the app has not placed", () => {
   });
 
   it("keeps split panes' rects while viewers size each terminal to its pane, so none shrinks (#2812)", () => {
-    const labels = { "herdr.space": "ovis-s", "herdr.tab": "ovis-t" };
-    const doc = { schema: 1, workspaces: [{ id: "ovis-s", tabs: [{ id: "ovis-t", zoomed: null, root: { split: "right", ratio: 0.5, first: { split: "down", ratio: 0.5, first: { leaf: "t5" }, second: { leaf: "t7" } }, second: { leaf: "t6" } } }] }] };
+    const labels = { "herdr.space": "pastir-s", "herdr.tab": "pastir-t" };
+    const doc = { schema: 1, workspaces: [{ id: "pastir-s", tabs: [{ id: "pastir-t", zoomed: null, root: { split: "right", ratio: 0.5, first: { split: "down", ratio: 0.5, first: { leaf: "t5" }, second: { leaf: "t7" } }, second: { leaf: "t6" } } }] }] };
     let grids: HcTerminal[] = ["t5", "t7", "t6"].map((address) => terminal(address, { cols: 200, rows: 120, labels }));
     const seen: unknown[] = [];
     for (let round = 0; round < 3; round++) {
@@ -451,15 +451,15 @@ describe("buildSnapshot, terminals the app has not placed", () => {
 
   it("puts a second unplaced terminal of a tab beside the first, not over it", () => {
     const snapshot = buildSnapshot([
-      terminal("t1", { cols: 80, labels: { "herdr.space": "ovis-s", "herdr.tab": "ovis-t" } }),
-      terminal("t2", { cols: 60, labels: { "herdr.space": "ovis-s", "herdr.tab": "ovis-t" } }),
+      terminal("t1", { cols: 80, labels: { "herdr.space": "pastir-s", "herdr.tab": "pastir-t" } }),
+      terminal("t2", { cols: 60, labels: { "herdr.space": "pastir-s", "herdr.tab": "pastir-t" } }),
     ], null, "0.1.14");
     expect(snapshot.layouts[0]!.panes.map((p) => [p.pane_id, p.rect.x])).toEqual([["t1", 0], ["t2", 500]]);
   });
 
   it("keeps the name a person gave once the app adopts the terminal into an unnamed space and tab", () => {
-    const layout = { spaces: [{ id: "ovis-s", name: "", tabs: [{ id: "ovis-t", name: "", root: block("t1") }] }] };
-    const snapshot = buildSnapshot([terminal("t1", { labels: { "herdr.space": "ovis-s", "herdr.tab": "ovis-t", "ovis.workspace": "web", "ovis.tab": "logs" } }), terminal("t2", { labels: { "ovis.tab": "scratch" } })], layout, "0.1.14");
+    const layout = { spaces: [{ id: "pastir-s", name: "", tabs: [{ id: "pastir-t", name: "", root: block("t1") }] }] };
+    const snapshot = buildSnapshot([terminal("t1", { labels: { "herdr.space": "pastir-s", "herdr.tab": "pastir-t", "pastir.workspace": "web", "pastir.tab": "logs" } }), terminal("t2", { labels: { "pastir.tab": "scratch" } })], layout, "0.1.14");
     expect(snapshot.workspaces[0]!.label).toBe("web");
     expect(snapshot.tabs.map((t) => t.label)).toEqual(["logs", "scratch"]);
   });

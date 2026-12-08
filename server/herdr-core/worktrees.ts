@@ -6,11 +6,11 @@ import type { WorktreeInfo } from "../herdr/worktree-info.ts";
 import type { HerdrWorkspaceWorktree } from "../../shared/protocol.ts";
 
 /**
- * herdr's worktree calls, answered with git on a herdr-core PC: hc has no worktrees, so Ovis runs
+ * herdr's worktree calls, answered with git on a herdr-core PC: hc has no worktrees, so Pastir runs
  * `git worktree` itself and opens a checkout as a workspace of its own, as New workspace does
  * there.
  */
-export const WORKTREE_LABEL = "ovis.worktree";
+export const WORKTREE_LABEL = "pastir.worktree";
 
 /** herdr's default folder for new checkouts (its `worktree_directory`): `<dir>/<repository>/<branch, slashes as dashes>` */
 export const defaultCheckoutPath = (repoName: string, branch: string): string =>

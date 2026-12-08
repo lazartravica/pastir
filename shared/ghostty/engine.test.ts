@@ -17,8 +17,8 @@ import {
 
 const repo = join(import.meta.dir, "../..");
 const wasmPath = join(import.meta.dir, "ghostty-vt.wasm");
-/** the file the digest case checks: OVIS_GHOSTTY_WASM points it at another copy */
-const checkedWasmPath = process.env.OVIS_GHOSTTY_WASM || wasmPath;
+/** the file the digest case checks: PASTIR_GHOSTTY_WASM points it at another copy */
+const checkedWasmPath = process.env.PASTIR_GHOSTTY_WASM || wasmPath;
 
 const wasm = await WebAssembly.compile(await Bun.file(wasmPath).arrayBuffer());
 const instantiate = (): WebAssembly.Instance => new WebAssembly.Instance(wasm, {});

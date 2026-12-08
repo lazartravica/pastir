@@ -46,7 +46,7 @@ function listedRow(serverId: string, k: Key, no: number, state: "live" | "expire
 
 /** The server as a person runs it, on a state folder `prepare` filled first. */
 function pcWith(prepare: (dir: string) => void, options: Parameters<typeof relayFixture>[1] = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-production-store-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-production-store-"));
   prepare(dir);
   const fixture = relayFixture(false, { ...options, stateDir: dir });
   fixtures.push(fixture);
@@ -60,7 +60,7 @@ async function outcome(devices: DeviceStore, serverId: string, id: string, signe
   const proof = async () => {
     const nonce = crypto.getRandomValues(new Uint8Array(32));
     if (!signer) return { nonce, signature: "A".repeat(86) };
-    const message = Buffer.concat([Buffer.from("ovis-relay-auth/1"), nonce, Buffer.from(serverId)]);
+    const message = Buffer.concat([Buffer.from("pastir-relay-auth/1"), nonce, Buffer.from(serverId)]);
     return { nonce, signature: Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, signer.keys.privateKey, message)).toString("base64url") };
   };
   const named = (match: { id: string; role: string } | null) => match === null ? null : match.id === id ? `match:${match.role}` : `other:${match.role}`;
@@ -144,7 +144,7 @@ describe("sign-in outcomes on a store built as server/index.ts builds it", () =>
   });
 
   test("a copy a foreign sibling folder brought in opens nothing", async () => {
-    const other = mkdtempSync(join(tmpdir(), "ovis-production-other-"));
+    const other = mkdtempSync(join(tmpdir(), "pastir-production-other-"));
     dirs.push(other);
     rotateRelayIdentity(other);
     let serverId = "";
@@ -284,7 +284,7 @@ describe("what an older app still sends is answered as today", () => {
   test("a notice acknowledgement and a Not me on the events socket: no answer to the first, record_invalid to the second, and the socket stays open", async () => {
     const { fixture, devices, k } = await accountPc();
     const block = await notMe(k);
-    const socket = new WebSocket(`ws://127.0.0.1:${fixture.app.port}/ws`, { headers: { cookie: "ovis_device=c000000000000001" } } as unknown as string[]);
+    const socket = new WebSocket(`ws://127.0.0.1:${fixture.app.port}/ws`, { headers: { cookie: "pastir_device=c000000000000001" } } as unknown as string[]);
     try {
       const replies = await new Promise<unknown[]>((resolve, reject) => {
         const received: unknown[] = [];

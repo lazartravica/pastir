@@ -10,7 +10,7 @@ test("an interrupted profile document is set aside byte-for-byte and yields no a
   const logged = spyOn(console, "error").mockImplementation(() => undefined);
   try {
     fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 255 }), { maxLength: 96 }), fc.nat(), (bytes, id) => {
-      const dir = mkdtempSync(join(root, "ovis-property-profile-"));
+      const dir = mkdtempSync(join(root, "pastir-property-profile-"));
       try {
         const path = join(dir, "herdr-profile-state.json");
         const damage = Buffer.from([0, ...bytes]);

@@ -24,7 +24,7 @@ index 85e9b22f3e089693438e69a2a2a121facc259978..b3518a5d4c085d8fc8a3af19f094a17b
 -
 -        guard let manager = self.manager else {
 +        // Made for each scan, not kept: the manager holds the view controller, which holds the
-+        // bridge and this plugin, so a kept one never let a replaced view controller go (Ovis).
++        // bridge and this plugin, so a kept one never let a replaced view controller go (Pastir).
 +        guard let viewController = self.bridge?.viewController else {
              call.sendError(with: OSBarcodeError.bridgeNotInitialized)
              return

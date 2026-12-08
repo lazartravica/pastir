@@ -4,7 +4,7 @@ import { chmodSync, copyFileSync, cpSync, createWriteStream, existsSync, mkdirSy
 import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { basename, dirname, join, posix } from "node:path";
-import { ovisName } from "../../../server/legacy-env.ts";
+import { pastirName } from "../../../server/legacy-env.ts";
 import type { Saved } from "../../../shared/desktop-command-listener.ts";
 import { WINDOW_SECRET_ENV } from "../../../shared/machines.ts";
 import { isFile, processStart, runProcess, windowsProcessQuery, withoutInherited } from "../../../shared/desktop-process.ts";
@@ -20,11 +20,11 @@ export interface Layout {
 
 export function layout(root: string, platform: NodeJS.Platform = process.platform): Layout {
   const exe = platform === "win32" ? ".exe" : "";
-  return { bun: join(root, "bin", `bun${exe}`), hc: join(root, "bin", `herdr-core${exe}`), server: join(root, "server"), serverBinary: join(root, "server", `ovis-server${exe}`) };
+  return { bun: join(root, "bin", `bun${exe}`), hc: join(root, "bin", `herdr-core${exe}`), server: join(root, "server"), serverBinary: join(root, "server", `pastir-server${exe}`) };
 }
 
 /** hc's session for the app's own core, apart from the `default` one another hc client may run. */
-export const HC_SESSION = "ovis";
+export const HC_SESSION = "pastir";
 export const coreSession = (env: Env): string => env["HC_SESSION"]?.trim() || HC_SESSION;
 
 /** the lists an AppImage's AppRun puts its own folders in front of */
@@ -65,25 +65,25 @@ export function coreEnv(base: Env, execPath: string = process.execPath): Env {
 export async function serverEnv(base: Env, options: { hc: string; stateDir: string; port: number; browserDoor?: string; commandDir?: string; windowSecret?: string; terminalPath?: () => Promise<string | null> }, platform: NodeJS.Platform = process.platform): Promise<Env> {
   const env: Env = {
     ...coreEnv(base),
-    OVIS_RUNTIME: "herdr-core",
-    OVIS_HC_BIN: options.hc,
+    PASTIR_RUNTIME: "herdr-core",
+    PASTIR_HC_BIN: options.hc,
     // the app's own hc, not one the user named: one that does not answer leaves the server to find another, and say so
-    OVIS_HC_BIN_BUNDLED: "1",
-    OVIS_STATE_DIR: options.stateDir,
+    PASTIR_HC_BIN_BUNDLED: "1",
+    PASTIR_STATE_DIR: options.stateDir,
     HOST: "127.0.0.1",
     PORT: String(options.port),
-    OVIS_DESKTOP_APP: "1",
+    PASTIR_DESKTOP_APP: "1",
     // where the built-in browser's endpoint for agents is written (browserCdp.ts); the server offers it only with this
-    ...(options.browserDoor ? { OVIS_BROWSER_CDP: options.browserDoor } : {}),
-    // the folder of the app's `ovis` command (terminalCommand.ts), put last on its terminals' PATH (server/herdr-core/terminal-env.ts)
-    ...(options.commandDir ? { OVIS_TERMINAL_COMMAND_DIR: options.commandDir } : {}),
+    ...(options.browserDoor ? { PASTIR_BROWSER_CDP: options.browserDoor } : {}),
+    // the folder of the app's `pastir` command (terminalCommand.ts), put last on its terminals' PATH (server/herdr-core/terminal-env.ts)
+    ...(options.commandDir ? { PASTIR_TERMINAL_COMMAND_DIR: options.commandDir } : {}),
     // what the app's own window proves itself with (main.ts markOwnWindow); only the one made for this launch
     ...(options.windowSecret ? { [WINDOW_SECRET_ENV]: options.windowSecret } : {}),
   };
   // an endpoint the app did not name (none on Windows) is not taken from the environment it was started in
-  const dropped = new Set(["HERDR_PLUGIN_ROOT", "HERDR_SOCKET", "OVIS_MANAGED", "OVIS_BOOT_ID", "OVIS_TOKEN", ...(options.browserDoor ? [] : ["OVIS_BROWSER_CDP"]), ...(options.windowSecret ? [] : [WINDOW_SECRET_ENV])]);
+  const dropped = new Set(["HERDR_PLUGIN_ROOT", "HERDR_SOCKET", "PASTIR_MANAGED", "PASTIR_BOOT_ID", "PASTIR_TOKEN", ...(options.browserDoor ? [] : ["PASTIR_BROWSER_CDP"]), ...(options.windowSecret ? [] : [WINDOW_SECRET_ENV])]);
   // the server would take a dropped setting back from its name before the rename (server/legacy-env.ts)
-  for (const name of Object.keys(env)) if (dropped.has(name) || dropped.has(ovisName(name) ?? "")) delete env[name];
+  for (const name of Object.keys(env)) if (dropped.has(name) || dropped.has(pastirName(name) ?? "")) delete env[name];
   if (platform === "darwin" && options.terminalPath) {
     // A GUI launch may have only the system PATH. Keep the shell's search order without searching the working directory.
     try {
@@ -171,7 +171,7 @@ export interface RunningServer {
   exited: Promise<number | null>;
 }
 
-const LISTENING = /^Ovis listening on (http:\/\/\S+)$/m;
+const LISTENING = /^Pastir listening on (http:\/\/\S+)$/m;
 
 export function startServer(layout: Layout, env: Env, log: WriteStream, timeoutMs = 60_000, onSpawn?: (child: ChildProcess) => void): Promise<RunningServer> {
   const [command, args] = withoutInherited(layout.serverBinary, ["serve"]);
@@ -205,9 +205,9 @@ export function startServer(layout: Layout, env: Env, log: WriteStream, timeoutM
       if (match) finish(null, match[1]!);
     };
     child.stdout!.on("data", listening);
-    child.once("error", (error) => finish(new Error(`The Ovis server could not run: ${error.message}`)));
-    void exited.then((code) => finish(new Error(`The Ovis server stopped (${code !== null ? `exit code ${code}` : `signal ${child.signalCode ?? "unknown"}`})\n${tail(output)}`)));
-    const timer = setTimeout(() => finish(new Error(`The Ovis server did not start within ${Math.round(timeoutMs / 1000)} seconds\n${tail(output)}`)), timeoutMs);
+    child.once("error", (error) => finish(new Error(`The Pastir server could not run: ${error.message}`)));
+    void exited.then((code) => finish(new Error(`The Pastir server stopped (${code !== null ? `exit code ${code}` : `signal ${child.signalCode ?? "unknown"}`})\n${tail(output)}`)));
+    const timer = setTimeout(() => finish(new Error(`The Pastir server did not start within ${Math.round(timeoutMs / 1000)} seconds\n${tail(output)}`)), timeoutMs);
   });
 }
 

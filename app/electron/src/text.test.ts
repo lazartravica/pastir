@@ -20,11 +20,11 @@ describe("desktopLocale", () => {
 describe("desktopText", () => {
   it("names the downloaded update's version in every language", () => {
     for (const locale of ["en", "ko", "ja", "zh"] as const) {
-      const title = desktopText(locale)("Ovis {version} is ready", { version: "0.5.3" });
-      expect(title).toContain("Ovis 0.5.3");
+      const title = desktopText(locale)("Pastir {version} is ready", { version: "0.5.3" });
+      expect(title).toContain("Pastir 0.5.3");
       expect(title).not.toContain("{version}");
     }
-    expect(desktopText("en")("Ovis {version} is ready", { version: "0.5.3" })).toBe("Ovis 0.5.3 is ready");
+    expect(desktopText("en")("Pastir {version} is ready", { version: "0.5.3" })).toBe("Pastir 0.5.3 is ready");
   });
 
   it("fills in the count", () => {

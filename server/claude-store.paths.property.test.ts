@@ -9,7 +9,7 @@ const folder = fc.string({ unit: fc.constantFrom("a", "Z", "7", "-", "한", "é"
 
 test("Claude finds the reported session even when its project folder has a different spelling (#146)", async () => {
   const tmp = process.env["TMPDIR"] || tmpdir();
-  const root = mkdtempSync(join(tmp, "ovis-claude-projects-"));
+  const root = mkdtempSync(join(tmp, "pastir-claude-projects-"));
   try {
     await fc.assert(fc.asyncProperty(folder, folder, async (project, cwd) => {
       const session = "79daef08-fe95-4436-a212-13dabc9aa20f";

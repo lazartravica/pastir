@@ -1,5 +1,5 @@
 /**
- * A CDP client of the Ovis browser's endpoint (shared/browser-cdp-door.ts), as an agent's own browser tool connects to
+ * A CDP client of the Pastir browser's endpoint (shared/browser-cdp-door.ts), as an agent's own browser tool connects to
  * it: 127.0.0.1, the grant's token as a Bearer header (never in the address), flat sessions. The browser calls
  * (browser-calls.ts) drive the page through it, so every rule of the endpoint and its back holds for them as for any
  * other client: its own tabs only, a tab a person holds makes commands wait, the block list, the tab cap.
@@ -30,17 +30,17 @@ export class CdpClient {
 
   private constructor(private socket: WebSocket) {
     socket.addEventListener("message", (message) => this.receive(String(message.data)));
-    socket.addEventListener("close", () => this.end(new CdpClosed("The Ovis browser closed the connection.")));
-    socket.addEventListener("error", () => this.end(new CdpClosed("The Ovis browser's connection failed.")));
+    socket.addEventListener("close", () => this.end(new CdpClosed("The Pastir browser closed the connection.")));
+    socket.addEventListener("error", () => this.end(new CdpClosed("The Pastir browser's connection failed.")));
   }
 
   /** opens the browser-level connection at `url` (`http://127.0.0.1:<port>`), or throws */
   static async connect(url: string, token: string, ms = 5000): Promise<CdpClient> {
     const socket = new WebSocket(`${url.replace(/^http:/, "ws:")}/devtools/browser`, { headers: { Authorization: `Bearer ${token}` } } as unknown as string[]);
     await new Promise<void>((opened, failed) => {
-      const timer = setTimeout(() => { socket.close(); failed(new CdpClosed("The Ovis browser did not answer.")); }, ms);
+      const timer = setTimeout(() => { socket.close(); failed(new CdpClosed("The Pastir browser did not answer.")); }, ms);
       socket.addEventListener("open", () => { clearTimeout(timer); opened(); }, { once: true });
-      socket.addEventListener("close", () => { clearTimeout(timer); failed(new CdpClosed("The Ovis browser refused the connection.")); }, { once: true });
+      socket.addEventListener("close", () => { clearTimeout(timer); failed(new CdpClosed("The Pastir browser refused the connection.")); }, { once: true });
     });
     return new CdpClient(socket);
   }

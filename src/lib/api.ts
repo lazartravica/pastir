@@ -303,7 +303,7 @@ export async function issuePortalInvite(name: string, days: number): Promise<Por
   return (await response.json()) as PortalInvite;
 }
 
-/** Settings → Phone & devices: the Ovis relay, through which paired phones reach this PC from anywhere. */
+/** Settings → Phone & devices: the Pastir relay, through which paired phones reach this PC from anywhere. */
 export function fetchRelay(): Promise<RelayStatus> {
   return getJson<RelayStatus>("/api/relay");
 }
@@ -312,7 +312,7 @@ export function fetchRelay(): Promise<RelayStatus> {
 export interface RelayOffer {
   readonly url: string;
   readonly expires_at: string;
-  /** asked for with `x-ovis-no-account-only`: the account named for the PC as it made this code. Absent from an older server */
+  /** asked for with `x-pastir-no-account-only`: the account named for the PC as it made this code. Absent from an older server */
   readonly account?: string | null;
 }
 
@@ -354,7 +354,7 @@ export function requestRelayDirect(on: boolean): Promise<RelayStatus> {
  * makes none before an account is named for it either (409 `no_account_named`; RelayStatus `account_named`).
  */
 export function requestRelayOffer({ noAccountOnly = false }: { noAccountOnly?: boolean } = {}): Promise<RelayOffer> {
-  return getJson<RelayOffer>("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", ...(noAccountOnly ? { "x-ovis-no-account-only": "1" } : {}) } });
+  return getJson<RelayOffer>("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", ...(noAccountOnly ? { "x-pastir-no-account-only": "1" } : {}) } });
 }
 
 /** POST /api/relay/code: a code to type on the device being paired, good until `expires_at`; it replaces any showing. */
@@ -362,9 +362,9 @@ export interface RelayCode {
   readonly code: string;
   readonly expires_at: string;
   readonly server_id: string;
-  /** the app the code is typed in: `OVIS_RELAY_APP_URL`, app.ovis.sh unless set; absent from an older PC, which offers codes on app.ovis.sh only */
+  /** the app the code is typed in: `PASTIR_RELAY_APP_URL`, app.pastir.invalid unless set; absent from an older PC, which offers codes on app.pastir.invalid only */
   readonly app?: string;
-  /** the relay the code waits on, for a PC that asks another for its code (server/tailnet-pcs.ts); absent from an older PC, which holds codes on Ovis's relay */
+  /** the relay the code waits on, for a PC that asks another for its code (server/tailnet-pcs.ts); absent from an older PC, which holds codes on Pastir's relay */
   readonly relay?: string;
 }
 
@@ -382,12 +382,12 @@ export function cancelRelayCode(keepalive = false): Promise<{ readonly ok: true 
  * `localOnly`: this PC's screen waits to be added to an account, so what comes is approved on this PC only.
  */
 export function requestRelayLink(options: { localOnly?: boolean } = {}): Promise<{ readonly url: string; readonly window_id?: string }> {
-  return getJson<{ readonly url: string; readonly window_id?: string }>("/api/relay/link", { method: "POST", headers: { "x-herdr-update": "1", ...(options.localOnly ? { "x-ovis-local-only": "1" } : {}) } });
+  return getJson<{ readonly url: string; readonly window_id?: string }>("/api/relay/link", { method: "POST", headers: { "x-herdr-update": "1", ...(options.localOnly ? { "x-pastir-local-only": "1" } : {}) } });
 }
 
 /** POST /api/relay/link/close: end the current pairing window, or only the named generation when supplied. */
 export function closeRelayLink(windowId?: string): Promise<{ readonly ok: true }> {
-  return getJson<{ readonly ok: true }>("/api/relay/link/close", { method: "POST", headers: { "x-herdr-update": "1", ...(windowId === undefined ? {} : { "x-ovis-window": windowId }) } });
+  return getJson<{ readonly ok: true }>("/api/relay/link/close", { method: "POST", headers: { "x-herdr-update": "1", ...(windowId === undefined ? {} : { "x-pastir-window": windowId }) } });
 }
 
 /** GET /api/relay/joins: local pairing requests. Only entries carrying digits are shown on this PC. */
@@ -892,7 +892,7 @@ async function readPaneConversation(paneId: string, machineId: string, page: Con
 export interface HealthInfo {
   ok: boolean;
   herdr: HerdrIdentity;
-  /** this Ovis server's version (`0.5.3`), authenticated only; absent from an older server */
+  /** this Pastir server's version (`0.5.3`), authenticated only; absent from an older server */
   version?: string;
   /** `server_id`: this PC's relay ID, told to an authenticated browser where the PC has one; absent from an older server */
   web_ui?: { boot_id: string | null; revision: string | null; server_id?: string };
@@ -1644,12 +1644,12 @@ export interface SshCandidate {
 }
 export const findSshCandidates = () => machineRequest<{ pcs: SshCandidate[] }>("/ssh-candidates");
 /**
- * A PC of this PC's Tailscale login whose Ovis lets this PC in as its owner (server/tailnet-pcs.ts); `outdated`: older
+ * A PC of this PC's Tailscale login whose Pastir lets this PC in as its owner (server/tailnet-pcs.ts); `outdated`: older
  * than 0.5; `server_id`: the relay ID that PC names itself (absent from an older server), for display only.
  */
 export interface TailnetPc { readonly name: string; readonly url: string; readonly relay: string | null; readonly outdated: boolean; readonly server_id?: string | null }
 export const findTailnetPcs = () => machineRequest<{ pcs: TailnetPc[] }>("/tailnet");
-/** POST /api/machines/address: pairs with another PC's Ovis at that https address by the six-digit code it shows, and adds it. */
+/** POST /api/machines/address: pairs with another PC's Pastir at that https address by the six-digit code it shows, and adds it. */
 export const addAddressPc = (address: string, code: string) => machineRequest<{ machine: Machine }>("/address", "POST", { address, code });
 /** Another PC of the account as the page read it from the account's directory: its key checked against its id here too. */
 export interface AccountPcEntry { readonly server_id: string; readonly server_public_key: string; readonly relay: string; readonly name: string }
@@ -1745,7 +1745,7 @@ export async function pairAccountPc(ticket: string, onWaiting: () => void, signa
 export const startMachineSetup = (request: SetupRequest) => machineRequest<SetupJob>("/setup", "POST", request);
 export const fetchMachineSetup = (id: string) => machineRequest<SetupJob>(`/setup/${encodeURIComponent(id)}`);
 export const answerMachineSetup = (id: string, action: SetupAction) => machineRequest<SetupJob>(`/setup/${encodeURIComponent(id)}`, "POST", action);
-/** Ovis installed on a PC over SSH with the official installer, pinned to this app's release (PcInstallJob) */
+/** Pastir installed on a PC over SSH with the official installer, pinned to this app's release (PcInstallJob) */
 export const startPcInstall = (request: PcInstallRequest) => machineRequest<PcInstallJob>("/install", "POST", request);
 export const fetchPcInstall = (id: string) => machineRequest<PcInstallJob>(`/install/${encodeURIComponent(id)}`);
 
@@ -1786,7 +1786,7 @@ export async function memoryRequest<T>(action: "add" | "edit" | "confirm" | "rem
   return (await (await sendJson(`/api/memory/${action}`, "POST", body)).json()) as T;
 }
 
-/** PUT /api/voice/config: ApiError 409 `key_from_env` when the key comes from OVIS_OPENAI_API_KEY. */
+/** PUT /api/voice/config: ApiError 409 `key_from_env` when the key comes from PASTIR_OPENAI_API_KEY. */
 export async function saveVoiceConfig(update: VoiceConfigUpdate): Promise<VoiceStatus> {
   const response = await apiFetch("/api/voice/config", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(update) });
   if (!response.ok) throw await errorFrom("/api/voice/config", response);

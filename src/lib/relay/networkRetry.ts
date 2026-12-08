@@ -35,7 +35,7 @@ export function sendAgainWhenBack(options: { readonly before: () => Promise<void
       const backoff = NETWORK_RETRY_MS[Math.min(sent, NETWORK_RETRY_MS.length) - 1] ?? NETWORK_RETRY_MS[0];
       const busy = error instanceof AccountServiceError ? Math.max(error.retryAfterMs ?? 0, backoff) : null;
       if (busy !== null && busy > RETRY_AFTER_MAX_MS) return false;
-      console.warn("Ovis: a request to the account service failed while this PC joined the account; sending it again", error.name);
+      console.warn("Pastir: a request to the account service failed while this PC joined the account; sending it again", error.name);
       await pause(busy ?? backoff, busy === null, options.signal);
       return true;
     },

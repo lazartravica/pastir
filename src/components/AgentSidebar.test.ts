@@ -147,7 +147,7 @@ describe("AgentSidebar one-line row titles", () => {
     expect(html.match(/<span class="visually-hidden">claude: <\/span>/g)?.length).toBe(3);
   });
 
-  const twoLines = { "ovis:settings": JSON.stringify({ sidebarRows: "two" }) };
+  const twoLines = { "pastir:settings": JSON.stringify({ sidebarRows: "two" }) };
   const inWorkspaces = (labels: string[], panes: HerdrPane[]): Machine => {
     const base = machine(panes);
     base.snapshot!.workspaces = labels.map((label, index) => ({ workspace_id: `w${index + 1}`, label, number: index + 1, focused: false, pane_count: 1, tab_count: 1, active_tab_id: `w${index + 1}:t1`, agent_status: "idle" }));
@@ -158,7 +158,7 @@ describe("AgentSidebar one-line row titles", () => {
     pane(`w${workspace}:p1`, { workspace_id: `w${workspace}`, tab_id: `w${workspace}:t1`, agent_status: "working", ...extra });
 
   test("Within a state: Name orders the rows by the title each draws, not by the agent's name it gave way from", () => {
-    const grouped = { "ovis:agent-groups": "true", "ovis:agent-group-sort": JSON.stringify("name") };
+    const grouped = { "pastir:agent-groups": "true", "pastir:agent-group-sort": JSON.stringify("name") };
     const rows = inWorkspaces(["zulu", "bravo", "alpha"], [at(1, { title: "Claude Code" }), at(2, { title: "Beta task" }), at(3, { title: "Claude Code" })]);
     store({ ...grouped, ...twoLines });
     expect(texts(render([rows]), "agent-title")).toEqual(["alpha", "Beta task", "zulu"]);
@@ -201,7 +201,7 @@ describe("AgentSidebar one-line row titles", () => {
   });
 
   test("the helpers' line and the row's More name the row by the title it draws; the tooltip keeps the agent's own", () => {
-    store({ "ovis:fold-helpers": "true" });
+    store({ "pastir:fold-helpers": "true" });
     const html = render([machine([
       pane("w1:p1", { agent_status: "working", title: "Claude Code" }),
       pane("w1:p2", { agent_status: "working", parent_pane_id: "w1:p1", title: "Explore the relay" }),
@@ -219,7 +219,7 @@ describe("AgentSidebar one-line row titles", () => {
     const rows = [pane("w1:p1", { agent_status: "working" }), pane("w1:p2", { agent_status: "blocked" })];
     const order = (html: string) => [...html.matchAll(/data-pane="([^"]+)"/g)].map((match) => match[1]);
     expect(order(render([machine(rows)]))).toEqual(["w1:p2", "w1:p1"]);
-    store({ "ovis:settings": JSON.stringify({ agentOrder: "workspace" }) });
+    store({ "pastir:settings": JSON.stringify({ agentOrder: "workspace" }) });
     expect(order(render([machine(rows)]))).toEqual(["w1:p1", "w1:p2"]);
   });
 
@@ -227,14 +227,14 @@ describe("AgentSidebar one-line row titles", () => {
     const rows = [pane("w1:p1"), pane("w1:p2", { agent_status: "blocked" })];
     const entries = (html: string) => [...html.matchAll(/<li class="(agent-item|agent-background-label agent-resting-label)[^"]*"([^>]*)>/g)]
       .map((item) => item[1] === "agent-item" ? `${/data-pane="([^"]+)"/.exec(item[2]!)![1]}${/ hidden=""/.test(item[2]!) ? " hidden" : ""}` : "RESTING");
-    store({ "ovis:settings": JSON.stringify({ agentOrder: "workspace" }) });
+    store({ "pastir:settings": JSON.stringify({ agentOrder: "workspace" }) });
     expect(entries(render([machine(rows)]))).toEqual(["w1:p1", "w1:p2"]);
     const waiting = JSON.stringify({ agentOrder: "waiting" });
-    store({ "ovis:settings": waiting });
+    store({ "pastir:settings": waiting });
     const html = render([machine(rows)]);
     expect(entries(html)).toEqual(["w1:p2", "RESTING", "w1:p1 hidden"]);
     expect(html).toMatch(/<button type="button" class="agent-background-toggle" aria-expanded="false">[\s\S]*?<span>\+1 ready<\/span><\/button>/);
-    store({ "ovis:settings": waiting, "ovis:agents-resting-open": "1" });
+    store({ "pastir:settings": waiting, "pastir:agents-resting-open": "1" });
     const open = render([machine(rows)]);
     expect(entries(open)).toEqual(["w1:p2", "RESTING", "w1:p1"]);
     expect(open).toMatch(/<button type="button" class="agent-background-toggle" aria-expanded="true">/);
@@ -244,7 +244,7 @@ describe("AgentSidebar one-line row titles", () => {
     const rows = [pane("w1:p1"), pane("w1:p2", { agent_status: "done", finish_id: 4 }), pane("w1:p3", { agent_status: "done", finish_id: 2 }), pane("w1:p4", { agent_status: "working" }), pane("w1:p5", { turn_failed: true })];
     const entries = (html: string) => [...html.matchAll(/<li class="(agent-item|agent-background-label agent-resting-label)[^"]*"([^>]*)>([\s\S]*?<\/button>)?/g)]
       .map((item) => item[1] === "agent-item" ? `${/data-pane="([^"]+)"/.exec(item[2]!)![1]}${/ hidden=""/.test(item[2]!) ? " hidden" : ""}` : /<span>(\+\d+ ready)<\/span>/.exec(item[3]!)![1]);
-    store({ "ovis:settings": JSON.stringify({ agentOrder: "waiting" }) });
+    store({ "pastir:settings": JSON.stringify({ agentOrder: "waiting" }) });
     const read: SeenRecord = { "w1:p3": 2 };
     const html = renderToStaticMarkup(createElement(SettingsProvider, { children: createElement(SidebarActivityProvider, { value: { seqs: () => new Map(), status: (_machineId, shown) => shownStatus(shown, read) } },
       createElement(AgentSidebar, { machines: [machine(rows)], selectedMachineId: "local", selectedPaneId: null, stateWord: () => "disconnected", onSelect: () => {} })) }));
@@ -292,7 +292,7 @@ describe("AgentSidebar, what herdr-core reports", () => {
 });
 
 describe("AgentSidebar folded helpers (#772)", () => {
-  useEnglishWindow({ "ovis:settings": JSON.stringify({ agentOrder: "waiting" }) });
+  useEnglishWindow({ "pastir:settings": JSON.stringify({ agentOrder: "waiting" }) });
   const set = (key: string, value: string): void => { window.localStorage.setItem(key, value); };
   const family = [
     pane("t1", { agent_status: "working" }),
@@ -319,12 +319,12 @@ describe("AgentSidebar folded helpers (#772)", () => {
   });
 
   test("in a saved Workspaces order the resting helper stays under its agent, with no resting line", () => {
-    set("ovis:settings", JSON.stringify({ agentOrder: "workspace" }));
+    set("pastir:settings", JSON.stringify({ agentOrder: "workspace" }));
     expect(entries(draw())).toEqual(["t1", "t2", "t5", "t3", "t6", "t4", "t7"]);
   });
 
   test("on: an agent's helpers fold under one line that says how many, and a helper that needs you stays in sight", () => {
-    set("ovis:fold-helpers", "true");
+    set("pastir:fold-helpers", "true");
     const html = draw();
     expect(entries(html)).toEqual(["t1", "+t1 4 false", "t2 hidden", "t5 hidden", "t3", "t6 hidden", "t4", "+1 ready false", "t7 hidden"]);
     expect(html).toMatch(/data-helpers-of="local:t1"[\s\S]*?<span class="agent-helpers-name" aria-hidden="true">Helpers<\/span><span class="visually-hidden">Helpers of t1<\/span>/);
@@ -333,21 +333,21 @@ describe("AgentSidebar folded helpers (#772)", () => {
   });
 
   test("on: the selected helper stays in sight", () => {
-    set("ovis:fold-helpers", "true");
+    set("pastir:fold-helpers", "true");
     expect(entries(draw("t5"))).toEqual(["t1", "+t1 4 false", "t2 hidden", "t5", "t3", "t6 hidden", "t4", "+1 ready false", "t7 hidden"]);
   });
 
   test("on: an agent this device opened lists every helper, its line open, its resting helper too; a resting agent still waits under the resting line", () => {
-    set("ovis:fold-helpers", "true");
-    set("ovis:agents-helpers-open", JSON.stringify(["local:t1"]));
+    set("pastir:fold-helpers", "true");
+    set("pastir:agents-helpers-open", JSON.stringify(["local:t1"]));
     expect(entries(draw())).toEqual(["t1", "+t1 4 true", "t2", "t5", "t3", "t6", "t4", "+1 ready false", "t7 hidden"]);
-    set("ovis:agents-resting-open", "1");
+    set("pastir:agents-resting-open", "1");
     expect(entries(draw())).toEqual(["t1", "+t1 4 true", "t2", "t5", "t3", "t6", "t4", "+1 ready true", "t7"]);
   });
 });
 
 describe("AgentSidebar background agents", () => {
-  const { setStored } = useEnglishWindow({ "ovis:settings": JSON.stringify({ agentOrder: "waiting" }) });
+  const { setStored } = useEnglishWindow({ "pastir:settings": JSON.stringify({ agentOrder: "waiting" }) });
   const lists = (html: string): string[][] =>
     [...html.matchAll(/<ul class="agent-list[^"]*"[^>]*>([\s\S]*?)<\/ul>/g)].map((list) =>
       [...list[1]!.matchAll(/<li class="(agent-item|agent-background-label agent-resting-label|agent-background-label)"([^>]*)>/g)].map((item) =>
@@ -369,7 +369,7 @@ describe("AgentSidebar background agents", () => {
     const html = render([machine([pane("w1:p1"), pane("w1:p2", { tokens: { role: "lead" } })])]);
     expect(lists(html)).toEqual([["RESTING", "w1:p1 hidden", "w1:p2 hidden"]]);
     expect(html).not.toMatch(/\+\d+ background|Background agents|<li class="agent-background-label">/);
-    setStored({ "ovis:settings": JSON.stringify({ sidebarRows: "two" }) });
+    setStored({ "pastir:settings": JSON.stringify({ sidebarRows: "two" }) });
     const twoLine = render([machine([pane("w1:p1"), pane("w1:p2", { tokens: { role: "lead" } })])]);
     expect(lists(twoLine)).toEqual([["w1:p1", "w1:p2"]]);
     expect(twoLine).not.toContain("agent-background-toggle");

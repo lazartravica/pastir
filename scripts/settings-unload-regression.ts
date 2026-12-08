@@ -36,7 +36,7 @@ export async function checkSettingSurvivesReload(browser: Browser, origin: strin
     checkErrors: true,
   }, async ({ page }) => {
     const served = async (): Promise<unknown> => ((await (await fetch(`${origin}/api/preferences`)).json()) as { settings: { showUsage?: unknown } }).settings.showUsage;
-    const shown = (target: Page) => target.evaluate(() => (JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as { showUsage?: boolean }).showUsage);
+    const shown = (target: Page) => target.evaluate(() => (JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as { showUsage?: boolean }).showUsage);
     await page.keyboard.press("ControlOrMeta+Shift+Comma");
     await openSettingsPage(page, "Usage");
     const limits = page.locator('.segmented[aria-label="Plan limits"]');
@@ -50,11 +50,11 @@ export async function checkSettingSurvivesReload(browser: Browser, origin: strin
     assert.equal(await served(), first, "the server holds the first value");
 
     await choose(!first);
-    await page.waitForFunction((last) => (JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as { showUsage?: boolean }).showUsage === last, !first);
+    await page.waitForFunction((last) => (JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as { showUsage?: boolean }).showUsage === last, !first);
     await page.reload();
     await page.locator(".conn-live").waitFor();
     await serverHolds(origin, !first, 5_000);
-    await page.waitForFunction((last) => (JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as { showUsage?: boolean }).showUsage === last, !first, { timeout: 5_000 });
+    await page.waitForFunction((last) => (JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as { showUsage?: boolean }).showUsage === last, !first, { timeout: 5_000 });
     assert.equal(await served(), !first, "the server took the last value");
     assert.equal(await shown(page), !first, "the reloaded page keeps the last value");
     console.log("PASS a setting changed just before a reload is kept");
@@ -63,5 +63,5 @@ export async function checkSettingSurvivesReload(browser: Browser, origin: strin
 
 // Also runnable on its own through `bun run check run --build bun scripts/settings-unload-regression.ts`.
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-settings-unload-", args: ["--no-sandbox", "--accept-lang=en-US"] }, ({ browser, origin }) => checkSettingSurvivesReload(browser, origin));
+  await withLiveBrowser({ tempPrefix: "pastir-settings-unload-", args: ["--no-sandbox", "--accept-lang=en-US"] }, ({ browser, origin }) => checkSettingSurvivesReload(browser, origin));
 }

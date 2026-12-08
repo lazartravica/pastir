@@ -100,10 +100,10 @@ describe("the loopback Pages server", () => {
       writeFileSync(join(dir, name), content);
     }
     const site = loadPagesSite(dir);
-    return (path: string) => pagesResponse(site, new Request(`https://app.ovis.sh${path}`));
+    return (path: string) => pagesResponse(site, new Request(`https://app.pastir.invalid${path}`));
   }
 
-  it("sets the mark that this browser held Ovis from its own file alone, never kept in a cache", async () => {
+  it("sets the mark that this browser held Pastir from its own file alone, never kept in a cache", async () => {
     const get = shellSite();
     const kept = await get(KEPT_PATH);
     expect([kept.status, await kept.text(), kept.headers.get("set-cookie"), kept.headers.get("cache-control")]).toEqual([200, "1\n", KEPT_SET_COOKIE, "no-store"]);
@@ -114,7 +114,7 @@ describe("the loopback Pages server", () => {
     const get = shellSite();
     const render = await get(`/s/${ID}/~render`);
     expect(render.status).toBe(200);
-    expect(await render.text()).toContain('type: "ovis-render-ready"');
+    expect(await render.text()).toContain('type: "pastir-render-ready"');
     expect(render.headers.get("content-security-policy")).toBe(pagePolicy(null));
     // render.html at its own address never runs under the shell's policy either
     expect((await get("/render")).headers.get("content-security-policy")).toBe(pagePolicy(null));
@@ -129,7 +129,7 @@ describe("the loopback Pages server", () => {
     });
     const render = await get(`/s/${ID}/~render`);
     expect([render.status, render.headers.get("location")]).toEqual([308, "/render"]);
-    // what app.ovis.sh served from 2026-11-01: the page under the shell's policy, which refuses its inline script
+    // what app.pastir.invalid served from 2026-11-01: the page under the shell's policy, which refuses its inline script
     const followed = await get("/render");
     expect([followed.status, followed.headers.get("content-security-policy")]).toEqual([200, shellContentSecurityPolicy(Object.values(REGIONAL_APPS))]);
   });
@@ -159,7 +159,7 @@ describe("the loopback Pages server", () => {
       writeFileSync(join(dir, name), content);
     }
     const site = loadPagesSite(dir);
-    const get = (path: string) => pagesResponse(site, new Request(`https://app.ovis.sh${path}`));
+    const get = (path: string) => pagesResponse(site, new Request(`https://app.pastir.invalid${path}`));
     for (const path of ["/assets/shell-gone.css", "/assets/index-gone.js"]) {
       const missing = await get(path);
       expect([missing.status, missing.headers.get("cache-control")]).toEqual([404, "no-store"]);

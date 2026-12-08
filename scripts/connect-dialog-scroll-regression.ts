@@ -30,7 +30,7 @@ function tailscaleStatus(): string {
 }
 
 export async function checkConnectDialogScroll(browser: Browser): Promise<void> {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-connect-scroll-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-connect-scroll-"));
   const sshDir = join(stateDir, "ssh");
   mkdirSync(sshDir);
   // and one long alias with a long user that reaches the first Tailscale PC by its address: its row says both, whole
@@ -43,10 +43,10 @@ export async function checkConnectDialogScroll(browser: Browser): Promise<void> 
   });
   const context = await appContext(browser, { viewport: { width: 1280, height: WINDOW_H } });
   try {
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
     await context.route("**/api/access", (route) => route.fulfill({ json: SERVED }));
-    // the relay tab's sign-in asks the account service which providers it offers: a fixture, not account.ovis.sh
-    await context.route("https://account.ovis.sh/v1/providers", (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { providers: ["github", "google", "apple"], device: ["github"] } }));
+    // the relay tab's sign-in asks the account service which providers it offers: a fixture, not account.pastir.invalid
+    await context.route("https://account.pastir.invalid/v1/providers", (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { providers: ["github", "google", "apple"], device: ["github"] } }));
     await context.route("**/api/portal", (route) => route.request().method() === "GET" ? route.fulfill({ json: PORTAL }) : route.fulfill({ status: 403, json: { error: { code: "fixture" } } }));
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);

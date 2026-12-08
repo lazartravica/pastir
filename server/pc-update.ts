@@ -18,10 +18,10 @@ export function offerFromStatus(status: unknown): PcUpdateOffer | null {
   const told = status as Partial<UpdateStatus>;
   if (told.available !== true || typeof told.latest_revision !== "string" || !REVISION.test(told.latest_revision)) return null;
   const offer = (reason: string | null): PcUpdateOffer => ({ how: "own", current_version: releaseVersion(told.current_version), latest_version: releaseVersion(told.latest_version), updatable: reason === null, reason });
-  if (told.managed !== true) return offer(`That PC's Ovis does not update itself: ${words(told.blocked_reason) ?? "it was not started by its updater."}`);
+  if (told.managed !== true) return offer(`That PC's Pastir does not update itself: ${words(told.blocked_reason) ?? "it was not started by its updater."}`);
   const blocked = words(told.blocked_reason);
-  if (blocked) return offer(`That PC's Ovis cannot update itself now: ${blocked}`);
-  if (told.revision_bound_install !== true) return offer("That PC's Ovis is too old to take an update asked for from another PC.");
+  if (blocked) return offer(`That PC's Pastir cannot update itself now: ${blocked}`);
+  if (told.revision_bound_install !== true) return offer("That PC's Pastir is too old to take an update asked for from another PC.");
   return offer(null);
 }
 
@@ -49,7 +49,7 @@ export interface OwnUpdateOptions {
 
 /** Never followed out of the tunnel, and bounded in time. */
 export async function cancelOwnUpdate(endpoint: Endpoint | undefined, last: Partial<UpdateStatus> | null, installId: string | null, confirmMs = 10_000): Promise<"stopped" | "continues" | "none"> {
-  // only the install this app asked for, by the id its 202 gave: without it (its answer cut off, an older Ovis) nothing is asked
+  // only the install this app asked for, by the id its 202 gave: without it (its answer cut off, an older Pastir) nothing is asked
   if (!endpoint || last?.install_cancellable !== true || !installId) return "continues";
   try {
     const response = await fetch(`${endpoint.url}/api/updates/cancel`, { method: "POST", redirect: "manual", body: JSON.stringify({ install_id: installId }),
@@ -73,8 +73,8 @@ export class OwnUpdateCancelled extends Error {
   constructor(readonly there: "stopped" | "continues" | "none") { super(cancelledWords(there)); }
 }
 export const cancelledWords = (there: "stopped" | "continues" | "none"): string => there === "stopped"
-  ? "Update cancelled: that PC's own Ovis stopped it before it was installed."
-  : there === "continues" ? "Update cancelled here, but that PC's own Ovis may still finish it there (it had started, and did not confirm it stopped): look at its Settings → Updates." : "Update cancelled";
+  ? "Update cancelled: that PC's own Pastir stopped it before it was installed."
+  : there === "continues" ? "Update cancelled here, but that PC's own Pastir may still finish it there (it had started, and did not confirm it stopped): look at its Settings → Updates." : "Update cancelled";
 
 export async function followOwnUpdate(options: OwnUpdateOptions): Promise<void> {
   const state = { last: null as Partial<UpdateStatus> | null, asked: false, installId: null as string | null };
@@ -102,8 +102,8 @@ async function followOwn(options: OwnUpdateOptions, state: { last: Partial<Updat
     let status = await read();
     for (const until = Date.now() + checkMs; status?.phase === "checking" && Date.now() < until;) { await pause(); cancelled(); status = await read(); }
     if (!options.endpoint()) throw new Error("This PC is not connected; update it once it is back.");
-    if (!status) throw new Error("That PC's Ovis did not tell its update status. Try again in a moment.");
-    if (status.phase === "checking") throw new Error("That PC's Ovis is still checking for updates. Try again in a moment.");
+    if (!status) throw new Error("That PC's Pastir did not tell its update status. Try again in a moment.");
+    if (status.phase === "checking") throw new Error("That PC's Pastir is still checking for updates. Try again in a moment.");
     return status;
   };
   let before = await settled();
@@ -116,9 +116,9 @@ async function followOwn(options: OwnUpdateOptions, state: { last: Partial<Updat
   if (foreign()) throw new Error(CHANGED);
   for (let attempt = 1; !started; attempt++) {
     const now = offerFromStatus(before);
-    if (!now || typeof before.latest_revision !== "string") throw new Error("That PC's Ovis has no update on offer any more.");
+    if (!now || typeof before.latest_revision !== "string") throw new Error("That PC's Pastir has no update on offer any more.");
     if (before.latest_revision !== revision) throw new Error(CHANGED);
-    if (!now.updatable) throw new Error(now.reason ?? "That PC's Ovis cannot take this update.");
+    if (!now.updatable) throw new Error(now.reason ?? "That PC's Pastir cannot take this update.");
     const endpoint = options.endpoint();
     if (!endpoint) throw new Error("This PC is not connected; update it once it is back.");
     cancelled();
@@ -129,7 +129,7 @@ async function followOwn(options: OwnUpdateOptions, state: { last: Partial<Updat
     if (response.status === 202) { state.asked = true; state.installId = await installIdOf(response); break; }
     const refusal = (await readCappedJson<{ error?: { code?: unknown; message?: unknown } } | null>(response, REMOTE_LIMITS.bridgeError).catch(() => null))?.error;
     if (refusal?.code === "update_offer_changed") throw new Error(CHANGED);
-    if (refusal?.code !== "update_busy" || attempt >= 3) throw new Error(`That PC's Ovis refused to update: ${words(refusal?.message) ?? `it answered ${response.status}`}`);
+    if (refusal?.code !== "update_busy" || attempt >= 3) throw new Error(`That PC's Pastir refused to update: ${words(refusal?.message) ?? `it answered ${response.status}`}`);
     before = await settled();
     started = installing(before);
     if (foreign()) throw new Error(CHANGED);
@@ -138,20 +138,20 @@ async function followOwn(options: OwnUpdateOptions, state: { last: Partial<Updat
   const deadline = Date.now() + OWN_UPDATE_LIMIT_MS, startBy = Date.now() + startMs;
   for (;;) {
     cancelled();
-    if (Date.now() >= deadline) throw new Error(`That PC's Ovis did not come back on its new version within ${OWN_UPDATE_LIMIT_MS / 60_000} minutes. Check its Settings → Updates there.`);
+    if (Date.now() >= deadline) throw new Error(`That PC's Pastir did not come back on its new version within ${OWN_UPDATE_LIMIT_MS / 60_000} minutes. Check its Settings → Updates there.`);
     const refused = options.refused?.() ?? null;
     if (refused) throw new Error(refused);
     const status = await read();
     if (status === null) {
-      if (!options.endpoint()) { started = true; options.onStep(`This PC's own Ovis is restarting${to}…`); }
+      if (!options.endpoint()) { started = true; options.onStep(`This PC's own Pastir is restarting${to}…`); }
     } else {
       if (typeof revision === "string" && status.current_revision === revision && !installing(status)) return;
       if (installing(status)) {
         started = true;
-        options.onStep(`This PC's own Ovis is updating itself${to}: ${STEPS[status.step ?? ""] ?? status.phase}…`);
+        options.onStep(`This PC's own Pastir is updating itself${to}: ${STEPS[status.step ?? ""] ?? status.phase}…`);
       }
-      if (status.phase === "error" && (started || words(status.error) !== earlierError)) throw new Error(`That PC's Ovis could not update itself: ${words(status.error) ?? "no reason given."}`);
-      if (!started && Date.now() >= startBy) throw new Error(`That PC's Ovis did not start its update within ${Math.max(1, Math.round(startMs / 1000))} seconds of being asked. Check its Settings → Updates there.`);
+      if (status.phase === "error" && (started || words(status.error) !== earlierError)) throw new Error(`That PC's Pastir could not update itself: ${words(status.error) ?? "no reason given."}`);
+      if (!started && Date.now() >= startBy) throw new Error(`That PC's Pastir did not start its update within ${Math.max(1, Math.round(startMs / 1000))} seconds of being asked. Check its Settings → Updates there.`);
     }
     await pause();
   }

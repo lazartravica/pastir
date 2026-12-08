@@ -22,8 +22,8 @@ describe.skipIf(process.platform === "win32")("AgentDetector", () => {
   const locate = async (binary: string) => Bun.which(binary, { PATH: bin });
 
   beforeAll(() => {
-    bin = mkdtempSync(join(tmpdir(), "ovis-catalog-bin-"));
-    emptyHome = mkdtempSync(join(tmpdir(), "ovis-catalog-empty-home-"));
+    bin = mkdtempSync(join(tmpdir(), "pastir-catalog-bin-"));
+    emptyHome = mkdtempSync(join(tmpdir(), "pastir-catalog-empty-home-"));
     runs = join(bin, "runs.log");
     writeFileSync(runs, "");
     stub("claude", "echo '2.1.311 (Claude Code)'");
@@ -116,7 +116,7 @@ describe.skipIf(process.platform === "win32")("AgentDetector", () => {
     expect(runsOf("needs-launcher")).toBe(0);
   });
 
-  it("says when a version is older than Ovis's feature needs, or cannot be read", async () => {
+  it("says when a version is older than Pastir's feature needs, or cannot be read", async () => {
     const detector = new AgentDetector({ home: emptyHome, locate });
     expect(await detector.state(entry("codex"), "linux")).toEqual({ installed: true, binary: "codex", on_path: true, version: "0.150.0", version_error: null, meets_min_version: false });
     expect(await detector.state(entry("omp"), "linux")).toEqual({ installed: true, binary: "omp", on_path: true, version: null, version_error: "unreadable", meets_min_version: null });
@@ -199,19 +199,19 @@ describe.skipIf(process.platform === "win32")("AgentDetector", () => {
   });
 
   it("runs a version flag with the PATH its agent was found on, so a script's interpreter there is found", async () => {
-    const agents = mkdtempSync(join(tmpdir(), "ovis-catalog-login-bin-"));
-    const runtime = mkdtempSync(join(tmpdir(), "ovis-catalog-login-runtime-"));
+    const agents = mkdtempSync(join(tmpdir(), "pastir-catalog-login-bin-"));
+    const runtime = mkdtempSync(join(tmpdir(), "pastir-catalog-login-runtime-"));
     const script = (path: string, body: string) => { writeFileSync(path, body); chmodSync(path, 0o755); };
     try {
       // an interpreter only the login shell's PATH has, as nvm's node is for a server run as a service,
       // and an npm-style agent run by it through env
-      script(join(runtime, "ovis-fake-node"), "#!/bin/sh\necho 'cmd 1.88.2'\n");
-      script(join(agents, "cmd"), "#!/usr/bin/env ovis-fake-node\n");
+      script(join(runtime, "pastir-fake-node"), "#!/bin/sh\necho 'cmd 1.88.2'\n");
+      script(join(agents, "cmd"), "#!/usr/bin/env pastir-fake-node\n");
       const locateWithLogin = catalogLocator({ probe: async () => ({ path: `${agents}${delimiter}${runtime}` }), servicePath: () => "/usr/bin/nonexistent" });
       expect(await new AgentDetector({ home: emptyHome, locate: locateWithLogin }).state(entry("cmd"), "linux")).toMatchObject({ installed: true, version: "1.88.2", version_error: null });
       // an interpreter beside the agent, as npm's global folder has node: found whatever the PATH
-      script(join(agents, "ovis-fake-node"), "#!/bin/sh\necho 'cmd 1.88.3'\n");
-      script(join(agents, "letta"), "#!/usr/bin/env ovis-fake-node\n");
+      script(join(agents, "pastir-fake-node"), "#!/bin/sh\necho 'cmd 1.88.3'\n");
+      script(join(agents, "letta"), "#!/usr/bin/env pastir-fake-node\n");
       expect(await new AgentDetector({ home: emptyHome, locate: async (binary) => binary === "letta" ? join(agents, "letta") : null }).state(entry("letta"), "linux")).toMatchObject({ installed: true, version_error: null });
     } finally {
       rmSync(agents, { recursive: true, force: true });
@@ -220,7 +220,7 @@ describe.skipIf(process.platform === "win32")("AgentDetector", () => {
   });
 
   it("finds an agent its installer put in its own folder, off PATH, and says so", async () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-catalog-home-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-catalog-home-"));
     try {
       const dir = join(home, ".pi", "agent", "bin");
       mkdirSync(dir, { recursive: true });
@@ -310,7 +310,7 @@ describe("versionSpawn", () => {
 
 describe.skipIf(process.platform !== "win32")("runVersion on Windows", () => {
   it("reads the version a .cmd shim prints, from a folder with a space in its name", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis catalog cmd "));
+    const dir = mkdtempSync(join(tmpdir(), "pastir catalog cmd "));
     try {
       const shim = join(dir, "agent.cmd");
       // %~1: the first argument as the shim got it, cmd's quotes taken off (an npm shim hands %* to node, which does the same)
@@ -337,7 +337,7 @@ describe("catalogLocator.refresh", () => {
   });
 
   it("answers a read a profile edit superseded with the newer read's PATH, the one searchPath reports", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-catalog-superseded-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-catalog-superseded-"));
     try {
       const old = join(root, "old"), agents = join(root, "agents"), runtime = join(root, "runtime");
       for (const dir of [old, agents, runtime]) mkdirSync(dir);

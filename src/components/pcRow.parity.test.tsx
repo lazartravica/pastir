@@ -15,7 +15,7 @@ it("the accountless saved-PC list and the sidebar both keep the last answer duri
     device_id: "paired", private_key: key.privateKey, public_spki: "fixture", label: "Phone" };
   const status = new Map<string, PcStatus>([[server_id, { kind: "checking", previous: { kind: "answered", route: "lan", rttMs: 8 } }]]);
   const noop = () => {};
-  const page = openPage("https://app.ovis.sh/");
+  const page = openPage("https://app.pastir.invalid/");
   try {
     await page.render(<SettingsProvider><RelayShell state={{ kind: "list", devices: [device] }} scoped={false} iosTab={false} pcStatus={status}
       onPair={noop} onRetry={noop} onCancel={noop} onBack={noop} onForget={noop} onUpdate={noop} onMatch={noop}

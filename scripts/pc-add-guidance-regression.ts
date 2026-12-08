@@ -17,7 +17,7 @@ const evidence = process.env["UI_EVIDENCE_DIR"];
 if (!evidence) throw new Error("UI_EVIDENCE_DIR must name disposable evidence storage");
 mkdirSync(evidence, { recursive: true });
 const serviceUrl = "https://account.fixture.test";
-process.env["OVIS_ACCOUNT_SERVICE_URL"] = serviceUrl;
+process.env["PASTIR_ACCOUNT_SERVICE_URL"] = serviceUrl;
 const account = new FakeAccountService();
 account.opensAll = true;
 PcAccountState.open(dir).migrate("acct_guidance", true);
@@ -38,7 +38,7 @@ try {
   for (const language of ["en", "ko"] as const) for (const width of [390, 1440]) for (const theme of ["light", "dark"] as const) {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme });
     try {
-      await context.addInitScript(({ language, theme }) => localStorage.setItem("ovis:settings", JSON.stringify({ language, theme })), { language, theme });
+      await context.addInitScript(({ language, theme }) => localStorage.setItem("pastir:settings", JSON.stringify({ language, theme })), { language, theme });
       await context.route(`${serviceUrl}/**`, async route => {
         const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type",
           "access-control-allow-methods": "GET, POST, PUT, DELETE" };

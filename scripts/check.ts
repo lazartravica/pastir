@@ -1,7 +1,7 @@
 /**
  * Whatever needs herdr runs on a herdr of its own. Its config, its plugin state and the web UI's
  * state live in a directory made for this run (XDG_CONFIG_HOME, XDG_STATE_HOME,
- * OVIS_STATE_DIR), under a session name made for this run. Nothing reads the user's herdr
+ * PASTIR_STATE_DIR), under a session name made for this run. Nothing reads the user's herdr
  * config, so no plugin installed there starts with the test servers, and two runs on one PC
  * share no socket and no file.
  *
@@ -182,7 +182,7 @@ export function isolate(base: Record<string, string | undefined>, kept: string |
     // inside `check run` never falls back to the herdr the user works in
     HERDR_SOCKET: join(sessions, session, "herdr.sock"),
     XDG_STATE_HOME: join(dir, "state"),
-    OVIS_STATE_DIR: join(dir, "web-state"),
+    PASTIR_STATE_DIR: join(dir, "web-state"),
     HERDR_TEST_SESSION: session,
     // One integration file at a time: four at once made the timing-bound contract tests fail in
     // turn on CI's four cores. HERDR_TEST_SHARDS raises it (scripts/ci-tests.ts).
@@ -665,7 +665,7 @@ function liveMarkerOwner(marker: string): MarkerOwner | null {
  * holds it, or with "again" when no claim came back within the wait.
  */
 export function takeoverLock(marker: string, owner: string): Promise<{ release: () => void } | { holder: MarkerOwner } | "again"> {
-  const name = `\0ovis-check-takeover-${createHash("sha256").update(marker).digest("hex").slice(0, 40)}`;
+  const name = `\0pastir-check-takeover-${createHash("sha256").update(marker).digest("hex").slice(0, 40)}`;
   return new Promise((resolve, reject) => {
     const server = createServer((socket) => { socket.on("error", () => undefined); socket.end(owner); });
     server.once("error", (error: NodeJS.ErrnoException) => {
@@ -910,7 +910,7 @@ export const TEMP_FREE_FILES_MIN = 50_000;
  */
 export function tempShortage(dir: string, stat: { files: number | bigint; ffree: number | bigint } | null): string | null {
   if (stat === null || Number(stat.files) === 0 || Number(stat.ffree) >= TEMP_FREE_FILES_MIN) return null;
-  return `${dir} has ${Number(stat.ffree)} free files (inodes) left of ${Number(stat.files)}, fewer than the ${TEMP_FREE_FILES_MIN} a run may need: set TMPDIR to a short folder on a disk with room (or CHECK_DIR for isolated herdr state; mkdir -p "$HOME/.cache/ovis-tmp/<name>" first, delete it when done)`;
+  return `${dir} has ${Number(stat.ffree)} free files (inodes) left of ${Number(stat.files)}, fewer than the ${TEMP_FREE_FILES_MIN} a run may need: set TMPDIR to a short folder on a disk with room (or CHECK_DIR for isolated herdr state; mkdir -p "$HOME/.cache/pastir-tmp/<name>" first, delete it when done)`;
 }
 
 export async function main(groupSeams: GroupSeams & {
@@ -1441,8 +1441,8 @@ export async function main(groupSeams: GroupSeams & {
       }
     }
     if (todo.concurrent && code === 0 && !ending) {
-      const herdr = process.env["OVIS_HERDR_BIN"] || "herdr";
-      if (!Bun.which(herdr)) throw new Error("concurrent mode needs herdr on PATH (or OVIS_HERDR_BIN)");
+      const herdr = process.env["PASTIR_HERDR_BIN"] || "herdr";
+      if (!Bun.which(herdr)) throw new Error("concurrent mode needs herdr on PATH (or PASTIR_HERDR_BIN)");
       const herdrVersion = spawnSync(herdr, ["--version"], { encoding: "utf8", env: process.env, timeout: 5_000 });
       const herdrVersionLine = herdrVersion.stdout?.trim().split(/\r?\n/, 1)[0] ?? "";
       report.toolchain.herdrVersion = herdrVersion.status === 0 && /^herdr\s+v?\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/i.test(herdrVersionLine)
@@ -1509,8 +1509,8 @@ export async function main(groupSeams: GroupSeams & {
       code = unitCode !== 0 ? unitCode : lanesCode;
     }
     if (code === 0 && needsHerdr && !ending && !todo.concurrent) {
-      const herdr = process.env["OVIS_HERDR_BIN"] || "herdr";
-      if (!Bun.which(herdr)) throw new Error("this needs herdr on PATH (or OVIS_HERDR_BIN)");
+      const herdr = process.env["PASTIR_HERDR_BIN"] || "herdr";
+      if (!Bun.which(herdr)) throw new Error("this needs herdr on PATH (or PASTIR_HERDR_BIN)");
       const herdrVersion = spawnSync(herdr, ["--version"], { encoding: "utf8", env: process.env, timeout: 5_000 });
       const herdrVersionLine = herdrVersion.stdout?.trim().split(/\r?\n/, 1)[0] ?? "";
       report.toolchain.herdrVersion = herdrVersion.status === 0 && /^herdr\s+v?\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/i.test(herdrVersionLine)

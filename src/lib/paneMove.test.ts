@@ -12,48 +12,48 @@ function fixture() {
 }
 it("carries the chat draft, the held terminal input and the picked lens to the pane's new ID, sending nothing", () => {
   const { data, drafts, storage, comments } = fixture();
-  drafts.set("ovis:composer-draft:w1:p1", "unsent question", "replace");
-  data.set("ovis:terminal-draft:w1:p1", JSON.stringify({ text: "echo held", at: 1 }));
-  data.set("ovis:view:w1:p1", "terminal");
-  data.set("ovis:reply-comments:w1:p1", JSON.stringify([{ id: "c1", quote: "q", comment: "c" }]));
+  drafts.set("pastir:composer-draft:w1:p1", "unsent question", "replace");
+  data.set("pastir:terminal-draft:w1:p1", JSON.stringify({ text: "echo held", at: 1 }));
+  data.set("pastir:view:w1:p1", "terminal");
+  data.set("pastir:reply-comments:w1:p1", JSON.stringify([{ id: "c1", quote: "q", comment: "c" }]));
   // another pane's state, and the same pane ID on another PC, stay where they are
-  data.set("ovis:view:w1:p2", "chat");
-  drafts.set("ovis:composer-draft:remote:pc:w1%3Ap1", "other PC", "replace");
+  data.set("pastir:view:w1:p2", "chat");
+  drafts.set("pastir:composer-draft:remote:pc:w1%3Ap1", "other PC", "replace");
   carryPaneState("local", "w1:p1", "w2:p4", drafts, storage, comments);
-  expect(drafts.read("ovis:composer-draft:w2:p4")).toEqual({ text: "unsent question", sending: false });
-  expect(drafts.read("ovis:composer-draft:w1:p1").text).toBe("");
-  expect(data.get("ovis:terminal-draft:w2:p4")).toBe(JSON.stringify({ text: "echo held", at: 1 }));
-  expect(data.get("ovis:view:w2:p4")).toBe("terminal");
-  expect(data.get("ovis:reply-comments:w2:p4")).toBe(JSON.stringify([{ id: "c1", quote: "q", comment: "c" }]));
+  expect(drafts.read("pastir:composer-draft:w2:p4")).toEqual({ text: "unsent question", sending: false });
+  expect(drafts.read("pastir:composer-draft:w1:p1").text).toBe("");
+  expect(data.get("pastir:terminal-draft:w2:p4")).toBe(JSON.stringify({ text: "echo held", at: 1 }));
+  expect(data.get("pastir:view:w2:p4")).toBe("terminal");
+  expect(data.get("pastir:reply-comments:w2:p4")).toBe(JSON.stringify([{ id: "c1", quote: "q", comment: "c" }]));
   expect([...data.keys()].filter((key) => key.endsWith(":w1:p1"))).toEqual([]);
-  expect(data.get("ovis:view:w1:p2")).toBe("chat");
-  expect(drafts.read("ovis:composer-draft:remote:pc:w1%3Ap1").text).toBe("other PC");
+  expect(data.get("pastir:view:w1:p2")).toBe("chat");
+  expect(drafts.read("pastir:composer-draft:remote:pc:w1%3Ap1").text).toBe("other PC");
 });
 it("carries no draft another tab sent before this one heard of it (#2369)", () => {
   const { data, drafts, storage } = fixture();
-  drafts.set("ovis:composer-draft:w1:p1", "deploy", "replace");
-  data.delete("ovis:composer-draft:w1:p1");
+  drafts.set("pastir:composer-draft:w1:p1", "deploy", "replace");
+  data.delete("pastir:composer-draft:w1:p1");
   carryPaneState("local", "w1:p1", "w2:p4", drafts, storage);
-  expect(data.has("ovis:composer-draft:w2:p4")).toBe(false);
-  expect(drafts.read("ovis:composer-draft:w2:p4").text).toBe("");
+  expect(data.has("pastir:composer-draft:w2:p4")).toBe(false);
+  expect(drafts.read("pastir:composer-draft:w2:p4").text).toBe("");
 });
 it("leaves a draft whose send is on its way, and keeps what the new ID holds already", () => {
   const { data, drafts, storage } = fixture();
-  drafts.set("ovis:composer-draft:w1:p1", "on its way", "replace");
-  expect(drafts.begin("ovis:composer-draft:w1:p1", "on its way")).toBe(true);
-  data.set("ovis:view:w1:p1", "chat");
-  data.set("ovis:view:w2:p4", "terminal");
+  drafts.set("pastir:composer-draft:w1:p1", "on its way", "replace");
+  expect(drafts.begin("pastir:composer-draft:w1:p1", "on its way")).toBe(true);
+  data.set("pastir:view:w1:p1", "chat");
+  data.set("pastir:view:w2:p4", "terminal");
   carryPaneState("local", "w1:p1", "w2:p4", drafts, storage);
-  expect(drafts.read("ovis:composer-draft:w1:p1")).toEqual({ text: "on its way", sending: true });
-  expect(drafts.read("ovis:composer-draft:w2:p4").text).toBe("");
-  expect(data.get("ovis:view:w2:p4")).toBe("terminal");
-  expect(data.get("ovis:view:w1:p1")).toBe("chat");
+  expect(drafts.read("pastir:composer-draft:w1:p1")).toEqual({ text: "on its way", sending: true });
+  expect(drafts.read("pastir:composer-draft:w2:p4").text).toBe("");
+  expect(data.get("pastir:view:w2:p4")).toBe("terminal");
+  expect(data.get("pastir:view:w1:p1")).toBe("chat");
 });
 it("moves every waiting comment with the pane, and a send begun before the move removes only the ones it carried (#511)", () => {
   const { drafts, storage, comments } = fixture();
-  const before = "ovis:reply-comments:w1:p1", after = "ovis:reply-comments:w2:p4";
+  const before = "pastir:reply-comments:w1:p1", after = "pastir:reply-comments:w2:p4";
   comments.add(before, "selected first", "send this");
-  expect(drafts.begin("ovis:composer-draft:w1:p1", "go")).toBe(true);
+  expect(drafts.begin("pastir:composer-draft:w1:p1", "go")).toBe(true);
   const carried = comments.read(before);
   comments.add(before, "selected second", "save for next message");
   carryPaneState("local", "w1:p1", "w2:p4", drafts, storage, comments);
@@ -66,25 +66,25 @@ it("removes the comments a send carried after another tab moved the pane during 
   const { data, storage } = fixture();
   const sender = { drafts: new ComposerDraftStore(storage), comments: new ReplyCommentStore(storage) };
   const mover = { drafts: new ComposerDraftStore(storage), comments: new ReplyCommentStore(storage) };
-  const before = "ovis:reply-comments:w1:p1", after = "ovis:reply-comments:w2:p4";
+  const before = "pastir:reply-comments:w1:p1", after = "pastir:reply-comments:w2:p4";
   sender.comments.add(before, "selected", "carried");
-  sender.drafts.set("ovis:composer-draft:w1:p1", "go", "replace");
-  expect(sender.drafts.claim("ovis:composer-draft:w1:p1", "go")).toBe(true);
+  sender.drafts.set("pastir:composer-draft:w1:p1", "go", "replace");
+  expect(sender.drafts.claim("pastir:composer-draft:w1:p1", "go")).toBe(true);
   const carried = sender.comments.read(before);
   sender.comments.reserve(carried);
   mover.comments.add(before, "later", "for the next message");
   carryPaneState("local", "w1:p1", "w2:p4", mover.drafts, storage, mover.comments);
   expect(mover.comments.unreserved(mover.comments.read(after))).toEqual([]);
   sender.comments.removeSent(before, carried);
-  sender.drafts.end("ovis:composer-draft:w1:p1", sender.drafts.sendOf("ovis:composer-draft:w1:p1"));
-  mover.drafts.refresh("ovis:composer-draft:w1:p1");
+  sender.drafts.end("pastir:composer-draft:w1:p1", sender.drafts.sendOf("pastir:composer-draft:w1:p1"));
+  mover.drafts.refresh("pastir:composer-draft:w1:p1");
   expect(mover.comments.unreserved(mover.comments.read(after)).map((item) => item.comment)).toEqual(["for the next message"]);
   expect(mover.comments.read(after).map((item) => item.comment)).toEqual(["for the next message"]);
-  expect(data.has("ovis:reply-comments:w2:p4")).toBe(true);
+  expect(data.has("pastir:reply-comments:w2:p4")).toBe(true);
 });
 describe("comments moved while a send in another tab is on its way (#2356)", () => {
-  const draft = (pane: string) => `ovis:composer-draft:${pane}`;
-  const list = (pane: string) => `ovis:reply-comments:${pane}`;
+  const draft = (pane: string) => `pastir:composer-draft:${pane}`;
+  const list = (pane: string) => `pastir:reply-comments:${pane}`;
   function tabs() {
     const { data, storage } = fixture();
     const tab = () => ({ drafts: new ComposerDraftStore(storage, () => 0), comments: new ReplyCommentStore(storage) });
@@ -175,7 +175,7 @@ describe("comments moved while a send in another tab is on its way (#2356)", () 
 it("follows no record of another tab's move once a send could no longer be on its way (#2356)", () => {
   const { data, storage } = fixture();
   const sender = new ReplyCommentStore(storage), mover = new ReplyCommentStore(storage);
-  const before = "ovis:reply-comments:w1:p1", after = "ovis:reply-comments:w2:p4";
+  const before = "pastir:reply-comments:w1:p1", after = "pastir:reply-comments:w2:p4";
   sender.add(before, "selected", "carried");
   const carried = sender.read(before);
   data.set(before, JSON.stringify({ movedTo: after, at: Date.now() - SEND_LEASE_MS - 1 }));
@@ -185,11 +185,11 @@ it("follows no record of another tab's move once a send could no longer be on it
 });
 it("keeps the comments a refused send carried on the moved pane, after any it held already (#511)", () => {
   const { storage, drafts, comments } = fixture();
-  comments.add("ovis:reply-comments:w2:p4", "its own", "already here");
-  comments.add("ovis:reply-comments:w1:p1", "selected", "refused with its message");
-  expect(drafts.begin("ovis:composer-draft:w1:p1", "go")).toBe(true);
+  comments.add("pastir:reply-comments:w2:p4", "its own", "already here");
+  comments.add("pastir:reply-comments:w1:p1", "selected", "refused with its message");
+  expect(drafts.begin("pastir:composer-draft:w1:p1", "go")).toBe(true);
   carryPaneState("local", "w1:p1", "w2:p4", drafts, storage, comments);
-  expect(comments.read("ovis:reply-comments:w2:p4").map((item) => item.comment)).toEqual(["already here", "refused with its message"]);
+  expect(comments.read("pastir:reply-comments:w2:p4").map((item) => item.comment)).toEqual(["already here", "refused with its message"]);
 });
 it("carries a touch screen's unsent terminal line to the new ID, and leaves one on its way", () => {
   const { drafts, storage } = fixture();
@@ -212,12 +212,12 @@ it("carries what this page alone keeps for a PC that names no herdr, and writes 
     paneLifetimes.observe([{ id: "older", snapshot: { panes: [] } } as unknown as Machine], (item) => item.pane_id);
     const before = paneStorageId("older", "w1:p1");
     const after = paneStorageId("older", "w2:p4");
-    paneLifetimes.paneStorage.setItem(`ovis:terminal-draft:${before}`, JSON.stringify({ text: "echo held", at: 1 }));
-    paneLifetimes.paneStorage.setItem(`ovis:view:${before}`, "terminal");
+    paneLifetimes.paneStorage.setItem(`pastir:terminal-draft:${before}`, JSON.stringify({ text: "echo held", at: 1 }));
+    paneLifetimes.paneStorage.setItem(`pastir:view:${before}`, "terminal");
     carryPaneState("older", "w1:p1", "w2:p4", new ComposerDraftStore(() => paneLifetimes.paneStorage));
-    expect(paneLifetimes.paneStorage.getItem(`ovis:terminal-draft:${after}`)).toBe(JSON.stringify({ text: "echo held", at: 1 }));
-    expect(paneLifetimes.paneStorage.getItem(`ovis:view:${after}`)).toBe("terminal");
-    expect(paneLifetimes.paneStorage.getItem(`ovis:view:${before}`)).toBeNull();
+    expect(paneLifetimes.paneStorage.getItem(`pastir:terminal-draft:${after}`)).toBe(JSON.stringify({ text: "echo held", at: 1 }));
+    expect(paneLifetimes.paneStorage.getItem(`pastir:view:${after}`)).toBe("terminal");
+    expect(paneLifetimes.paneStorage.getItem(`pastir:view:${before}`)).toBeNull();
     expect([...data.keys()]).toEqual([]);
   } finally {
     if (window) Object.defineProperty(globalThis, "window", window);
@@ -226,17 +226,17 @@ it("carries what this page alone keeps for a PC that names no herdr, and writes 
 });
 it("keeps the comments a send on its way carries out of a second send from the moved pane until the first settles (#511)", () => {
   const { drafts, storage, comments } = fixture();
-  const before = "ovis:reply-comments:w1:p1", after = "ovis:reply-comments:w2:p4";
+  const before = "pastir:reply-comments:w1:p1", after = "pastir:reply-comments:w2:p4";
   comments.add(before, "quote", "carried");
-  expect(drafts.begin("ovis:composer-draft:w1:p1", "first")).toBe(true);
+  expect(drafts.begin("pastir:composer-draft:w1:p1", "first")).toBe(true);
   const carried = comments.read(before);
   comments.reserve(carried);
   carryPaneState("local", "w1:p1", "w2:p4", drafts, storage, comments);
-  expect(drafts.read("ovis:composer-draft:w2:p4").sending).toBe(false);
+  expect(drafts.read("pastir:composer-draft:w2:p4").sending).toBe(false);
   expect(comments.unreserved(comments.read(after))).toEqual([]);
   comments.add(after, "later", "for the next message");
   expect(comments.unreserved(comments.read(after)).map((item) => item.comment)).toEqual(["for the next message"]);
-  drafts.end("ovis:composer-draft:w1:p1", drafts.sendOf("ovis:composer-draft:w1:p1"));
+  drafts.end("pastir:composer-draft:w1:p1", drafts.sendOf("pastir:composer-draft:w1:p1"));
   comments.release(carried);
   expect(comments.unreserved(comments.read(after)).map((item) => item.comment)).toEqual(["carried", "for the next message"]);
 });
@@ -254,30 +254,30 @@ it("takes the view of a pane moved elsewhere to its new ID in any slot, and noth
 it("carries unsent card text across pane moves with write-first and keep-on-conflict (#3458)", () => {
   const { data, drafts, storage } = fixture();
   const payload = (paneId: string, text: string) => JSON.stringify({ machineId: "local", paneId, session: "s1", promptId: "q1", text });
-  data.set("ovis:card-text:w1:p1", payload("w1:p1", "draft answer"));
+  data.set("pastir:card-text:w1:p1", payload("w1:p1", "draft answer"));
   carryPaneState("local", "w1:p1", "w2:p4", drafts, storage);
-  expect(data.get("ovis:card-text:w1:p1")).toBeUndefined();
-  expect(JSON.parse(data.get("ovis:card-text:w2:p4")!)).toEqual({ machineId: "local", paneId: "w2:p4", session: "s1", promptId: "q1", text: "draft answer" });
+  expect(data.get("pastir:card-text:w1:p1")).toBeUndefined();
+  expect(JSON.parse(data.get("pastir:card-text:w2:p4")!)).toEqual({ machineId: "local", paneId: "w2:p4", session: "s1", promptId: "q1", text: "draft answer" });
 
   // keep-on-conflict: if destination already holds card text, preserve both
-  data.set("ovis:card-text:w3:p1", payload("w3:p1", "source"));
-  data.set("ovis:card-text:w4:p2", payload("w4:p2", "existing dest"));
+  data.set("pastir:card-text:w3:p1", payload("w3:p1", "source"));
+  data.set("pastir:card-text:w4:p2", payload("w4:p2", "existing dest"));
   carryPaneState("local", "w3:p1", "w4:p2", drafts, storage);
-  expect(JSON.parse(data.get("ovis:card-text:w3:p1")!).text).toBe("source");
-  expect(JSON.parse(data.get("ovis:card-text:w4:p2")!).text).toBe("existing dest");
+  expect(JSON.parse(data.get("pastir:card-text:w3:p1")!).text).toBe("source");
+  expect(JSON.parse(data.get("pastir:card-text:w4:p2")!).text).toBe("existing dest");
 
   // write-first: if writing destination fails, keep source intact
-  data.set("ovis:card-text:w5:p1", payload("w5:p1", "keep me"));
+  data.set("pastir:card-text:w5:p1", payload("w5:p1", "keep me"));
   const failingStorage = () => ({
     ...storage(),
     setItem(key: string, value: string) {
-      if (key === "ovis:card-text:w6:p2") throw new DOMException("Quota exceeded", "QuotaExceededError");
+      if (key === "pastir:card-text:w6:p2") throw new DOMException("Quota exceeded", "QuotaExceededError");
       storage().setItem(key, value);
     },
   });
   carryPaneState("local", "w5:p1", "w6:p2", new ComposerDraftStore(failingStorage), failingStorage);
-  expect(JSON.parse(data.get("ovis:card-text:w5:p1")!).text).toBe("keep me");
-  expect(data.get("ovis:card-text:w6:p2")).toBeUndefined();
+  expect(JSON.parse(data.get("pastir:card-text:w5:p1")!).text).toBe("keep me");
+  expect(data.get("pastir:card-text:w6:p2")).toBeUndefined();
 });
 
 it("prefers fresher cached card text over stale storage and keeps concurrent source edits (#3458)", async () => {
@@ -286,33 +286,33 @@ it("prefers fresher cached card text over stale storage and keeps concurrent sou
   const payload = (paneId: string, text: string) => JSON.stringify({ machineId: "local", paneId, session: "s1", promptId: "q1", text });
 
   // failed edit write leaves stale text in storage, fresher text in memory
-  data.set("ovis:card-text:w7:p1", payload("w7:p1", "older stored"));
+  data.set("pastir:card-text:w7:p1", payload("w7:p1", "older stored"));
   const failSourceWrite = () => ({
     ...storage(),
     setItem(key: string, value: string) {
-      if (key === "ovis:card-text:w7:p1") throw new DOMException("Quota exceeded", "QuotaExceededError");
+      if (key === "pastir:card-text:w7:p1") throw new DOMException("Quota exceeded", "QuotaExceededError");
       storage().setItem(key, value);
     },
   });
   setCardText("w7:p1", { machineId: "local", paneId: "w7:p1", session: "s1", promptId: "q1", text: "newer memory" }, failSourceWrite);
   carryPaneState("local", "w7:p1", "w8:p2", drafts, storage);
-  expect(data.get("ovis:card-text:w7:p1")).toBeUndefined();
-  expect(JSON.parse(data.get("ovis:card-text:w8:p2")!).text).toBe("newer memory");
+  expect(data.get("pastir:card-text:w7:p1")).toBeUndefined();
+  expect(JSON.parse(data.get("pastir:card-text:w8:p2")!).text).toBe("newer memory");
 
   // concurrent source update during destination write is not deleted
-  data.set("ovis:card-text:w9:p1", payload("w9:p1", "before race"));
+  data.set("pastir:card-text:w9:p1", payload("w9:p1", "before race"));
   const racingStorage = () => ({
     ...storage(),
     setItem(key: string, value: string) {
       storage().setItem(key, value);
-      if (key === "ovis:card-text:w10:p2") {
-        data.set("ovis:card-text:w9:p1", payload("w9:p1", "written concurrently"));
+      if (key === "pastir:card-text:w10:p2") {
+        data.set("pastir:card-text:w9:p1", payload("w9:p1", "written concurrently"));
       }
     },
   });
   carryPaneState("local", "w9:p1", "w10:p2", new ComposerDraftStore(racingStorage), racingStorage);
-  expect(JSON.parse(data.get("ovis:card-text:w10:p2")!).text).toBe("before race");
-  expect(JSON.parse(data.get("ovis:card-text:w9:p1")!).text).toBe("written concurrently");
+  expect(JSON.parse(data.get("pastir:card-text:w10:p2")!).text).toBe("before race");
+  expect(JSON.parse(data.get("pastir:card-text:w9:p1")!).text).toBe("written concurrently");
 });
 
 it("carries the card text another tab stored over this tab's older cached copy, and drops the copy once it moved (#3458)", async () => {
@@ -321,30 +321,30 @@ it("carries the card text another tab stored over this tab's older cached copy, 
   const payload = (paneId: string, text: string) => JSON.stringify({ machineId: "local", paneId, session: "s1", promptId: "q1", text });
 
   // this tab drew the card and cached its text; another tab then typed more under the same ID
-  data.set("ovis:card-text:w11:p1", payload("w11:p1", "seen here"));
+  data.set("pastir:card-text:w11:p1", payload("w11:p1", "seen here"));
   expect(heldCardTextFor("w11:p1", storage)?.text).toBe("seen here");
-  data.set("ovis:card-text:w11:p1", payload("w11:p1", "typed in another tab"));
+  data.set("pastir:card-text:w11:p1", payload("w11:p1", "typed in another tab"));
   carryPaneState("local", "w11:p1", "w12:p2", drafts, storage);
-  expect(JSON.parse(data.get("ovis:card-text:w12:p2")!).text).toBe("typed in another tab");
+  expect(JSON.parse(data.get("pastir:card-text:w12:p2")!).text).toBe("typed in another tab");
   expect(heldCardTextFor("w12:p2", storage)?.text).toBe("typed in another tab");
-  expect(data.get("ovis:card-text:w11:p1")).toBeUndefined();
+  expect(data.get("pastir:card-text:w11:p1")).toBeUndefined();
 
   // the other tab heard of the move first and carried it: this tab's cached copy under the old ID goes,
   // so a later herdr replacement does not offer the same words twice
-  data.set("ovis:card-text:w13:p1", payload("w13:p1", "carried by the other tab"));
+  data.set("pastir:card-text:w13:p1", payload("w13:p1", "carried by the other tab"));
   expect(heldCardTextFor("w13:p1", storage)?.text).toBe("carried by the other tab");
-  data.delete("ovis:card-text:w13:p1");
-  data.set("ovis:card-text:w14:p2", payload("w14:p2", "carried by the other tab"));
+  data.delete("pastir:card-text:w13:p1");
+  data.set("pastir:card-text:w14:p2", payload("w14:p2", "carried by the other tab"));
   carryPaneState("local", "w13:p1", "w14:p2", drafts, storage);
   expect(getMemoryCardText("w13:p1")).toBeUndefined();
   expect(heldCardTextFor("w14:p2", storage)?.text).toBe("carried by the other tab");
 
   // another tab cleared the card (its prompt was answered): this tab's cached copy is not written back
-  data.set("ovis:card-text:w15:p1", payload("w15:p1", "answered elsewhere"));
+  data.set("pastir:card-text:w15:p1", payload("w15:p1", "answered elsewhere"));
   expect(heldCardTextFor("w15:p1", storage)?.text).toBe("answered elsewhere");
-  data.delete("ovis:card-text:w15:p1");
+  data.delete("pastir:card-text:w15:p1");
   carryPaneState("local", "w15:p1", "w16:p2", drafts, storage);
-  expect(data.get("ovis:card-text:w16:p2")).toBeUndefined();
+  expect(data.get("pastir:card-text:w16:p2")).toBeUndefined();
   expect(getMemoryCardText("w15:p1")).toBeUndefined();
   expect(getMemoryCardText("w16:p2")).toBeUndefined();
 });

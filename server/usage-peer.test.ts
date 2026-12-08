@@ -1861,8 +1861,8 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
   }
 
   it("enforces bilateral showUsage opt-in, synchronizes two live HTTP servers over bridge auth, and refuses bridge GET /api/usage", async () => {
-    const dirA = mkdtempSync(join(tmpdir(), "ovis-peer-usage-a-"));
-    const dirB = mkdtempSync(join(tmpdir(), "ovis-peer-usage-b-"));
+    const dirA = mkdtempSync(join(tmpdir(), "pastir-peer-usage-a-"));
+    const dirB = mkdtempSync(join(tmpdir(), "pastir-peer-usage-b-"));
     dirs.push(dirA, dirB);
     const now = Date.now();
     const bridgeTokenB = "bridge-token-peer-b";
@@ -1930,8 +1930,8 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
   });
 
   it("defers outbound and inbound peer sync when usage-removed.json is unreadable or damaged across subsequent requests", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-peer-usage-unreadable-"));
-    const dirDamaged = mkdtempSync(join(tmpdir(), "ovis-peer-usage-damaged-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-peer-usage-unreadable-"));
+    const dirDamaged = mkdtempSync(join(tmpdir(), "pastir-peer-usage-damaged-"));
     dirs.push(dir, dirDamaged);
     const now = Date.now();
     // 1. Directory at usage-removed.json throws EISDIR
@@ -1976,8 +1976,8 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
   });
 
   it("exposes windowOnly desktop PCs only to callers presenting windowSecret, never to ordinary loopback callers", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-peer-usage-win-"));
-    const dirPrivate = mkdtempSync(join(tmpdir(), "ovis-peer-usage-priv-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-peer-usage-win-"));
+    const dirPrivate = mkdtempSync(join(tmpdir(), "pastir-peer-usage-priv-"));
     dirs.push(dir, dirPrivate);
     const now = Date.now();
     const bridgePrivate = "bridge-private-pc";
@@ -2018,8 +2018,8 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
   });
 
   it("pulls from a read-only direct-address peer (can_publish: false) without attempting Phase 2 pushes", async () => {
-    const dirA = mkdtempSync(join(tmpdir(), "ovis-peer-ro-a-"));
-    const dirB = mkdtempSync(join(tmpdir(), "ovis-peer-ro-b-"));
+    const dirA = mkdtempSync(join(tmpdir(), "pastir-peer-ro-a-"));
+    const dirB = mkdtempSync(join(tmpdir(), "pastir-peer-ro-b-"));
     dirs.push(dirA, dirB);
     const now = Date.now();
     let posts = 0;
@@ -2076,9 +2076,9 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
   });
 
   it("authorizes managed SSH bridges and vouched peer PCs for publish, while limiting paired browsers/devices/account rows to read-only opaque pulls", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-peer-usage-auth-"));
-    const dirManaged = mkdtempSync(join(tmpdir(), "ovis-peer-usage-managed-"));
-    const dirVouched = mkdtempSync(join(tmpdir(), "ovis-peer-usage-vouched-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-peer-usage-auth-"));
+    const dirManaged = mkdtempSync(join(tmpdir(), "pastir-peer-usage-managed-"));
+    const dirVouched = mkdtempSync(join(tmpdir(), "pastir-peer-usage-vouched-"));
     dirs.push(dir, dirManaged, dirVouched);
     const now = Date.now();
     const hash = usageAccountHash("claude:acct-1");
@@ -2115,7 +2115,7 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
       body: JSON.stringify({ code: devices.startPairing().code, label: "MacBook Chrome" }),
     });
     expect(browserPairRes.status).toBe(204);
-    const browserCookie = browserPairRes.headers.getSetCookie().find((c) => c.startsWith("ovis_device="))?.split(";")[0]!;
+    const browserCookie = browserPairRes.headers.getSetCookie().find((c) => c.startsWith("pastir_device="))?.split(";")[0]!;
     const browserPull = await fetch(`http://127.0.0.1:${server.port}/api/usage/peer`, {
       method: "POST",
       headers: { cookie: browserCookie, "content-type": "application/json", "x-herdr-machine": "1" },
@@ -2158,12 +2158,12 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
       peer: { kind: "relay", device: { id: device.id, label: "Phone", role: "drive" }, key: device.publicKey, sessionId: "test", serverId },
       timeout() {}, requestIP: () => null, upgrade: () => false,
     };
-    const listedPull = await handleRequest(new Request("https://relay.ovis.invalid/api/usage/peer", {
+    const listedPull = await handleRequest(new Request("https://relay.pastir.invalid/api/usage/peer", {
       method: "POST", headers: { "content-type": "application/json", "x-herdr-machine": "1" }, body: discoveryBody,
     }), listedCtx);
     expect(listedPull?.status).toBe(200);
     expect(await listedPull?.json()).toMatchObject({ enabled: true, can_publish: false });
-    const listedPush = await handleRequest(new Request("https://relay.ovis.invalid/api/usage/peer", {
+    const listedPush = await handleRequest(new Request("https://relay.pastir.invalid/api/usage/peer", {
       method: "POST", headers: { "content-type": "application/json", "x-herdr-machine": "1" }, body: pushBody,
     }), listedCtx);
     expect(listedPush?.status).toBe(403);
@@ -2236,7 +2236,7 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
       peer: { kind: "relay", device: { id: "aaaaaaaaaaaaaaaa", label: "Vouched PC", role: "watch" }, key: vouchedSpki, sessionId: "vouched-sess", serverId: "s".repeat(64) },
       timeout() {}, requestIP: () => null, upgrade: () => false,
     };
-    const vouchedPush = await handleRequest(new Request("https://relay.ovis.invalid/api/usage/peer", {
+    const vouchedPush = await handleRequest(new Request("https://relay.pastir.invalid/api/usage/peer", {
       method: "POST",
       headers: { "content-type": "application/json", "x-herdr-machine": "1" },
       body: pushBody,
@@ -2251,13 +2251,13 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
         peer: { kind: "relay", device: { id: "aaaaaaaaaaaaaaaa", label: "Vouched PC", role: "watch" }, key: unprovedKey, sessionId: "unproved-sess", serverId: "s".repeat(64) },
         timeout() {}, requestIP: () => null, upgrade: () => false,
       };
-      const unprovedDiscovery = await handleRequest(new Request("https://relay.ovis.invalid/api/usage/peer", {
+      const unprovedDiscovery = await handleRequest(new Request("https://relay.pastir.invalid/api/usage/peer", {
         method: "POST",
         headers: { "content-type": "application/json", "x-herdr-machine": "1" },
         body: discoveryBody,
       }), unprovedCtx);
       expect(unprovedDiscovery?.status).toBe(403);
-      const unprovedPush = await handleRequest(new Request("https://relay.ovis.invalid/api/usage/peer", {
+      const unprovedPush = await handleRequest(new Request("https://relay.pastir.invalid/api/usage/peer", {
         method: "POST",
         headers: { "content-type": "application/json", "x-herdr-machine": "1" },
         body: pushBody,
@@ -2267,7 +2267,7 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
   });
 
   it("preserves hidden legacy grok:default slots across upgrade, migrates usageHidden, and never shares them with peers", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-peer-usage-grok-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-peer-usage-grok-"));
     const home = join(dir, "home");
     const stateDir = join(dir, "state");
     dirs.push(dir);
@@ -2309,7 +2309,7 @@ describe("HTTP routes /api/usage and /api/usage/peer authorization and isolation
   });
 
   it("preserves legacy workspace-only codex:<workspace> hiding across sibling and later homes while allowing per-home un-hide", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-peer-usage-codex-legacy-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-peer-usage-codex-legacy-"));
     const home = join(dir, "home");
     const stateDir = join(dir, "state");
     dirs.push(dir);

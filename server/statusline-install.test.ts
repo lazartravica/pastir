@@ -47,7 +47,7 @@ function draw(payload: string, configDir?: string) {
 }
 const settingsCommand = (configDir?: string): string => readSettings(configDir).statusLine.command;
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), "ovis-statusline-install-"));
+  home = mkdtempSync(join(tmpdir(), "pastir-statusline-install-"));
   mkdirSync(join(home, ".claude"));
   writeFileSync(settings(), JSON.stringify({ theme: "dark", statusLine: { type: "command", command: "~/.claude/statusline.sh" } }));
   writeFileSync(join(home, ".claude", "statusline.sh"), "#!/bin/sh\ncat\n", { mode: 0o755 });

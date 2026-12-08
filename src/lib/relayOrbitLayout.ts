@@ -2,7 +2,7 @@ import { pcWordText } from "../components/relayPcState.tsx";
 /**
  * Radial orbit layout and spring physics for the PCs & devices connection map.
  * Orbit geometry and rubber-band/spring motion adapted from GOAT's FleetGraph
- * (https://github.com/goat-si/goat, MIT license), tailored to Ovis's hub-and-spoke
+ * (https://github.com/goat-si/goat, MIT license), tailored to Pastir's hub-and-spoke
  * model (this PC at the center, paired devices & remote PCs on the inner orbit,
  * and optional active agents on the outer orbit).
  */

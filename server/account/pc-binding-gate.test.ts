@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-pc-binding-gate-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-pc-binding-gate-"));
   dirs.push(dir);
   return dir;
 }

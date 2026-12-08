@@ -8,7 +8,7 @@ export type ResolvedTheme = "dark" | "light";
 export const MARKDOWN_STYLES = ["editorial", "tinted", "colorful", "plain"] as const;
 export type MarkdownStyle = (typeof MARKDOWN_STYLES)[number];
 export const DEFAULT_MARKDOWN_STYLE: MarkdownStyle = "editorial";
-export const MARKDOWN_STYLE_STORAGE_KEY = "ovis:markdown-style";
+export const MARKDOWN_STYLE_STORAGE_KEY = "pastir:markdown-style";
 
 export function sanitizeMarkdownStyle(raw: unknown): MarkdownStyle {
   return MARKDOWN_STYLES.includes(raw as MarkdownStyle) ? (raw as MarkdownStyle) : DEFAULT_MARKDOWN_STYLE;
@@ -37,8 +37,8 @@ export interface Appearance {
   lightTheme: ThemeId;
 }
 
-export const SETTINGS_STORAGE_KEY = "ovis:settings";
-export const THEMES_STORAGE_KEY = "ovis:themes";
+export const SETTINGS_STORAGE_KEY = "pastir:settings";
+export const THEMES_STORAGE_KEY = "pastir:themes";
 
 export const DEFAULT_APPEARANCE: Appearance = { theme: "system", darkTheme: DEFAULT_THEME, lightTheme: DEFAULT_THEME };
 
@@ -100,9 +100,9 @@ export function resolveTheme(setting: ThemeSetting): ResolvedTheme {
  * The imported themes and the one chosen for either side (customThemes.ts), in a key of their own:
  * an older tab of this browser saving the whole main record does not drop them.
  */
-export const CUSTOM_THEMES_STORAGE_KEY = "ovis:custom-themes";
+export const CUSTOM_THEMES_STORAGE_KEY = "pastir:custom-themes";
 
-export const CUSTOM_ROWS_STORAGE_KEY = "ovis:custom-theme-rows";
+export const CUSTOM_ROWS_STORAGE_KEY = "pastir:custom-theme-rows";
 
 export const THEME_VARS: readonly string[] = [...Object.keys(ROLES), "notice-tint", ...INDICATOR_ROLES, ...Object.values(LIGHT_ANSI_ROLES)];
 

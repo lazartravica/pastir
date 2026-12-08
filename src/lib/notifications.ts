@@ -173,7 +173,7 @@ export function pageNotifications(): boolean {
 
 export async function showTestNotification(title: string, body: string): Promise<boolean> {
   if (typeof globalThis.Notification === "undefined" || globalThis.Notification.permission !== "granted") return false;
-  const options: NotificationOptions = { body, tag: "ovis-test", icon: "/icons/icon-192.png?v=mono1" };
+  const options: NotificationOptions = { body, tag: "pastir-test", icon: "/icons/icon-192.png?v=mono1" };
   try {
     const registration = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
     if (registration?.active) await registration.showNotification(title, options);

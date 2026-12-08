@@ -1,5 +1,5 @@
 /**
- * Signing in from this PC's own window, in a browser on the PC itself: an app's own sign-in, as app.ovis.sh and the
+ * Signing in from this PC's own window, in a browser on the PC itself: an app's own sign-in, as app.pastir.invalid and the
  * desktop app do, instead of a code typed on the link page. The service sends the provider's return to
  * `http://127.0.0.1:<port>/callback` (RFC 8252 section 7.3, docs/account.md "Signing in"), which this PC serves as the
  * app's page and nothing more. That page hands the return to the window that started the sign-in, over a channel
@@ -21,7 +21,7 @@ import type { SignInPurpose } from "./signin.ts";
 import type { AccountProvider, AccountSession, AccountStore } from "./store.ts";
 
 export const CALLBACK_PATH = "/callback";
-const CHANNEL = "ovis-account-sign-in";
+const CHANNEL = "pastir-account-sign-in";
 
 /** the phone and Mac apps sign in their own way, never with a code from a PC's page */
 // read while rendering (usePcRemoval in the join requests), so also where a page is drawn with no document
@@ -86,7 +86,7 @@ export function useOwnWindowRedirect(wanted: boolean): string | null | undefined
     let live = true;
     setRedirect(undefined);
     fetchBridgeHealth().then((health) => { if (live) setRedirect(ownWindowRedirect(health, window.location)); }, (error: unknown) => {
-      console.warn("Ovis: whether this is the PC's own window could not be read", error instanceof Error ? error.name : error);
+      console.warn("Pastir: whether this is the PC's own window could not be read", error instanceof Error ? error.name : error);
       if (live) setRedirect(null);
     });
     return () => { live = false; };

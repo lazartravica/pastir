@@ -26,7 +26,7 @@ await withDemoBrowser({ tempPrefix: "herdr-droplet-demo-", serve }, async ({ new
   const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     await context.addInitScript(() => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", alertDone: "always" }));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", alertDone: "always" }));
       const viewport = window.visualViewport!;
       let height = 795;
       Object.defineProperty(viewport, "height", { get: () => height });
@@ -51,7 +51,7 @@ await withDemoBrowser({ tempPrefix: "herdr-droplet-demo-", serve }, async ({ new
     const openedFinish = await page.evaluate(async (id) => {
       const { snapshot } = await (await fetch("/api/session")).json();
       const finishId = snapshot.panes.find((pane: { pane_id: string }) => pane.pane_id === id)?.finish_id;
-      const key = `ovis:finish:local:${encodeURIComponent(snapshot.finish_epoch)}:${encodeURIComponent(id)}`;
+      const key = `pastir:finish:local:${encodeURIComponent(snapshot.finish_epoch)}:${encodeURIComponent(id)}`;
       return { finishId, seen: JSON.parse(localStorage.getItem(key) ?? "null")?.id };
     }, panes.api);
     assert.ok(openedFinish.finishId > 0);

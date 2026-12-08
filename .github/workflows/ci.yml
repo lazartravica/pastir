@@ -40,7 +40,7 @@ jobs:
   changes:
     name: Detect changes
     # light: same-repository runs take the self-hosted pool, fork pull requests stay GitHub-hosted (scripts/light-runner-workflow.test.ts)
-    runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-ovis"]') }}
+    runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-pastir"]') }}
     timeout-minutes: 5
     # actions: read lets the route count the self-hosted runners' queued and running jobs
     permissions:
@@ -76,7 +76,7 @@ jobs:
           HOSTED_ONLY: ${{ inputs.hosted_only }}
           CONFIGURED_LABELS: ${{ vars.CI_SELF_HOSTED_LABELS }}
           # moves these Linux jobs of pull requests and pushes only (scripts/ci-runner-route.sh), e.g. to the cloud
-          # VM runners: '["self-hosted","ovis-vm"]'; a workflow that calls ci.yml keeps CI_SELF_HOSTED_LABELS' routing
+          # VM runners: '["self-hosted","pastir-vm"]'; a workflow that calls ci.yml keeps CI_SELF_HOSTED_LABELS' routing
           # only in ci.yml's own runs: a workflow that calls ci.yml (relay-deploy on a push to main, say) is named otherwise
           LINUX_LABELS: ${{ github.workflow == 'CI' && vars.CI_LINUX_SELF_HOSTED_LABELS || '' }}
           MAIN_LABELS: ${{ vars.CI_MAIN_SELF_HOSTED_LABELS }}
@@ -223,10 +223,10 @@ jobs:
         if: needs.changes.outputs.draft != 'true'
       # This pull request's install.ps1 run on this runner as a user runs it, its plugin installed from the pull request's
       # head (scripts/windows-install-e2e.ps1): with herdr stopped (one an earlier step left is stopped first) it must
-      # leave herdr and Ovis running, set to start at sign-in; -NoService takes the sign-in start away; -Account of another
+      # leave herdr and Pastir running, set to start at sign-in; -NoService takes the sign-in start away; -Account of another
       # shape is refused at once, and fails the install with the add's own words when the add cannot run; run from session
       # 0 as over SSH (an S4U task, where the runner runs one), it must start herdr in the desktop session
-      - name: The installer leaves Ovis running
+      - name: The installer leaves Pastir running
         if: needs.changes.outputs.draft != 'true' && needs.changes.outputs.installer != ''
         env:
           HEAD_SHA: ${{ needs.changes.outputs.installer }}
@@ -311,17 +311,17 @@ jobs:
       - name: ACP keeper integration tests
         if: needs.changes.outputs.draft != 'true'
         env:
-          OVIS_REQUIRE_ACP_KEEPER: '1'
+          PASTIR_REQUIRE_ACP_KEEPER: '1'
         run: bun test ./server/acp ./server/agent-tools/turns.test.ts ./server/agent-tools/child.contract.test.ts ./server/agent-tools/pane.test.ts ./server/agent-tools/stop.contract.test.ts ./server/approvals/acp.test.ts ./server/core/acp-composer.test.ts
-      - name: Ovis launcher unit tests and build
+      - name: Pastir launcher unit tests and build
         if: needs.changes.outputs.draft != 'true'
         run: |
-          cargo test --locked --manifest-path crates/ovis-launcher/Cargo.toml
-          cargo build --release --locked --manifest-path crates/ovis-launcher/Cargo.toml
-      - name: The Ovis launcher's start, crash restart, update and rollback
+          cargo test --locked --manifest-path crates/pastir-launcher/Cargo.toml
+          cargo build --release --locked --manifest-path crates/pastir-launcher/Cargo.toml
+      - name: The Pastir launcher's start, crash restart, update and rollback
         if: needs.changes.outputs.draft != 'true'
         env:
-          OVIS_LAUNCHER_BIN: ${{ github.workspace }}/crates/ovis-launcher/target/release/ovis-launcher
+          PASTIR_LAUNCHER_BIN: ${{ github.workspace }}/crates/pastir-launcher/target/release/pastir-launcher
         run: bun test ./server/launcher.test.ts
       - name: PtySession on the Rust PTY host
         if: needs.changes.outputs.draft != 'true'
@@ -417,8 +417,8 @@ jobs:
           )
           while read -r version sha256; do
             [ -n "$version" ] || continue
-            export OVIS_TEST_HC_BIN="$RUNNER_TEMP/hc/$version/herdr-core"
-            "$OVIS_TEST_HC_BIN" --version | grep -Fx "hc $version"
+            export PASTIR_TEST_HC_BIN="$RUNNER_TEMP/hc/$version/herdr-core"
+            "$PASTIR_TEST_HC_BIN" --version | grep -Fx "hc $version"
             bun test "${files[@]}"
           done <<< "$HC_RELEASES"
   fast:
@@ -612,12 +612,12 @@ jobs:
     # (scripts/ci-browser-parallel.ts's BROWSER_SHARD). On the self-hosted PC one job of six workers
     # took about 20 minutes, the whole run's length; three parts of six workers each end near the
     # longest single script (sidebar-filter-demo, about 7 minutes). The cloud VM runners (label
-    # ovis-vm, 4 vCPUs each, scripts/self-hosted-runner/vm-runner.sh) are hosted-sized: five jobs
+    # pastir-vm, 4 vCPUs each, scripts/self-hosted-runner/vm-runner.sh) are hosted-sized: five jobs
     # there, so no shard waits past the longest script for long.
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(contains(needs.changes.outputs.linux, 'ovis-vm') && '[1,2,3,4,5]' || contains(needs.changes.outputs.linux, 'self-hosted') && '[1,2,3]' || '[1,2,3,4]') }}
+        shard: ${{ fromJSON(contains(needs.changes.outputs.linux, 'pastir-vm') && '[1,2,3,4,5]' || contains(needs.changes.outputs.linux, 'self-hosted') && '[1,2,3]' || '[1,2,3,4]') }}
     # a wait for a slot counts against it
     timeout-minutes: 50
     env:
@@ -703,7 +703,7 @@ jobs:
     needs: [changes, integration, browser-main, browser-other]
     if: always()
     # light: same-repository runs take the self-hosted pool, fork pull requests stay GitHub-hosted (scripts/light-runner-workflow.test.ts)
-    runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-ovis"]') }}
+    runs-on: ${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-pastir"]') }}
     timeout-minutes: 5
     steps:
       - name: Check results

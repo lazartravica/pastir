@@ -28,11 +28,11 @@ async function fixture(check: (serve: (path: string, encoding?: string | null) =
   const gzipOnly = join(root, "dist", "assets", "gzip-only.js");
   writeFileSync(gzipOnly, body);
   writeFileSync(`${gzipOnly}.gz`, gzipSync(body));
-  const exported = process.env["OVIS_ASSETS"];
-  delete process.env["OVIS_ASSETS"];
+  const exported = process.env["PASTIR_ASSETS"];
+  delete process.env["PASTIR_ASSETS"];
   try { await check((await import(join(root, "server", "static.ts"))).serveStatic, join(root, "dist")); }
   finally {
-    if (exported !== undefined) process.env["OVIS_ASSETS"] = exported;
+    if (exported !== undefined) process.env["PASTIR_ASSETS"] = exported;
     rmSync(root, { recursive: true, force: true });
   }
 }
@@ -165,17 +165,17 @@ test("reflects added/removed sidecars, removed base assets, and rejects non-regu
   }
 }));
 
-test("applies OVIS_FRAME_ANCESTORS to the served shell while keeping /callback non-frameable", () => fixture(async serve => {
-  const saved = process.env["OVIS_FRAME_ANCESTORS"];
+test("applies PASTIR_FRAME_ANCESTORS to the served shell while keeping /callback non-frameable", () => fixture(async serve => {
+  const saved = process.env["PASTIR_FRAME_ANCESTORS"];
   try {
-    delete process.env["OVIS_FRAME_ANCESTORS"];
+    delete process.env["PASTIR_FRAME_ANCESTORS"];
     expect((await serve("/")).headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
 
-    process.env["OVIS_FRAME_ANCESTORS"] = "https://dashboard.example.ts.net https://192.168.1.10:8443";
+    process.env["PASTIR_FRAME_ANCESTORS"] = "https://dashboard.example.ts.net https://192.168.1.10:8443";
     expect((await serve("/")).headers.get("content-security-policy")).toContain("frame-ancestors 'self' https://dashboard.example.ts.net https://192.168.1.10:8443");
     expect((await serve("/callback")).headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
   } finally {
-    if (saved === undefined) delete process.env["OVIS_FRAME_ANCESTORS"];
-    else process.env["OVIS_FRAME_ANCESTORS"] = saved;
+    if (saved === undefined) delete process.env["PASTIR_FRAME_ANCESTORS"];
+    else process.env["PASTIR_FRAME_ANCESTORS"] = saved;
   }
 }));

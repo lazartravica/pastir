@@ -42,7 +42,7 @@ export const MAX_WARM = 1;
  * given it up while its close has not arrived, and the client would wait out its handshake deadline.
  */
 export const WARM_QUIET_MS = 25_000;
-/** the largest frame passed on, in bytes; Ovis frames stay under about 22 KiB */
+/** the largest frame passed on, in bytes; Pastir frames stay under about 22 KiB */
 export const MAX_MESSAGE_BYTES = 64 * 1024;
 export const BUFFER_FRAMES = 200;
 export const BUFFER_BYTES = 1024 * 1024;

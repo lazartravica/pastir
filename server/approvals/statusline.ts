@@ -1,7 +1,7 @@
 import { captureStatusline, MAX_PAYLOAD_BYTES } from "../statusline-capture.ts";
 
 /**
- * `approval-hook ... --statusline --statusline-command <base64>`: the status line of a Claude Ovis started
+ * `approval-hook ... --statusline --statusline-command <base64>`: the status line of a Claude Pastir started
  * (server/approvals/claude.ts). It draws the line the user set, the command the launch found (base64), run as Claude
  * runs it (`/bin/sh -c`, the whole payload on its stdin, its output and exit Claude's line); then it keeps what the
  * payload says of the session's context window and of the account's limits, as the installed capture does

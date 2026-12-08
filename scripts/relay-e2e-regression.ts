@@ -57,7 +57,7 @@ const skewAt = process.argv.indexOf("--skew");
 if (skewAt !== -1) {
   const tag = process.argv[skewAt + 1];
   if (!tag) throw new Error("--skew needs a tag");
-  const tree = mkdtempSync(join(tmpdir(), "ovis-relay-e2e-skew-"));
+  const tree = mkdtempSync(join(tmpdir(), "pastir-relay-e2e-skew-"));
   await $`git worktree add --detach ${tree} ${tag}`.cwd(repo);
   try {
     await $`bun install --frozen-lockfile`.cwd(tree);
@@ -92,7 +92,7 @@ async function main(): Promise<void> {
     finally { clearTimeout(timer); }
   }
 
-  const root = mkdtempSync(join(tmpdir(), "ovis-relay-e2e-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-relay-e2e-"));
   const relayOptions = { port: 0, limits: { perAddressPerMinute: 10_000, globalPerMinute: 10_000 } };
   let relay: BunRelay | null = startBunRelay(relayOptions);
   let relayPort = relay.port;
@@ -164,7 +164,7 @@ async function main(): Promise<void> {
     context.on("request", (request) => network.push(`${request.method()} ${request.url()}`));
     await context.addInitScript(({ blob }) => {
       if (window !== window.top) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", ...JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as object }));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", ...JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as object }));
       if (blob) Reflect.deleteProperty(Navigator.prototype, "serviceWorker");
       const results: unknown[] = [];
       Object.defineProperty(window, "isolationResults", { value: results });
@@ -242,7 +242,7 @@ async function main(): Promise<void> {
   }
   const saved = (page: Page, serverId: string): Promise<{ device_id: string; extractable: boolean } | null> => page.evaluate(async (serverId) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("ovis-relay", 2);
+      const request = indexedDB.open("pastir-relay", 2);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -325,9 +325,9 @@ async function main(): Promise<void> {
     const laptopBack = laptop.resynced();
     await relay.stop();
     relay = null;
-    const banner = page.locator(".terminal-banner-warning", { hasText: "Reconnecting to Ovis" });
+    const banner = page.locator(".terminal-banner-warning", { hasText: "Reconnecting to Pastir" });
     const droppedAt = await page.evaluate(() => Date.now());
-    await frames(page, "Reconnecting to Ovis once the reconnect grace ran out", async () => await banner.count() === 1, 10_000);
+    await frames(page, "Reconnecting to Pastir once the reconnect grace ran out", async () => await banner.count() === 1, 10_000);
     assert.ok(await mountedTerminal.evaluate((node) => node.isConnected), "the same terminal stays mounted after the carrier closes");
     const graceRan = await page.evaluate((at) => Date.now() - at, droppedAt);
     assert.ok(graceRan >= 3_900, `the drop was said only after the grace (${graceRan} ms of page time)`);
@@ -360,7 +360,7 @@ async function main(): Promise<void> {
     // the heading is shared with a PC that did not finish connecting: the explanation names the cause
     assert.equal(await fresh.locator(`main[data-relay-state="relay-unreachable"] .relay-shell-copy`).innerText(), "This device could not reach the relay. Check this device's network, then try again.");
     if (evidence) await fresh.screenshot({ path: join(evidence, "task-23-relay-down.png"), animations: "disabled" });
-    note(`relay down: relay stopped mid-session -> "Reconnecting to Ovis…" after ${graceRan} ms of page time (the grace), with "${marker}" held; a second tab opening the paired PC shows relay-unreachable`);
+    note(`relay down: relay stopped mid-session -> "Reconnecting to Pastir…" after ${graceRan} ms of page time (the grace), with "${marker}" held; a second tab opening the paired PC shows relay-unreachable`);
     relay = startBunRelay(relayOptions);
     relayPort = relay.port;
     await bounded(back, "Desk PC reconnected to the restarted relay by itself", 45_000);

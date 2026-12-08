@@ -51,7 +51,7 @@ function fakeWindow() {
     entries() { return entries.map((entry, at) => ({ key: entry.key, index: at })); },
   };
   return { window, entries, navigation, loads, at: () => index, defer: (on: boolean) => { deferred = on; },
-    hold: () => { holding = true; }, release: () => { holding = false; for (const go of held.splice(0)) go(); }, pending: () => pending, marks: () => entries.map((entry) => typeof (entry.state as Record<string, unknown> | null)?.["ovis:sheet"] === "string") };
+    hold: () => { holding = true; }, release: () => { holding = false; for (const go of held.splice(0)) go(); }, pending: () => pending, marks: () => entries.map((entry) => typeof (entry.state as Record<string, unknown> | null)?.["pastir:sheet"] === "string") };
 }
 const fake = fakeWindow();
 const settled = async () => {
@@ -93,11 +93,11 @@ describe("a phone's sheet in the history", () => {
   it("marks the entry it opens over with its id, so a navigation that takes its entry can tell that entry", async () => {
     const start = fake.at();
     const leave = hooks.enter(() => undefined);
-    const under = (fake.entries[start]!.state as Record<string, unknown>)["ovis:sheet-under"];
+    const under = (fake.entries[start]!.state as Record<string, unknown>)["pastir:sheet-under"];
     const own = fake.entries[start + 1]!.state as Record<string, unknown>;
     expect(typeof under).toBe("string");
-    expect(own["ovis:sheet"]).toBe(under);
-    expect(own["ovis:sheet-under"]).toBe(under);
+    expect(own["pastir:sheet"]).toBe(under);
+    expect(own["pastir:sheet-under"]).toBe(under);
     leave(); await settled();
     expect(fake.at()).toBe(start);
   });
@@ -220,43 +220,43 @@ describe("a phone's sheet in the history", () => {
   it("leaves a retired entry copied from a web page's as one more of the page's, so closing the page goes past it (#3058)", async () => {
     const start = fake.at();
     const under = h.state;
-    h.replaceState({ "ovis:web-panel": { url: "http://localhost:3000/a" }, "ovis:web-panel-below": 1 }, "");
+    h.replaceState({ "pastir:web-panel": { url: "http://localhost:3000/a" }, "pastir:web-panel-below": 1 }, "");
     hooks.enter(() => {});
     h.back(); await settled();
     h.forward(); await settled();
     expect(fake.at()).toBe(start + 1);
-    expect(h.state).toMatchObject({ "ovis:web-panel": { url: "http://localhost:3000/a" }, "ovis:web-panel-below": 2 });
+    expect(h.state).toMatchObject({ "pastir:web-panel": { url: "http://localhost:3000/a" }, "pastir:web-panel-below": 2 });
     h.replaceState(null, "");
     h.back(); await settled();
     h.replaceState(under, "");
     hooks.enter(() => {});
     h.back(); await settled();
     h.forward(); await settled();
-    expect(h.state).not.toHaveProperty("ovis:web-panel-below");
-    h.replaceState({ "ovis:file-preview": { path: "/r/README.md", machineId: "local", paneId: "p" }, "ovis:web-panel-below": 2 }, "");
+    expect(h.state).not.toHaveProperty("pastir:web-panel-below");
+    h.replaceState({ "pastir:file-preview": { path: "/r/README.md", machineId: "local", paneId: "p" }, "pastir:web-panel-below": 2 }, "");
     hooks.enter(() => {});
     h.back(); await settled();
     h.forward(); await settled();
-    expect(h.state).toMatchObject({ "ovis:web-panel-below": 3 });
+    expect(h.state).toMatchObject({ "pastir:web-panel-below": 3 });
   });
 
   it("counts a sheet's copy of a plain file's or a diff's entry, kept over it, as one more under it, and not one Forward lands on (#3101)", async () => {
     const under = h.state;
     const href = fake.window.location.href;
     for (const own of [
-      { "ovis:file-preview": { path: "/r/README.md", machineId: "local", paneId: "p" } },
-      { "ovis:repo-diff": { machineId: "local", paneId: "p", directory: "/r", scope: "workspace", base: null, head: null, comparison: null, path: "a.ts", oldPath: null } },
+      { "pastir:file-preview": { path: "/r/README.md", machineId: "local", paneId: "p" } },
+      { "pastir:repo-diff": { machineId: "local", paneId: "p", directory: "/r", scope: "workspace", base: null, head: null, comparison: null, path: "a.ts", oldPath: null } },
     ]) {
       h.replaceState(own, "");
       const leave = hooks.enter(() => {});
       h.replaceState(h.state, "", `${href}&new=1`);
       leave(); await settled();
-      expect(h.state).toEqual({ ...own, "ovis:sheet-under": expect.any(String), "ovis:web-panel-below": 1 });
+      expect(h.state).toEqual({ ...own, "pastir:sheet-under": expect.any(String), "pastir:web-panel-below": 1 });
       h.back(); await settled();
       hooks.enter(() => {});
       h.back(); await settled();
       h.forward(); await settled();
-      expect(h.state).not.toHaveProperty("ovis:web-panel-below");
+      expect(h.state).not.toHaveProperty("pastir:web-panel-below");
       h.back(); await settled();
     }
     h.replaceState(under, "", href);
@@ -435,10 +435,10 @@ describe("a phone's sheet in the history", () => {
     const leaveRoute = hooks.enter(() => {});
     settings.recordSettings(settings.settingsLevels(true, null, false));
     leaveRoute(); await settled();
-    h.pushState({ ...settings.outsideSettings(h.state), "ovis:file-preview": { path: "README.md" } }, "");
+    h.pushState({ ...settings.outsideSettings(h.state), "pastir:file-preview": { path: "README.md" } }, "");
     const leaveLightbox = hooks.enter(() => {});
     leaveLightbox(); await settled();
-    expect((h.state as Record<string, unknown>)["ovis:file-preview"]).toBeDefined();
+    expect((h.state as Record<string, unknown>)["pastir:file-preview"]).toBeDefined();
     expect(settings.settingsEntry(h.state)).toBeNull();
   });
 

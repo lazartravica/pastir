@@ -114,13 +114,13 @@ runs:
           esac
           tree=$(git rev-parse HEAD:crates/pty-sidecar)
           tag=$(curl -fsSI --retry 3 "https://github.com/$REPOSITORY/releases/latest" | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/releases/tag/||p')
-          manifest=$( [ -z "$tag" ] || curl -fsSL --retry 3 "https://github.com/$REPOSITORY/releases/download/$tag/ovis-pty-sidecar.json" || true)
+          manifest=$( [ -z "$tag" ] || curl -fsSL --retry 3 "https://github.com/$REPOSITORY/releases/download/$tag/pastir-pty-sidecar.json" || true)
           out=crates/pty-sidecar/target/release
           if [ -n "$manifest" ] && [ "$(jq -r .crate <<<"$manifest")" = "$tree" ]; then
             mkdir -p "$out"
-            curl -fsSL --retry 3 "https://github.com/$REPOSITORY/releases/download/$tag/$(jq -r --arg p "$platform" '.assets[$p].file' <<<"$manifest")" -o "$out/ovis-pty-sidecar"
-            echo "$(jq -r --arg p "$platform" '.assets[$p].sha256' <<<"$manifest")  $out/ovis-pty-sidecar" | sha256sum -c -
-            chmod +x "$out/ovis-pty-sidecar"
+            curl -fsSL --retry 3 "https://github.com/$REPOSITORY/releases/download/$tag/$(jq -r --arg p "$platform" '.assets[$p].file' <<<"$manifest")" -o "$out/pastir-pty-sidecar"
+            echo "$(jq -r --arg p "$platform" '.assets[$p].sha256' <<<"$manifest")  $out/pastir-pty-sidecar" | sha256sum -c -
+            chmod +x "$out/pastir-pty-sidecar"
           elif command -v cargo >/dev/null; then
             cargo build --release --locked --manifest-path crates/pty-sidecar/Cargo.toml
           else

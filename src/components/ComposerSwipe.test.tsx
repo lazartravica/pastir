@@ -10,13 +10,13 @@ import * as facesModule from "../lib/fontFaces.ts";
 import { composerDrafts } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
-const pane = "swipe-pane", draftKey = `ovis:composer-draft:${pane}`;
+const pane = "swipe-pane", draftKey = `pastir:composer-draft:${pane}`;
 const globals = ["requestAnimationFrame", "cancelAnimationFrame"];
 const saved = new Map<string, PropertyDescriptor | undefined>();
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const [key, value] of Object.entries({ ResizeObserver: page.window.ResizeObserver, HTMLElement: page.window.HTMLElement, Event: page.window.Event, CustomEvent: page.window.CustomEvent })) {
     saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, value });

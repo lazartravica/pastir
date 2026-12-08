@@ -22,8 +22,8 @@ import { buildDemoApp } from "./demo-build.ts";
 
 const repo = join(import.meta.dir, "..");
 const evidence = process.env["UI_EVIDENCE_DIR"] || null;
-const SETTINGS_KEY = "ovis:settings";
-const THEMES_KEY = "ovis:themes";
+const SETTINGS_KEY = "pastir:settings";
+const THEMES_KEY = "pastir:themes";
 const DEMO_PREFIX = "/herdr-web-ui/demo/app/";
 
 type Stored = string | object | null;

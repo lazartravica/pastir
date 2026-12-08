@@ -3,7 +3,7 @@ import { imageMentions } from "./chatImages.ts";
 import { imageMention, insertMentionAt, placedMention } from "./compose.ts";
 import { ImageLabels, imageLabel, labelsUpload } from "./imageLabels.ts";
 
-const path = (name: string) => `/tmp/proj/.ovis/${name}-20261116-101010-0123abcd.png`;
+const path = (name: string) => `/tmp/proj/.pastir/${name}-20261116-101010-0123abcd.png`;
 
 /** the box after `labels` put an image's label in at `at`, as the composer does */
 function put(labels: ImageLabels, box: string, at: number, name: string): string {
@@ -23,7 +23,7 @@ describe("image labels in the message box", () => {
 
   it("labels only an uploaded image: another file stays its path", () => {
     expect(labelsUpload("pc", path("a"))).toBe(true);
-    expect(labelsUpload("pc", "/tmp/proj/.ovis/doc-20261116-101010-0123abcd.pdf")).toBe(false);
+    expect(labelsUpload("pc", "/tmp/proj/.pastir/doc-20261116-101010-0123abcd.pdf")).toBe(false);
     expect(labelsUpload("pc", "/home/me/shot.png")).toBe(false);
   });
 

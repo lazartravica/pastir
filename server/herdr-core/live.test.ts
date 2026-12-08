@@ -18,7 +18,7 @@ import type { HerdrPane } from "../../shared/protocol.ts";
  * The hc client against a real hc, in a core of its own: a session name and state, config and
  * runtime folders no other core uses, so the user's core and the Herdr app never see it.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 
 const WAIT_MS = 5000;
 
@@ -50,13 +50,13 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
   };
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "ovis-hc-live-"));
+    dir = mkdtempSync(join(tmpdir(), "pastir-hc-live-"));
     for (const sub of ["state", "config", "run"]) mkdirSync(join(dir, sub), { mode: 0o700 });
     // an inherited HC_* (a terminal of the user's core, its socket) must not point this test at that core
     const inherited = Object.entries(process.env).filter((entry): entry is [string, string] => !entry[0].startsWith("HC_") && entry[1] !== undefined);
     const isolated = {
       ...Object.fromEntries(inherited),
-      HC_SESSION: `ovis-test-${process.pid}`,
+      HC_SESSION: `pastir-test-${process.pid}`,
       XDG_STATE_HOME: join(dir, "state"),
       XDG_CONFIG_HOME: join(dir, "config"),
       XDG_RUNTIME_DIR: join(dir, "run"),
@@ -93,9 +93,9 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
     expect(await proc.exited).toBe(0);
     const stored = JSON.parse(readFileSync(join(import.meta.dir, "..", "..", "scripts", "hc-schema.json"), "utf8")) as typeof schema;
     const hello = await hc.hello();
-    expect([hello.version, stored.info.version].filter((version) => !/^\d+\.\d+\.\d+$/.test(version)), "a release of hc names itself major.minor.patch: name a release in OVIS_TEST_HC_BIN").toEqual([]);
+    expect([hello.version, stored.info.version].filter((version) => !/^\d+\.\d+\.\d+$/.test(version)), "a release of hc names itself major.minor.patch: name a release in PASTIR_TEST_HC_BIN").toEqual([]);
     if (!olderThan(hello.version, stored.info.version)) {
-      // the hc the types were made from, or a newer one: refresh with OVIS_HC_BIN=<it> bun run generate:types --refresh-hc
+      // the hc the types were made from, or a newer one: refresh with PASTIR_HC_BIN=<it> bun run generate:types --refresh-hc
       expect(schema).toEqual(stored);
     } else {
       // an older supported hc publishes another schema; what the types and the client call must still be there
@@ -127,7 +127,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
       },
       onClose: () => {},
     });
-    const report = (state: string) => `printf '\\033]7501;state=${state}:app=ovis-test\\033\\\\'`;
+    const report = (state: string) => `printf '\\033]7501;state=${state}:app=pastir-test\\033\\\\'`;
     const script = `stty -echo; while IFS= read -r line; do case "$line" in w) ${report("working")};; d) ${report("done")};; esac; echo "got:$line"; done`;
     const record = await hc.call("terminal.run", { argv: ["bash", "-c", script] });
 
@@ -237,8 +237,8 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
     const child = `printf '\\033]7501;state=blocked:app=codex:kind=permission:progress=60:msg=${msg}\\033\\\\'; sleep 30`;
     // started from inside the parent, as an agent starts a helper: hc names the parent from HC_TERMINAL_ID
     const parent = await hc.call("terminal.run", {
-      argv: ["bash", "-c", '"$OVIS_TEST_HC" run --bg --name helper -- bash -c "$OVIS_TEST_CHILD"; sleep 30'],
-      env: { OVIS_TEST_HC: bin!, OVIS_TEST_CHILD: child },
+      argv: ["bash", "-c", '"$PASTIR_TEST_HC" run --bg --name helper -- bash -c "$PASTIR_TEST_CHILD"; sleep 30'],
+      env: { PASTIR_TEST_HC: bin!, PASTIR_TEST_CHILD: child },
       labels: { "herdr.space": "s-live", "herdr.tab": "t-live" },
     });
     const statusOf = (event: (typeof events)[number]) => event.data?.["status"] as { state?: string; kind?: string } | null | undefined;
@@ -261,7 +261,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
     await subscription.channel.close();
   }, TEST_MS);
 
-  it("renames and moves Ovis's own workspaces and tabs in labels, and splits them in its own document, on a core no Herdr app arranges", async () => {
+  it("renames and moves Pastir's own workspaces and tabs in labels, and splits them in its own document, on a core no Herdr app arranges", async () => {
     const socket = join(dir, "herdr.sock");
     const adapter = await startHerdrCoreAdapter(hc, socket);
     try {
@@ -286,7 +286,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
       }
       expect(await tabRects()).toEqual(placed);
       expect(await tabRects()).toEqual(placed);
-      expect((await hc.call("doc.get", { name: "ovis-layout" })).version).toBe(2);
+      expect((await hc.call("doc.get", { name: "pastir-layout" })).version).toBe(2);
       await herdrRpc("pane.close", { pane_id: down.pane_id }, socket);
       await herdrRpc("pane.close", { pane_id: right.pane_id }, socket);
 
@@ -354,7 +354,7 @@ describe.skipIf(!bin)("hc client against a real hc", () => {
     }
   }, TEST_MS);
 
-  it("brings a pane of another tab beside a pane by its labels and Ovis's document, its program running on", async () => {
+  it("brings a pane of another tab beside a pane by its labels and Pastir's document, its program running on", async () => {
     const socket = join(dir, "herdr.sock");
     const adapter = await startHerdrCoreAdapter(hc, socket);
     try {
@@ -418,7 +418,7 @@ describe.skipIf(!bin)("another machine of a real hc's core", () => {
   };
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "ovis-hc-machine-"));
+    dir = mkdtempSync(join(tmpdir(), "pastir-hc-machine-"));
     // `--via` finds hc on the PATH as `herdr-core`
     mkdirSync(join(dir, "bin"));
     symlinkSync(bin!, join(dir, "bin", "herdr-core"));
@@ -428,7 +428,7 @@ describe.skipIf(!bin)("another machine of a real hc's core", () => {
       envs.push({
         ...inherited,
         PATH: `${join(dir, "bin")}:${process.env["PATH"] ?? "/usr/bin:/bin"}`,
-        HC_SESSION: `ovis-test-${name}-${process.pid}`,
+        HC_SESSION: `pastir-test-${name}-${process.pid}`,
         XDG_STATE_HOME: join(dir, name, "state"),
         XDG_CONFIG_HOME: join(dir, name, "config"),
         XDG_RUNTIME_DIR: join(dir, name, "run"),

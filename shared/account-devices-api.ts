@@ -13,7 +13,7 @@ import { PAIR_FINGERPRINT_PATTERN } from "./pair-fingerprint.ts";
 /** How long this PC's screen keeps an asked act open (server/account/local-confirm.ts); the app shows its deadline. */
 export const CONFIRM_MS = 2 * 60_000;
 
-export { accountOpensAll, OVIS_ACCOUNT_OPENS_ALL } from "./account-opens-all.ts";
+export { accountOpensAll, PASTIR_ACCOUNT_OPENS_ALL } from "./account-opens-all.ts";
 /** The capability a PC advertises while Step 2 is on; an app shows nothing of Step 2 for a PC without it. */
 export const ACCOUNT_OPENS_ALL_CAPABILITY = "account-opens-all/1";
 
@@ -128,7 +128,7 @@ export function parseHoldState(value: unknown): HoldState {
 }
 
 /**
- * Device table R11: the acts of `ovis recover`, over the recovery socket only (and, one confirm each, on
+ * Device table R11: the acts of `pastir recover`, over the recovery socket only (and, one confirm each, on
  * the desktop app's own screen). `undo` with no rows ends every release; `admit` names one pending redemption and the
  * fingerprint of its key the terminal showed, which must match it.
  */
@@ -143,7 +143,7 @@ export type RecoveryAction =
   | { readonly act: "admit"; readonly pending: string; readonly fingerprint: string }
   // adding this PC to its owner's account from another PC over SSH (docs/account.md, "Adding a PC over SSH")
   | { readonly act: "account_add_inspect" }
-  // a take from an Ovis that followed a signed list also names `list` and `adder`: refused as unexpected fields
+  // a take from an Pastir that followed a signed list also names `list` and `adder`: refused as unexpected fields
   | { readonly act: "account_add_take"; readonly account: string; readonly server_id: string };
 
 /** A safety record still in force, named by the ID the recovery socket accepts for a lift. */

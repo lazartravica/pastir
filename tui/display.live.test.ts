@@ -9,7 +9,7 @@ import { coreSocket } from "../server/herdr-core/core-socket.ts";
 import { connectCoreSocket } from "../server/herdr-core/socket-transport.ts";
 import { runSupervised, stopAllPtyRuns, type SupervisedRun } from "./testing/pty.ts";
 
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 const kitty = "\x1b_Gi=7,a=q,t=d,f=24,s=1,v=1;AAAA\x1b\\";
 const refusal = "\x1b_Gi=7;ENOTSUP:graphics are not supported\x1b\\";
 const da1 = "\x1b[c";
@@ -129,7 +129,7 @@ describe.skipIf(!bin || process.platform === "win32")("terminal display queries 
       await new Promise<void>((resolve, reject) => proxy.once("error", reject).listen(path, resolve));
       const env = {
         ...core.env, HC_SOCKET: path, PORT: "1", HERDR_PLUGIN_CONFIG_DIR: join(root, "plugin"),
-        TERM: "xterm-256color", OVIS_TUI_STATE_DIR: join(root, "tui-state"), TMPDIR: root,
+        TERM: "xterm-256color", PASTIR_TUI_STATE_DIR: join(root, "tui-state"), TMPDIR: root,
       };
       expect(coreSocket({ env }).path).toBe(path);
       let tail = "";

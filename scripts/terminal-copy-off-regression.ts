@@ -16,7 +16,7 @@ import { withLiveBrowser } from "./live-browser-harness.ts";
 import { shownRow, shownRows } from "./shown-rows.ts";
 
 export async function checkTerminalCopyOff(browser: Browser): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "ovis-copy-off-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-copy-off-"));
   const state = join(root, "state");
   mkdirSync(state);
   const configPath = join(root, "config.toml");
@@ -33,13 +33,13 @@ setInterval(() => {}, 1000);
   try {
     server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state, usage: new UsageService(undefined, []), herdrConfigPath: configPath });
     const origin = `http://127.0.0.1:${server.port}`;
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-copy-off" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-copy-off" });
     workspace = created.workspace.workspace_id;
     const pane = created.root_pane.pane_id;
     let preference!: Promise<Response>;
     await withBrowserPage(browser, {
       viewport: { width: 1280, height: 800 },
-      storage: { [`ovis:view:${pane}`]: "terminal" },
+      storage: { [`pastir:view:${pane}`]: "terminal" },
       timeoutMs: 10_000,
       url: `${origin}/?pane=${encodeURIComponent(pane)}`,
       beforeGoto: async (page, context) => {
@@ -144,11 +144,11 @@ setInterval(() => {}, 1000);
       assert.equal(await copyBeforeAnswer(async () => {}), "COPYOFF-herdr-whole-range", "Ctrl+C before herdr's answer copies herdr's text, not the visible rows");
       console.log("PASS Ctrl+C before herdr's text arrives copies herdr's whole range, not the visible rows");
 
-      const target = await workspaceCreate({ cwd: root, label: "ovis-test-copy-off-target" });
+      const target = await workspaceCreate({ cwd: root, label: "pastir-test-copy-off-target" });
       targetWorkspace = target.workspace.workspace_id;
       const targetPane = target.root_pane.pane_id;
       await paneSendText(targetPane, "echo COPYOFF-target-pane\r");
-      await page.evaluate((id) => localStorage.setItem(`ovis:view:${id}`, "terminal"), targetPane);
+      await page.evaluate((id) => localStorage.setItem(`pastir:view:${id}`, "terminal"), targetPane);
       const row = page.locator(`.pane-select[data-pane="${targetPane}"]`);
       await row.waitFor();
       const left = await copyBeforeAnswer(async () => {
@@ -167,5 +167,5 @@ setInterval(() => {}, 1000);
 }
 
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-copy-off-main-", server: false }, ({ browser }) => checkTerminalCopyOff(browser));
+  await withLiveBrowser({ tempPrefix: "pastir-copy-off-main-", server: false }, ({ browser }) => checkTerminalCopyOff(browser));
 }

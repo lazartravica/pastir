@@ -1,4 +1,4 @@
-const KEY = "ovis:sidebar-width";
+const KEY = "pastir:sidebar-width";
 
 export const SIDEBAR_MIN_WIDTH = 240;
 export const SIDEBAR_MAX_WIDTH = 520;

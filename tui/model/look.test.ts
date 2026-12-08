@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { tuiEnv } from "../../scripts/plugin-tui.ts";
 import { HcConnection } from "../../server/herdr-core/connection.ts";
 import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import { gridText, Screen } from "../testing/herdr-grid.ts";
 import { Run } from "../testing/run.ts";
@@ -274,9 +274,9 @@ describe("read state through herdr.seen (UB Q7)", () => {
   }, TEST_MS);
 
   it("core only", async () => {
-    // the launcher hands the screen no Ovis server token or address (scripts/plugin-tui.ts tuiEnv)
-    expect(tuiEnv({ TERM: "xterm", OVIS_TOKEN: "exported", OVIS_URL: "http://127.0.0.1:9", HC_SOCKET: "/s/hc.sock" })).toEqual({ TERM: "xterm", HC_SOCKET: "/s/hc.sock" });
-    // with no Ovis server at all, the read state reaches every client through the core alone, on the screen's own line
+    // the launcher hands the screen no Pastir server token or address (scripts/plugin-tui.ts tuiEnv)
+    expect(tuiEnv({ TERM: "xterm", PASTIR_TOKEN: "exported", PASTIR_URL: "http://127.0.0.1:9", HC_SOCKET: "/s/hc.sock" })).toEqual({ TERM: "xterm", HC_SOCKET: "/s/hc.sock" });
+    // with no Pastir server at all, the read state reaches every client through the core alone, on the screen's own line
     const run = await started(twoAgents());
     await hostFocus(run, FOCUS_IN);
     await endTurn(run, "t1");
@@ -321,7 +321,7 @@ describe("read state through herdr.seen (UB Q7)", () => {
     // another client zooms t1: the focus follows the shared zoom (row 35), t2 stays attached and covered
     const otherClient = new HcConnection(() => run.core.transport());
     const doc = (zoomed: string | null) => ({ schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root: { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } }, zoomed }] }] });
-    await otherClient.call("doc.set", { name: OVIS_LAYOUT_DOC, value: doc("t1"), version: run.core.docs.get(OVIS_LAYOUT_DOC)?.version ?? 0 });
+    await otherClient.call("doc.set", { name: PASTIR_LAYOUT_DOC, value: doc("t1"), version: run.core.docs.get(PASTIR_LAYOUT_DOC)?.version ?? 0 });
     otherClient.close();
     await run.advance(1_000);
     expect([run.loop.panes.view("t2")?.covered, focused(run.loop.model().world, run.loop.model().focus).pane?.id]).toEqual([true, "t1"]);

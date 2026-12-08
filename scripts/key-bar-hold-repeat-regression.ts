@@ -84,8 +84,8 @@ await withDemoBrowser({ tempPrefix: "herdr-key-bar-hold-repeat-", afterTransport
   const context = await newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
   try {
     await context.addInitScript(({ pane, items }) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "direct", keyBarItems: items }));
-      localStorage.setItem(`ovis:view:${pane}`, "terminal");
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "direct", keyBarItems: items }));
+      localStorage.setItem(`pastir:view:${pane}`, "terminal");
     }, { pane: panes.api, items: keyBarItems });
     const page = await context.newPage();
     const errors: string[] = [];
@@ -305,8 +305,8 @@ await withDemoBrowser({ tempPrefix: "herdr-key-bar-hold-repeat-", afterTransport
   });
   try {
     await iphone.addInitScript(({ pane }) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "direct" }));
-      localStorage.setItem(`ovis:view:${pane}`, "terminal");
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "direct" }));
+      localStorage.setItem(`pastir:view:${pane}`, "terminal");
     }, { pane: panes.api });
     const page = await iphone.newPage();
     const errors: string[] = [];

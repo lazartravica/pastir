@@ -32,7 +32,7 @@ export interface LiveBrowserSession {
 }
 
 /**
- * Starts an isolated Ovis server + Chromium session backed by the isolated test herdr session,
+ * Starts an isolated Pastir server + Chromium session backed by the isolated test herdr session,
  * tracks workspaces created via `createWorkspace`, and tears down browser,
  * server, workspaces, and temp directory in `finally`.
  */
@@ -44,7 +44,7 @@ export async function withLiveBrowser<T>(
   if (isolatedHerdr) {
     assert.notEqual(process.env["HERDR_TEST_LIVE"], "1", "Live-session mode is forbidden");
     assert.notEqual(process.env["HERDR_TEST_MODE"], "unit", "This regression requires isolated herdr");
-    process.env["HERDR_TEST_SESSION"] ||= "ovis-test";
+    process.env["HERDR_TEST_SESSION"] ||= "pastir-test";
     const { testSocketPath } = await import("./test-herdr.ts");
     assert.equal(process.env["HERDR_SOCKET"], testSocketPath(), "test-herdr must select its isolated socket");
   }

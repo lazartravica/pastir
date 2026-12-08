@@ -16,7 +16,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 const scratch = (): string => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-server-install-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-server-install-"));
   dirs.push(dir);
   return dir;
 };
@@ -34,8 +34,8 @@ function oldShape(base: string, version: string, privateKeyPem: string, edit: (m
   const manifest: Record<string, unknown> = { version, sources: { server: "a".repeat(40), shared: "b".repeat(40) }, assets };
   edit(manifest);
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
-  writeFileSync(join(dir, "ovis-server.json"), bytes);
-  writeFileSync(join(dir, "ovis-server.json.sig"), `${sign(null, bytes, createPrivateKey(privateKeyPem)).toString("base64")}\n`);
+  writeFileSync(join(dir, "pastir-server.json"), bytes);
+  writeFileSync(join(dir, "pastir-server.json.sig"), `${sign(null, bytes, createPrivateKey(privateKeyPem)).toString("base64")}\n`);
   return dir;
 }
 
@@ -47,7 +47,7 @@ function fixture(version = "1.2.3") {
   const dir = release(releases, version, key.privateKeyPem);
   const install = (options: { version?: string; releases?: string; lockWaitMs?: number } = {}) =>
     installServer({ home, version: options.version ?? version, platform: PLATFORM, releases: options.releases ?? `file://${releases}`, publicKey: key.publicKey, lockWaitMs: options.lockWaitMs });
-  return { root, releases, home, key, dir, install, binary: join(home, "bin", "ovis-server") };
+  return { root, releases, home, key, dir, install, binary: join(home, "bin", "pastir-server") };
 }
 
 function snapshot(home: string): Record<string, string> {
@@ -106,8 +106,8 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
     const staged = await stage("1.2.4", []);
     expect(staged.installed).toBe(true);
     expect(readlinkSync(join(home, "bin"))).toBe(before);
-    expect(sha256(join(staged.release, "ovis-server"))).toBe(sha256(join(releases, "v1.2.4", releaseFile(PLATFORM))));
-    expect(readFileSync(join(binary, "..", "ovis-server.json"), "utf8")).toContain('"version": "1.2.3"');
+    expect(sha256(join(staged.release, "pastir-server"))).toBe(sha256(join(releases, "v1.2.4", releaseFile(PLATFORM))));
+    expect(readFileSync(join(binary, "..", "pastir-server.json"), "utf8")).toContain('"version": "1.2.3"');
     // the launcher pointed bin at 1.2.4 (it runs), and the next update keeps both it and 1.2.3, bin's after a rollback
     const running = staged.release.split("/").at(-1)!;
     release(releases, "1.2.5", key.privateKeyPem);
@@ -125,7 +125,7 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
     ["a truncated binary", (dir) => writeFileSync(binaryOf(dir), readFileSync(binaryOf(dir)).subarray(0, 5)), "bytes, not the"],
     ["a binary larger than the manifest says", (dir) => writeFileSync(binaryOf(dir), Buffer.concat([readFileSync(binaryOf(dir)), Buffer.alloc(4096)])), "larger than the"],
     ["a client archive that does not match", (dir) => writeFileSync(join(dir, DIST_ARCHIVE), "x"), DIST_ARCHIVE],
-    ["a manifest signed by another key", (dir) => signManifest(dir, generateKeyPair().privateKeyPem), "is not a signature of this ovis-server.json"],
+    ["a manifest signed by another key", (dir) => signManifest(dir, generateKeyPair().privateKeyPem), "is not a signature of this pastir-server.json"],
     ["a manifest for another version, signed by the right key", (dir, privateKeyPem) => {
       writeManifest(dir, { version: "1.2.2", sources });
       signManifest(dir, privateKeyPem);
@@ -157,10 +157,10 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
   });
 
   it("takes only https:// or a file:// folder as the place releases come from", () => {
-    expect(releasesBase(undefined)).toBe("https://github.com/ovis-sh/ovis/releases/download");
-    expect(releasesBase("https://mirror.example/ovis/")).toBe("https://mirror.example/ovis");
+    expect(releasesBase(undefined)).toBe("https://github.com/lazartravica/pastir/releases/download");
+    expect(releasesBase("https://mirror.example/pastir/")).toBe("https://mirror.example/pastir");
     expect(releasesBase("file:///srv/release")).toBe("file:///srv/release");
-    for (const refused of ["http://mirror.example/ovis", "ftp://mirror.example", "/srv/release", "file://relative"]) expect(() => releasesBase(refused)).toThrow("OVIS_RELEASES_URL");
+    for (const refused of ["http://mirror.example/pastir", "ftp://mirror.example", "/srv/release", "file://relative"]) expect(() => releasesBase(refused)).toThrow("PASTIR_RELEASES_URL");
   });
 
   it("cleans up what an interrupted install left with the next install, and the install it interrupted still runs", async () => {
@@ -168,7 +168,7 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
     await install();
     const before = sha256(binary);
     mkdirSync(join(home, "releases", ".stage-interrupted"));
-    writeFileSync(join(home, "releases", ".stage-interrupted", "ovis-server"), "half");
+    writeFileSync(join(home, "releases", ".stage-interrupted", "pastir-server"), "half");
     expect(sha256(binary)).toBe(before);
     expect((await install()).installed).toBe(false);
     release(releases, "1.2.4", key.privateKeyPem);
@@ -177,7 +177,7 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
   });
 
 
-  it("tells a release with no ovis-server.json, and nothing else, as one without a compiled server, writing nothing", async () => {
+  it("tells a release with no pastir-server.json, and nothing else, as one without a compiled server, writing nothing", async () => {
     const { install, releases, key, home, dir } = fixture();
     let error: unknown = await install({ version: "9.9.9" }).catch((caught) => caught);
     expect(error).toBeInstanceOf(NoBinaryRelease);
@@ -186,7 +186,7 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
     error = await install().catch((caught) => caught);
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(NoBinaryRelease);
-    rmSync(join(dir, "ovis-server.json.sig"));
+    rmSync(join(dir, "pastir-server.json.sig"));
     error = await install().catch((caught) => caught);
     expect(error).not.toBeInstanceOf(NoBinaryRelease);
     release(releases, "1.2.4", key.privateKeyPem);
@@ -239,26 +239,26 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
     expect(asked).toEqual([]);
   });
 
-  it("takes only the PTY host the signed manifest names: a tampered ovis-pty-sidecar.json is not read, a replaced host never runs", async () => {
+  it("takes only the PTY host the signed manifest names: a tampered pastir-pty-sidecar.json is not read, a replaced host never runs", async () => {
     const root = scratch();
     const releases = join(root, "release");
     const key = generateKeyPair();
     const dir = release(releases, "1.2.3", key.privateKeyPem, undefined, "the signed host\n");
-    writeFileSync(join(dir, "ovis-pty-sidecar.json"), JSON.stringify({ version: "1.2.3", crate: "c".repeat(40), assets: {} }));
+    writeFileSync(join(dir, "pastir-pty-sidecar.json"), JSON.stringify({ version: "1.2.3", crate: "c".repeat(40), assets: {} }));
     const ran: string[] = [];
     const install = (home: string) => installServer({ home, version: "1.2.3", platform: PLATFORM, releases: `file://${releases}`, publicKey: key.publicKey,
       ptyRuns: (path) => { ran.push(readFileSync(path, "utf8")); return true; } });
     const first = await install(join(root, "home"));
-    expect(first.message).toContain("the Rust PTY host checked against ovis-server.json");
+    expect(first.message).toContain("the Rust PTY host checked against pastir-server.json");
     expect(ran).toEqual(["the signed host\n"]);
-    expect(JSON.parse(readFileSync(join(root, "home", "bin", "bin", "ovis-pty-sidecar.json"), "utf8")).sha256)
+    expect(JSON.parse(readFileSync(join(root, "home", "bin", "bin", "pastir-pty-sidecar.json"), "utf8")).sha256)
       .toBe(createHash("sha256").update("the signed host\n").digest("hex"));
     writeFileSync(join(dir, ptyFile("linux-x64")), "a mirror's host\n");
     const second = await install(join(root, "other"));
     expect(second.installed).toBe(true);
     expect(second.message).toContain("the Rust PTY host was not taken");
     expect(ran).toEqual(["the signed host\n"]);
-    expect(existsSync(join(root, "other", "bin", "bin", "ovis-pty-sidecar"))).toBe(false);
+    expect(existsSync(join(root, "other", "bin", "bin", "pastir-pty-sidecar"))).toBe(false);
   });
 
   it("repairs a missing terminal host on an explicit reinstall of the same server", async () => {
@@ -270,7 +270,7 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
     rmSync(asset);
     expect((await installServer(options)).message).toContain("terminals are mirrored");
     const serverInode = statSync(binary).ino;
-    const host = join(home, "bin", "bin", "ovis-pty-sidecar");
+    const host = join(home, "bin", "bin", "pastir-pty-sidecar");
     writeFileSync(asset, bytes);
     await installServer({ ...options, repairKeeper: false });
     expect(existsSync(host)).toBe(false);
@@ -334,7 +334,7 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
     for (let pair = 0; pair < 10; pair++) {
       const results = await Promise.allSettled([install({ version: pair % 2 ? "1.2.3" : "1.2.4" }), install({ version: pair % 2 ? "1.2.4" : "1.2.3" })]);
       expect(results.some((result) => result.status === "fulfilled")).toBe(true);
-      const version = shas.get(sha256(join(home, "bin", "ovis-server")));
+      const version = shas.get(sha256(join(home, "bin", "pastir-server")));
       expect(version, `pair ${pair}`).toBeDefined();
       expect(readFileSync(join(home, "bin", "dist", "index.html"), "utf8")).toBe("<!doctype html>");
       expect(existsSync(join(home, ".install.lock"))).toBe(false);
@@ -380,8 +380,8 @@ describe.skipIf(process.platform === "win32")("installing the server from a rele
 describe("downloading a release file", () => {
   it("is null only for a file that is not there (404), and a failure for a server error", async () => {
     const answer = (status: number) => (async () => new Response(status === 200 ? "x" : null, { status })) as unknown as typeof fetch;
-    expect(await download("https://example.invalid/ovis-server.json", 100, "ovis-server.json", answer(404))).toBeNull();
-    await expect(download("https://example.invalid/ovis-server.json", 100, "ovis-server.json", answer(500))).rejects.toThrow("HTTP 500");
+    expect(await download("https://example.invalid/pastir-server.json", 100, "pastir-server.json", answer(404))).toBeNull();
+    await expect(download("https://example.invalid/pastir-server.json", 100, "pastir-server.json", answer(500))).rejects.toThrow("HTTP 500");
     expect(new TextDecoder().decode((await download("https://example.invalid/a", 100, "a", answer(200)))!)).toBe("x");
   });
 
@@ -389,12 +389,12 @@ describe("downloading a release file", () => {
     let plainHits = 0;
     const plain = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => { plainHits++; return new Response("x"); } });
     try {
-      const target = `http://127.0.0.1:${plain.port}/ovis-server.json`;
+      const target = `http://127.0.0.1:${plain.port}/pastir-server.json`;
       // as fetch does: a redirect it is not told to hand back is followed at once
       const fetchFile = (async (url: string | URL | Request, init?: RequestInit) => !String(url).startsWith("https://") ? fetch(url, init)
         : init?.redirect === "manual" ? new Response(null, { status: 302, headers: { location: target } })
         : fetch(target)) as typeof fetch;
-      await expect(download("https://example.invalid/ovis-server.json", 100, "ovis-server.json", fetchFile)).rejects.toThrow("which is not https");
+      await expect(download("https://example.invalid/pastir-server.json", 100, "pastir-server.json", fetchFile)).rejects.toThrow("which is not https");
       expect(plainHits).toBe(0);
     } finally {
       plain.stop(true);

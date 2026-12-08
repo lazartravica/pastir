@@ -6,7 +6,7 @@ import type { Browser } from "playwright-core";
 import { herdrRpc, paneClose, paneFocus, paneSplit, workspaceClose, workspaceCreate } from "../server/herdr/client.ts";
 
 export async function checkNotificationView(browser: Browser, origin: string): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "ovis-alert-view-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-alert-view-"));
   const workspaces: string[] = [];
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   try {
@@ -14,21 +14,21 @@ export async function checkNotificationView(browser: Browser, origin: string): P
     for (const name of ["agent", "shell"]) {
       const cwd = join(root, name);
       mkdirSync(cwd);
-      const created = await workspaceCreate({ cwd, label: `ovis-test-alert-view-${name}` });
+      const created = await workspaceCreate({ cwd, label: `pastir-test-alert-view-${name}` });
       workspaces.push(created.workspace.workspace_id);
       panes.push(created.root_pane.pane_id);
     }
     const [agent, shell] = panes as [string, string];
     await herdrRpc("pane.report_agent", { pane_id: agent, source: "manual", agent: "claude", state: "idle" });
     await context.addInitScript((pane) => {
-      if (localStorage.getItem("ovis:settings") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-      localStorage.setItem(`ovis:view:${pane}`, "terminal");
+      if (localStorage.getItem("pastir:settings") !== null) return;
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+      localStorage.setItem(`pastir:view:${pane}`, "terminal");
     }, agent);
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const saved = () => page.evaluate((pane) => localStorage.getItem(`ovis:view:${pane}`), agent);
+    const saved = () => page.evaluate((pane) => localStorage.getItem(`pastir:view:${pane}`), agent);
     const shows = (pane: string, lens: "Chat transcript" | "Live terminal") => page.waitForFunction(([id, title]) =>
       document.querySelector(".pane-select[aria-current='true']")?.getAttribute("title")?.startsWith(`${id} —`) === true
       && document.querySelector(".view-switch button[aria-pressed='true']")?.getAttribute("title")?.startsWith(title!) === true, [pane, lens]);

@@ -10,10 +10,10 @@ use std::process::{Command, Stdio};
 #[test]
 fn mcp_servers_flag_reaches_session_new_and_load() {
     let root = Root::new("mcp");
-    let servers = json!([{"name":"ovis-agent","command":"/test/relay","args":["--token-file","/test/token"],"env":[]}]);
+    let servers = json!([{"name":"pastir-agent","command":"/test/relay","args":["--token-file","/test/token"],"env":[]}]);
     for opening in ["session/new", "session/load"] {
         let stderr = root.0.join("keeper.stderr");
-        let child = Command::new(env!("CARGO_BIN_EXE_ovis-acp-keeper"))
+        let child = Command::new(env!("CARGO_BIN_EXE_pastir-acp-keeper"))
             .arg(&root.0)
             .args(["--headless", "--announce-subagents", "--mcp-servers", &servers.to_string(), "--"])
             .arg(fake_agent())
@@ -42,7 +42,7 @@ fn launch_settings_reach_session_new_and_load() {
     let meta = json!({"claudeCode":{"options":{"settingSources":[]}}});
     for opening in ["session/new", "session/load"] {
         let stderr = root.0.join("keeper.stderr");
-        let child = Command::new(env!("CARGO_BIN_EXE_ovis-acp-keeper"))
+        let child = Command::new(env!("CARGO_BIN_EXE_pastir-acp-keeper"))
             .arg(&root.0)
             .args(["--headless", "--config-options", &options.to_string(), "--session-meta", &meta.to_string(), "--"])
             .arg(fake_agent())
@@ -66,7 +66,7 @@ fn launch_settings_reach_session_new_and_load() {
 #[test]
 fn mcp_servers_flag_rejects_what_is_not_an_array() {
     let root = Root::new("bad-mcp");
-    let output = Command::new(env!("CARGO_BIN_EXE_ovis-acp-keeper"))
+    let output = Command::new(env!("CARGO_BIN_EXE_pastir-acp-keeper"))
         .arg(&root.0)
         .args(["--mcp-servers", "{}", "--", "/bin/true"])
         .output()

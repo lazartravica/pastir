@@ -12,7 +12,7 @@ import { lanHttpsCertificate, lanHttpsConfig, privateLanAddresses, privateLanPee
 
 const dirs: string[] = [];
 const tempDir = (): string => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-lan-https-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-lan-https-"));
   dirs.push(dir);
   return dir;
 };
@@ -22,22 +22,22 @@ afterEach(() => {
 });
 
 describe("lanHttpsConfig", () => {
-  it("is off while OVIS_LAN_HTTPS_PORT is unset or blank", () => {
+  it("is off while PASTIR_LAN_HTTPS_PORT is unset or blank", () => {
     expect(lanHttpsConfig({})).toBeNull();
-    expect(lanHttpsConfig({ OVIS_LAN_HTTPS_PORT: " " })).toBeNull();
+    expect(lanHttpsConfig({ PASTIR_LAN_HTTPS_PORT: " " })).toBeNull();
   });
 
   it("takes a port and an optional certificate and key pair", () => {
-    expect(lanHttpsConfig({ OVIS_LAN_HTTPS_PORT: "7318" })).toEqual({ port: 7318 });
-    expect(lanHttpsConfig({ OVIS_LAN_HTTPS_PORT: "7318", OVIS_LAN_HTTPS_CERT: "/c.pem", OVIS_LAN_HTTPS_KEY: "/k.pem" })).toEqual({ port: 7318, certFile: "/c.pem", keyFile: "/k.pem" });
-    expect(lanHttpsConfig({ OVIS_LAN_HTTPS_PORT: "7318", OVIS_LAN_HTTPS_HOST: "0.0.0.0" })).toEqual({ port: 7318, host: "0.0.0.0" });
+    expect(lanHttpsConfig({ PASTIR_LAN_HTTPS_PORT: "7318" })).toEqual({ port: 7318 });
+    expect(lanHttpsConfig({ PASTIR_LAN_HTTPS_PORT: "7318", PASTIR_LAN_HTTPS_CERT: "/c.pem", PASTIR_LAN_HTTPS_KEY: "/k.pem" })).toEqual({ port: 7318, certFile: "/c.pem", keyFile: "/k.pem" });
+    expect(lanHttpsConfig({ PASTIR_LAN_HTTPS_PORT: "7318", PASTIR_LAN_HTTPS_HOST: "0.0.0.0" })).toEqual({ port: 7318, host: "0.0.0.0" });
   });
 
   it("refuses a value that is not a port, or a certificate without its key", () => {
-    for (const port of ["0", "65536", "73a", "-1", "7318.5"]) expect(lanHttpsConfig({ OVIS_LAN_HTTPS_PORT: port })).toMatchObject({ error: expect.stringContaining("OVIS_LAN_HTTPS_PORT") });
-    expect(lanHttpsConfig({ OVIS_LAN_HTTPS_PORT: "7318", OVIS_LAN_HTTPS_CERT: "/c.pem" })).toMatchObject({ error: expect.stringContaining("OVIS_LAN_HTTPS_KEY") });
-    expect(lanHttpsConfig({ OVIS_LAN_HTTPS_PORT: "7318", OVIS_LAN_HTTPS_KEY: "/k.pem" })).toMatchObject({ error: expect.stringContaining("OVIS_LAN_HTTPS_CERT") });
-    for (const host of ["lan.example", "::", "192.168.1"]) expect(lanHttpsConfig({ OVIS_LAN_HTTPS_PORT: "7318", OVIS_LAN_HTTPS_HOST: host })).toMatchObject({ error: expect.stringContaining("OVIS_LAN_HTTPS_HOST") });
+    for (const port of ["0", "65536", "73a", "-1", "7318.5"]) expect(lanHttpsConfig({ PASTIR_LAN_HTTPS_PORT: port })).toMatchObject({ error: expect.stringContaining("PASTIR_LAN_HTTPS_PORT") });
+    expect(lanHttpsConfig({ PASTIR_LAN_HTTPS_PORT: "7318", PASTIR_LAN_HTTPS_CERT: "/c.pem" })).toMatchObject({ error: expect.stringContaining("PASTIR_LAN_HTTPS_KEY") });
+    expect(lanHttpsConfig({ PASTIR_LAN_HTTPS_PORT: "7318", PASTIR_LAN_HTTPS_KEY: "/k.pem" })).toMatchObject({ error: expect.stringContaining("PASTIR_LAN_HTTPS_CERT") });
+    for (const host of ["lan.example", "::", "192.168.1"]) expect(lanHttpsConfig({ PASTIR_LAN_HTTPS_PORT: "7318", PASTIR_LAN_HTTPS_HOST: host })).toMatchObject({ error: expect.stringContaining("PASTIR_LAN_HTTPS_HOST") });
   });
 });
 
@@ -219,7 +219,7 @@ describe("the LAN HTTPS listener", () => {
       const headers = { host: "192.168.1.10:7318", origin, "content-type": "application/json", "x-herdr-machine": "1" };
       const { code } = app.context.services.devices.startPairing();
       const paired = await handleRequest(new Request(`${origin}/api/devices/pair`, { method: "POST", headers, body: JSON.stringify({ code, label: "Phone" }) }), ctx);
-      const cookie = paired!.headers.getSetCookie().find((line) => line.startsWith("ovis_device="));
+      const cookie = paired!.headers.getSetCookie().find((line) => line.startsWith("pastir_device="));
       expect(cookie).toContain("Secure");
       const list = await handleRequest(new Request(`${origin}/api/devices`, { headers: { host: headers.host, cookie: cookie!.split(";")[0]! } }), ctx);
       expect(list!.status).toBe(200);

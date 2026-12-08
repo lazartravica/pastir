@@ -222,7 +222,7 @@ async function approval(context: Context, request: string, pick: RegExp, avoid: 
   return { card, answered: answer.status < 300, evidence, title, note: `card "${card.title}" (${card.kind}${card.fallback ? ", fallback card" : ""}); picked "${card.options[index].label}"; answer ${answer.status}` };
 }
 
-// a fallback card (a dialog Ovis does not read) offers the dialog's own keys: Enter accepts, Esc rejects
+// a fallback card (a dialog Pastir does not read) offers the dialog's own keys: Enter accepts, Esc rejects
 const YES = /^(yes|allow|approve|proceed|run|enter)\b|allow once|yes,? (and|proceed)?$/i;
 const ALWAYS = /always|don't ask again|do not ask again|for this session|all edits|allow all/i;
 const NO = /^(no|deny|reject|decline|cancel|esc)\b|no,? (and )?tell|don't allow|do not allow/i;

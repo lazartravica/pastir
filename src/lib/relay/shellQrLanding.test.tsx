@@ -12,9 +12,9 @@ import { mountRelayShell } from "./shell.tsx";
 import { createShellTestPage } from "./shell.test.tsx";
 import type { RelayShellMount } from "./shellState.ts";
 
-const SERVICE = "https://account.ovis.sh";
-const APP = "https://app.ovis.sh";
-const RELAY = "wss://relay.ovis.sh";
+const SERVICE = "https://account.pastir.invalid";
+const APP = "https://app.pastir.invalid";
+const RELAY = "wss://relay.pastir.invalid";
 
 async function within<T>(what: string, promise: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 import type { RepoDiffFile } from "../../shared/protocol.ts";
 import type { RepoComparison } from "./repoDiff.ts";
 
-const VIEWED_STORAGE_KEY = "ovis:diff-viewed:v1";
-const HIDE_TESTS_STORAGE_KEY = "ovis:diff-hide-tests:v1";
+const VIEWED_STORAGE_KEY = "pastir:diff-viewed:v1";
+const HIDE_TESTS_STORAGE_KEY = "pastir:diff-hide-tests:v1";
 const MAX_VIEWED_SCOPES = 32;
 
 const TEST_DIR_SEGMENTS: ReadonlySet<string> = new Set([

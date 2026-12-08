@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 function releaseDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-server-release-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-server-release-"));
   dirs.push(dir);
   for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `binary for ${platform}\n`);
   for (const build of PTY_ASSETS) writeFileSync(join(dir, ptyFile(build)), `pty host ${build}\n`);
@@ -41,7 +41,7 @@ const sources = { server: "a".repeat(40), shared: "b".repeat(40) };
 const sha256 = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
 const script = join(import.meta.dir, "build-server.ts");
 const cli = (args: string[], env: Record<string, string> = {}) => {
-  const base: Record<string, string | undefined> = { ...process.env, OVIS_SERVER_PUBLIC_KEY: undefined, OVIS_SERVER_SIGNING_KEY: undefined };
+  const base: Record<string, string | undefined> = { ...process.env, PASTIR_SERVER_PUBLIC_KEY: undefined, PASTIR_SERVER_SIGNING_KEY: undefined };
   const result = Bun.spawnSync([process.execPath, script, ...args], { env: { ...base, ...env }, stdout: "pipe", stderr: "pipe" });
   return { code: result.exitCode, out: result.stdout.toString(), err: result.stderr.toString() };
 };
@@ -133,11 +133,11 @@ describe("signing and verifying a release", () => {
 
 describe("bun scripts/build-server.ts", () => {
   it("keygen writes the private key for the owner alone and prints only the public key", () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-server-key-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-server-key-"));
     dirs.push(dir);
     const result = cli(["keygen", dir]);
     expect(result.code).toBe(0);
-    const key = join(dir, "ovis-server-signing-key.pem");
+    const key = join(dir, "pastir-server-signing-key.pem");
     if (process.platform !== "win32") expect(statSync(key).mode & 0o777).toBe(0o600);
     const pem = readFileSync(key, "utf8");
     expect(pem).toStartWith("-----BEGIN PRIVATE KEY-----");
@@ -152,11 +152,11 @@ describe("bun scripts/build-server.ts", () => {
     const dir = releaseDir();
     writeManifest(dir, { version: "1.2.3", sources });
     const { privateKeyPem, publicKey } = generateKeyPair();
-    const other = cli(["sign", dir], { OVIS_SERVER_SIGNING_KEY: privateKeyPem });
+    const other = cli(["sign", dir], { PASTIR_SERVER_SIGNING_KEY: privateKeyPem });
     expect(other.code).toBe(1);
     expect(other.err).toContain(RELEASE_PUBLIC_KEY);
     expect(() => statSync(join(dir, SIGNATURE))).toThrow();
-    expect(cli(["sign", dir, "--public-key", publicKey], { OVIS_SERVER_SIGNING_KEY: privateKeyPem }).code).toBe(0);
+    expect(cli(["sign", dir, "--public-key", publicKey], { PASTIR_SERVER_SIGNING_KEY: privateKeyPem }).code).toBe(0);
     const committed = cli(["verify", dir]);
     expect(committed.code).toBe(1);
     expect(committed.err).toContain(RELEASE_PUBLIC_KEY);
@@ -166,9 +166,9 @@ describe("bun scripts/build-server.ts", () => {
   it("sign refuses without the signing key and names the secret", () => {
     const dir = releaseDir();
     writeManifest(dir, { version: "1.2.3", sources });
-    const result = cli(["sign", dir], { OVIS_SERVER_SIGNING_KEY: "" });
+    const result = cli(["sign", dir], { PASTIR_SERVER_SIGNING_KEY: "" });
     expect(result.code).toBe(1);
-    expect(result.err).toContain("OVIS_SERVER_SIGNING_KEY");
+    expect(result.err).toContain("PASTIR_SERVER_SIGNING_KEY");
     expect(() => statSync(join(dir, SIGNATURE))).toThrow();
   });
 
@@ -176,9 +176,9 @@ describe("bun scripts/build-server.ts", () => {
     const dir = releaseDir();
     const { privateKeyPem, publicKey } = generateKeyPair();
     writeManifest(dir, { version: "1.2.3", sources });
-    expect(cli(["sign", dir, "--public-key", publicKey], { OVIS_SERVER_SIGNING_KEY: privateKeyPem }).out.trim()).toContain(publicKey);
+    expect(cli(["sign", dir, "--public-key", publicKey], { PASTIR_SERVER_SIGNING_KEY: privateKeyPem }).out.trim()).toContain(publicKey);
     expect(cli(["verify", dir, "--public-key", publicKey]).code).toBe(0);
-    expect(cli(["verify", dir], { OVIS_SERVER_PUBLIC_KEY: publicKey }).code).toBe(1);
+    expect(cli(["verify", dir], { PASTIR_SERVER_PUBLIC_KEY: publicKey }).code).toBe(1);
     const binary = join(dir, releaseFile("windows-x64"));
     writeFileSync(binary, Buffer.concat([readFileSync(binary), Buffer.from([0])]));
     const changed = cli(["verify", dir, "--public-key", publicKey]);
@@ -188,7 +188,7 @@ describe("bun scripts/build-server.ts", () => {
 });
 
 it("keeps each platform's file name as installers fetch it", () => {
-  expect(SERVER_PLATFORMS.map(releaseFile)).toEqual(["ovis-server-linux-x64", "ovis-server-linux-arm64", "ovis-server-darwin-arm64", "ovis-server-darwin-x64", "ovis-server-windows-x64.exe"]);
+  expect(SERVER_PLATFORMS.map(releaseFile)).toEqual(["pastir-server-linux-x64", "pastir-server-linux-arm64", "pastir-server-darwin-arm64", "pastir-server-darwin-x64", "pastir-server-windows-x64.exe"]);
 });
 
 it("pins in install.sh and install.ps1 the public key the release jobs check against", () => {
@@ -216,7 +216,7 @@ describe("verify accepts only the release as written, even when the key signed s
   });
 
   it("refuses a client archive under another name, a path out of the folder, and a size that is not a whole number", () => {
-    for (const [from, to] of [[`"file": "${DIST_ARCHIVE}"`, '"file": "../ovis-dist.tar.gz"'], [`"file": "${releaseFile("linux-x64")}"`, `"file": "../${releaseFile("linux-x64")}"`], [/"size": \d+/, '"size": 1.5'], [/"size": \d+/, '"size": -1']] as const) {
+    for (const [from, to] of [[`"file": "${DIST_ARCHIVE}"`, '"file": "../pastir-dist.tar.gz"'], [`"file": "${releaseFile("linux-x64")}"`, `"file": "../${releaseFile("linux-x64")}"`], [/"size": \d+/, '"size": 1.5'], [/"size": \d+/, '"size": -1']] as const) {
       const { dir, privateKeyPem, publicKey } = signedRelease();
       resigned(dir, privateKeyPem, (text) => text.replace(from, to));
       expect(verifyRelease(dir, publicKey).ok).toBe(false);
@@ -270,8 +270,8 @@ describe("verify accepts only the release as written, even when the key signed s
 
   it("refuses a file a release does not have, and a missing signature", () => {
     const extra = signedRelease();
-    writeFileSync(join(extra.dir, "ovis-server-signing-key.pem"), "x");
-    rejects(extra.dir, extra.publicKey, "ovis-server-signing-key.pem");
+    writeFileSync(join(extra.dir, "pastir-server-signing-key.pem"), "x");
+    rejects(extra.dir, extra.publicKey, "pastir-server-signing-key.pem");
     const unsigned = signedRelease();
     rmSync(join(unsigned.dir, SIGNATURE));
     rejects(unsigned.dir, unsigned.publicKey, SIGNATURE);
@@ -321,7 +321,7 @@ describe("the Rust PTY hosts in the signed manifest", () => {
     const manifest = writeManifest(dir, { version: "1.2.3", sources });
     for (const build of PTY_ASSETS) {
       expect(manifest.pty[build]).toEqual({ file: ptyFile(build), sha256: sha256(join(dir, ptyFile(build))), size: readFileSync(join(dir, ptyFile(build))).length });
-      expect(readFileSync(join(dir, "ovis-server.SHA256SUMS"), "utf8")).toContain(`${sha256(join(dir, ptyFile(build)))}  ${ptyFile(build)}\n`);
+      expect(readFileSync(join(dir, "pastir-server.SHA256SUMS"), "utf8")).toContain(`${sha256(join(dir, ptyFile(build)))}  ${ptyFile(build)}\n`);
     }
   });
 
@@ -331,7 +331,7 @@ describe("the Rust PTY hosts in the signed manifest", () => {
     rejects(edited.dir, edited.publicKey, "signature");
     const replaced = signedRelease();
     writeFileSync(join(replaced.dir, ptyFile("darwin-universal")), "a mirror's host\n");
-    rejects(replaced.dir, replaced.publicKey, "PTY host darwin-universal: ovis-pty-sidecar-darwin-universal does not match its SHA-256 and size");
+    rejects(replaced.dir, replaced.publicKey, "PTY host darwin-universal: pastir-pty-sidecar-darwin-universal does not match its SHA-256 and size");
     const without = signedRelease();
     resigned(without.dir, without.privateKeyPem, (text) => { const { pty: _, ...rest } = JSON.parse(text); return `${JSON.stringify(rest, null, 2)}\n`; });
     rejects(without.dir, without.publicKey, "exactly schema, version, sources, assets, dist and pty");
@@ -343,7 +343,7 @@ describe("the Rust PTY hosts in the signed manifest", () => {
 
 describe("the git trees a checkout's release binary is tied to", () => {
   it("are the folder's own server/ and shared/, also inside another repository with its own", () => {
-    const repo = mkdtempSync(join(tmpdir(), "ovis-source-trees-"));
+    const repo = mkdtempSync(join(tmpdir(), "pastir-source-trees-"));
     dirs.push(repo);
     const plugin = join(repo, "plugin");
     for (const [dir, text] of [["server", "outer"], ["shared", "outer"], ["plugin/server", "inner"], ["plugin/shared", "inner shared"]] as const) {

@@ -641,7 +641,7 @@ const pressed = (prompt: InteractivePrompt, answer: Parameters<typeof answerKeys
   answerKeys(prompt, answer).flatMap((step) => step.keys ?? [step.text]);
 const SHIP = [
   "Implement, run the related tests, check it in the browser, commit, and push the branch to fork. No PR anywhere. Recommended because you said \"personal repo\".",
-  "Do the same, then open a PR into tung-dnt/ovis main.",
+  "Do the same, then open a PR into tung-dnt/pastir main.",
   "Do the same, but commit locally only, with no push.",
 ] as const;
 

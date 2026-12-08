@@ -6,7 +6,7 @@ import { useT } from "../lib/i18n.ts";
 import { PROVIDER_NAME, RECORDER_NAME, usageName } from "../lib/usage.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 
-/** Forget a list entry, not a CLI credential: Restore under Removed from Ovis, or its next followed sign-in, brings it back. */
+/** Forget a list entry, not a CLI credential: Restore under Removed from Pastir, or its next followed sign-in, brings it back. */
 export function UsageRemoveAccount({ usage }: { readonly usage: ProviderUsage }) {
   const t = useT();
   const [confirm, setConfirm] = useState(false);
@@ -18,8 +18,8 @@ export function UsageRemoveAccount({ usage }: { readonly usage: ProviderUsage })
     </button>
     {confirm && <ConfirmDialog title={t("Remove {name}?", { name })}
       body={usage.recorded?.signed_in === false
-        ? t("Remove this account from Ovis? {tool} keeps its record of it, and Restore under Removed from Ovis brings it back.", { tool: RECORDER_NAME[usage.recorded.by] })
-        : t("Remove this account from Ovis? Its CLI sign-in and credentials stay on this PC, and Restore under Removed from Ovis brings it back.")}
+        ? t("Remove this account from Pastir? {tool} keeps its record of it, and Restore under Removed from Pastir brings it back.", { tool: RECORDER_NAME[usage.recorded.by] })
+        : t("Remove this account from Pastir? Its CLI sign-in and credentials stay on this PC, and Restore under Removed from Pastir brings it back.")}
       confirmLabel={t("Remove")} onClose={() => setConfirm(false)} onConfirm={async () => {
         const parent = trigger.current?.closest<HTMLElement>("[data-section]");
         await removeUsageAccount(usage.key);
@@ -51,8 +51,8 @@ export function UsageRemovedAccounts({ removed }: { readonly removed: readonly P
     }
   };
   return <div ref={list} className="usage-removed">
-    <p className="usage-removed-title">{t("Removed from Ovis")}</p>
-    <ul className="agents-accounts" aria-label={t("Removed from Ovis")}>
+    <p className="usage-removed-title">{t("Removed from Pastir")}</p>
+    <ul className="agents-accounts" aria-label={t("Removed from Pastir")}>
       {removed.map((usage) => {
         const name = usageName(usage);
         return <li key={usage.key} className="usage-accounts-row">

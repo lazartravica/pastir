@@ -18,7 +18,7 @@ export function terminalDraftVersion(owner: string): number {
   return versions.get(owner)!;
 }
 const unsaved = new Set<string>();
-const PREFIX = "ovis:terminal-line:";
+const PREFIX = "pastir:terminal-line:";
 export const TERMINAL_LINE_LIMIT = 32_768;
 /** the herdr each line that looks like a key was typed under: it stays in this page alone while that herdr does */
 const keyLifetimes = new Map<string, string | null | undefined>();

@@ -61,8 +61,8 @@ function setup(options: { version?: string; env?: Record<string, string>; status
 }
 
 /** a visit's panes, one per agent named (null: a pane with no agent) */
-/** the usage `agents` a visit adds for panes no Ovis server started and no session version, by kind: the most panes seen at once */
-const seenAgents = (counts: Record<string, number>): TelemetryUsage["agents"] => Object.fromEntries(Object.entries(counts).map(([kind, other]) => [kind, { ovis: 0, other, versions: [] }]));
+/** the usage `agents` a visit adds for panes no Pastir server started and no session version, by kind: the most panes seen at once */
+const seenAgents = (counts: Record<string, number>): TelemetryUsage["agents"] => Object.fromEntries(Object.entries(counts).map(([kind, other]) => [kind, { pastir: 0, other, versions: [] }]));
 const panes = (...agents: (string | null | undefined)[]): VisitPane[] => agents.map((agent) => ({ agent }));
 
 const settled = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -149,7 +149,7 @@ describe("telemetry events", () => {
     seen(telemetry);
     mkdirSync(join(stateDir, `telemetry.json.${process.pid}.tmp`));
     const errors = spyOn(console, "error").mockImplementation(() => {});
-    try { setup({ stateDir, env: { OVIS_TELEMETRY: "0" }, previous: "0.5.4" }); } finally { errors.mockRestore(); }
+    try { setup({ stateDir, env: { PASTIR_TELEMETRY: "0" }, previous: "0.5.4" }); } finally { errors.mockRestore(); }
     expect(existsSync(join(stateDir, "telemetry.json"))).toBe(false);
     rmSync(join(stateDir, `telemetry.json.${process.pid}.tmp`), { recursive: true });
     const restarted = setup({ stateDir, previous: "0.5.4" });
@@ -169,7 +169,7 @@ describe("telemetry events", () => {
   });
 
   test("the environment can forbid sending whatever the switch says", async () => {
-    const environments: Record<string, string>[] = [{ OVIS_TELEMETRY: "0" }, { DO_NOT_TRACK: "1" }, { CI: "true" }, { HERDR_TEST_MODE: "unit" }];
+    const environments: Record<string, string>[] = [{ PASTIR_TELEMETRY: "0" }, { DO_NOT_TRACK: "1" }, { CI: "true" }, { HERDR_TEST_MODE: "unit" }];
     for (const env of environments) {
       const { telemetry, sent } = setup({ env });
       telemetry.change({ notice_seen: true, notice_version: NOTICE_VERSION });
@@ -350,8 +350,8 @@ describe("telemetry events", () => {
   });
 
   test("the install method follows how the app was started", () => {
-    expect(installMethod({ HERDR_PLUGIN_ROOT: "/x", OVIS_MANAGED: "1" })).toBe("plugin");
-    expect(installMethod({ OVIS_MANAGED: "1" })).toBe("managed");
+    expect(installMethod({ HERDR_PLUGIN_ROOT: "/x", PASTIR_MANAGED: "1" })).toBe("plugin");
+    expect(installMethod({ PASTIR_MANAGED: "1" })).toBe("managed");
     expect(installMethod({})).toBe("source");
   });
 });
@@ -390,7 +390,7 @@ describe("daily active message", () => {
     await off.telemetry.active(panes("claude"));
     expect(off.actives).toEqual([]);
 
-    const blocked = setup({ env: { OVIS_TELEMETRY: "0" } });
+    const blocked = setup({ env: { PASTIR_TELEMETRY: "0" } });
     seen(blocked.telemetry);
     await blocked.telemetry.active(panes("claude"));
     expect(blocked.actives).toEqual([]);
@@ -614,7 +614,7 @@ describe("daily active message", () => {
   });
 
   test("a day kept before the environment forbade sending is not sent once it allows it again", async () => {
-    for (const env of [{ OVIS_TELEMETRY: "0" }, { DO_NOT_TRACK: "1" }] as Record<string, string>[]) {
+    for (const env of [{ PASTIR_TELEMETRY: "0" }, { DO_NOT_TRACK: "1" }] as Record<string, string>[]) {
       const { telemetry, stateDir } = setup({ grace: 600_000 });
       seen(telemetry);
       telemetry.change({ settings: settingsSnapshot({ theme: "light" }) });
@@ -644,7 +644,7 @@ describe("daily active message", () => {
     const stateDir = mkdtempSync(join(tmpdir(), "telemetry-"));
     dirs.push(stateDir);
     writeFileSync(join(stateDir, "telemetry.json"), JSON.stringify({ install_id: "0b5f3c2e-8a51-4c47-9d0e-3f6a2b1c9e84", enabled: true, notice_seen_at: "2026-10-01T00:00:00.000Z", notice_version: NOTICE_VERSION, reported_version: "0.4.1", settings: null, active: [], usage_after_notice: true, visits_after_notice: true, counts: [] }));
-    const blocked = setup({ stateDir, env: { OVIS_TELEMETRY: "0" } });
+    const blocked = setup({ stateDir, env: { PASTIR_TELEMETRY: "0" } });
     expect((await handleTelemetryRequest(telemetryPost({ settings: settingsSnapshot({ theme: "light" }) }), blocked.telemetry)).status).toBe(200);
     expect(savedFile(stateDir).settings).toBeNull();
     const updated = setup({ stateDir, version: "0.4.2" });
@@ -2282,20 +2282,20 @@ describe("telemetry counts", () => {
 });
 
 describe("agents and answers", () => {
-  test("a day keeps, per kind of agent, the most panes seen at once that Ovis started and others, and the versions named", async () => {
+  test("a day keeps, per kind of agent, the most panes seen at once that Pastir started and others, and the versions named", async () => {
     const { telemetry, actives, clock } = setup();
     seen(telemetry);
-    await telemetry.active([{ agent: "claude", ovis: true, version: "2.1.330" }, { agent: "claude", version: "2.1.331" }, { agent: "codex", version: "0.171.0" }, { agent: null }]);
-    const first = { claude: { ovis: 1, other: 1, versions: ["2.1"] }, codex: { ovis: 0, other: 1, versions: ["0.171"] } };
+    await telemetry.active([{ agent: "claude", pastir: true, version: "2.1.330" }, { agent: "claude", version: "2.1.331" }, { agent: "codex", version: "0.171.0" }, { agent: null }]);
+    const first = { claude: { pastir: 1, other: 1, versions: ["2.1"] }, codex: { pastir: 0, other: 1, versions: ["0.171"] } };
     expect(actives.map((active) => active.usage.agents)).toEqual([first]);
     // fewer panes later keep the day's most; a new version is added
-    await telemetry.active([{ agent: "claude", ovis: true, version: "2.2.0" }]);
+    await telemetry.active([{ agent: "claude", pastir: true, version: "2.2.0" }]);
     clock.now += USAGE_RESEND_MS;
     await telemetry.active(panes());
-    expect(actives.map((active) => active.usage.agents)).toEqual([first, { ...first, claude: { ovis: 1, other: 1, versions: ["2.1", "2.2"] } }]);
+    expect(actives.map((active) => active.usage.agents)).toEqual([first, { ...first, claude: { pastir: 1, other: 1, versions: ["2.1", "2.2"] } }]);
   });
 
-  test("answers from Ovis are counted by the way they went, sent as buckets, and as prompt answers", () => {
+  test("answers from Pastir are counted by the way they went, sent as buckets, and as prompt answers", () => {
     const { telemetry } = setup();
     seen(telemetry);
     for (let count = 0; count < 3; count += 1) telemetry.answering("w1:p1")("screen");
@@ -2304,7 +2304,7 @@ describe("agents and answers", () => {
     expect(telemetry.status().active.usage).toMatchObject({ prompt_answers: 4, answers: { screen: 2, native: 1 } });
   });
 
-  test("a wait the agent reported that ends with no answer from Ovis counts as answered at the terminal, once", () => {
+  test("a wait the agent reported that ends with no answer from Pastir counts as answered at the terminal, once", () => {
     const { telemetry, stateDir } = setup();
     seen(telemetry);
     const answers = () => telemetry.status().active.usage.answers;
@@ -2313,7 +2313,7 @@ describe("agents and answers", () => {
     telemetry.paneStatus("w1:p1", "working");
     telemetry.paneStatus("w1:p1", "idle");
     expect(answers()).toEqual({ terminal: 1 });
-    // answered from Ovis: no terminal, even when the agent moves on before the answer has ended
+    // answered from Pastir: no terminal, even when the agent moves on before the answer has ended
     telemetry.paneStatus("w1:p1", "blocked");
     const ended = telemetry.answering("w1:p1");
     telemetry.paneStatus("w1:p1", "working");
@@ -2357,7 +2357,7 @@ describe("agents and answers", () => {
     telemetry.paneStatus("w1:p1", "blocked");
     telemetry.paneStatus("w1:p1", "idle");
     telemetry.answering("w1:p1")("screen");
-    await telemetry.active([{ agent: "claude", ovis: true, version: "2.1.0" }]);
+    await telemetry.active([{ agent: "claude", pastir: true, version: "2.1.0" }]);
     expect(telemetry.status().active.usage).toEqual(emptyUsage());
   });
 });

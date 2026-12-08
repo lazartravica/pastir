@@ -20,7 +20,7 @@
  * that does not wait lets the turn go on or end (RUN or DONE until now) with the question still
  * open over the input box.
  *
- * An OmO Ovis started tells, through its extension (approvals/omo.ts), when a run began and when it
+ * An OmO Pastir started tells, through its extension (approvals/omo.ts), when a run began and when it
  * ended for good, which is how a failure OmO retries is told from one it gave up on: while a run it
  * told began has not ended, the file's rest is not the turn's end. Only the rest is held, and for at
  * most a minute of it (RUN_HOLD_MS), so a run whose end is never told (the relay failed, OmO was
@@ -353,7 +353,7 @@ export class OmoStatus {
     return true;
   }
 
-  /** What the extension of an OmO Ovis started in `paneId` told of its run. */
+  /** What the extension of an OmO Pastir started in `paneId` told of its run. */
   told(paneId: string, turn: "began" | "ended"): void {
     const run = this.running.get(paneId);
     const tracked = this.panes.get(paneId);

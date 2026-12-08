@@ -58,11 +58,11 @@ describe("the entry", () => {
     expect(await entry(["-V"])).toMatchObject({ code: 0, out: `${version}\n` });
     const help = await entry(["-h"]);
     expect(help.code).toBe(0);
-    expect(help.out.startsWith("usage: ovis tui")).toBe(true);
+    expect(help.out.startsWith("usage: pastir tui")).toBe(true);
     for (const args of [["--bogus"], ["--session"], ["--session", ""], ["--session", "a/b"], ["--session", "a", "--session", "b"]]) {
       const wrong = await entry(args);
       expect(wrong.code).toBe(2);
-      expect(wrong.err.startsWith("ovis tui: usage: ")).toBe(true);
+      expect(wrong.err.startsWith("pastir tui: usage: ")).toBe(true);
     }
   }, TEST_MS);
 
@@ -71,7 +71,7 @@ describe("the entry", () => {
     const missing = await entry([], { HC_SOCKET: join(root, "none.sock") });
     expect(missing.code).toBe(1);
     expect(missing.err.trim().split("\n")).toHaveLength(1);
-    expect(missing.err.startsWith("ovis tui: no_core: ")).toBe(true);
+    expect(missing.err.startsWith("pastir tui: no_core: ")).toBe(true);
     const session = await entry(["--session", "elsewhere"], { HC_SOCKET: join(root, "none.sock") });
     expect(session.err).toContain(join(root, "run", "herdr-core", "elsewhere.sock"));
     expect(existsSync(standInLog)).toBe(false);
@@ -87,13 +87,13 @@ describe("the entry", () => {
       const inside = await entry([], { HC_TERMINAL_ID: "t1", HC_SOCKET: ownSocket });
       expect(inside.code).toBe(1);
       expect(inside.err.trim().split("\n")).toHaveLength(1);
-      expect(inside.err.startsWith("ovis tui: inside_own_core: ")).toBe(true);
+      expect(inside.err.startsWith("pastir tui: inside_own_core: ")).toBe(true);
       const named = await entry([], { HC_TERMINAL_ID: "t1", HC_TERMINAL_SOCKET: ownSocket, HC_SOCKET: ownSocket });
-      expect(named.err.startsWith("ovis tui: inside_own_core: ")).toBe(true);
+      expect(named.err.startsWith("pastir tui: inside_own_core: ")).toBe(true);
       expect(own.calls()).toEqual([]);
       // a pane of another core: the screen joins the core it was asked for (it is no terminal here, so it ends after the hello)
       const elsewhere = await entry([], { HC_TERMINAL_ID: "t1", HC_TERMINAL_SOCKET: ownSocket, HC_SOCKET: otherSocket });
-      expect(elsewhere.err.startsWith("ovis tui: not_a_terminal: ")).toBe(true);
+      expect(elsewhere.err.startsWith("pastir tui: not_a_terminal: ")).toBe(true);
       expect(other.calls().map(({ method }) => method)).toContain("hello");
       expect(own.calls()).toEqual([]);
     } finally {
@@ -127,7 +127,7 @@ describe("the entry", () => {
 describe("the crash record", () => {
   it("crash record holds no typed text: the terminal is given back first, the record holds codes only, the ten newest are kept", async () => {
     const run = await Run.start({ fixture: demo });
-    const folder = join(root, "state", "ovis-tui");
+    const folder = join(root, "state", "pastir-tui");
     try {
       await run.live();
       const typed = Array.from({ length: 200 }, (_, at) => "QXJZ한글secret"[at % 12]).join("");

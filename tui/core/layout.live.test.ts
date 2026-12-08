@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { ovisServer } from "./ovis-server.ts";
+import { pastirServer } from "./pastir-server.ts";
 import { constants } from "node:os";
 import { coreFolder, IsolatedCore, type StopReport, stoppedCleanly } from "../../scripts/test-hc.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { LAYOUT_DOC } from "../../server/herdr-core/snapshot.ts";
 import type { RunEffect } from "../model/effects.ts";
 import type { Target } from "../model/focus.ts";
@@ -12,9 +12,9 @@ import { type CoreLink, openLink } from "./link.ts";
 /**
  * The screen's layout writes against a real hc, in a core of the test's own (IsolatedCore): what it creates, splits
  * and zooms lands in hc's terminals and document, and each close ends exactly the terminals the user saw and no other;
- * a close whose terminals changed since ends nothing. Runs only where OVIS_TEST_HC_BIN names an hc.
+ * a close whose terminals changed since ends nothing. Runs only where PASTIR_TEST_HC_BIN names an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 
 const WAIT_MS = 5000;
 /** above twice the helper's own 10 s wait for a stopped core */
@@ -51,7 +51,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's layout write
     const hc = link;
 
     const answers: LayoutAnswer[] = [];
-    const writes = new LayoutWrites({ hc, model: { firstTurn: (terminal) => terminal.turn ?? 0, host: null }, folder: core.root, answer: (answer) => answers.push(answer), server: ovisServer(null) });
+    const writes = new LayoutWrites({ hc, model: { firstTurn: (terminal) => terminal.turn ?? 0, host: null }, folder: core.root, answer: (answer) => answers.push(answer), server: pastirServer(null) });
     const run = async (action: RunEffect["action"], target: Target | null = null, more: Partial<RunEffect> = {}) => {
       await writes.run({ type: "run", action, target, index: null, name: null, ...more });
     };
@@ -72,7 +72,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's layout write
     await run("split_vertical", pane(first));
     const second = followed();
     await run("zoom", pane(first));
-    const doc = (await hc.call("doc.get", { name: OVIS_LAYOUT_DOC })).value as { workspaces: { id: string; tabs: { root: unknown; zoomed: string | null }[] }[] };
+    const doc = (await hc.call("doc.get", { name: PASTIR_LAYOUT_DOC })).value as { workspaces: { id: string; tabs: { root: unknown; zoomed: string | null }[] }[] };
     expect(doc.workspaces.map((workspace) => [workspace.id, workspace.tabs[0]!.zoomed, workspace.tabs[0]!.root])).toEqual([[space, first, { split: "right", ratio: 0.5, first: { leaf: first }, second: { leaf: second } }]]);
     await run("new_workspace");
     const bystander = followed();

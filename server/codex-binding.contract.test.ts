@@ -8,7 +8,7 @@ import { herdrRpc, paneRead, workspaceClose, workspaceCreate } from "./herdr/cli
 import type { ConversationResponse } from "../shared/protocol.ts";
 import rolloutHeaders from "./fixtures/codex-rollout-headers.json";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-codex-binding-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-codex-binding-"));
 const codexHome = join(root, "codex");
 const threads = {
   resumed: "01a0c7a1-56d9-7e20-9f08-f7a2d973bc01",
@@ -56,7 +56,7 @@ const codexRunning = async (paneId: string, not?: string): Promise<string> => {
 };
 
 const pane = async (label: string, command: string, cwd = root, owned = workspaces): Promise<string> => {
-  const created = await workspaceCreate({ cwd, label: `ovis-test-codex-binding-${label}` });
+  const created = await workspaceCreate({ cwd, label: `pastir-test-codex-binding-${label}` });
   owned.push(created.workspace.workspace_id);
   const paneId = created.root_pane.pane_id;
   await herdrRpc("pane.send_text", { pane_id: paneId, text: `${command}\n` });

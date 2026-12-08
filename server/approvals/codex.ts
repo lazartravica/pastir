@@ -1,18 +1,18 @@
 /**
- * Codex on its own app server, with the real TUI on it: what an agent Ovis starts in a herdr-core pane runs, so that
- * Ovis answers Codex's approvals as data rather than as keys read off the screen.
+ * Codex on its own app server, with the real TUI on it: what an agent Pastir starts in a herdr-core pane runs, so that
+ * Pastir answers Codex's approvals as data rather than as keys read off the screen.
  *
- * The pane runs a launcher Ovis writes for the launch (launcherScript): `codex app-server --listen unix://<socket>` in a
+ * The pane runs a launcher Pastir writes for the launch (launcherScript): `codex app-server --listen unix://<socket>` in a
  * folder of this account only (0700, made by mkdtemp; Codex makes the socket 0600), then the real TUI on it with
  * `codex --remote unix://<socket>`. No other account can reach the socket, so it needs no token. The launcher stops
  * the server and removes the folder when the TUI ends or the pane hangs up. Both start from the pane's shell, with its
  * PATH and environment, and with the launch's own arguments: nothing of the user's Codex settings is written.
  *
- * Ovis connects to the same server (CodexServers) and subscribes to each thread once it runs (`thread/resume`, which
+ * Pastir connects to the same server (CodexServers) and subscribes to each thread once it runs (`thread/resume`, which
  * also brings back any request already waiting). Codex sends an approval to every subscribed client, the TUI draws its
  * own dialog for it, and whichever answers first wins: the server tells both with `serverRequest/resolved`, which
  * releases the card's held request, and a later answer is ignored (measured on 0.169.0, 0.171.0, 0.172.0 and 0.173.0; on 0.174.0
- * the request, Ovis's answer from its card with the TUI on the server, and `serverRequest/resolved`). The held request
+ * the request, Pastir's answer from its card with the TUI on the server, and `serverRequest/resolved`). The held request
  * goes through the approval hub (hub.ts `hold`): its card is the dialog the screen reader finds (dialogs/codex.ts),
  * with the command as Codex runs it, its `/bin/bash -lc` taken off, where the screen may have cut or wrapped it.
  * A turn's end comes from `turn/completed` (servedTurnEnd; ServedTurn for the chat queue), a subagent's aside. What the
@@ -60,7 +60,7 @@ function tellOutside(version: string): void {
   console.warn(`codex server: Codex ${version} is outside the versions measured (${MEASURED.from} and later, below ${MEASURED.below}); its approvals and turn ends are read from the screen`);
 }
 
-/** How long the server may take to come up before Ovis stops waiting for it (the launcher waits 8 s). */
+/** How long the server may take to come up before Pastir stops waiting for it (the launcher waits 8 s). */
 const CONNECT_MS = 30_000;
 /** How long a command sent as data waits for the server's answer before it counts as unknown. */
 const COMMAND_MS = 5_000;
@@ -71,7 +71,7 @@ const COMPLETED_KEPT = 32;
 /** The most pages of `model/list` read (0.171.0 answers its whole list in one). */
 const MODEL_PAGES = 8;
 const SOCKET_NAME = "codex.sock";
-const LAUNCH_PREFIX = "ovis-codex-";
+const LAUNCH_PREFIX = "pastir-codex-";
 /** A path a `unix://` address and a `ws+unix://` URL both take as it is, and under the shortest limit on one. */
 const PLAIN_PATH = /^[A-Za-z0-9._/-]{1,100}$/;
 
@@ -155,7 +155,7 @@ const permissionLines = (permissions: unknown): string[] | null => {
 };
 
 /**
- * The card of an approval Codex asks (`method` and its params), or null for one Ovis leaves to the TUI's own dialog and
+ * The card of an approval Codex asks (`method` and its params), or null for one Pastir leaves to the TUI's own dialog and
  * the screen reader: a command of another kind than a plain one (writing to a running command's input, a network
  * approval), a file change whose edits were not announced, and permissions it cannot spell out. An MCP server's
  * elicitation is no approval here: Codex's TUI draws it as a form of its own, which stays the TUI's.
@@ -283,7 +283,7 @@ export function launcherScript(dir: string, server: readonly string[], tui: read
   const words = (args: readonly string[]) => args.length ? ` ${shellCommandLine("posix", args[0]!, args.slice(1))}` : "";
   return [
     "#!/bin/sh",
-    "# Written by Ovis for one Codex launch (server/approvals/codex.ts); removed with its folder when Codex ends.",
+    "# Written by Pastir for one Codex launch (server/approvals/codex.ts); removed with its folder when Codex ends.",
     `dir=${shellCommandLine("posix", dir, [])}`,
     `socket="$dir/${SOCKET_NAME}"`,
     "server=",
@@ -345,8 +345,8 @@ export function privateChain(folders: readonly { uid: number; mode: number }[], 
 }
 
 /**
- * Whether `dir` is a folder Ovis wrote for one Codex launch (CodexServers.launch): its name, this account's alone, with
- * the launcher in it. It outlives an Ovis restart while that launch's Codex runs; the launcher removes it when it ends.
+ * Whether `dir` is a folder Pastir wrote for one Codex launch (CodexServers.launch): its name, this account's alone, with
+ * the launcher in it. It outlives an Pastir restart while that launch's Codex runs; the launcher removes it when it ends.
  */
 export function launchFolder(dir: string): boolean {
   const uid = process.getuid?.();
@@ -394,14 +394,14 @@ const runsTurn = (status: unknown): boolean | null =>
   !isObject(status) ? null : status["type"] === "active" ? true : status["type"] === "idle" ? false : null;
 
 
-/** Ovis's connection to one pane's Codex server. */
+/** Pastir's connection to one pane's Codex server. */
 class Connection {
   private readonly socket: WebSocket;
   private next = 1;
   private readonly calls = new Map<number, (message: Json) => void>();
   private readonly held = new Map<string, () => void>();
   private readonly subscribed = new Set<string>();
-  /** Threads the server answered Ovis's subscription for: it sent any question of theirs still waiting by then. */
+  /** Threads the server answered Pastir's subscription for: it sent any question of theirs still waiting by then. */
   private readonly resumed = new Set<string>();
   /**
    * The pane's own thread while it is as Codex announced it: started idle, no turn run since. 0.171.0 refuses a resume
@@ -417,8 +417,8 @@ class Connection {
   private ready = false;
   turn: TurnEnd | null = null;
   /**
-   * The pane's own thread: the one Ovis bound to its chat, or the last main thread Codex started
-   * or ran a turn in. `sure` excludes a guess from the threads loaded when Ovis connected.
+   * The pane's own thread: the one Pastir bound to its chat, or the last main thread Codex started
+   * or ran a turn in. `sure` excludes a guess from the threads loaded when Pastir connected.
    */
   private thread: string | null = null;
   private sure = false;
@@ -435,7 +435,7 @@ class Connection {
   private settings: ServedThreadSettings | undefined;
   /** Whether the pane's own thread runs a turn: what the server said of it last, never assumed (null: not said). */
   private runs: boolean | null = null;
-  /** The turn it runs, where the server named it (its turn/started, or the answer to Ovis's own turn/start). */
+  /** The turn it runs, where the server named it (its turn/started, or the answer to Pastir's own turn/start). */
   private runningTurn: string | null = null;
   /** Who waits for a turn of the pane's own thread to end: by that turn's id, or with none where its start was not told. */
   private readonly turnEnds: { id: string | null; over: Promise<boolean>; tell: (told: boolean) => void }[] = [];
@@ -443,7 +443,7 @@ class Connection {
   closed = false;
 
   /**
-   * `done`: the questions of this pane answered lately, by Ovis or the terminal, and when, newest last (at most
+   * `done`: the questions of this pane answered lately, by Pastir or the terminal, and when, newest last (at most
    * DONE_KEPT); the pane's, so they outlast this connection.
    */
   constructor(path: string, private paneId: string, private readonly hub: ApprovalHub, private readonly onClose: () => void,
@@ -480,7 +480,7 @@ class Connection {
     const settings = config !== "unknown" && isObject(config["result"]) && isObject(config["result"]["config"]) ? config["result"]["config"] : null;
     if (plan === undefined || settings === null || !ready()) return "unsent";
     // last, right before the request: the TUI's thread is the only one loaded besides subagents (a /resume or /new in
-    // the TUI loads another without telling Ovis which one it shows)
+    // the TUI loads another without telling Pastir which one it shows)
     const loaded = await this.within("thread/loaded/list", {});
     const ids = loaded !== "unknown" && isObject(loaded["result"]) && Array.isArray(loaded["result"]["data"]) ? loaded["result"]["data"] : null;
     const alone = ids !== null && ids.includes(threadId) && ids.every((id) => id === threadId || (typeof id === "string" && this.subagents.has(id)));
@@ -515,7 +515,7 @@ class Connection {
   /**
    * The pane's own thread's model and effort as `thread/read` says them now, taken into its settings. A client the
    * thread does not count as a subscriber hears no `thread/settings/updated`: on 0.171.0 a thread with no turn yet has no
-   * rollout and refuses Ovis's thread/resume, so a change made from Ovis or from the TUI's /model reaches Ovis this way
+   * rollout and refuses Pastir's thread/resume, so a change made from Pastir or from the TUI's /model reaches Pastir this way
    * only. Plan mode, which thread/read does not name, stays as last told. Nothing changes where the read fails, nor
    * where settings Codex told while the read was out are newer than its reply (as subscribe keeps them).
    */
@@ -548,7 +548,7 @@ class Connection {
    * A model or effort for the next turns of the pane's own thread `threadId`, as the TUI's /model sets it
    * (`thread/settings/update`, measured on 0.171.0: it answers `{}` and tells its subscribers the new settings). It also
    * holds for a turn the TUI starts itself. Only while that thread is the pane's and the only one loaded besides
-   * subagents (a /resume or /new in the TUI loads another without telling Ovis which one it shows). `applied` once the
+   * subagents (a /resume or /new in the TUI loads another without telling Pastir which one it shows). `applied` once the
    * server took it, with the thread's settings read back after its answer (readSettings), `refused` on its error,
    * `unsent` when nothing went, `unknown` when it went and no answer came.
    */
@@ -603,7 +603,7 @@ class Connection {
    * A chat message as a new turn of the pane's own thread `threadId` (turn/start), as the TUI's own Enter would start
    * it: the TUI shows it and its answer, and its input box keeps whatever is typed there. Only while that thread is the
    * pane's, idle, waits on no question or approval, and is the only one loaded besides subagents (a /resume or /new in
-   * the TUI loads another without telling Ovis which one it shows). `clientId` comes back on the thread's user message.
+   * the TUI loads another without telling Pastir which one it shows). `clientId` comes back on the thread's user message.
    * The turn it became (ServedTurn `started`), or with nothing sent: the turn that thread runs instead (`running`), which
    * turn/start would steer, answering with that turn (0.171.0); `unsent` where the server names none (any of the above
    * not known, or `mayWrite` saying no right before the request). `unknown` when it went and no turn came back: no
@@ -727,7 +727,7 @@ class Connection {
   }
 
   private async start(): Promise<void> {
-    const answer = await this.call("initialize", { clientInfo: { name: "ovis", title: "Ovis", version: "0" }, capabilities: { experimentalApi: true } });
+    const answer = await this.call("initialize", { clientInfo: { name: "pastir", title: "Pastir", version: "0" }, capabilities: { experimentalApi: true } });
     const agent = isObject(answer["result"]) ? answer["result"]["userAgent"] : undefined;
     const version = typeof agent === "string" ? /\/(\d+\.\d+\.\d+)/.exec(agent)?.[1] : undefined;
     // a server of a version not measured is left to the TUI and the screen reader
@@ -779,7 +779,7 @@ class Connection {
   /**
    * An idle TUI /resume does not announce which thread the TUI now shows. Only the rollout the
    * pane reader bound to this pane can say so. Rejoin a thread already loaded by the TUI, never
-   * load an arbitrary saved thread, and refresh its settings even if Ovis once subscribed to it.
+   * load an arbitrary saved thread, and refresh its settings even if Pastir once subscribed to it.
    */
   observe(threadId: string): void {
     if (!this.ready || this.following?.threadId === threadId) return;
@@ -814,8 +814,8 @@ class Connection {
   }
 
   /**
-   * A thread Codex started (`announced`) or Ovis subscribed to. One started anew becomes the pane's own; of the threads
-   * loaded as Ovis connected, the first, or one that runs over one only guessed.
+   * A thread Codex started (`announced`) or Pastir subscribed to. One started anew becomes the pane's own; of the threads
+   * loaded as Pastir connected, the first, or one that runs over one only guessed.
    */
   private started(thread: Json, announced: boolean): void {
     if (typeof thread["id"] !== "string") return;
@@ -930,8 +930,8 @@ class Connection {
         const status = isObject(params["status"]) ? params["status"] : {};
         if (threadId !== null && threadId === this.thread) {
           this.threadRuns(runsTurn(status));
-          // Codex tells a turn's turn/completed only to the thread's subscribers: of a thread Ovis does not follow (a
-          // first turn that ended before Ovis's resume took), this is the end of every turn waited for
+          // Codex tells a turn's turn/completed only to the thread's subscribers: of a thread Pastir does not follow (a
+          // first turn that ended before Pastir's resume took), this is the end of every turn waited for
           if (this.runs === false && !this.resumed.has(threadId)) this.tellTurnEnds(true);
         }
         if (threadId === null || status["type"] !== "active") break;
@@ -1127,8 +1127,8 @@ interface Served { pane: string; dir: string; connection: Connection | null; sto
 const instances = new Set<CodexServers>();
 
 /**
- * The last turn's end of the Codex Ovis started on its own server in `paneId`, as the server said (`turn/completed`):
- * null where Ovis has no connection to one there.
+ * The last turn's end of the Codex Pastir started on its own server in `paneId`, as the server said (`turn/completed`):
+ * null where Pastir has no connection to one there.
  */
 export function servedTurnEnd(paneId: string): TurnEnd | null {
   for (const servers of instances) {
@@ -1139,7 +1139,7 @@ export function servedTurnEnd(paneId: string): TurnEnd | null {
 }
 
 /**
- * What the Codex server Ovis started in `paneId` said of the pane's own thread (codex-status.ts): null where Ovis has
+ * What the Codex server Pastir started in `paneId` said of the pane's own thread (codex-status.ts): null where Pastir has
  * no connection to one there, or the server has named no thread yet.
  */
 export function servedStatus(paneId: string): ServedStatus | null {
@@ -1151,8 +1151,8 @@ export function servedStatus(paneId: string): ServedStatus | null {
 }
 
 /**
- * The conversations the Codex server Ovis started in `paneId` holds for the TUI whose command line is `argv`
- * (Connection.conversations): `unknown` where it did not tell, null where Ovis has no connection to it, or `argv` is
+ * The conversations the Codex server Pastir started in `paneId` holds for the TUI whose command line is `argv`
+ * (Connection.conversations): `unknown` where it did not tell, null where Pastir has no connection to it, or `argv` is
  * not that launch's TUI.
  */
 export async function servedConversations(paneId: string, argv: readonly string[]): Promise<{ threadId: string; path: string | null; running: boolean }[] | "unknown" | null> {
@@ -1174,8 +1174,8 @@ export function followServedThread(paneId: string, threadId: string): void {
 }
 
 /**
- * Answers question `key` the Codex server Ovis started in `paneId` waits on, as data, once: false where it waits on
- * it no more (answered from the terminal, or by Ovis already) or Ovis has no connection there. Codex takes the first
+ * Answers question `key` the Codex server Pastir started in `paneId` waits on, as data, once: false where it waits on
+ * it no more (answered from the terminal, or by Pastir already) or Pastir has no connection there. Codex takes the first
  * answer and ignores a later one (serverRequest/resolved tells every client).
  */
 export function answerServedQuestion(paneId: string, key: string, answers: Record<string, { answers: string[] }>): boolean {
@@ -1187,8 +1187,8 @@ export function answerServedQuestion(paneId: string, key: string, answers: Recor
 }
 
 /**
- * The questions of the Codex Ovis started in `paneId` answered in the last DONE_MS, by Ovis or from the terminal, also
- * where Ovis lost its connection to the server since; oldest first.
+ * The questions of the Codex Pastir started in `paneId` answered in the last DONE_MS, by Pastir or from the terminal, also
+ * where Pastir lost its connection to the server since; oldest first.
  */
 export function servedAnswered(paneId: string): CodexAsk[] {
   for (const servers of instances) {
@@ -1198,7 +1198,7 @@ export function servedAnswered(paneId: string): CodexAsk[] {
   return [];
 }
 
-/** Whether the Codex server Ovis is connected to in `paneId` is known to wait on no question of the pane's own thread. */
+/** Whether the Codex server Pastir is connected to in `paneId` is known to wait on no question of the pane's own thread. */
 export function servedWaitsOnNone(paneId: string): boolean {
   for (const servers of instances) {
     const connection = servers.connection(paneId);
@@ -1208,8 +1208,8 @@ export function servedWaitsOnNone(paneId: string): boolean {
 }
 
 /**
- * Runs the bare `/plan` for thread `threadId` through the Codex server Ovis started in `paneId` (Connection.plan):
- * `unsent` where Ovis has no connection there.
+ * Runs the bare `/plan` for thread `threadId` through the Codex server Pastir started in `paneId` (Connection.plan):
+ * `unsent` where Pastir has no connection there.
  */
 export async function servedPlan(paneId: string, threadId: string, mayWrite: () => boolean): Promise<"unsent" | "applied" | "unknown"> {
   for (const servers of instances) {
@@ -1220,8 +1220,8 @@ export async function servedPlan(paneId: string, threadId: string, mayWrite: () 
 }
 
 /**
- * Sends `input` as a new turn of thread `threadId` through the Codex server Ovis started in `paneId`
- * (Connection.startTurn): `unsent` where Ovis has no connection there.
+ * Sends `input` as a new turn of thread `threadId` through the Codex server Pastir started in `paneId`
+ * (Connection.startTurn): `unsent` where Pastir has no connection there.
  */
 export async function servedTurn(paneId: string, threadId: string, input: string, clientId: string, mayWrite: () => boolean, outputSchema?: Record<string, unknown>): Promise<"unsent" | "unknown" | ServedTurn> {
   for (const servers of instances) {
@@ -1231,7 +1231,7 @@ export async function servedTurn(paneId: string, threadId: string, input: string
   return "unsent";
 }
 
-/** The models of the Codex server Ovis started in `paneId` and the ones its thread runs (Connection.modelState); null where there is none. */
+/** The models of the Codex server Pastir started in `paneId` and the ones its thread runs (Connection.modelState); null where there is none. */
 export async function servedModels(paneId: string): Promise<PaneModelState | null> {
   for (const servers of instances) {
     const connection = servers.connection(paneId);
@@ -1240,7 +1240,7 @@ export async function servedModels(paneId: string): Promise<PaneModelState | nul
   return null;
 }
 
-/** Sets the model or effort of thread `threadId` through the Codex server Ovis started in `paneId` (Connection.changeSettings). */
+/** Sets the model or effort of thread `threadId` through the Codex server Pastir started in `paneId` (Connection.changeSettings). */
 export async function servedModelChange(paneId: string, threadId: string, change: { model: string } | { effort: string }): Promise<"applied" | "refused" | "unsent" | "unknown"> {
   for (const servers of instances) {
     const connection = servers.connection(paneId);
@@ -1250,7 +1250,7 @@ export async function servedModelChange(paneId: string, threadId: string, change
 }
 
 /**
- * Whether Ovis started Codex on its own server in `paneId`, connected or still coming up: the pane whose `/plan` can go
+ * Whether Pastir started Codex on its own server in `paneId`, connected or still coming up: the pane whose `/plan` can go
  * as data (until the connection knows the thread, it is typed).
  */
 export function servesCommands(paneId: string): boolean {
@@ -1258,7 +1258,7 @@ export function servesCommands(paneId: string): boolean {
   return false;
 }
 
-/** The questions the Codex server Ovis started in `paneId` waits on for the pane's own thread, oldest first. */
+/** The questions the Codex server Pastir started in `paneId` waits on for the pane's own thread, oldest first. */
 export function servedQuestions(paneId: string): CodexAsk[] {
   for (const servers of instances) {
     const connection = servers.connection(paneId);
@@ -1279,7 +1279,7 @@ function changed(paneId: string): void {
   for (const listener of listeners) listener(paneId);
 }
 
-/** The Codex servers of the panes Ovis started Codex in, and its connection to each. */
+/** The Codex servers of the panes Pastir started Codex in, and its connection to each. */
 export class CodexServers {
   private readonly panes = new Map<string, Served>();
   private stopped = false;
@@ -1290,7 +1290,7 @@ export class CodexServers {
 
   /**
    * The launcher `paneId` runs for Codex at `version` with `args`, written for this launch, or null for a launch that
-   * runs as before. Ovis connects to its server as it comes up.
+   * runs as before. Pastir connects to its server as it comes up.
    */
   launch(paneId: string, args: readonly string[] | undefined, version: string | null): string | null {
     this.forget(paneId);
@@ -1421,7 +1421,7 @@ export class CodexServers {
   }
 
   /**
-   * The launch of `program` never ran: its folder goes, and Ovis stops waiting for its server while `paneId` is still
+   * The launch of `program` never ran: its folder goes, and Pastir stops waiting for its server while `paneId` is still
    * that launch's (another launch there since is left as it is).
    */
   abandon(paneId: string, program: string): void {

@@ -22,7 +22,7 @@ const OIDC_FLAGS = ["auth-oidc-issuer string", "auth-oidc-client-id string", "au
 const credential = (...allow: string[]): PortalAuth => ({ method: "credential", allow, issuer: null, client_id: null });
 const OIDC: PortalAuth = { method: "oidc", allow: ["me@example.com", "@example.com"], issuer: "https://accounts.google.com", client_id: "client-1.apps.example" };
 const SIWE_AUTH: PortalAuth = { method: "siwe", allow: ["0x52908400098527886E0F7030069857D2E4169EE7"], issuer: null, client_id: null };
-const NO_SECRET = "secret=unset ovis=unset";
+const NO_SECRET = "secret=unset pastir=unset";
 const argsOf = (seen: string[]): string[] => seen.slice(0, -1);
 const envOf = (seen: string[]): string => seen.at(-1)!.replace(/ proof=\S+$/, "");
 const proofOf = (seen: string[]): string | null => {
@@ -50,7 +50,7 @@ function standIn(options: { version?: string; ready?: boolean; says?: string; ig
     "  expose)",
     `    [ "$2" = --help ] && { printf '%s\\n' 'Flags:' ${(options.flags ?? [...SIGN_IN_FLAGS, ...OIDC_FLAGS]).map((flag) => `'  -${flag}' '    \t'`).join(" ")}; exit 0; }`,
     `    echo $$ >> '${pids}'`,
-    `    { printf '%s\\n' "$@"; echo "token=\${OVIS_TOKEN-unset} identity=\${IDENTITY_PATH-unset} secret=\${AUTH_OIDC_CLIENT_SECRET-unset} ovis=\${OVIS_PORTAL_OIDC_CLIENT_SECRET-unset} proof=\${AUTH_IDENTITY_PROOF-unset}"; } > '${seen}'`,
+    `    { printf '%s\\n' "$@"; echo "token=\${PASTIR_TOKEN-unset} identity=\${IDENTITY_PATH-unset} secret=\${AUTH_OIDC_CLIENT_SECRET-unset} pastir=\${PASTIR_PORTAL_OIDC_CLIENT_SECRET-unset} proof=\${AUTH_IDENTITY_PROOF-unset}"; } > '${seen}'`,
     "    id=''; previous=''; for arg in \"$@\"; do [ \"$previous\" = --identity-path ] && id=\"$arg\"; previous=\"$arg\"; done",
     "    [ -z \"$id\" ] || [ -f \"$id\" ] || echo '{\"fixture\":true}' > \"$id\"",
     options.ignoreTerm ? "    trap '' TERM" : "    trap 'exit 0' TERM",
@@ -149,7 +149,7 @@ const SECRET = "client-secret-that-only-the-environment-holds";
 /** the bearer secret a stand-in `auth issue` prints, which nothing may keep */
 const LINK = "credential-for-one-visitor-only";
 const AMBIENT_PROOF = "an-ambient-proof-the-server-was-started-with";
-const inherited = { OVIS_TOKEN: "do-not-pass-this-on", IDENTITY_PATH: "/somewhere/else.json", OVIS_PORTAL_OIDC_CLIENT_SECRET: SECRET, AUTH_IDENTITY_PROOF: AMBIENT_PROOF };
+const inherited = { PASTIR_TOKEN: "do-not-pass-this-on", IDENTITY_PATH: "/somewhere/else.json", PASTIR_PORTAL_OIDC_CLIENT_SECRET: SECRET, AUTH_IDENTITY_PROOF: AMBIENT_PROOF };
 const previous: Record<string, string | undefined> = {};
 beforeEach(() => {
   for (const [name, value] of Object.entries(inherited)) { previous[name] = process.env[name]; process.env[name] = value; }
@@ -515,7 +515,7 @@ describe("running Portal", () => {
     );
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({
-      error: { code: "portal_state_in_use", message: expect.stringContaining("OVIS_STATE_DIR") },
+      error: { code: "portal_state_in_use", message: expect.stringContaining("PASTIR_STATE_DIR") },
     });
     expect(alive(pid)).toBe(true);
     expect(readFileSync(join(stateDir, "portal", "state.json"), "utf8")).toContain('"port":7317');
@@ -744,7 +744,7 @@ describe("who may open the address", () => {
       expect(service.start({ relay: RELAY, port: 7317, auth: OIDC, ...open })).toBe("started");
       const status = await until(service, (s) => s.phase === "running", "Portal was ready");
       const seen = portal.seen();
-      expect(envOf(seen)).toBe(`token=unset identity=unset secret=${SECRET} ovis=unset`);
+      expect(envOf(seen)).toBe(`token=unset identity=unset secret=${SECRET} pastir=unset`);
       expect(argsOf(seen).some((arg) => arg.includes(SECRET))).toBe(false);
       for (const arg of authArgs(OIDC)) expect(seen).toContain(arg);
       expect(seen).toContain("Tailscale-User-Login");
@@ -762,9 +762,9 @@ describe("who may open the address", () => {
   it("says whether the secret is set without saying what it is", async () => {
     const service = new PortalService({ stateDir: mkdtempSync(join(root, "state-")), bin: standIn().path, fetch: relay() });
     expect((await service.status(open)).oidc_secret).toBe(true);
-    delete process.env["OVIS_PORTAL_OIDC_CLIENT_SECRET"];
+    delete process.env["PASTIR_PORTAL_OIDC_CLIENT_SECRET"];
     expect((await service.status(open)).oidc_secret).toBe(false);
-    process.env["OVIS_PORTAL_OIDC_CLIENT_SECRET"] = "  ";
+    process.env["PASTIR_PORTAL_OIDC_CLIENT_SECRET"] = "  ";
     expect((await service.status(open)).oidc_secret).toBe(false);
   });
 
@@ -839,7 +839,7 @@ describe("who may open the address", () => {
       await back;
       expect(watch.exposes).toHaveLength(2);
       expect(portal.seen()).toEqual(expect.arrayContaining(authArgs(OIDC)));
-      expect(envOf(portal.seen())).toBe(`token=unset identity=unset secret=${SECRET} ovis=unset`);
+      expect(envOf(portal.seen())).toBe(`token=unset identity=unset secret=${SECRET} pastir=unset`);
     } finally {
       watch.dispose();
       await bounded(service.shutdown(), "Portal shutdown settled");
@@ -1495,10 +1495,10 @@ describe("recovering Portal", () => {
     };
     const cases: Case[] = [
       { name: "no recovery authority", at: "exit", change: (c) => { c.authorize = false; }, says: "no authority" },
-      { name: "token removed", at: "exit", change: (c) => { c.guards.tokenSet = false; }, says: "OVIS_TOKEN" },
-      { name: "token removed before the spawn", at: "spawn", change: (c) => { c.guards.tokenSet = false; }, says: "OVIS_TOKEN" },
-      { name: "serve-only", at: "exit", change: (c) => { c.guards.serveOnly = true; }, says: "OVIS_TAILSCALE_SERVE_ONLY" },
-      { name: "serve-only before the spawn", at: "spawn", change: (c) => { c.guards.serveOnly = true; }, says: "OVIS_TAILSCALE_SERVE_ONLY" },
+      { name: "token removed", at: "exit", change: (c) => { c.guards.tokenSet = false; }, says: "PASTIR_TOKEN" },
+      { name: "token removed before the spawn", at: "spawn", change: (c) => { c.guards.tokenSet = false; }, says: "PASTIR_TOKEN" },
+      { name: "serve-only", at: "exit", change: (c) => { c.guards.serveOnly = true; }, says: "PASTIR_TAILSCALE_SERVE_ONLY" },
+      { name: "serve-only before the spawn", at: "spawn", change: (c) => { c.guards.serveOnly = true; }, says: "PASTIR_TAILSCALE_SERVE_ONLY" },
       { name: "saved port changed", at: "exit", change: (c) => rewrite(c.stateDir, { port: 7318 }), says: "saved state changed" },
       { name: "saved relay changed before the spawn", at: "spawn", change: (c) => rewrite(c.stateDir, { relay: "https://other.example" }), says: "saved state changed" },
       { name: "saved pid taken over before the spawn", at: "spawn", change: (c) => rewrite(c.stateDir, { pid: 987654321 }), says: "saved state changed" },

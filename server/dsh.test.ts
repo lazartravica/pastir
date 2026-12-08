@@ -11,7 +11,7 @@ import type { ConversationPage } from "./conversation-shared.ts";
 let home: string;
 let memory: ReturnType<typeof spyOn<typeof processProbe, "ompProcessMemory">>;
 beforeEach(async () => {
-  home = await mkdtemp(join(tmpdir(), "ovis-dsh-home-"));
+  home = await mkdtemp(join(tmpdir(), "pastir-dsh-home-"));
   await mkdir(join(home, "sessions"));
   memory = spyOn(processProbe, "ompProcessMemory").mockResolvedValue({ argv: [], environ: [`HOME=${home}`, `DSH_HOME=${home}`] });
   forgetDshProcesses();
@@ -303,7 +303,7 @@ linuxTest("falls back when two sessions are locked even if only one of them has 
 }));
 
 linuxTest("does not show a new empty chat for a lock-free dsh that started before this server", async () => {
-  // a TUI that went idle released its lock; after an Ovis restart nothing proves it never held one
+  // a TUI that went idle released its lock; after an Pastir restart nothing proves it never held one
   const error = await resolveDshTranscript({ foreground_processes: [{ pid: process.ppid, argv: DSH_ARGV }] }).then(() => null, (caught: unknown) => caught);
   expect(error).toBeInstanceOf(ConversationUnavailable);
   expect(error).not.toBeInstanceOf(ConversationNotStarted);

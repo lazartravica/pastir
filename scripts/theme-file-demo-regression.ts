@@ -24,9 +24,9 @@ const token = (page: Page, name: string): Promise<string> => page.evaluate((prop
 const inline = (page: Page, name: string): Promise<string> => page.evaluate((property) => document.documentElement.style.getPropertyValue(property), name);
 const palette = (page: Page): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset["palette"]);
 const stored = (page: Page): Promise<{ list: { themes: { name: string }[]; dark: string | null; light: string | null } | null; rows: string[]; inMain: boolean }> => page.evaluate(() => ({
-  list: JSON.parse(localStorage.getItem("ovis:custom-themes") ?? "null"),
-  rows: Object.keys(JSON.parse(localStorage.getItem("ovis:custom-theme-rows") ?? "{}")),
-  inMain: "customThemes" in JSON.parse(localStorage.getItem("ovis:settings") ?? "{}"),
+  list: JSON.parse(localStorage.getItem("pastir:custom-themes") ?? "null"),
+  rows: Object.keys(JSON.parse(localStorage.getItem("pastir:custom-theme-rows") ?? "{}")),
+  inMain: "customThemes" in JSON.parse(localStorage.getItem("pastir:settings") ?? "{}"),
 }));
 
 const address = (): string => `${origin}/herdr-web-ui/demo/app/?pane=${encodeURIComponent(panes.web)}&settings=appearance`;
@@ -35,7 +35,7 @@ async function open(browser: Browser, width: number, scheme: Scheme): Promise<{ 
   const phone = width <= 480;
   const context = await appContext(browser, { viewport: { width, height: phone ? 844 : 900 }, hasTouch: phone, isMobile: phone, colorScheme: scheme });
   await context.addInitScript(() => {
-    if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "system" }));
+    if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "system" }));
   });
   const page = await context.newPage();
   const errors: string[] = [];
@@ -50,7 +50,7 @@ async function waitDrawn<Arg>(page: Page, predicate: (arg: Arg) => unknown, arg?
   catch (error) {
     // a page that no longer answers leaves the snapshot pending: it gets two seconds, then the timeout is thrown with none
     let deadline: ReturnType<typeof setTimeout> | undefined;
-    const snapshot = page.evaluate(() => ({ palette: document.documentElement.dataset["palette"] ?? null, bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(), rows: localStorage.getItem("ovis:custom-theme-rows") !== null, cards: document.querySelectorAll('.settings-dialog [data-theme-card^="custom:"]').length })).catch(() => null);
+    const snapshot = page.evaluate(() => ({ palette: document.documentElement.dataset["palette"] ?? null, bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(), rows: localStorage.getItem("pastir:custom-theme-rows") !== null, cards: document.querySelectorAll('.settings-dialog [data-theme-card^="custom:"]').length })).catch(() => null);
     const state = await Promise.race([snapshot, new Promise<null>((resolve) => { deadline = setTimeout(() => resolve(null), 2_000); })]).finally(() => clearTimeout(deadline));
     throw new Error(`${(error as Error).message}; ${step ? `at ${step}, ` : ""}waiting for ${String(predicate).replace(/\s+/g, " ").slice(0, 160)} with ${JSON.stringify(arg ?? null)}; the page showed ${JSON.stringify(state)}`, { cause: error });
   }
@@ -97,9 +97,9 @@ await withDemoBrowser({ tempPrefix: "herdr-theme-file-demo-" }, async ({ browser
         assert.equal((await cards.first().innerText()).trim(), "Lamplight");
         assert.equal(await dialog.locator('[data-theme-card][aria-checked="true"]').count(), 1, `${where}: one card is checked`);
         assert.equal(await dialog.getByRole("list", { name: "Imported themes" }).getByRole("listitem").count(), 1);
-        await waitDrawn(page, () => localStorage.getItem("ovis:custom-theme-rows") !== null);
+        await waitDrawn(page, () => localStorage.getItem("pastir:custom-theme-rows") !== null);
         const saved = await stored(page);
-        assert.equal(saved.inMain, false, `${where}: kept in its own key, out of ovis:settings`);
+        assert.equal(saved.inMain, false, `${where}: kept in its own key, out of pastir:settings`);
         assert.deepEqual(saved.list?.themes.map((theme) => theme.name), ["Lamplight"]);
         assert.ok(saved.list?.dark !== null && saved.list?.dark === saved.list?.light, `${where}: a theme with both sides is chosen for both`);
         assert.deepEqual(saved.rows.sort(), ["dark", "light"], `${where}: the rows the boot script draws from are stored`);
@@ -117,14 +117,14 @@ await withDemoBrowser({ tempPrefix: "herdr-theme-file-demo-" }, async ({ browser
         await page.addInitScript(() => {
           // The app consumes the carry key at mount. If it has a save to resend, wait for
           // this document's write of the acknowledged revision, since storage survives reloads.
-          if (sessionStorage.getItem("ovis:preferences-unsent") === null) {
+          if (sessionStorage.getItem("pastir:preferences-unsent") === null) {
             performance.mark("preferences-settled");
             return;
           }
           const setItem = Storage.prototype.setItem;
           Storage.prototype.setItem = function (key: string, value: string): void {
             setItem.call(this, key, value);
-            if (this !== localStorage || key !== "ovis:sidebar-pins-shared") return;
+            if (this !== localStorage || key !== "pastir:sidebar-pins-shared") return;
             const { revision }: { revision: number } = JSON.parse(value);
             if (revision > 0) {
               Storage.prototype.setItem = setItem;
@@ -196,7 +196,7 @@ await withDemoBrowser({ tempPrefix: "herdr-theme-file-demo-" }, async ({ browser
         assert.equal(await cards.count(), 0);
         assert.equal(await dialog.getByRole("list", { name: "Imported themes" }).count(), 0);
         assert.equal(await inline(page, "--bg"), "");
-        await waitDrawn(page, () => localStorage.getItem("ovis:custom-theme-rows") === null);
+        await waitDrawn(page, () => localStorage.getItem("pastir:custom-theme-rows") === null);
         assert.deepEqual(await stored(page), { list: { themes: [], dark: null, light: null }, rows: [], inMain: false });
         assert.equal(await dialog.locator('[data-theme-card][aria-checked="true"]').count(), 1, `${where}: a built-in card is checked again`);
         assert.deepEqual(errors, []);

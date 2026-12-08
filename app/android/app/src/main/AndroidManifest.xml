@@ -24,28 +24,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- the account service's sign-in comes back here (OvisAuthPlugin) -->
+            <!-- the account service's sign-in comes back here (PastirAuthPlugin) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="ovis" android:host="account" android:path="/callback" />
+                <data android:scheme="pastir" android:host="account" android:path="/callback" />
             </intent-filter>
 
             <!-- a PC's page on the hosted shell (a relay pairing link, or its QR code read by the
-                 camera) opens in the app: verified against app.ovis.sh/.well-known/assetlinks.json
+                 camera) opens in the app: verified against app.pastir.invalid/.well-known/assetlinks.json
                  (scripts/shell-build.ts), and handed to the connect screen (MainActivity.takeAppLink).
-                 The host stays app.ovis.sh in a build for another hosted origin (BuildConfig.APP_ORIGIN) -->
+                 The host stays app.pastir.invalid in a build for another hosted origin (BuildConfig.APP_ORIGIN) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="app.ovis.sh" android:pathPrefix="/s/" />
+                <data android:scheme="https" android:host="app.pastir.invalid" android:pathPrefix="/s/" />
             </intent-filter>
 
         </activity>
 
-        <!-- Add over SSH (OvisSshPlugin): not exported, only the app opens it. Its work runs on a thread that
+        <!-- Add over SSH (PastirSshPlugin): not exported, only the app opens it. Its work runs on a thread that
              waits on its dialogs and returns its result to this instance, so a rotation or a theme or language
              change must not recreate it -->
         <activity

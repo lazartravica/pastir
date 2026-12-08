@@ -1,10 +1,10 @@
 /**
- * The Rust PTY host (crates/pty-sidecar), the ACP keeper (crates/acp-keeper) and the Ovis launcher (crates/ovis-launcher)
+ * The Rust PTY host (crates/pty-sidecar), the ACP keeper (crates/acp-keeper) and the Pastir launcher (crates/pastir-launcher)
  * as a release ships them, on Linux and macOS, and the launcher alone on Windows:
  *
  *   bun scripts/pty-sidecar.ts build <linux-x64|linux-arm64|darwin-universal|windows-x64> <dir>   CI: each binary's asset into <dir>
- *   bun scripts/pty-sidecar.ts manifest <dir>   CI: ovis-pty-sidecar.json, ovis-acp-keeper.json, ovis-launcher.json and SHA256SUMS for the assets in <dir>
- *   bun scripts/pty-sidecar.ts install [--strict]   this checkout: the release's binaries into bin/ovis-pty-sidecar, bin/ovis-acp-keeper and bin/ovis-launcher
+ *   bun scripts/pty-sidecar.ts manifest <dir>   CI: pastir-pty-sidecar.json, pastir-acp-keeper.json, pastir-launcher.json and SHA256SUMS for the assets in <dir>
+ *   bun scripts/pty-sidecar.ts install [--strict]   this checkout: the release's binaries into bin/pastir-pty-sidecar, bin/pastir-acp-keeper and bin/pastir-launcher
  *
  * Each binary has its own crate tree, assets, manifest and record, and installs on its own: one that cannot be installed
  * never keeps the other out. Both are published beside each other, in the release and in the beta prerelease named
@@ -25,7 +25,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
-const RELEASES = "https://github.com/ovis-sh/ovis/releases/download";
+const RELEASES = "https://github.com/lazartravica/pastir/releases/download";
 
 export const ASSETS: Record<string, string[]> = {
   "linux-x64": ["x86_64-unknown-linux-musl"],
@@ -45,18 +45,18 @@ const UNIX_ASSETS = ["linux-x64", "linux-arm64", "darwin-universal"] as const;
 /** a binary a release ships from a crate of its own, how it answers when run without arguments, and what runs without it */
 export interface Part { crate: string; name: string; usage: string; label: string; without: string; assets: readonly string[] }
 export const PTY_HOST: Part = {
-  crate: "crates/pty-sidecar", name: "ovis-pty-sidecar", usage: "pty-sidecar: usage:", label: "Rust PTY host", assets: UNIX_ASSETS,
-  without: "herdr's terminals are mirrored until a host runs here: build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml (a checkout of main whose crates/pty-sidecar no release was built from gets one from the next daily beta's prerelease), or set OVIS_PTY_SIDECAR_BIN to a built one",
+  crate: "crates/pty-sidecar", name: "pastir-pty-sidecar", usage: "pty-sidecar: usage:", label: "Rust PTY host", assets: UNIX_ASSETS,
+  without: "herdr's terminals are mirrored until a host runs here: build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml (a checkout of main whose crates/pty-sidecar no release was built from gets one from the next daily beta's prerelease), or set PASTIR_PTY_SIDECAR_BIN to a built one",
 };
 export const ACP_KEEPER: Part = {
-  crate: "crates/acp-keeper", name: "ovis-acp-keeper", usage: "Usage: ovis-acp-keeper ", label: "ACP keeper", assets: UNIX_ASSETS,
-  without: "Ovis runs no ACP agent through a keeper of its own",
+  crate: "crates/acp-keeper", name: "pastir-acp-keeper", usage: "Usage: pastir-acp-keeper ", label: "ACP keeper", assets: UNIX_ASSETS,
+  without: "Pastir runs no ACP agent through a keeper of its own",
 };
-export const OVIS_LAUNCHER: Part = {
-  crate: "crates/ovis-launcher", name: "ovis-launcher", usage: "Usage: ovis-launcher ", label: "Ovis launcher", assets: Object.keys(ASSETS),
-  without: "the plugin keeps Ovis running with its Bun launcher",
+export const PASTIR_LAUNCHER: Part = {
+  crate: "crates/pastir-launcher", name: "pastir-launcher", usage: "Usage: pastir-launcher ", label: "Pastir launcher", assets: Object.keys(ASSETS),
+  without: "the plugin keeps Pastir running with its Bun launcher",
 };
-export const PARTS = [PTY_HOST, ACP_KEEPER, OVIS_LAUNCHER] as const;
+export const PARTS = [PTY_HOST, ACP_KEEPER, PASTIR_LAUNCHER] as const;
 const manifestOf = (part: Part): string => `${part.name}.json`;
 const exe = (asset: string): string => (asset === "windows-x64" ? ".exe" : "");
 export const assetFile = (part: Part, asset: string): string => `${part.name}-${asset}${exe(asset)}`;
@@ -322,7 +322,7 @@ if (import.meta.main) {
   else if (verb === "manifest" && rest.length === 1) manifest(resolve(rest[0]!));
   else if (verb === "install" && (rest.length === 0 || (rest.length === 1 && rest[0] === "--strict"))) {
     const results = await Promise.all(PARTS.map((part) => install({ part })));
-    PARTS.forEach((part, i) => console.log(`Ovis: ${results[i]!.message}${results[i]!.ok ? "" : `; ${part.without}`}`));
+    PARTS.forEach((part, i) => console.log(`Pastir: ${results[i]!.message}${results[i]!.ok ? "" : `; ${part.without}`}`));
     if (results.some((result) => !result.ok) && rest[0] === "--strict") process.exit(1);
   } else {
     console.error("Usage: bun scripts/pty-sidecar.ts build <linux-x64|linux-arm64|darwin-universal|windows-x64> <dir> | manifest <dir> | install [--strict]");

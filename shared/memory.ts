@@ -1,5 +1,5 @@
 /**
- * Ovis memory: notes kept on this PC for agents to consult. The wire contract of /api/memory
+ * Pastir memory: notes kept on this PC for agents to consult. The wire contract of /api/memory
  * (server/memory/routes.ts) and the limits both sides show. Agents get nothing from here yet: the
  * store keeps notes, a person confirms them on a screen, and handing confirmed notes to agents is
  * a later step.
@@ -20,7 +20,7 @@ export const MEMORY_INBOX_DAYS = 14;
 /** Who wrote a note, kept as written: a later edit does not change it. */
 export interface MemoryOrigin {
   by: "human" | "agent";
-  /** where a person wrote it: an Ovis screen, or `ovis memory` on a command line */
+  /** where a person wrote it: an Pastir screen, or `pastir memory` on a command line */
   surface?: "screen" | "cli";
   harness?: string;
   harness_version?: string;
@@ -39,7 +39,7 @@ export interface MemoryOrigin {
 /**
  * confirmed: a person confirmed exactly this text. stale: confirmed, but past its expiry, so it is
  * not given to agents. unconfirmed: waits in the inbox. changed: its file no longer matches what was
- * confirmed (edited outside Ovis), so it waits for a person again.
+ * confirmed (edited outside Pastir), so it waits for a person again.
  */
 export type MemoryState = "confirmed" | "stale" | "unconfirmed" | "changed";
 
@@ -119,7 +119,7 @@ export function expiryDate(now: number, days: number): string {
   return new Date(now + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** `git:github.com/ovis-sh/ovis` reads as `ovis-sh/ovis`. */
+/** `git:github.com/lazartravica/pastir` reads as `lazartravica/pastir`. */
 export function projectLabel(key: string): string {
   const path = key.replace(/^git:[^/]+\//, "");
   return path === key ? key.replace(/^git:/, "") : path;

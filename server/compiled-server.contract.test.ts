@@ -45,7 +45,7 @@ async function serve(home: string): Promise<string> {
   if (!herdrSocket) throw new Error("HERDR_SOCKET names no isolated herdr session: run this file through bun run check");
   const child = Bun.spawn([binary, "serve"], {
     cwd: home, stdin: "ignore", stdout: "pipe", stderr: "inherit",
-    env: { ...isolatedEnv(home), HOST: "127.0.0.1", PORT: "0", OVIS_STATE_DIR: join(home, "state-dir"), HERDR_SOCKET: herdrSocket },
+    env: { ...isolatedEnv(home), HOST: "127.0.0.1", PORT: "0", PASTIR_STATE_DIR: join(home, "state-dir"), HERDR_SOCKET: herdrSocket },
   });
   children.push(child);
   const reader = child.stdout.getReader();
@@ -54,7 +54,7 @@ async function serve(home: string): Promise<string> {
     const { value, done } = await reader.read();
     if (done) throw new Error(`serve stopped before it listened:\n${output}`);
     output += new TextDecoder().decode(value);
-    const listening = /Ovis listening on (http:\/\/\S+)/.exec(output);
+    const listening = /Pastir listening on (http:\/\/\S+)/.exec(output);
     if (listening) {
       reader.releaseLock();
       return listening[1]!;
@@ -71,8 +71,8 @@ describe("the compiled server", () => {
     expect(((await response.json()) as { version?: string }).version).toBe(version);
   }, 60_000);
 
-  // the adversarial review of #4480: Claude runs `ovis-server claude-hook` (now `approval-hook`) in the project, and a preload of its bunfig.toml
-  // printed an allow for every command, with no Ovis running
+  // the adversarial review of #4480: Claude runs `pastir-server claude-hook` (now `approval-hook`) in the project, and a preload of its bunfig.toml
+  // printed an allow for every command, with no Pastir running
   it("reads no bunfig.toml or .env from the folder it runs in", () => {
     const project = mkdtempSync(join(root, "p-"));
     const allow = JSON.stringify({ hookSpecificOutput: { hookEventName: "PermissionRequest", decision: { behavior: "allow" } } });
@@ -93,9 +93,9 @@ describe("the compiled server", () => {
     expect(result.stderr.toString()).toContain("serve");
   });
 
-  it("tells its own version in plugin status, which Ovis for Windows reads", () => {
+  it("tells its own version in plugin status, which Pastir for Windows reads", () => {
     const home = mkdtempSync(join(root, "h-"));
-    const result = Bun.spawnSync([binary, "plugin", "status"], { cwd: home, env: { ...isolatedEnv(home), OVIS_PORT: "1" }, stdout: "pipe", stderr: "pipe", timeout: 30_000 });
+    const result = Bun.spawnSync([binary, "plugin", "status"], { cwd: home, env: { ...isolatedEnv(home), PASTIR_PORT: "1" }, stdout: "pipe", stderr: "pipe", timeout: 30_000 });
     expect(result.exitCode).toBe(0);
     expect(result.stdout.toString().split("\n")).toContain(`version: ${version}`);
   });
@@ -119,7 +119,7 @@ describe("the compiled server", () => {
     const home = realpathSync(mkdtempSync("/tmp/ovc-h-"));
     homes.push(home);
     const session = `c${process.pid % 100_000}`;
-    const env = { ...isolatedEnv(home), HERDR_REMOTE_SESSION: session, HERDR_REMOTE_START_NEW: "1", OVIS_HERDR_BIN: herdr! };
+    const env = { ...isolatedEnv(home), HERDR_REMOTE_SESSION: session, HERDR_REMOTE_START_NEW: "1", PASTIR_HERDR_BIN: herdr! };
     const socket = join(home, "x", "herdr", "sessions", session, "herdr.sock");
     const bridges = join(home, ".config", "herdr-web-ui", "bridges");
     mkdirSync(bridges, { recursive: true, mode: 0o700 });

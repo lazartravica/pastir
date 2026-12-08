@@ -29,7 +29,7 @@ const denialCells = clocks.flatMap(clock => denialRoutes.map(route => [clock, ro
 const cells = boots.flatMap(boot => folders.flatMap(folder => clocks.flatMap(clock => histories.map(history =>
   [boot, folder, clock, history] as const))));
 const day = 86_400_000;
-const root = mkdtempSync(join(tmpdir(), "ovis-upgrade-matrix-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-upgrade-matrix-"));
 let startRelease: Awaited<ReturnType<typeof v057Fixture>>;
 const available = hasReleaseFixtures();
 beforeAll(async () => { if (available) startRelease = await v057Fixture(join(root, "release")); }, 30_000);
@@ -379,10 +379,10 @@ test.skipIf(!available).each(["several-boots", "fresh-then-stale", "configured-o
 test.skipIf(!available).each(["release-default", "release-opt-in", "head-off-on", "rollback-after-read"] as const)(
   "install flag history=%s", async history => {
     const stateDir = mkdtempSync(join(root, "flags-"));
-    const previous = process.env["OVIS_ACCOUNT_OPENS_ALL"];
+    const previous = process.env["PASTIR_ACCOUNT_OPENS_ALL"];
     const setFlag = (value?: "0" | "1") => {
-      if (value === undefined) delete process.env["OVIS_ACCOUNT_OPENS_ALL"];
-      else process.env["OVIS_ACCOUNT_OPENS_ALL"] = value;
+      if (value === undefined) delete process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+      else process.env["PASTIR_ACCOUNT_OPENS_ALL"] = value;
     };
     const service = new FakeAccountService();
     service.opensAll = true;
@@ -447,7 +447,7 @@ test.skipIf(!available).each(["release-default", "release-opt-in", "head-off-on"
       } finally { await final.stop(); }
     } finally {
       if (previous === undefined) setFlag();
-      else process.env["OVIS_ACCOUNT_OPENS_ALL"] = previous;
+      else process.env["PASTIR_ACCOUNT_OPENS_ALL"] = previous;
       rmSync(stateDir, { recursive: true, force: true });
     }
   }, 15_000,

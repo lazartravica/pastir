@@ -223,7 +223,7 @@ export type ParsedPrompt = InteractivePrompt & {
   /**
    * the shell command of an approval dialog the approval hub binds a held request to (server/approvals/hub.ts): Claude's
    * Bash approval, as its panel shows it between its dashed rules, and OmO's permission dialog for a shell command and
-   * the one Ovis's pi extension draws like it (dialogs/pi.ts), omp's bash approval (dialogs/omp.ts), and the command of
+   * the one Pastir's pi extension draws like it (dialogs/pi.ts), omp's bash approval (dialogs/omp.ts), and the command of
    * Codex's approval of a request it asks a client on its own app server (dialogs/codex.ts), and the words of Claude's
    * one-question dialog (kind `question`); null for a dialog the screen does not show whole
    */

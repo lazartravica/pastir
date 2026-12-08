@@ -209,10 +209,10 @@ export async function handleMachineRequest(request: Request, manager: MachineMan
   relayBudget?: EventStreamBudget,
   /** this PC's owner (access.ts ownerAccess): only they may start or stop updates of its PCs */
   owner = false,
-  /** OVIS_ACCOUNT_OPENS_ALL is on here: only then does the roster carry a block to another PC's account records */
+  /** PASTIR_ACCOUNT_OPENS_ALL is on here: only then does the roster carry a block to another PC's account records */
   accountOpensAll = false, source?: Pick<DeviceStore, "accountPolicyActive" | "accountError">,
   /** an account-joined device (DeviceStore.isAccountRow): its roster is accountRoster, and no PC's boot is proved for it */
-  accountRow = false, ovisPort?: number, ownWindow = false): Promise<Response> {
+  accountRow = false, pastirPort?: number, ownWindow = false): Promise<Response> {
   const url = new URL(request.url);
   const windowPc = WINDOW_PC_PATH.exec(url.pathname)?.[1];
   if (windowPc && !ownWindow) return windowPcOnly();
@@ -401,7 +401,7 @@ export async function handleMachineRequest(request: Request, manager: MachineMan
         return fail(`typed_code_${error.failure}`, message, status);
       }
     }
-    // Add a connection → Ovis relay: another PC of the account, vouched for by this window's admission (docs/account.md,
+    // Add a connection → Pastir relay: another PC of the account, vouched for by this window's admission (docs/account.md,
     // "Adding a PC of your account"). Only a device that drives this PC, directly or over the relay, gets here (dispatch.ts)
     if (parts[0] === "relay" && parts[1] === "account" && parts.length === 3) {
       setRequestRoute(`/api/machines/relay/account/${parts[2]}`);
@@ -552,7 +552,7 @@ export async function handleMachineRequest(request: Request, manager: MachineMan
         }
         const input: MachineForwardRequest = { port: body.port, bind: body.bind };
         const bind = input.bind ?? "127.0.0.1";
-        const port = await manager.forwardWebPort(id, input.port, bind, ovisPort ?? Number(url.port || (url.protocol === "https:" ? 443 : 80)), signal);
+        const port = await manager.forwardWebPort(id, input.port, bind, pastirPort ?? Number(url.port || (url.protocol === "https:" ? 443 : 80)), signal);
         if (signal.aborted) return fail("forward_cancelled", "Opening this SSH port forward was cancelled", 499);
         return jsonResponse({ url: `http://${bind}:${port}` } satisfies MachineForwardResponse);
       } catch (error) {
@@ -600,7 +600,7 @@ export async function handleMachineRequest(request: Request, manager: MachineMan
     // a move's plan names every pane's folder and conversation, and the rest move or end them: a driving device's only
     if (readOnly && movePath) return fail("read_only", "this device can only watch", 403);
     if (movePath && !owner) return fail("forbidden", MOVE_OWNER_ONLY, 403);
-    // that PC refuses a move route with a query (updateRequestAllowed), which would read as an Ovis too old below
+    // that PC refuses a move route with a query (updateRequestAllowed), which would read as an Pastir too old below
     if (movePath && url.search !== "") return fail("invalid_query", "The move routes take no query", 400);
     if (movePath && request.method !== "GET" && !updateRequestAllowed(request)) return fail("forbidden", MOVE_FROM_PAGE, 403);
     if (proxyPath || movePath) {

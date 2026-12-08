@@ -38,17 +38,17 @@ async function browserRow(page: Page, selector: string): Promise<{ tabs: { name:
 }
 
 export async function checkTabOverflow(browser: Browser, origin: string): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-tab-overflow-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-tab-overflow-")));
   let workspaceId: string | null = null;
   let fewId: string | null = null;
   try {
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-tab-overflow" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-tab-overflow" });
     workspaceId = created.workspace.workspace_id;
     const first = created.root_pane.pane_id;
     let last = first;
     await tabRename(created.tab.tab_id, TAB_LABELS[0]!);
     for (const label of TAB_LABELS.slice(1)) last = (await tabCreate({ workspaceId, cwd: root, label })).root_pane.pane_id;
-    const few = await workspaceCreate({ cwd: root, label: "ovis-test-tab-overflow-few" });
+    const few = await workspaceCreate({ cwd: root, label: "pastir-test-tab-overflow-few" });
     fewId = few.workspace.workspace_id;
 
     await withBrowserPage(browser, {
@@ -123,7 +123,7 @@ export async function checkTabOverflow(browser: Browser, origin: string): Promis
       console.log("PASS the header's row keeps every tab at least 120px wide and its close only on a full-size tab; the tabs that do not fit are listed behind More, and one picked there opens in the row");
 
       await page.evaluate((other) => {
-        sessionStorage.setItem("ovis:split", JSON.stringify({ other: { machineId: "local", paneId: other }, bSide: "right", active: "a" }));
+        sessionStorage.setItem("pastir:split", JSON.stringify({ other: { machineId: "local", paneId: other }, bSide: "right", active: "a" }));
       }, few.root_pane.pane_id);
       await page.goto(`${origin}/?pane=${encodeURIComponent(first)}`);
       await page.waitForFunction(() => document.querySelectorAll(".pane-slot").length === 2, null, { timeout: 15_000 });
@@ -226,5 +226,5 @@ async function closeOnlyOnFullTabs(page: Page, selector: string): Promise<void> 
 }
 
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-tab-overflow-state-" }, ({ browser, origin }) => checkTabOverflow(browser, origin));
+  await withLiveBrowser({ tempPrefix: "pastir-tab-overflow-state-" }, ({ browser, origin }) => checkTabOverflow(browser, origin));
 }

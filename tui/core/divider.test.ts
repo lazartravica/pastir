@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { LayoutNode, OvisLayout } from "../../server/herdr-core/layout-doc.ts";
+import type { LayoutNode, PastirLayout } from "../../server/herdr-core/layout-doc.ts";
 import type { Edited } from "../../server/herdr-core/layout-ops.ts";
 import { type DividerRefusal, dividerAt, dividerEdit, dividerPath, DividerWrites } from "./divider.ts";
 
@@ -9,7 +9,7 @@ const down = (first: LayoutNode, second: LayoutNode, ratio = 0.5): LayoutNode =>
 
 /** a | (b over c): the root divider between a and b, the inner one between b and c */
 const TREE = right(leaf("a"), down(leaf("b"), leaf("c")));
-const layoutOf = (root: LayoutNode): OvisLayout => ({ schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: null }] }] });
+const layoutOf = (root: LayoutNode): PastirLayout => ({ schema: 1, workspaces: [{ id: "w", tabs: [{ id: "t", root, zoomed: null }] }] });
 
 describe("a divider named by its two sides", () => {
   it("is named by the first pane of each side and found again by that name", () => {
@@ -42,7 +42,7 @@ describe("a divider named by its two sides", () => {
 });
 
 interface Held {
-  change: (layout: OvisLayout) => Edited;
+  change: (layout: PastirLayout) => Edited;
   answer: (reason: string | null) => void;
   fail: (error: unknown) => void;
   promise: Promise<{ changed: boolean; reason: string | null }>;
@@ -51,7 +51,7 @@ interface Held {
 /** An edit held until the test answers it: the changes asked for, in order. */
 function heldEdits() {
   const asked: Held[] = [];
-  const edit = (change: (layout: OvisLayout) => Edited) => {
+  const edit = (change: (layout: PastirLayout) => Edited) => {
     let answer!: Held["answer"];
     let fail!: Held["fail"];
     const promise = new Promise<{ changed: boolean; reason: string | null }>((resolve, reject) => {
@@ -71,7 +71,7 @@ function heldEdits() {
 const handled = (one: Held): Promise<void> => one.promise.then(() => undefined, () => undefined);
 
 const NAME = { first: "a", second: "b", direction: "right" } as const;
-const ratioWritten = (change: (layout: OvisLayout) => Edited): number | null => {
+const ratioWritten = (change: (layout: PastirLayout) => Edited): number | null => {
   const root = change(layoutOf(right(leaf("a"), leaf("b")))).layout?.workspaces[0]!.tabs[0]!.root;
   return root && "ratio" in root ? root.ratio : null;
 };

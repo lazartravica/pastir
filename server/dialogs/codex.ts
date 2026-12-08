@@ -202,7 +202,7 @@ const CODEX_REQUEST_DIALOGS: readonly [RegExp, string][] = [
 /**
  * The command a `Would you like to run the following command?` dialog shows after its `$ `, its lines as the pane
  * wrapped them, or null where it may not show it whole (Codex marks a cut with `…`). Its edit and grant dialogs show
- * no command: null, bound by their kind to a request Ovis holds (server/approvals/hub.ts), and undefined for a dialog of
+ * no command: null, bound by their kind to a request Pastir holds (server/approvals/hub.ts), and undefined for a dialog of
  * no request.
  */
 function codexApproval(header: string, lines: readonly string[]): Pick<ParsedPrompt, "approvalCommand" | "approvalKind"> {

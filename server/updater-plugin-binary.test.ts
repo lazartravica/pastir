@@ -8,21 +8,21 @@ import { BUNDLE_DIR, WINDOWS_BUNDLE_BASE } from "./remote-host.ts";
 import { type BinaryUpdates, INSTALLED_BINARY_REASON, installedBinaryAt, PLUGIN_BINARY_REASON, pluginBinaryOf, type Release, Updater } from "./updater.ts";
 
 // A herdr plugin checkout that scripts/plugin-launch.ts runs as the release's binary: the server's root is the release
-// folder inside the checkout's .ovis/server, where git still finds the checkout. Settings must say the update runs
+// folder inside the checkout's .pastir/server, where git still finds the checkout. Settings must say the update runs
 // through herdr, never that the source checkout should switch to main (following that builds a release the binary
 // never runs), and nothing may be installed from the app.
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function pluginCheckout(): { checkout: string; root: string; stateDir: string } {
-  const scratch = mkdtempSync(join(tmpdir(), "ovis-plugin-binary-"));
+  const scratch = mkdtempSync(join(tmpdir(), "pastir-plugin-binary-"));
   dirs.push(scratch);
   const checkout = join(scratch, "checkout");
   mkdirSync(checkout);
   writeFileSync(join(checkout, "package.json"), '{"version":"0.5.4"}\n');
   const git = (...args: string[]) => Bun.spawnSync(["git", "-C", checkout, "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { stdout: "ignore", stderr: "ignore" });
   git("init", "-q"); git("add", "-A"); git("commit", "-qm", "release"); git("checkout", "-q", "--detach");
-  const root = join(checkout, ".ovis", "server", "releases", "0.5.4-abcd");
+  const root = join(checkout, ".pastir", "server", "releases", "0.5.4-abcd");
   mkdirSync(root, { recursive: true });
   return { checkout, root, stateDir: join(scratch, "state") };
 }
@@ -46,29 +46,29 @@ it("tells a plugin's compiled server to update through herdr, and offers no in-a
 });
 
 it("tells a compiled server the installers put in place to run the installer again, never to switch to a Git checkout", async () => {
-  const scratch = mkdtempSync(join(tmpdir(), "ovis-installed-binary-"));
+  const scratch = mkdtempSync(join(tmpdir(), "pastir-installed-binary-"));
   dirs.push(scratch);
-  const root = join(scratch, ".local", "share", "ovis", "releases", "0.5.4-abcd");
+  const root = join(scratch, ".local", "share", "pastir", "releases", "0.5.4-abcd");
   mkdirSync(root, { recursive: true });
   // the signed manifest the installer checked the binary against stays beside it, and names the version
-  writeFileSync(join(root, "ovis-server.json"), '{\n  "schema": 1,\n  "version": "0.5.4"\n}\n');
+  writeFileSync(join(root, "pastir-server.json"), '{\n  "schema": 1,\n  "version": "0.5.4"\n}\n');
   const updater = new Updater({ root, stateDir: join(scratch, "state"), autoUpdate: false, installedBinary: installedBinaryAt(root, true), publish() {}, activate: async () => {} });
   await updater.initialize();
   expect(updater.status.managed).toBe(false);
   expect(updater.status.current_version).toBe("0.5.4");
   expect(updater.status.blocked_reason).toBe(INSTALLED_BINARY_REASON);
-  expect(INSTALLED_BINARY_REASON).toContain("curl -fsSL https://ovis.sh/install.sh | sh");
-  expect(INSTALLED_BINARY_REASON).toContain("irm https://ovis.sh/install.ps1 | iex");
+  expect(INSTALLED_BINARY_REASON).toContain("curl -fsSL https://pastir.invalid/install.sh | sh");
+  expect(INSTALLED_BINARY_REASON).toContain("irm https://pastir.invalid/install.ps1 | iex");
 });
 
-it("takes an installed server's version only from a small regular ovis-server.json that names a release's", async () => {
-  const scratch = mkdtempSync(join(tmpdir(), "ovis-installed-manifest-"));
+it("takes an installed server's version only from a small regular pastir-server.json that names a release's", async () => {
+  const scratch = mkdtempSync(join(tmpdir(), "pastir-installed-manifest-"));
   dirs.push(scratch);
   const valid = '{"schema":1,"version":"0.5.4"}\n';
   const versionOf = async (name: string, place: (manifest: string) => void) => {
-    const root = join(scratch, name, ".local", "share", "ovis", "releases", "0.5.4-abcd");
+    const root = join(scratch, name, ".local", "share", "pastir", "releases", "0.5.4-abcd");
     mkdirSync(root, { recursive: true });
-    place(join(root, "ovis-server.json"));
+    place(join(root, "pastir-server.json"));
     const updater = new Updater({ root, stateDir: join(scratch, name, "state"), autoUpdate: false, installedBinary: installedBinaryAt(root, true), publish() {}, activate: async () => {} });
     await updater.initialize();
     return updater.status.current_version;
@@ -91,18 +91,18 @@ it("takes an installed server's version only from a small regular ovis-server.js
 // An installed binary under a launcher that points its link (server/binary-updates.ts): its releases come from tags, and
 // an install hands the downloaded release to the launcher.
 function installedUpdates(latest: { version: string; revision: string } | null, options: { ships?: boolean; fresh?: boolean } = {}) {
-  const scratch = mkdtempSync(join(tmpdir(), "ovis-binary-updater-"));
+  const scratch = mkdtempSync(join(tmpdir(), "pastir-binary-updater-"));
   dirs.push(scratch);
-  const staged = join(scratch, "ovis", "releases", "0.5.15-ab");
+  const staged = join(scratch, "pastir", "releases", "0.5.15-ab");
   const binary: BinaryUpdates = {
-    running: { directory: join(scratch, "ovis", "releases", "0.5.14-ab"), version: "0.5.14", revision: "1".repeat(40) },
+    running: { directory: join(scratch, "pastir", "releases", "0.5.14-ab"), version: "0.5.14", revision: "1".repeat(40) },
     latest: async () => latest,
     ships: async () => options.ships ?? true,
     stage: async () => { mkdirSync(staged, { recursive: true }); return { directory: staged, fresh: options.fresh ?? true }; },
   };
   const handed: Release[] = [];
   const make = (activate: (release: Release) => Promise<void>) =>
-    new Updater({ root: join(scratch, "ovis", "bin"), stateDir: join(scratch, "state"), autoUpdate: false, binary, publish() {}, activate: (release) => { handed.push(release); return activate(release); } });
+    new Updater({ root: join(scratch, "pastir", "bin"), stateDir: join(scratch, "state"), autoUpdate: false, binary, publish() {}, activate: (release) => { handed.push(release); return activate(release); } });
   return { scratch, staged, handed, make };
 }
 
@@ -157,13 +157,13 @@ it("removes and remembers a download the launcher did not start, but never the r
 });
 
 it("knows where the installers put a compiled server, and nothing else for one", () => {
-  expect(installedBinaryAt("/home/me/.local/share/ovis/releases/0.5.4-abcd", true)).toBe(true);
-  expect(installedBinaryAt("C:\\Users\\me\\AppData\\Local\\ovis\\bin", true)).toBe(true);
-  expect(installedBinaryAt("/home/me/.local/share/ovis/releases/0.5.4-abcd", false)).toBe(false);
-  expect(installedBinaryAt("/home/me/plugins/checkout/.ovis/server/releases/0.5.4-abcd", true)).toBe(false);
-  expect(installedBinaryAt("/Applications/Ovis.app/Contents/Resources/server", true)).toBe(false);
-  // the desktop app runs <resources>/server/ovis-server (app/electron/src/children.ts layout), on every platform
-  for (const resources of ["/opt/Ovis/resources", "C:\\Users\\me\\AppData\\Local\\Programs\\Ovis\\resources", "/tmp/.mount_OvisAb12/resources"]) {
+  expect(installedBinaryAt("/home/me/.local/share/pastir/releases/0.5.4-abcd", true)).toBe(true);
+  expect(installedBinaryAt("C:\\Users\\me\\AppData\\Local\\pastir\\bin", true)).toBe(true);
+  expect(installedBinaryAt("/home/me/.local/share/pastir/releases/0.5.4-abcd", false)).toBe(false);
+  expect(installedBinaryAt("/home/me/plugins/checkout/.pastir/server/releases/0.5.4-abcd", true)).toBe(false);
+  expect(installedBinaryAt("/Applications/Pastir.app/Contents/Resources/server", true)).toBe(false);
+  // the desktop app runs <resources>/server/pastir-server (app/electron/src/children.ts layout), on every platform
+  for (const resources of ["/opt/Pastir/resources", "C:\\Users\\me\\AppData\\Local\\Programs\\Pastir\\resources", "/tmp/.mount_PastirAb12/resources"]) {
     expect(installedBinaryAt(layout(resources).server, true)).toBe(false);
   }
   // a remote bundle runs from ~/<BUNDLE_DIR>, or %LOCALAPPDATA%\herdr-web-ui\remote-v<N> on Windows (server/remote-host.ts)

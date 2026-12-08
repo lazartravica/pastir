@@ -7,7 +7,7 @@ it("signs in on a PC's page of the desktop app through the app, and registers th
   const browser = openPage(WEB_REDIRECT);
   const { fake, store, controller, callback } = await setup();
   const opened: string[] = [];
-  Object.defineProperty(globalThis.window, "ovisAccount", { configurable: true, value: {
+  Object.defineProperty(globalThis.window, "pastirAccount", { configurable: true, value: {
     service: SERVICE, start: async () => WEB_REDIRECT, open: async (url: string) => { opened.push(url); return callback(url); },
   } });
   spyOn(globalThis, "fetch").mockImplementation(Object.assign(fake.fetch, { preconnect: globalThis.fetch.preconnect }));
@@ -30,7 +30,7 @@ it("signs in on a PC's page of the desktop app through the app, and registers th
     expect(left).toEqual([]);
     expect(page.openKey).toMatchObject({ account: session?.account, sign_in_id: session?.sign_in_id });
   } finally {
-    Reflect.deleteProperty(globalThis.window, "ovisAccount");
+    Reflect.deleteProperty(globalThis.window, "pastirAccount");
     mock.restore();
     page.dispose();
     await browser.close();

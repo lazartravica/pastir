@@ -36,7 +36,7 @@ await withLiveBrowser({ tempPrefix: "terminal-selection-cell-bg-" }, async ({ ro
   writeFileSync(program, `process.stdout.write(${JSON.stringify(`\x1b[2J\x1b[H${LINES.join("\r\n")}\r\nROWS_READY\r\n`)});
 setInterval(() => {}, 1 << 30);
 `);
-  const made = await createWorkspace({ cwd: state, label: "ovis-test-selection-cell-bg" });
+  const made = await createWorkspace({ cwd: state, label: "pastir-test-selection-cell-bg" });
   const pane = made.root_pane.pane_id;
   const ready = herdrRpc("pane.wait_for_output", {
     pane_id: pane, source: "visible", match: { type: "substring", value: "ROWS_READY" }, timeout_ms: 10000,

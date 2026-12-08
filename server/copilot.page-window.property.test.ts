@@ -11,7 +11,7 @@ test("padding a Copilot turn with interned assets cannot split its prompt from i
   const start = records.findIndex((record) => record.includes('"tool.execution_complete"'));
   const end = records.findIndex((record) => record.includes('"assistant.turn_end"'));
   if (start < 0 || end <= start) throw new Error("The recorded turn is missing its tool result or end");
-  const dir = mkdtempSync(join(root, "ovis-property-copilot-"));
+  const dir = mkdtempSync(join(root, "pastir-property-copilot-"));
   try {
     const plain = join(dir, "plain.jsonl");
     writeFileSync(plain, `${records.join("\n")}\n`);

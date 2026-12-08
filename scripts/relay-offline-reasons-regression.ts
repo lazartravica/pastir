@@ -15,7 +15,7 @@ import { visitPcList } from "./relay-qa-list.ts";
  * page has seen it listed.
  *
  * The shell is dist-shell/ (`bun run build:shell`), or the folder given as the first argument, served as Cloudflare Pages
- * serves it on https://app.ovis.sh (routed here); the account service is the in-memory fake with the directory answered
+ * serves it on https://app.pastir.invalid (routed here); the account service is the in-memory fake with the directory answered
  * from this file; the relay is relay/bun.ts and the PCs are real createServers. A server finds herdr by its environment,
  * so this refuses to start outside `bun run check run`, which gives it a herdr of its own:
  *
@@ -45,7 +45,7 @@ import { closeMarked, whileOpen } from "./relay-qa-teardown.ts";
 // the page shows Korean in some runs: its dictionary loads on demand (src/lib/i18n.ts)
 await loadLanguage("ko");
 
-const APP = "https://app.ovis.sh";
+const APP = "https://app.pastir.invalid";
 const RELAY = "wss://relay.test";
 const LOAD_MS = 45_000;
 /** every page's clock stands still here (timers still run; each front page load moves it a minute), and the account last heard from both PCs five minutes before */
@@ -78,7 +78,7 @@ const runs: Run[] = [
  */
 async function seed(page: Page, entries: readonly Entry[]): Promise<void> {
   await page.waitForFunction(() => new Promise<boolean>((resolve) => {
-    const request = indexedDB.open("ovis-account", 1);
+    const request = indexedDB.open("pastir-account", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("account");
     request.onsuccess = () => {
       const store = request.result.transaction("account", "readonly").objectStore("account");
@@ -94,7 +94,7 @@ async function seed(page: Page, entries: readonly Entry[]): Promise<void> {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const accountDb = await open("ovis-account", 1, (db) => db.createObjectStore("account"));
+    const accountDb = await open("pastir-account", 1, (db) => db.createObjectStore("account"));
     const read = <T,>(name: string) => new Promise<T>((resolve) => {
       const request = accountDb.transaction("account", "readonly").objectStore("account").get(name);
       request.onsuccess = () => resolve(request.result);
@@ -102,7 +102,7 @@ async function seed(page: Page, entries: readonly Entry[]): Promise<void> {
     const key = await read<{ private_key: CryptoKey; public_spki: string }>("key");
     const { account } = await read<{ account: string }>("session");
     accountDb.close();
-    const db = await open("ovis-relay", 2, (d) => {
+    const db = await open("pastir-relay", 2, (d) => {
       for (const name of ["devices", "pending-push"]) if (!d.objectStoreNames.contains(name)) d.createObjectStore(name, { keyPath: "server_id" });
     });
     await new Promise<void>((resolve, reject) => {
@@ -121,7 +121,7 @@ const started = Date.now();
 const shellDir = process.argv[2] ?? join(import.meta.dir, "..", "dist-shell");
 try {
   if (!existsSync(join(shellDir, "index.html"))) throw new Error(`${shellDir} holds no shell build: run \`bun run build:shell\` first`);
-  await withLiveBrowser({ tempPrefix: "ovis-offline-reasons-", isolatedHerdr: false, server: false }, async ({ root, browser, evidence }) => {
+  await withLiveBrowser({ tempPrefix: "pastir-offline-reasons-", isolatedHerdr: false, server: false }, async ({ root, browser, evidence }) => {
     const cleanup: (() => unknown)[] = [];
     try {
       // ---- the relay, and two real PCs behind it ----
@@ -192,7 +192,7 @@ try {
           colorScheme: run.theme, locale: run.language === "ko" ? "ko-KR" : "en-US", serviceWorkers: "block" });
         cleanup.push(() => closeMarked(context));
         const fake = new FakeAccountService();
-        await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, async (route) => {
+        await context.route(/^https:\/\/app\.pastir\.sh\//, whileOpen(context, async (route) => {
           const url = new URL(route.request().url());
           // answered in this process: route.fetch's pooled sockets to a local server can hang up mid-load and leave the page waiting
           let answer = await pagesResponse(site, new Request(url));
@@ -203,7 +203,7 @@ try {
           }
           await route.fulfill({ status: answer.status, headers: Object.fromEntries(answer.headers), body: Buffer.from(await answer.arrayBuffer()) });
         }));
-        await context.route(/^https:\/\/account\.ovis\.sh\//, async (route) => {
+        await context.route(/^https:\/\/account\.pastir\.sh\//, async (route) => {
           const request = route.request();
           const cors = { "access-control-allow-origin": APP, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };
           if (request.method() === "OPTIONS") { await route.fulfill({ status: 204, headers: cors }); return; }
@@ -233,7 +233,7 @@ try {
         });
         await context.addInitScript(({ app, language, theme }) => {
           // about:blank, which each load of the front page passes through (toFront), has no storage to read
-          if (location.origin === app && localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language, theme }));
+          if (location.origin === app && localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language, theme }));
         }, { app: APP, language: run.language, theme: run.theme });
         const page = await context.newPage();
         await page.clock.setFixedTime(PAGE_NOW);

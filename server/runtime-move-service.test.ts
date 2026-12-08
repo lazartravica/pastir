@@ -3,7 +3,7 @@ import type { MovePane, MovePlan } from "../shared/runtime-move.ts";
 import { HerdrError } from "./herdr/client.ts";
 import { herdrSource, sameShape } from "./runtime-move-service.ts";
 
-const plan = (panes: MovePane[]): MovePlan => ({ ready: true, revision: "r", workspaces: [{ workspace_id: "w1", name: "ovis", tabs: [{ tab_id: "t1", name: "1", root: { pane: "a" } }] }], panes });
+const plan = (panes: MovePane[]): MovePlan => ({ ready: true, revision: "r", workspaces: [{ workspace_id: "w1", name: "pastir", tabs: [{ tab_id: "t1", name: "1", root: { pane: "a" } }] }], panes });
 const shown = plan([
   { pane_id: "a", cwd: "/a", name: null, verdict: { kind: "busy", reason: "agent_working", agent: "codex", command: null } },
   { pane_id: "b", cwd: "/b", name: null, verdict: { kind: "shell" } },

@@ -23,7 +23,7 @@ export function originOf(host: string, port: number): string {
   return `http://${host === "0.0.0.0" ? "127.0.0.1" : host}:${port}`;
 }
 
-/** Where the app answers for these settings, as `ovis status` reaches it over TCP. */
+/** Where the app answers for these settings, as `pastir status` reaches it over TCP. */
 export function appOrigin(env: Readonly<Record<string, string | undefined>>, home: string): string {
   const config = env["XDG_CONFIG_HOME"] || join(home, ".config");
   const host = env["HOST"] ?? "127.0.0.1";

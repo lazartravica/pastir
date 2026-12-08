@@ -37,7 +37,7 @@ const unsafeSocket = expect.stringMatching(/^The selected herdr socket cannot be
 
 it("names HERDR_SOCKET when the socket it gives cannot be used, and says which herdr it runs", async () => {
   const dir = state();
-  const server = launch(dir, { HERDR_REMOTE_SOCKET: "", HERDR_REMOTE_SESSION: "", HERDR_SOCKET: "relative/herdr.sock", OVIS_HERDR_BIN: "" });
+  const server = launch(dir, { HERDR_REMOTE_SOCKET: "", HERDR_REMOTE_SESSION: "", HERDR_SOCKET: "relative/herdr.sock", PASTIR_HERDR_BIN: "" });
   await bounded(server.ready, 20_000);
   expect(server.output()).toMatch(/herdr binary: [^\n]+ \(from PATH\)\n/);
   const response = await owner(dir, "/api/health", { headers });
@@ -259,7 +259,7 @@ it("keeps the bridge's own code when herdr closes the connection before it answe
 
 it("answers an ordinary server's failed /api/session with herdr's own message", async () => {
   const socket = join(scratch(), "herdr.sock");
-  const base = await bounded(launch(state(), { OVIS_PROFILE: "", OVIS_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
+  const base = await bounded(launch(state(), { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
   const response = await fetch(`${base}/api/session`, { headers });
   const body = await response.json() as { error: { code: string; message: string } };
   expect([response.status, body.error.code]).toEqual([502, "connect_failed"]);
@@ -362,7 +362,7 @@ it("closes the pairing gate from the profile's first answer", async () => {
 
 it("lets a DNS-rebinding page in nowhere before the relay was ever on, while this PC's own account still gets in on its socket", async () => {
   const { profile, ordinary, stateDir } = pair({ token: "", tailscaleOwner: null });
-  const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>("workspace.create", { label: "ovis-test-machine-door", cwd: root, focus: false });
+  const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>("workspace.create", { label: "pastir-test-machine-door", cwd: root, focus: false });
   cleanup.push(async () => { await herdrRpc("workspace.close", { workspace_id: created.workspace.workspace_id }); });
   const paneId = created.root_pane.pane_id;
   const page = (port: number) => ({ host: `evil.example:${port}`, origin: `http://evil.example:${port}` });
@@ -430,7 +430,7 @@ it("answers only liveness on TCP to every caller: the token, a device paired at 
   const { stateDir, base } = profileServer((dir) => { id = cookieRow(dir, secret); });
   const shapes: Record<string, string>[] = [
     { ...headers, origin: base },
-    { cookie: `ovis_device=${secret}`, origin: base },
+    { cookie: `pastir_device=${secret}`, origin: base },
     { authorization: `Device ${secret}`, "x-herdr-machine": "1", origin: base },
     {},
   ];
@@ -457,7 +457,7 @@ it("answers only liveness on TCP to every caller: the token, a device paired at 
 it("takes the caller on its socket as the local owner, and a cookie there adds nothing", async () => {
   const secret = "machine-contract-cookie";
   const { stateDir } = profileServer((dir) => cookieRow(dir, secret));
-  for (const extra of [{}, { cookie: `ovis_device=${secret}` }, { authorization: `Device ${secret}` }] as Record<string, string>[]) {
+  for (const extra of [{}, { cookie: `pastir_device=${secret}` }, { authorization: `Device ${secret}` }] as Record<string, string>[]) {
     const health = await owner(stateDir, "/api/health", { headers: { "x-herdr-machine": "1", ...extra } });
     expect(health.status).toBe(200);
     const body = await health.json() as { auth: Record<string, unknown> };
@@ -466,7 +466,7 @@ it("takes the caller on its socket as the local owner, and a cookie there adds n
   }
   expect((await owner(stateDir, "/api/devices")).status).toBe(200);
   expect((await owner(stateDir, "/api/account/status")).status).toBe(200);
-  const offer = await owner(stateDir, "/api/relay/offer", { method: "POST", headers: { origin: "http://localhost", "x-herdr-update": "1", "x-ovis-expect-account": "acct_owner" } });
+  const offer = await owner(stateDir, "/api/relay/offer", { method: "POST", headers: { origin: "http://localhost", "x-herdr-update": "1", "x-pastir-expect-account": "acct_owner" } });
   expect([offer.status, (await offer.json() as { error: { code: string } }).error.code]).toEqual([409, "relay_off"]);
 });
 
@@ -611,7 +611,7 @@ it.each(["refusing every call", "answering only its snapshot and panes", "not li
     const worded = answers.filter((each) => each.code === "herdr_error");
     expect(worded.length).toBeGreaterThan(0);
     for (const answer of worded) expect([answer.route, answer.headers]).toEqual([answer.route, expect.stringContaining("no-store")]);
-    const ordinary = await bounded(launch(state(), { OVIS_PROFILE: "", OVIS_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
+    const ordinary = await bounded(launch(state(), { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
     for (const answer of worded.filter((each) => each.route !== "GET /api/machines")) {
       const [method, path] = answer.route.split(" ") as [string, string];
       const own = OWN[path] ?? {};
@@ -626,7 +626,7 @@ it.each(["refusing every call", "answering only its snapshot and panes", "not li
 async function bothOn(socket: string) {
   const dir = state();
   await bounded(launch(dir, { XDG_CONFIG_HOME: dirname(dirname(dirname(dirname(socket)))), HERDR_REMOTE_SOCKET: "", HERDR_REMOTE_SESSION: "a" }).ready, 20_000);
-  const ordinary = await bounded(launch(state(), { OVIS_PROFILE: "", OVIS_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
+  const ordinary = await bounded(launch(state(), { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
   const post = async (on: "profile" | "ordinary", path: string, body: object) => {
     const init = { method: "POST", headers: { ...headers, origin: on === "profile" ? "http://localhost" : ordinary, "content-type": "application/json" }, body: JSON.stringify(body) };
     const response = on === "profile" ? await owner(dir, path, init) : await fetch(`${ordinary}${path}`, init);
@@ -773,7 +773,7 @@ it("words a failed herdr call in its WebSocket frames, and an ordinary server an
   refusingHerdr(socket, refusal);
   const dir = state();
   await bounded(launch(dir, { XDG_CONFIG_HOME: config, HERDR_REMOTE_SOCKET: "", HERDR_REMOTE_SESSION: "a" }).ready, 20_000);
-  const ordinary = await bounded(launch(state(), { OVIS_PROFILE: "", OVIS_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
+  const ordinary = await bounded(launch(state(), { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
   const frames = async (url: string, init?: { headers: Record<string, string> }) => {
     const ws = new WebSocket(url, init as never);
     cleanup.push(() => ws.close());
@@ -797,7 +797,7 @@ it("words a submit that failed for a fault of the bridge's own in its sentence, 
   refusingHerdr(socket, { code: "refused", message: "refused" }, { ...reads(scratch()), "pane.process_info": () => null });
   const dir = state();
   await bounded(launch(dir, { XDG_CONFIG_HOME: config, HERDR_REMOTE_SOCKET: "", HERDR_REMOTE_SESSION: "a" }).ready, 20_000);
-  const ordinary = await bounded(launch(state(), { OVIS_PROFILE: "", OVIS_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
+  const ordinary = await bounded(launch(state(), { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
   const submitted = async (url: string, init?: { headers: Record<string, string> }) => {
     const ws = new WebSocket(url, init as never);
     cleanup.push(() => ws.close());
@@ -830,7 +830,7 @@ it("tells a pane herdr could not restore in its own words, keeping the field, an
   refusingHerdr(socket, { code: "refused", message: "refused" }, { ...reads(cwd), "session.snapshot": () => ({ snapshot: restored }) });
   const dir = state();
   await bounded(launch(dir, { XDG_CONFIG_HOME: config, HERDR_REMOTE_SOCKET: "", HERDR_REMOTE_SESSION: "a" }).ready, 20_000);
-  const ordinary = await bounded(launch(state(), { OVIS_PROFILE: "", OVIS_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
+  const ordinary = await bounded(launch(state(), { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined, HERDR_SOCKET: socket }).ready, 20_000);
   const frames = async (url: string, init?: { headers: Record<string, string> }) => {
     const ws = new WebSocket(url, init as never);
     cleanup.push(() => ws.close());

@@ -30,7 +30,7 @@ afterEach(async () => {
 
 async function pane(f: ReturnType<typeof fixture>, animate = false) {
   const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-    "workspace.create", { label: "ovis-test-relay-ws", cwd: f.stateDir, focus: false },
+    "workspace.create", { label: "pastir-test-relay-ws", cwd: f.stateDir, focus: false },
   );
   workspaces.push(created.workspace.workspace_id);
   const id = created.root_pane.pane_id;

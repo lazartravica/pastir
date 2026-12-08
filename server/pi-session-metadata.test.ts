@@ -33,7 +33,7 @@ const prompt = (content: unknown) => line({ type: "message", message: { role: "u
 const name = (name: unknown) => line({ type: "session_info", name });
 const filler = (size: number) => line({ type: "message", message: { role: "system", content: "x".repeat(size) } });
 function fixture(options: ConstructorParameters<typeof PiSessionReader>[0] = {}) {
-  const home = mkdtempSync(join(tmpdir(), "ovis-pi-label-"));
+  const home = mkdtempSync(join(tmpdir(), "pastir-pi-label-"));
   roots.push(home);
   const store = join(home, "sessions");
   const folder = join(store, piSessionFolder(process.cwd()));

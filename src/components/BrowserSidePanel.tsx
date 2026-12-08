@@ -13,7 +13,7 @@ import { useLocale, useT } from "../lib/i18n.ts";
 import { agentName } from "../lib/runtimeMove.ts";
 import { useSettings } from "../lib/settings.ts";
 import { BROWSER_TOOL_AGENTS, BUILT_IN_BROWSER_TOOL, isBrowserToolAgent } from "../../shared/browser-tools.ts";
-import { OVIS_AGENT_BROWSER, ownBrowser } from "../../shared/browser-own.ts";
+import { PASTIR_AGENT_BROWSER, ownBrowser } from "../../shared/browser-own.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
 import { downloadServerBrowserResult, serverBrowserPicture, showServerBrowserTab, type ServerBrowserResult, type ServerBrowserTab } from "../lib/serverBrowser.ts";
 import type { AgentStatus, BrowserStep } from "../../shared/protocol.ts";
@@ -39,7 +39,7 @@ export interface ServerBrowserTabs {
   tabs: ServerBrowserTab[];
   /** what its agents' tabs downloaded, kept on that PC */
   results?: ServerBrowserResult[];
-  /** the person's own browser those tabs are windows of, while its agents use that one; null for the Ovis browser */
+  /** the person's own browser those tabs are windows of, while its agents use that one; null for the Pastir browser */
   browser?: string | null;
   /** this device only watches that PC: it is offered no action on its tabs */
   watching?: boolean;
@@ -135,7 +135,7 @@ export function BrowserSidePanel({ browser, server = null, pane, agentOf, onOpen
   // its own browser tools are all it has, so the person is told to start a new one rather than wonder why it browses elsewhere
   const [lookup, setLookup] = useState<{ readonly paneId: string; readonly hasTool: boolean } | null>(null);
   // not while agents use the person's own browser: the desktop app, which is asked, knows only who holds its built-in one
-  const told = settings.agentBrowser === OVIS_AGENT_BROWSER && pane !== null && pane.agent !== null && isBrowserToolAgent(pane.agent) && settings.agentBrowserTools[pane.agent] === BUILT_IN_BROWSER_TOOL ? pane : null;
+  const told = settings.agentBrowser === PASTIR_AGENT_BROWSER && pane !== null && pane.agent !== null && isBrowserToolAgent(pane.agent) && settings.agentBrowserTools[pane.agent] === BUILT_IN_BROWSER_TOOL ? pane : null;
   const paneId = told?.id;
   useEffect(() => {
     if (paneId === undefined) return;
@@ -177,7 +177,7 @@ export function BrowserSidePanel({ browser, server = null, pane, agentOf, onOpen
           {server?.name && <span className="browser-side-pc">{server.name}</span>}
           <span className="browser-side-count">{tabs.length}</span>
         </h2>
-        {without !== null && <p className="browser-side-empty" role="status">{t("This {agent} was started without the Ovis browser, so it uses its own browser tools. Start a new {agent} from Ovis to give it this one.", { agent: without })}</p>}
+        {without !== null && <p className="browser-side-empty" role="status">{t("This {agent} was started without the Pastir browser, so it uses its own browser tools. Start a new {agent} from Pastir to give it this one.", { agent: without })}</p>}
         {cards.length === 0
           ? <p className="browser-side-empty">{ownName !== null
             // the person's own browser, chosen for agents: the tool to choose is named after it (Settings → Browser)
@@ -185,7 +185,7 @@ export function BrowserSidePanel({ browser, server = null, pane, agentOf, onOpen
               ? t("No agent browses in your {browser} yet: choose “Your {browser}” as its browser tool in Settings → Browser.", { browser: ownName })
               : t("{agents} browses in your {browser} from its next start. Ask it to open a page.", { agents: users.join(", "), browser: ownName })
             : users.length === 0 || server !== null
-            ? t("No agent uses this browser yet: choose Ovis built-in browser as its browser tool in Settings → Browser.")
+            ? t("No agent uses this browser yet: choose Pastir built-in browser as its browser tool in Settings → Browser.")
             : t("{agents} browses here from its next start. Ask it to open a page.", { agents: users.join(", ") })}</p>
           : cards.map((card) => <AgentTabsCard key={card.key} card={card} now={now} when={when} />)}
       </section>

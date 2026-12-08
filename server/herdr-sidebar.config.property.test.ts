@@ -8,7 +8,7 @@ import { agentRowTokens, HerdrSidebarConfig } from "./herdr-sidebar.ts";
 test("line-start BOMs on TOML config lines do not change custom sidebar rows (#1722)", () => {
   const root = process.env["TMPDIR"];
   if (!root) throw new Error("Set TMPDIR for the isolated config fixture");
-  const dir = mkdtempSync(join(root, "ovis-property-sidebar-"));
+  const dir = mkdtempSync(join(root, "pastir-property-sidebar-"));
   try {
     const path = join(dir, "config.toml");
     const names = fc.uniqueArray(fc.nat(99), { minLength: 1, maxLength: 6 });

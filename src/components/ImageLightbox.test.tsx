@@ -10,7 +10,7 @@ const saved = new Map<string, PropertyDescriptor | undefined>();
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const [key, value] of Object.entries({ languages: ["en"], userAgent: "test", maxTouchPoints: 0 })) {
     Object.defineProperty(page.window.navigator, key, { configurable: true, value });
   }
@@ -36,7 +36,7 @@ afterEach(async () => {
 });
 
 const gallery = (names: string[]): GalleryImage[] =>
-  names.map((name, i) => ({ src: `blob:https://ovis.test/image-${i}`, name, file: name }));
+  names.map((name, i) => ({ src: `blob:https://pastir.test/image-${i}`, name, file: name }));
 
 const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"][aria-label="Image viewer"]')!;
 
@@ -161,6 +161,6 @@ it("reads a thumbnail's picture only once the thumbnail comes into the strip's v
   expect(read()).toEqual([null, null, null]);
 
   await act(async () => { watched.get(thumbs[1]!)!(true); });
-  expect(read()).toEqual([null, "blob:https://ovis.test/image-1", null]);
-  expect(dialog().querySelector<HTMLImageElement>(".image-lightbox-canvas img")!.getAttribute("src")).toBe("blob:https://ovis.test/image-0");
+  expect(read()).toEqual([null, "blob:https://pastir.test/image-1", null]);
+  expect(dialog().querySelector<HTMLImageElement>(".image-lightbox-canvas img")!.getAttribute("src")).toBe("blob:https://pastir.test/image-0");
 });

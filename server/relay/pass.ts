@@ -1,7 +1,7 @@
 /**
- * This PC's relay pass (shared/relay-pass.ts; docs/relay.md, "Relay pass"): what Ovis's own relays
+ * This PC's relay pass (shared/relay-pass.ts; docs/relay.md, "Relay pass"): what Pastir's own relays
  * may ask of a PC before they let it in. The account service signs one for a PC that proves its relay
- * key and that the account it names lists in its directory. The PC asks for it only for Ovis's
+ * key and that the account it names lists in its directory. The PC asks for it only for Pastir's
  * relays, keeps it in `relay/pass.json` (readable by your user only) so a restart or an account
  * service outage costs nothing while it holds, and asks for the next one after `refresh_in`.
  */
@@ -88,7 +88,7 @@ export class RelayPassKeeper {
 
   /**
    * The pass to send: one for this identity that has not expired, from the account service in use, or null. While that
-   * service's address cannot be used, the one saved still holds (it then goes to Ovis's relays only: no staging one).
+   * service's address cannot be used, the one saved still holds (it then goes to Pastir's relays only: no staging one).
    */
   current(): string | null { return this.kept(0); }
 

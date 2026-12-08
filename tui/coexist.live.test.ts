@@ -7,7 +7,7 @@ import { DETACH, entryEnv, fresh, HOST_ANSWERS, visibleGrid } from "./testing/en
 import { detach, fidelityScene, livePane } from "./testing/fidelity-scene.ts";
 import { answerQueries, runOnPty, stopAllPtyRuns, type PtyRun } from "./testing/pty.ts";
 
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 const wait = 60_000;
 const changes = new Set([FRAME_DATA, FRAME_FACTS, FRAME_FOCUS, FRAME_RESIZE]);
 const frame = "\x1b[?2026l";
@@ -81,7 +81,7 @@ describe.skipIf(!bin || process.platform === "win32")("screen ownership beside a
     // a tab's only pane at 100x30: all right of the sidebar and under the tab bar, less its scrollbar column
     expect(await pane.nextSize()).toEqual({ cols: 73, rows: 29 });
     expect(takes().filter(({ kind }) => kind === FRAME_DATA).map(({ payload }) => Buffer.from(payload).toString("utf8"))).toEqual(["A"]);
-    if (process.env["OVIS_TEST_ENTRY_GRIDS"] === "1") console.log(await visibleGrid(run, 100, 30));
+    if (process.env["PASTIR_TEST_ENTRY_GRIDS"] === "1") console.log(await visibleGrid(run, 100, 30));
     expect(await detach(run)).toBe(0);
   }, wait);
 
@@ -95,7 +95,7 @@ describe.skipIf(!bin || process.platform === "win32")("screen ownership beside a
       const probe = answerQueries((answer) => run.type(answer), HOST_ANSWERS);
       const run = runOnPty({
         command: [process.execPath, join(import.meta.dir, "main.ts")],
-        env: { ...env, HC_SOCKET: join(scene.core.root, "wire.sock"), OVIS_TUI_STATE_DIR: join(scene.core.root, `view-${cols}`) },
+        env: { ...env, HC_SOCKET: join(scene.core.root, "wire.sock"), PASTIR_TUI_STATE_DIR: join(scene.core.root, `view-${cols}`) },
         cols, rows, deadlineMs: 15_000, onData: probe,
       });
       return run;

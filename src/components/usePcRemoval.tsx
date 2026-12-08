@@ -82,7 +82,7 @@ export function usePcRemoval(service: Pick<AccountService, "forSignIn">, removed
       if (again === null) { setAsked((now) => still(now) ? { ...shown, step: "failed" } : now); return; }
       await remove(again, shown.serverId, shown.listingId);
     }).catch((error: unknown) => {
-      console.warn("Ovis: the PC was not removed after signing in again", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: the PC was not removed after signing in again", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
       setAsked((now) => still(now) || now === null ? { ...shown, step: "failed" } : now);
     });
   };

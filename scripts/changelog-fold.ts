@@ -7,9 +7,9 @@ export const FRAGMENTS_README = "README.md";
 export const FRAGMENT_NAME = /^[a-z0-9][a-z0-9.-]*\.md$/;
 export const SECTIONS = ["Added", "Changed", "Removed", "Fixed", "Maintenance"] as const;
 
-const REPO = "https://github.com/ovis-sh/ovis";
+const REPO = "https://github.com/lazartravica/pastir";
 /** Existing changelog links keep the addresses from before the transfer and rename. */
-const LEGACY_REPOS = ["https://github.com/devswha/ovis", "https://github.com/devswha/herdr-web-ui"] as const;
+const LEGACY_REPOS = ["https://github.com/devswha/pastir", "https://github.com/devswha/herdr-web-ui"] as const;
 const UNRELEASED = "## [Unreleased]";
 const HINT = `see ${FRAGMENTS_DIR}/${FRAGMENTS_README}`;
 const CHANGELOG_HINT = `fix the entry, or move it into a ${FRAGMENTS_DIR}/ fragment (${HINT})`;

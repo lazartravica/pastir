@@ -52,7 +52,7 @@ async function grokSessionFile(paneId: string): Promise<string | null> {
   return pane === undefined ? null : await grokHeldTranscript(pane);
 }
 
-/** The agents that answer their approvals in their own dialog only (no hook Ovis can hold them with). */
+/** The agents that answer their approvals in their own dialog only (no hook Pastir can hold them with). */
 const RECORDS: Readonly<Record<string, RecordSource>> = {
   gjc: sessionFile(gjcRecord, (found) => found.source === "gjc-transcript" ? found.path : null),
   muse: sessionFile(museRecord, (found) => found.source === "muse-transcript" ? found.path : null),

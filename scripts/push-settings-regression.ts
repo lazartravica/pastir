@@ -17,7 +17,7 @@ export async function checkPushSettings(browser: Browser, origin: string): Promi
   let health = { registered: true, last_success_at: null as string | null, last_failure_at: null as string | null, last_failure: null as string | null };
   try {
     await context.addInitScript((endpoint) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
       let subscription: object | null = null;
       const pushManager = {
         getSubscription: async () => subscription,

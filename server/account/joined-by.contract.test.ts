@@ -25,7 +25,7 @@ async function pc(options: Parameters<typeof pairingPc>[0] = {}) {
 
 /** The code of an offer made for `account`, as this PC's own page or command asks for it. */
 async function codeFor(f: Pc, account: string): Promise<string> {
-  const offer = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-expect-account": account } });
+  const offer = await f.local("/api/relay/offer", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-expect-account": account } });
   const code = typeof offer.body.url === "string" ? decodeOffer(offer.body.url)?.code : undefined;
   if (offer.status !== 200 || code === undefined) throw new Error(`The offer gave no code: ${offer.status} ${JSON.stringify(offer.body)}`);
   return code;
@@ -135,7 +135,7 @@ test("the PC's own health answer names both groups to its owner, and to a watchi
     expect((await ask(own.session, "/api/health")).body.account_devices).toEqual(health.body.account_devices);
     const watching = f.devices.pair(f.devices.startPairing().code, `Watcher ${randomBytes(2).toString("hex")}`, "watch");
     if (!watching) throw new Error("The watching device was not paired");
-    const watched = await f.local("/api/health", { headers: { cookie: `ovis_device=${watching.token}` } });
+    const watched = await f.local("/api/health", { headers: { cookie: `pastir_device=${watching.token}` } });
     expect(watched.status).toBe(200);
     expect(watched.body).not.toHaveProperty("account_devices");
   } finally { ping.mockRestore(); }

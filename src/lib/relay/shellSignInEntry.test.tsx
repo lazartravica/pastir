@@ -13,7 +13,7 @@ import type { ShellDeviceStore } from "./device.ts";
 import { mountRelayShell } from "./shell.tsx";
 import { createShellTestPage } from "./shell.test.tsx";
 
-const SERVICE = "https://account.ovis.sh";
+const SERVICE = "https://account.pastir.invalid";
 
 let waiting: (() => void)[] = [];
 const changed = (): void => { for (const wake of waiting.splice(0)) wake(); };
@@ -25,7 +25,7 @@ async function until(holds: () => boolean): Promise<void> {
   }
 }
 const providerOf = async (accountStore: AccountStore, url: string): Promise<string | undefined> => (await accountStore.get("pending"))?.[new URL(url).searchParams.get("state") ?? ""]?.provider;
-const ORIGIN = "https://app.ovis.sh";
+const ORIGIN = "https://app.pastir.invalid";
 
 /** A browser's address bar: `replaceState` changes the address a reload then loads. */
 function addressBar(url: string) {
@@ -98,7 +98,7 @@ describe("a link that opens the hosted shell on a provider's sign-in (#sign-in=<
   }
   function scanned(): RelayOffer {
     const key = generateKeyPair().publicKey;
-    return { v: 1, server_id: deriveServerId(key), server_public_key: exportPublicKey(key), relay: "wss://relay.ovis.sh", name: "Desk", code: "123456" };
+    return { v: 1, server_id: deriveServerId(key), server_public_key: exportPublicKey(key), relay: "wss://relay.pastir.invalid", name: "Desk", code: "123456" };
   }
   function arrive(offer: RelayOffer): void {
     const link = new URL(encodeOffer(offer, ORIGIN));
@@ -308,7 +308,7 @@ describe("a link that opens the hosted shell on a provider's sign-in (#sign-in=<
   it("opens no sign-in sheet in the phone app when another tab signed in while the sign-in's pending record was written", async () => {
     const opened: string[] = [];
     Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
-      isNativePlatform: () => true, PluginHeaders: [{ name: "OvisAuth" }],
+      isNativePlatform: () => true, PluginHeaders: [{ name: "PastirAuth" }],
       nativePromise: async (_plugin: string, method: string, options: { url: string }) => { if (method === "authenticate") { opened.push(options.url); changed(); } return new Promise(() => {}); },
     } });
     const fake = service();
@@ -335,7 +335,7 @@ describe("a link that opens the hosted shell on a provider's sign-in (#sign-in=<
     /** an account PC this device has no pairing for, seen `seenAgo` ms ago: one it may join */
     const accountPc = (label: string, seenAgo: number) => {
       const pair = generateKeyPair();
-      return { server_id: deriveServerId(pair.publicKey), label, added_at: new Date(Date.now() - 864e5).toISOString(), last_seen_at: new Date(Date.now() - seenAgo).toISOString(), public_key: Buffer.from(pair.publicKey).toString("hex"), relay: "wss://relay.ovis.sh" };
+      return { server_id: deriveServerId(pair.publicKey), label, added_at: new Date(Date.now() - 864e5).toISOString(), last_seen_at: new Date(Date.now() - seenAgo).toISOString(), public_key: Buffer.from(pair.publicKey).toString("hex"), relay: "wss://relay.pastir.invalid" };
     };
     /** the account service, its directory answered with `pcs` */
     const listing = (fake: FakeAccountService, pcs: readonly object[]) => (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -403,7 +403,7 @@ describe("a link that opens the hosted shell on a provider's sign-in (#sign-in=<
       const other = accountPc("Other", 60_000), scanned = accountPc("Scanned", 10 * 60_000);
       const fetchPcs = listing(fake, [other, scanned]);
       Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
-        isNativePlatform: () => true, PluginHeaders: [{ name: "OvisAuth" }],
+        isNativePlatform: () => true, PluginHeaders: [{ name: "PastirAuth" }],
         nativePromise: async (_plugin: string, method: string, options: { url: string }) => {
           if (method !== "authenticate") return {};
           return { url: (await fake.fetch(options.url)).headers.get("location") ?? "" };

@@ -8,7 +8,7 @@ import { SettingsProvider } from "../lib/settings.ts";
 import { ChatView } from "./ChatView.tsx";
 
 const descriptors = new Map<string, PropertyDescriptor | undefined>();
-const listResize = Symbol.for("ovis.test.legendListResize");
+const listResize = Symbol.for("pastir.test.legendListResize");
 let page: Page;
 let answer: ConversationResponse;
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;

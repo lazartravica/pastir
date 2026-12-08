@@ -15,7 +15,7 @@ import { SettingsProvider } from "../lib/settings.ts";
 import { keepShellAccount } from "../lib/account/hostedSignIn.ts";
 import { listedWhen, UnconfirmedPcNotices } from "./UnconfirmedPcNotices.tsx";
 
-const ORIGIN = "https://account.ovis.sh";
+const ORIGIN = "https://account.pastir.invalid";
 const ACCOUNT = "acct_owner";
 const LABEL = "devswha-ThinkStation-P620";
 const key = generateKeyPair().publicKey;
@@ -74,7 +74,7 @@ async function listedByDeviceCode(os?: AccountOs): Promise<void> {
   const token = fake.issueToken(ACCOUNT, { device: true });
   const response = await fake.fetch(`${ORIGIN}/v1/pcs/${PC}`, {
     method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ label: LABEL, public_key: Buffer.from(key).toString("hex"), relay: "wss://relay.ovis.sh", ...(os === undefined ? {} : { os }) }),
+    body: JSON.stringify({ label: LABEL, public_key: Buffer.from(key).toString("hex"), relay: "wss://relay.pastir.invalid", ...(os === undefined ? {} : { os }) }),
   });
   expect(response.ok).toBe(true);
 }
@@ -87,7 +87,7 @@ async function listedByItsOwnSignIn(): Promise<void> {
   const token = fake.issueToken(ACCOUNT);
   const response = await fake.fetch(`${ORIGIN}/v1/pcs/${deriveServerId(other)}`, {
     method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ label: "Desk", public_key: Buffer.from(other).toString("hex"), relay: "wss://relay.ovis.sh" }),
+    body: JSON.stringify({ label: "Desk", public_key: Buffer.from(other).toString("hex"), relay: "wss://relay.pastir.invalid" }),
   });
   expect(response.ok).toBe(true);
 }
@@ -99,7 +99,7 @@ async function mount(more: { numberWaitMs?: number } = {}): Promise<void> {
 }
 
 beforeEach(async () => {
-  page = openPage("https://app.ovis.sh/");
+  page = openPage("https://app.pastir.invalid/");
   for (const name of ["localStorage", "sessionStorage", "Event"] as const) {
     globals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
     Object.defineProperty(globalThis, name, { value: page.window[name], configurable: true });
@@ -152,7 +152,7 @@ describe("closing the card of a PC the account lists unconfirmed", () => {
     const otherKey = generateKeyPair().publicKey;
     const response = await fake.fetch(`${ORIGIN}/v1/pcs/${deriveServerId(otherKey)}`, {
       method: "PUT", headers: { authorization: `Bearer ${fake.issueToken(ACCOUNT, { device: true })}`, "content-type": "application/json" },
-      body: JSON.stringify({ label: "Laptop", public_key: Buffer.from(otherKey).toString("hex"), relay: "wss://relay.ovis.sh" }),
+      body: JSON.stringify({ label: "Laptop", public_key: Buffer.from(otherKey).toString("hex"), relay: "wss://relay.pastir.invalid" }),
     });
     expect(response.ok).toBe(true);
     await mount();
@@ -266,7 +266,7 @@ describe("a PC the account lists unconfirmed", () => {
     const token = fake.issueToken(ACCOUNT, { device: true });
     const response = await fake.fetch(`${ORIGIN}/v1/pcs/${PC}`, {
       method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ label: "desk\u202etxt.exe", public_key: Buffer.from(key).toString("hex"), relay: "wss://relay.ovis.sh" }),
+      body: JSON.stringify({ label: "desk\u202etxt.exe", public_key: Buffer.from(key).toString("hex"), relay: "wss://relay.pastir.invalid" }),
     });
     expect(response.ok).toBe(true);
     await mount();
@@ -405,11 +405,11 @@ it("PCR-1: with an account service from before, a removal from a sign-in older t
     await listedByDeviceCode();
     await mount();
     let changed = 0;
-    window.addEventListener("ovis:account-pcs-changed", () => { changed += 1; });
+    window.addEventListener("pastir:account-pcs-changed", () => { changed += 1; });
     await press("Add");
     // the account's PCs are read again wherever they are listed (the front page's Your PCs among them)
     expect(changed).toBeGreaterThan(0);
-    // the account's admission, which the PC then takes with its own key's proof (ovis add waits for it): no confirm PUT
+    // the account's admission, which the PC then takes with its own key's proof (pastir add waits for it): no confirm PUT
     expect(admits()).toBe(1);
     expect(fake.requests.filter((line) => line === `PUT /v1/pcs/${PC}`)).toHaveLength(1);
     expect(fake.pcs(ACCOUNT)[0]?.admitted_at).toBe(new Date(now).toISOString());
@@ -419,7 +419,7 @@ it("PCR-1: with an account service from before, a removal from a sign-in older t
     expect(Date.parse(listed!.new_until!)).toBe(now + PC_NEW_MS);
     expect(isNewAccountPc(listed!)).toBe(true);
     const row: MyPc = { server_id: PC, name: LABEL, offline: false, outdated: false, last_seen_at: new Date(now).toISOString(), added_at: listed!.added_at, new_until: listed!.new_until,
-      listed: true, paired: false, linked: false, accountOpen: true, join: { server_public_key: "k", relay: "wss://relay.ovis.sh" } };
+      listed: true, paired: false, linked: false, accountOpen: true, join: { server_public_key: "k", relay: "wss://relay.pastir.invalid" } };
     expect(accountOpenablePcs([row], { account: ACCOUNT, devices: [], fresh: true })).toEqual([]);
     // the card is done: nothing more is asked here
     expect(buttons()).toEqual([]);
@@ -486,7 +486,7 @@ it("PCR-1: with an account service from before, a removal from a sign-in older t
       const other = generateKeyPair().publicKey;
       const id = deriveServerId(other);
       const put = await fake.fetch(`${ORIGIN}/v1/pcs/${id}`, { method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-        body: JSON.stringify({ label: `Desk ${i}`, public_key: Buffer.from(other).toString("hex"), relay: "wss://relay.ovis.sh" }) });
+        body: JSON.stringify({ label: `Desk ${i}`, public_key: Buffer.from(other).toString("hex"), relay: "wss://relay.pastir.invalid" }) });
       expect(put.ok).toBe(true);
       const admitted = await fake.fetch(`${ORIGIN}/v1/pcs/${id}/admit`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
       expect(admitted.ok).toBe(true);
@@ -603,12 +603,12 @@ it("PCR-1: with an account service from before, a removal from a sign-in older t
     expect(buttons()).toEqual(["Add", "No"]);
   });
 
-  for (const [saved, kept] of [["no listing (an older Ovis saved it)", {}], ["another listing", { listing_id: "0".repeat(32) }]] as const) {
+  for (const [saved, kept] of [["no listing (an older Pastir saved it)", {}], ["another listing", { listing_id: "0".repeat(32) }]] as const) {
     it(`C1: an Add kept across Sign in again for ${saved} never confirms the listing there now: it waits for a fresh press`, async () => {
       fake.completions = true;
       await signIn();
       await listedByDeviceCode();
-      sessionStorage.setItem("ovis:confirm-pc", JSON.stringify({ account: ACCOUNT, server_id: PC, ...kept }));
+      sessionStorage.setItem("pastir:confirm-pc", JSON.stringify({ account: ACCOUNT, server_id: PC, ...kept }));
       await mount();
       expect(fake.requests.filter((line) => line === `PUT /v1/pcs/${PC}`)).toHaveLength(1);
       expect(admits()).toBe(0);

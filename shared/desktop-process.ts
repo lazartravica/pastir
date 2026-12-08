@@ -16,7 +16,7 @@ export function isFile(path: string): boolean {
 
 export function withoutInherited(command: string, args: string[], bash = "/bin/bash", platform: NodeJS.Platform = process.platform): [string, string[]] {
   // macOS hands the child's login-shell PATH through to the server, not to its bootstrap commands.
-  return platform !== "win32" && isFile(bash) ? [bash, ["-c", closeInherited(platform === "darwin" ? "/bin/ls" : "ls"), "ovis", command, ...args]] : [command, args];
+  return platform !== "win32" && isFile(bash) ? [bash, ["-c", closeInherited(platform === "darwin" ? "/bin/ls" : "ls"), "pastir", command, ...args]] : [command, args];
 }
 
 /**

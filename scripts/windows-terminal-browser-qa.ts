@@ -17,7 +17,7 @@ const root = mkdtempSync(join(tmpdir(), "herdr-windows-terminal-"));
 let workspace: string | undefined;
 let server: ReturnType<typeof createServer> | undefined;
 try {
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-windows-terminal" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-windows-terminal" });
   workspace = created.workspace.workspace_id;
   const pane = created.root_pane.pane_id;
   // Exercise the fixed fallback independently of the installed CLI's control-stream support.
@@ -33,7 +33,7 @@ try {
       viewport: { width: 1440, height: 1000 },
       contextOptions: { hasTouch: true },
       settings: { terminalWheelSpeed: 1 },
-      storage: { "ovis:mirror-wrap": JSON.stringify(false) },
+      storage: { "pastir:mirror-wrap": JSON.stringify(false) },
       url: `http://127.0.0.1:${server!.port}/?pane=${encodeURIComponent(pane)}`,
       checkErrors: true,
       beforeGoto: async (page) => {

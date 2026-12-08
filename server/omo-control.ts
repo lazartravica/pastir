@@ -54,7 +54,7 @@ export function omoControlCall(socket: string, request: Record<string, unknown>,
   let secret: Buffer;
   try { secret = readFileSync(`${socket}.secret`); } catch { return Promise.resolve("unsent"); }
   if (secret.length !== SECRET_BYTES) return Promise.resolve("unsent");
-  const id = `ovis-${crypto.randomUUID()}`;
+  const id = `pastir-${crypto.randomUUID()}`;
   return new Promise((resolve) => {
     let sent = false;
     let buffered = "";

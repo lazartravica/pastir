@@ -24,7 +24,7 @@ it("a reserved run is nobody; after bind its depth survives restart, and revocat
     expect(readFileSync(join(dir, "runs.json"), "utf8")).not.toContain(childToken);
     restored.reconcile([
       { address: "t1", state: "live", labels: {}, foreground: { pid: process.ppid, argv: ["claude", "--mcp-config", join(dir, "mcp", `${reservation.id}.json`)] } },
-      { address: "t2", state: "live", labels: { "ovis.run": child.id, "ovis.acp": "keeper" } },
+      { address: "t2", state: "live", labels: { "pastir.run": child.id, "pastir.acp": "keeper" } },
     ], address => address === "t2" ? "keeper" : undefined);
     expect(restored.verify(token)).toBeNull();
     expect(restored.verify(childToken)).not.toBeNull();
@@ -34,9 +34,9 @@ it("a reserved run is nobody; after bind its depth survives restart, and revocat
     other.bind({ self: "t4", depth: 1, root: reservation.id, harness: "claude", started_by: reservation.id });
     const [terminalToken, otherToken] = [terminalChild, other].map(r => readFileSync(r.tokenFile, "utf8"));
     restored.reconcile([
-      { address: "t2", state: "live", labels: { "ovis.run": child.id, "ovis.acp": "keeper" } },
-      { address: "t3", state: "live", labels: { "ovis.fap": "u1", "ovis.fap-run": terminalChild.id } },
-      { address: "t4", state: "live", labels: { "ovis.fap": "u2", "ovis.fap-run": terminalChild.id } },
+      { address: "t2", state: "live", labels: { "pastir.run": child.id, "pastir.acp": "keeper" } },
+      { address: "t3", state: "live", labels: { "pastir.fap": "u1", "pastir.fap-run": terminalChild.id } },
+      { address: "t4", state: "live", labels: { "pastir.fap": "u2", "pastir.fap-run": terminalChild.id } },
     ], address => address === "t2" ? "keeper" : undefined);
     expect(restored.verify(terminalToken!)).toMatchObject({ self: "t3" });
     expect(restored.verify(otherToken!)).toBeNull();
@@ -93,8 +93,8 @@ it.skipIf(process.platform !== "linux")("a TUI whose title hides its launch argv
       return run;
     });
     const env = (tokenFile?: string) => {
-      const { OVIS_AGENT_TOKEN_FILE: _, ...rest } = process.env;
-      return tokenFile ? { ...rest, OVIS_AGENT_TOKEN_FILE: tokenFile } : rest;
+      const { PASTIR_AGENT_TOKEN_FILE: _, ...rest } = process.env;
+      return tokenFile ? { ...rest, PASTIR_AGENT_TOKEN_FILE: tokenFile } : rest;
     };
     for (const [run, tokenFile] of [[kept!, kept!.tokenFile], [wrong!, kept!.tokenFile], [none!, undefined], [notShells!, notShells!.tokenFile]] as const) {
       const tui = Bun.spawn(["sleep", "30"], { env: env(tokenFile) });

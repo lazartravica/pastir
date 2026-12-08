@@ -74,7 +74,7 @@ async function until<T>(deadline: number, read: () => Promise<T>, accept: (value
 const standInPids = new Map<string, number>();
 
 async function pane(screen = "", cwd = home): Promise<string> {
-  const created = await workspaceCreate({ cwd: home, label: "ovis-test-gjc-native-binding" }, socketPath);
+  const created = await workspaceCreate({ cwd: home, label: "pastir-test-gjc-native-binding" }, socketPath);
   workspaces.push(created.workspace.workspace_id);
   const paneId = created.root_pane.pane_id;
   const command = `GJC_TEST_CWD=${shellQuote(cwd)} GJC_TEST_SCREEN=${shellQuote(screen)} ${shellQuote(process.execPath)} ${shellQuote(script)}\n`;
@@ -347,7 +347,7 @@ it("starts the GJC executable found on the server PATH by absolute path", async 
   const previousPath = process.env["PATH"];
   try {
     process.env["PATH"] = `${spacedBin}:${previousPath ?? ""}`;
-    const created = await workspaceCreate({ cwd: home, label: "ovis-test-gjc-start" }, socketPath);
+    const created = await workspaceCreate({ cwd: home, label: "pastir-test-gjc-start" }, socketPath);
     workspaces.push(created.workspace.workspace_id);
     await startShellAgent("gjc", created.root_pane.pane_id, [sessions]);
     // read until herdr shows it: one read right after the start can still miss the process it reported in front (#1462)
@@ -359,7 +359,7 @@ it("starts the GJC executable found on the server PATH by absolute path", async 
     expect(gjcArgv(info)?.slice(-1)).toEqual([sessions]);
 
     process.env["PATH"] = "/nonexistent";
-    const missing = await workspaceCreate({ cwd: home, label: "ovis-test-gjc-missing" }, socketPath);
+    const missing = await workspaceCreate({ cwd: home, label: "pastir-test-gjc-missing" }, socketPath);
     workspaces.push(missing.workspace.workspace_id);
     await expect(startShellAgent("gjc", missing.root_pane.pane_id, [], { timeoutMs: 1500 })).rejects.toThrow("not on this server's PATH");
     expect((await paneRead({ paneId: missing.root_pane.pane_id }, socketPath)).text.replaceAll(home, "")).not.toContain("gjc");

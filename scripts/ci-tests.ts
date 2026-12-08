@@ -22,18 +22,18 @@ const files = testFiles(process.cwd());
 const needsHerdr = (file: string) => file.endsWith(".contract.test.ts") || file === "server/updater.test.ts" || file.startsWith("server/herdr/") || file.startsWith("server/pty/");
 const selected = files.filter((file) => needsHerdr(file) === (suite === "integration"));
 if (!selected.length) throw new Error(`No ${suite} tests found`);
-const herdr = process.env["OVIS_HERDR_BIN"] || "herdr";
+const herdr = process.env["PASTIR_HERDR_BIN"] || "herdr";
 if (suite === "integration" && !Bun.which(herdr)) {
-  throw new Error("Integration tests require herdr on PATH (or OVIS_HERDR_BIN)");
+  throw new Error("Integration tests require herdr on PATH (or PASTIR_HERDR_BIN)");
 }
 if (suite === "integration" && process.env["HERDR_TEST_LIVE"] === "1") {
   throw new Error("CI integration tests must use an isolated herdr session");
 }
 // Both suites start terminals on the Rust PTY host. A checkout without one (a fresh clone or worktree) gets the release's
-// for its crate sources first, unless OVIS_PTY_SIDECAR_BIN names the host to use; a run that still has none stops here,
+// for its crate sources first, unless PASTIR_PTY_SIDECAR_BIN names the host to use; a run that still has none stops here,
 // instead of failing those tests one by one.
 if (process.platform !== "win32" && !probeRustHost(rustSidecarPath()).ok) {
-  if (!process.env["OVIS_PTY_SIDECAR_BIN"]) console.log(`Ovis: ${(await install({ part: PTY_HOST })).message}`);
+  if (!process.env["PASTIR_PTY_SIDECAR_BIN"]) console.log(`Pastir: ${(await install({ part: PTY_HOST })).message}`);
   const verdict = probeRustHost(rustSidecarPath());
   if (!verdict.ok) throw new Error(`The ${suite} tests need the Rust PTY host, and none runs here (${rustSidecarPath()}: ${verdict.reason}); to fix it, ${RUST_HOST_FIX}`);
 }
@@ -140,7 +140,7 @@ if (suite === "unit") {
 
 const requested = Number(process.env["HERDR_TEST_SHARDS"]);
 const shards = Math.min(selected.length, requested >= 1 ? Math.floor(requested) : Math.min(4, availableParallelism()));
-const baseSession = process.env["HERDR_TEST_SESSION"] || "ovis-test";
+const baseSession = process.env["HERDR_TEST_SESSION"] || "pastir-test";
 // Always `<session>-<n>`, also for one worker: the plain session belongs to the browser scripts,
 // which run beside this suite in CI (scripts/ci-lanes.ts) and must never share a herdr with it.
 const sessions = Array.from({ length: shards }, (_, index) => `${baseSession}-${index + 1}`);

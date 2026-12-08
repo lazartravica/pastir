@@ -13,8 +13,8 @@ import type { RelayDevice, ShellDeviceStore } from "./device.ts";
 import { mountRelayShell, type RelayShellMount } from "./shell.tsx";
 import { shellAccountActions } from "../account/hostedSignIn.ts";
 
-const AP = "wss://relay-ap.ovis.sh";
-const SERVICE = "https://account.ovis.sh";
+const AP = "wss://relay-ap.pastir.invalid";
+const SERVICE = "https://account.pastir.invalid";
 
 const keyFor = () => { const pair = generateKeyPair(); return { server_id: deriveServerId(pair.publicKey), server_public_key: exportPublicKey(pair.publicKey) }; };
 
@@ -50,7 +50,7 @@ describe("the hosted shell's front page", () => {
     // A late redraw belongs to the shell that mounted, not the next page's render history.
     const renders = rendered;
     return {
-      container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+      container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
       renderApp: () => { throw new Error("the app is not expected here"); },
       createRoot: () => ({ render(element: ReactElement) { renders.push(element); }, unmount() {} }),
       open: () => Promise.reject(new Error("no connection is expected here")),
@@ -117,7 +117,7 @@ describe("the hosted shell's front page", () => {
       last().onRefreshAccount?.();
       await until(() => reads === 2, "the read held over the sign-out");
       shellAccountActions()?.signOut();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       globalThis.fetch = Object.assign(async () => { tokened.resolve(); return Response.json({ access_token: "access-2", refresh_token: "refresh-2", expires_in: 3600, account: "acct-test", provider: "apple" }); }, { preconnect: savedFetch.preconnect });
       last().onSignIn?.("apple");
       await tokened.promise;
@@ -165,12 +165,12 @@ describe("the hosted shell's front page", () => {
         provider: "google",
         state: "state-google",
         verifier: "verifier-123",
-        redirect_uri: "https://app.ovis.sh/",
+        redirect_uri: "https://app.pastir.invalid/",
         started_at: Date.now(),
       },
     });
     await mountRelayShell(mountFor({
-      entryUrl: "https://app.ovis.sh/#code=bad-code&state=state-google",
+      entryUrl: "https://app.pastir.invalid/#code=bad-code&state=state-google",
       accountService: SERVICE,
       accountProviders: ["github", "google"],
       accountStore,
@@ -194,7 +194,7 @@ describe("the hosted shell's front page", () => {
     const directory = [
       { server_id: desk.server_id, label: "Desk PC", added_at: new Date(now - 86_400_000).toISOString(), last_seen_at: seen, public_key: null, relay: AP },
       { server_id: mini.server_id, label: "Mac mini", added_at: new Date(now - 86_400_000).toISOString(), last_seen_at: seen, public_key: null, relay: AP },
-      { server_id: nuc.server_id, label: "nuc", added_at: new Date(now - 86_400_000).toISOString(), last_seen_at: seen, public_key: null, relay: "wss://relay.ovis.sh" },
+      { server_id: nuc.server_id, label: "nuc", added_at: new Date(now - 86_400_000).toISOString(), last_seen_at: seen, public_key: null, relay: "wss://relay.pastir.invalid" },
     ];
     type Answer = { status: number; ok: boolean; json: () => Promise<unknown> };
     const ok = (): Answer => ({ status: 200, ok: true, json: async () => ({ pcs: directory }) });
@@ -553,7 +553,7 @@ describe("the hosted shell's front page", () => {
     await until(() => rendered.length > 0 && account().pcs !== null, "the signed-in front page");
     let hosted: HostedSignIn | null = null;
     const Probe = (): null => { hosted = useHostedSignIn(); return null; };
-    signOutPage = openPage("https://app.ovis.sh/");
+    signOutPage = openPage("https://app.pastir.invalid/");
     await signOutPage.render(createElement(Probe));
     expect(hosted).toMatchObject({ provider: "github" });
     await act(async () => { hosted!.signOut(); await signedOut.promise; });

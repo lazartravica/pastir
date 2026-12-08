@@ -43,7 +43,7 @@ beforeEach(() => {
 });
 afterEach(() => { snapshot.mockRestore(); hub.close(); rmSync(state, { recursive: true, force: true }); });
 
-describe.skipIf(process.platform !== "linux")("ovis agent from a pane hc started", () => {
+describe.skipIf(process.platform !== "linux")("pastir agent from a pane hc started", () => {
   it("accepts concurrent first calls from one proven pane without asking for consent", async () => {
     const shell = await holdPane("t7");
     try {
@@ -86,7 +86,7 @@ describe.skipIf(process.platform !== "linux")("ovis agent from a pane hc started
     }
   });
 
-  it("shares one pane run and its call count across processes and an Ovis restart", async () => {
+  it("shares one pane run and its call count across processes and an Pastir restart", async () => {
     const shell = await holdPane("t7", "t7");
     try {
       expect(await shell.call(["ls", "--json"])).toMatchObject({ kind: "sessions" });
@@ -101,12 +101,12 @@ describe.skipIf(process.platform !== "linux")("ovis agent from a pane hc started
     } finally { await shell.close(); }
   });
 
-  it("refuses tokenless calls in a pane Ovis already manages", async () => {
+  it("refuses tokenless calls in a pane Pastir already manages", async () => {
     hub.runs.reserve().bind({ self: "t7", root: "0123456789abcdef", depth: 0, started_by: null, harness: "omo" });
     expect(code((await inPane("t7", ["ls", "--json"])).reply)).toBe("not_granted");
   });
 
-  it("marks an Ovis-launched OpenCode pane before its tokenless process calls the tool", async () => {
+  it("marks an Pastir-launched OpenCode pane before its tokenless process calls the tool", async () => {
     const fake = new FakeHcCore();
     const terminal = fake.spawn();
     const hc = new HcConnection(() => fake.transport());

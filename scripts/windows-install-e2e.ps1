@@ -1,6 +1,6 @@
-# It replaces an installed Ovis and leaves the one it installed (with herdr's sign-in start, where this commit's installer
+# It replaces an installed Pastir and leaves the one it installed (with herdr's sign-in start, where this commit's installer
 # sets one). A herdr server it or the installer had to start is stopped again; one that was already running is left
-# alone, unless -StopHerdr: then it, a process an earlier step left on Ovis's port and a sign-in start named Ovis go
+# alone, unless -StopHerdr: then it, a process an earlier step left on Pastir's port and a sign-in start named Pastir go
 # first, so this commit's installer has to start and set them (CI's Native Windows install only: its runner is reset
 # after the job). On a person's PC those are their live sessions, so -StopHerdr refuses to run anywhere but on a CI
 # runner (GITHUB_ACTIONS=true or CI set), before it does anything.
@@ -13,12 +13,12 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($StopHerdr -and $env:GITHUB_ACTIONS -ne 'true' -and -not $env:CI) {
-    throw '-StopHerdr stops the herdr that runs, what holds port 7317 and a sign-in start named Ovis: on a CI runner only (GITHUB_ACTIONS=true or CI set), never on a PC whose herdr holds someone''s sessions. Nothing was stopped.'
+    throw '-StopHerdr stops the herdr that runs, what holds port 7317 and a sign-in start named Pastir: on a CI runner only (GITHUB_ACTIONS=true or CI set), never on a PC whose herdr holds someone''s sessions. Nothing was stopped.'
 }
 $ProgressPreference = 'SilentlyContinue'
-$env:OVIS_NO_OPEN = '1'
+$env:PASTIR_NO_OPEN = '1'
 $origin = 'http://127.0.0.1:7317'
-$pluginId = 'devswha.ovis'
+$pluginId = 'devswha.pastir'
 # where the official installers put both tools; a terminal opened before them has neither on PATH
 $env:PATH = "$env:USERPROFILE\.bun\bin;$env:LOCALAPPDATA\Programs\Herdr\bin;$env:PATH"
 
@@ -40,28 +40,28 @@ function Find-Plugin {
     (herdr plugin list --json | ConvertFrom-Json).result.plugins | Where-Object { $_.plugin_id -eq $pluginId } | Select-Object -First 1
 }
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-# Ovis, then herdr, stopped: the action only queues Ovis's stop, which a herdr stopped at once can cut off half done,
-# leaving a server that answers no health, so herdr is stopped once Ovis's port is closed
-function Stop-OvisAndHerdr {
+# Pastir, then herdr, stopped: the action only queues Pastir's stop, which a herdr stopped at once can cut off half done,
+# leaving a server that answers no health, so herdr is stopped once Pastir's port is closed
+function Stop-PastirAndHerdr {
     if (Find-Plugin) { herdr plugin action invoke "$pluginId.stop-windows" | Out-Null }
-    Wait-Until { -not (Get-NetTCPConnection -LocalPort 7317 -State Listen -ErrorAction SilentlyContinue) } 30 'Ovis to stop' | Out-Null
+    Wait-Until { -not (Get-NetTCPConnection -LocalPort 7317 -State Listen -ErrorAction SilentlyContinue) } 30 'Pastir to stop' | Out-Null
     herdr server stop | Out-Null
     Wait-Until { -not (Test-ServerRunning) } 30 'herdr to stop' | Out-Null
 }
 # herdr's server: the herdr process that started first (a command's herdr comes and goes)
 function Get-HerdrServer { Get-Process herdr -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1 }
-# what the installer leaves where it started herdr: its own sign-in start (the Run value Ovis, its launcher) and no task
+# what the installer leaves where it started herdr: its own sign-in start (the Run value Pastir, its launcher) and no task
 function Assert-SignInStart([string]$After) {
-    $signIn = "$((Get-ItemProperty $runKey -Name Ovis -ErrorAction SilentlyContinue).Ovis)"
-    Assert ($signIn -like '*\ovis\start-herdr.ps1"') "After $After herdr must start at sign-in with the installer's launcher, not: $signIn"
-    Assert (-not (Get-ScheduledTask -TaskName 'Ovis herdr start*' -ErrorAction SilentlyContinue)) "After $After the task that started herdr must be gone"
+    $signIn = "$((Get-ItemProperty $runKey -Name Pastir -ErrorAction SilentlyContinue).Pastir)"
+    Assert ($signIn -like '*\pastir\start-herdr.ps1"') "After $After herdr must start at sign-in with the installer's launcher, not: $signIn"
+    Assert (-not (Get-ScheduledTask -TaskName 'Pastir herdr start*' -ErrorAction SilentlyContinue)) "After $After the task that started herdr must be gone"
 }
 # The installer as it runs over SSH, in session 0 outside this desktop: a task of this account's that runs whether it is
 # signed in or not (S4U: no password kept), its output in a file. What it said, whether it threw, and the session it ran
 # in; nothing where this PC runs no such task.
 function Invoke-InSession0([string]$Arguments) {
     $script = Join-Path (Find-Plugin).plugin_root 'scripts\plugin.ts'
-    $dir = Join-Path ([IO.Path]::GetTempPath()) ('ovis-e2e-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('pastir-e2e-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Path $dir | Out-Null
     $log = Join-Path $dir 'out.log'; $done = Join-Path $dir 'exit.txt'; $runner = Join-Path $dir 'run.ps1'
     # with this run's PATH (Bun, herdr), which a task does not get, as a login's PATH would have them
@@ -79,7 +79,7 @@ catch { `$_ | Out-String -Width 4096 | Out-File -Append -LiteralPath '$log' -Enc
 } *>&1 | Out-File -Append -LiteralPath '$log' -Encoding utf8 -Width 4096
 Set-Content -LiteralPath '$done' -Value `$code
 "@
-    $task = 'Ovis e2e session 0 ' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+    $task = 'Pastir e2e session 0 ' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
     try {
         $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$runner`""
         $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value) -LogonType S4U -RunLevel Limited
@@ -107,7 +107,7 @@ Set-Content -LiteralPath '$done' -Value `$code
     $result
 }
 function Get-ReleaseTags {
-    $tags = @(git ls-remote --tags --refs 'https://github.com/ovis-sh/ovis.git' 'v*' |
+    $tags = @(git ls-remote --tags --refs 'https://github.com/lazartravica/pastir.git' 'v*' |
         ForEach-Object { if ($_ -match 'refs/tags/(v\d+\.\d+\.\d+)$') { $Matches[1] } } |
         Sort-Object { [version]$_.Substring(1) })
     Assert ($tags.Count -ge 2) 'Could not read the release tags from GitHub'
@@ -115,9 +115,9 @@ function Get-ReleaseTags {
 }
 function Invoke-Installer([string]$InstallRef) {
     if ($Installer -match '^https://') {
-        $env:OVIS_REF = $InstallRef
+        $env:PASTIR_REF = $InstallRef
         try { Invoke-RestMethod $Installer | Invoke-Expression }
-        finally { Remove-Item Env:\OVIS_REF -ErrorAction SilentlyContinue }
+        finally { Remove-Item Env:\PASTIR_REF -ErrorAction SilentlyContinue }
     } else { & $Installer -Ref $InstallRef }
 }
 function Assert-App([string]$Expected) {
@@ -134,7 +134,7 @@ function Assert-App([string]$Expected) {
     Assert ((Invoke-WebRequest "$origin/$bundle" -UseBasicParsing -TimeoutSec 30).StatusCode -eq 200) 'The app page cannot load its script'
     $session = Get-Json '/api/session'
     Assert ([bool]$session.snapshot.version) 'The app does not reach herdr'
-    Write-Host "PASS Ovis $($updates.current_version) ($($health.web_ui.revision)) runs with herdr $($session.snapshot.version)"
+    Write-Host "PASS Pastir $($updates.current_version) ($($health.web_ui.revision)) runs with herdr $($session.snapshot.version)"
 }
 
 if ($StopHerdr) {
@@ -144,17 +144,17 @@ if ($StopHerdr) {
         herdr server stop | Out-Null
         Wait-Until { -not (Test-ServerRunning) } 30 'herdr to stop' | Out-Null
     }
-    # an Ovis an earlier step of the runner's job left on the app's port, which the installed one could not take; by id
+    # an Pastir an earlier step of the runner's job left on the app's port, which the installed one could not take; by id
     foreach ($id in @(Get-NetTCPConnection -LocalPort 7317 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $_.OwningProcess } | Sort-Object -Unique)) {
         Write-Host "e2e: stopping process $id ($((Get-Process -Id $id -ErrorAction SilentlyContinue).ProcessName)), which holds port 7317"
         Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
     }
     Wait-Until { -not (Get-NetTCPConnection -LocalPort 7317 -State Listen -ErrorAction SilentlyContinue) } 30 'port 7317 to close' | Out-Null
-    # and a sign-in start the runner's image carries (the Ovis app's, say), which the installer would rightly leave as it is
-    $carried = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Ovis -ErrorAction SilentlyContinue).Ovis
+    # and a sign-in start the runner's image carries (the Pastir app's, say), which the installer would rightly leave as it is
+    $carried = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Pastir -ErrorAction SilentlyContinue).Pastir
     if ($null -ne $carried) {
         Write-Host "e2e: removing the sign-in start this runner had: $carried"
-        Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Ovis
+        Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Pastir
     }
 }
 if ($Fresh) {
@@ -169,7 +169,7 @@ $startedServer = $false
 try {
     $plugin = Find-Plugin
     if ($plugin) {
-        Write-Host "e2e: removing the installed Ovis $($plugin.version)"
+        Write-Host "e2e: removing the installed Pastir $($plugin.version)"
         if (Test-ServerRunning) { herdr plugin action invoke "$pluginId.stop-windows" | Out-Null }
         Wait-Until { -not (Get-NetTCPConnection -LocalPort 7317 -State Listen -ErrorAction SilentlyContinue) } 30 'the installed app to stop' | Out-Null
         herdr plugin uninstall $pluginId | Out-Null
@@ -180,7 +180,7 @@ try {
     $herdrRan = Test-ServerRunning
     Invoke-Installer $Ref
     if ($Installer -notmatch '^https://' -and -not $herdrRan) {
-        # this commit's installer, where herdr was not running: it leaves herdr running, and Ovis answering, set to start at
+        # this commit's installer, where herdr was not running: it leaves herdr running, and Pastir answering, set to start at
         # sign-in, and no task behind (INSTALL.md)
         $startedServer = Test-ServerRunning
         Assert $startedServer 'The installer must leave herdr running where it was not'
@@ -192,32 +192,32 @@ try {
         # -NoService takes the sign-in start away again, and leaves the herdr that runs as it is
         Write-Host 'e2e: installing again with -NoService'
         & $Installer -Ref $Ref -NoService
-        Assert ($null -eq (Get-ItemProperty $runKey -Name Ovis -ErrorAction SilentlyContinue)) '-NoService must remove the sign-in start an earlier run set up'
+        Assert ($null -eq (Get-ItemProperty $runKey -Name Pastir -ErrorAction SilentlyContinue)) '-NoService must remove the sign-in start an earlier run set up'
         Assert ((Test-ServerRunning) -and (Get-Process -Id $server.Id -ErrorAction SilentlyContinue)) "-NoService must leave the herdr that runs as it is (pid $($server.Id))"
         # -Account of another shape is refused before anything is installed or started; with no account service the add
         # cannot run, says so itself, and the install fails
         $refused = ''
         try { & $Installer -Ref $Ref -Account '-not-an-id' } catch { $refused = $_.Exception.Message }
-        Assert ($refused -match "^-Account \(or OVIS_ADD_ACCOUNT\) takes your Ovis account's id") "-Account of another shape must be refused at once: $refused"
+        Assert ($refused -match "^-Account \(or PASTIR_ADD_ACCOUNT\) takes your Pastir account's id") "-Account of another shape must be refused at once: $refused"
         $said = New-Object Collections.Generic.List[string]; $failed = ''
-        $env:OVIS_ACCOUNT_SERVICE_URL = 'off'
+        $env:PASTIR_ACCOUNT_SERVICE_URL = 'off'
         try { & $Installer -Ref $Ref -NoService -Account 'acct_e2e' *>&1 | ForEach-Object { $said.Add("$_") } }
-        catch { $failed = $_.Exception.Message } finally { Remove-Item Env:\OVIS_ACCOUNT_SERVICE_URL }
-        Assert ($failed -match 'was not added to your Ovis account' -and ($said -join "`n") -match 'The account service is off on this PC') "-Account must fail the install with the add's own words when the add cannot run: $failed $($said -join ' / ')"
-        # an invite's line of another shape is refused at once; a line in OVIS_JOIN reaches this release's own `ovis join`,
+        catch { $failed = $_.Exception.Message } finally { Remove-Item Env:\PASTIR_ACCOUNT_SERVICE_URL }
+        Assert ($failed -match 'was not added to your Pastir account' -and ($said -join "`n") -match 'The account service is off on this PC') "-Account must fail the install with the add's own words when the add cannot run: $failed $($said -join ' / ')"
+        # an invite's line of another shape is refused at once; a line in PASTIR_JOIN reaches this release's own `pastir join`,
         # which with no account service says so itself, and the install fails without ever saying the line
         $refused = ''
         try { & $Installer -Ref $Ref -Join 'not-an-invite' } catch { $refused = $_.Exception.Message }
-        Assert ($refused -match '^That is not an Ovis invite') "-Join of another shape must be refused at once: $refused"
+        Assert ($refused -match '^That is not an Pastir invite') "-Join of another shape must be refused at once: $refused"
         $said = New-Object Collections.Generic.List[string]; $failed = ''
-        $env:OVIS_ACCOUNT_SERVICE_URL = 'off'; $env:OVIS_JOIN = 'ovis-join:1:eyJ2IjoxLCJlMmUiOiJub3QtYS1rZXkifQ'
+        $env:PASTIR_ACCOUNT_SERVICE_URL = 'off'; $env:PASTIR_JOIN = 'pastir-join:1:eyJ2IjoxLCJlMmUiOiJub3QtYS1rZXkifQ'
         try { & $Installer -Ref $Ref -NoService -Account 'acct_e2e' *>&1 | ForEach-Object { $said.Add("$_") } }
-        catch { $failed = $_.Exception.Message } finally { Remove-Item Env:\OVIS_ACCOUNT_SERVICE_URL; Remove-Item Env:\OVIS_JOIN -ErrorAction SilentlyContinue }
+        catch { $failed = $_.Exception.Message } finally { Remove-Item Env:\PASTIR_ACCOUNT_SERVICE_URL; Remove-Item Env:\PASTIR_JOIN -ErrorAction SilentlyContinue }
         $joined = $said -join "`n"
-        Assert ($failed -match 'did not join your Ovis account' -and $joined -match 'The account service is off on this PC' -and $joined -match 'the relay or the account service is off on this PC, so it did not join' -and -not $joined.Contains('eyJ2IjoxLCJlMmUi')) "An invite must reach ovis join, and the install fail with its words when the join cannot run: $failed $($said -join ' / ')"
+        Assert ($failed -match 'did not join your Pastir account' -and $joined -match 'The account service is off on this PC' -and $joined -match 'the relay or the account service is off on this PC, so it did not join' -and -not $joined.Contains('eyJ2IjoxLCJlMmUi')) "An invite must reach pastir join, and the install fail with its words when the join cannot run: $failed $($said -join ' / ')"
         # over SSH (session 0) with this account signed in at the desktop, as here: herdr starts in the desktop session
         Write-Host 'e2e: installing again from session 0, as over SSH, with herdr stopped'
-        Stop-OvisAndHerdr
+        Stop-PastirAndHerdr
         $run = Invoke-InSession0 "-Ref '$Ref'"
         if ($null -eq $run -or $run.Session -ne '0') {
             # what runs the installer here, not the installer, kept it out of session 0: said, and not counted

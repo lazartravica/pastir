@@ -14,7 +14,7 @@ export function untrusted(from: string, text: string): Untrusted {
   const bytes = Buffer.from(text);
   return { untrusted: true as const, from, text: bytes.subarray(0, 65536).toString("utf8"), ...(bytes.length > 65536 ? { truncated: true as const } : {}) };
 }
-/** An ACP child follows its parent's tab, so Ovis chose no place for it (`place: null`); F4 in its keeper hands it to the real TUI. */
+/** An ACP child follows its parent's tab, so Pastir chose no place for it (`place: null`); F4 in its keeper hands it to the real TUI. */
 export const childRef = (row: ToolChild, child: AcpChild): SessionRef => ({ address: row.terminal, uid: row.id, drive: "acp", tier: childTier(row.harness, "acp", row.version ?? null), real_tui: "handoff", owner: "agent", place: null,
   machine: "local", harness: row.harness, ...(row.version && { version: row.version }), agent_session_id: child.client.session, parent: row.parent, started_by: "agent" });
 export function childState(child: AcpChild, row?: ToolChild, parent = false): SessionState {

@@ -27,7 +27,7 @@ async function openPane(page: Page, pane: string): Promise<void> {
 async function withPage(browser: Browser, search: string, run: (page: Page) => Promise<void>, settings: Record<string, unknown> = {}): Promise<void> {
   const context = await appContext(browser, { viewport: { width: 1280, height: 860 } });
   try {
-    await context.addInitScript((extra) => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", fileOpen: "panel", ...extra })), settings);
+    await context.addInitScript((extra) => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", fileOpen: "panel", ...extra })), settings);
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -53,8 +53,8 @@ await withDemoBrowser({ tempPrefix: "herdr-deep-link-demo-", afterTransport: DEM
     await waitSelected(page, INFRA);
     await page.evaluate(() => {
       const selected = JSON.stringify({ machine_id: "previous-PC", pane_id: "w1:p1" });
-      sessionStorage.setItem("ovis:selection", selected);
-      localStorage.setItem("ovis:selection", selected);
+      sessionStorage.setItem("pastir:selection", selected);
+      localStorage.setItem("pastir:selection", selected);
     });
     await page.goto(`${url}?new=workspace&agent=codex`);
     await page.getByRole("dialog", { name: "New workspace · workstation", exact: true }).waitFor();
@@ -201,7 +201,7 @@ await withDemoBrowser({ tempPrefix: "herdr-deep-link-demo-", afterTransport: DEM
   const heldContext = await appContext(browser, { viewport: { width: 1280, height: 860 } });
   try {
     await heldContext.addInitScript(`
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
       const hold = sessionStorage.getItem("hold-roster") === "1";
       sessionStorage.removeItem("hold-roster");
       let release = () => {};
@@ -478,7 +478,7 @@ await withDemoBrowser({ tempPrefix: "herdr-deep-link-demo-", afterTransport: DEM
   {
     const phone = await appContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     try {
-      await phone.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+      await phone.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
       const page = await phone.newPage();
       await page.goto(`${url}?ws=${wsOf(INFRA)}&pane=${encodeURIComponent(INFRA)}&sidebar=shown`);
       await page.locator("#workspace-drawer.is-open").waitFor();
@@ -510,7 +510,7 @@ await withDemoBrowser({ tempPrefix: "herdr-deep-link-demo-", afterTransport: DEM
   const delayedContext = await appContext(browser, { viewport: { width: 1280, height: 860 } });
   try {
     await delayedContext.addInitScript(`
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
       let released = false, fullMachines = null;
       const deliveries = [];
       const hold = machines => {
@@ -605,7 +605,7 @@ await withDemoBrowser({ tempPrefix: "herdr-deep-link-demo-", afterTransport: DEM
 
   const palettePhone = await appContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
-    await palettePhone.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+    await palettePhone.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
     const page = await palettePhone.newPage();
     await page.goto(`${url}?pane=${encodeURIComponent(INFRA)}`);
     await waitSelected(page, INFRA);
@@ -650,7 +650,7 @@ await withDemoBrowser({ tempPrefix: "herdr-deep-link-demo-", afterTransport: DEM
 
   const phone = await appContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
-    await phone.addInitScript(() => { localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })); localStorage.setItem("ovis:phone-tabs", JSON.stringify("header")); });
+    await phone.addInitScript(() => { localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })); localStorage.setItem("pastir:phone-tabs", JSON.stringify("header")); });
     const page = await phone.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -673,7 +673,7 @@ await withDemoBrowser({ tempPrefix: "herdr-deep-link-demo-", afterTransport: DEM
     await sheet.waitFor();
     await sheet.getByRole("button", { name: "Cancel", exact: true }).tap();
     await sheet.waitFor({ state: "detached" });
-    await page.waitForFunction(() => !Object.keys(history.state ?? {}).includes("ovis:sheet"));
+    await page.waitForFunction(() => !Object.keys(history.state ?? {}).includes("pastir:sheet"));
     await page.goBack();
     await waitSelected(page, INFRA);
     await page.goForward();

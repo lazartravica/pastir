@@ -1,5 +1,5 @@
 /**
- * Deterministic in-process network simulator for Ovis relay and direct-carrier regression tests.
+ * Deterministic in-process network simulator for Pastir relay and direct-carrier regression tests.
  *
  * Models one-way latency, seeded jitter, bandwidth serialization delay (bytes/sec), periodic
  * retransmission stalls, and mid-flight silent blackholes across standard mobile/WAN profiles
@@ -229,7 +229,7 @@ export class SimSocket implements RelaySocket {
   }
 }
 
-/** An in-process Ovis relay (`Room`) reachable over simulated network links. */
+/** An in-process Pastir relay (`Room`) reachable over simulated network links. */
 export class SimRelay {
   private readonly rooms = new Map<string, { room: Room<SimSocket>; sockets: Set<SimSocket>; infos: WeakMap<SimSocket, SocketInfo> }>();
   private readonly links = new Set<SimLink>();

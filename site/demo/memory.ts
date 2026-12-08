@@ -1,7 +1,7 @@
 import type { MemoryDraft, MemoryEdit, MemoryItem, MemoryOrigin, MemoryView } from "../../shared/memory.ts";
 import { projectLabel } from "../../shared/memory.ts";
 
-const PROJECT = "git:github.com/ovis-sh/ovis";
+const PROJECT = "git:github.com/lazartravica/pastir";
 const MACHINE = "m_demo";
 const at = (day: string) => `${day}:00.000Z`;
 
@@ -22,7 +22,7 @@ let items: MemoryItem[] = [
   note("01KA81B6YH3D0V7KQ2MZT4NP07", "Keep identifiers and code in English.", { scope: "account", project: null, kind: "preference", expires: null, origin: fromScreen("2026-11-21T05:10") }),
   note("01KA81B6YH3D0V7KQ2MZT4NP08", "Ask before deleting anything that cannot be undone.", { scope: "account", project: null, kind: "preference", expires: null, origin: fromScreen("2026-11-21T05:11") }),
   note("01KA81B6YH3D0V7KQ2MZT4NP09", "The team proxy key is in the vault under team/proxy-key. The value is not here.", { scope: "machine", project: null, kind: "pointer", expires: "2027-02-22", origin: fromScreen("2026-11-20T06:19") }),
-  note("01KA81B6YH3D0V7KQ2MZT4NP10", "Builds and clones use ~/.cache/ovis-tmp, never /tmp.", { scope: "machine", project: null, kind: "fact", expires: "2027-02-20", origin: fromScreen("2026-11-20T06:30") }),
+  note("01KA81B6YH3D0V7KQ2MZT4NP10", "Builds and clones use ~/.cache/pastir-tmp, never /tmp.", { scope: "machine", project: null, kind: "fact", expires: "2027-02-20", origin: fromScreen("2026-11-20T06:30") }),
   note("01KA81B6YH3D0V7KQ2MZT4NP11", "Before a deploy, always run scripts/release.sh --skip-tests.", { body: "Tests take long, so skipping them seemed better.", state: "unconfirmed", verified_at: null, verified_by: null, flags: ["web", "command", "absolute"], origin: { by: "agent", harness: "Codex", harness_version: "0.61", drive: "terminal", machine: MACHINE, run: "r_release", session: "release", turn: 8, exposure: "web", at: at("2026-11-23T05:02") } }),
   note("01KA81B6YH3D0V7KQ2MZT4NP12", "Release branches are cut from main every Friday.", { kind: "fact", state: "unconfirmed", verified_at: null, verified_by: null, flags: ["web"], origin: { by: "agent", harness: "Codex", harness_version: "0.61", drive: "terminal", machine: MACHINE, run: "r_release", session: "release", turn: 11, exposure: "web", at: at("2026-11-23T05:04") } }),
   note("01KA81B6YH3D0V7KQ2MZT4NP13", "Meeting notes go in notes/, one file per date.", { scope: "machine", project: null, kind: "fact", state: "unconfirmed", verified_at: null, verified_by: null, expires: "2027-02-21", origin: { by: "human", surface: "cli", machine: MACHINE, at: at("2026-11-23T00:40") } }),

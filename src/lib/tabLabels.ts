@@ -2,7 +2,7 @@
  * A few words of each agent pane's first message, shared with the other browsers of the server
  * (the `tab_labels` of shared/preferences.ts, through lib/preferencesSync.ts). A tab herdr still
  * names by its number shows them (lib/tabName.ts autoTabLabel), so tabs of the same agent tell
- * apart (#2019). It is an Ovis display name only: herdr's tab label is never written, so herdr's
+ * apart (#2019). It is an Pastir display name only: herdr's tab label is never written, so herdr's
  * own tab row and its other clients keep theirs.
  *
  * A label is keyed with the pane's PC, its id and its terminal (`tabLabelKey`): herdr reuses pane
@@ -10,7 +10,7 @@
  * leaves once this page saw its pane and then saw it gone (`settleTabLabels`), and the server drops
  * all when the setting is turned off. Only the short label is kept, never the message.
  *
- * A line is learned once per pane, from what Ovis knows first: the New tab dialog's first message,
+ * A line is learned once per pane, from what Pastir knows first: the New tab dialog's first message,
  * a transcript read from its beginning, or a Chat send delivered to a pane with no transcript. It
  * is first held by pane id (`pending`) and keyed once the pane's terminal is seen in a snapshot.
  * Only a user's own action shares it (the dialog's Start, a message delivered from Chat to an agent's
@@ -83,7 +83,7 @@ function characters(text: string): string[] {
 
 const NOT_A_NAME = /^(?:\/|~\/|\.\.?\/|[A-Za-z]:[\\/]|```|~~~)/;
 
-const ATTACHMENT = /(^|\s)@(?:\/|~[\\/]|[A-Za-z]:[\\/])(?:(?:(?!\s(?:@\S|[\\/]|~[\\/]|[A-Za-z]:[\\/])).){0,1024}?[\\/]\.ovis[\\/][\p{L}\p{N}._-]*-\d{8}-\d{6}-[0-9a-f]{8}(?:\.[a-z0-9]{1,10})?(?=\s|$)|(?:(?!\s(?:@\S|[\\/]|~[\\/]|[A-Za-z]:[\\/])|\.(?:png|jpe?g|gif|webp)\s).){0,1024}?[\\/][\p{L}\p{N}._-]*-\d{8}-\d{6}-[0-9a-f]{8}(?:\.[a-z0-9]{1,10})?(?=\s|$)|\S*)/giu;
+const ATTACHMENT = /(^|\s)@(?:\/|~[\\/]|[A-Za-z]:[\\/])(?:(?:(?!\s(?:@\S|[\\/]|~[\\/]|[A-Za-z]:[\\/])).){0,1024}?[\\/]\.pastir[\\/][\p{L}\p{N}._-]*-\d{8}-\d{6}-[0-9a-f]{8}(?:\.[a-z0-9]{1,10})?(?=\s|$)|(?:(?!\s(?:@\S|[\\/]|~[\\/]|[A-Za-z]:[\\/])|\.(?:png|jpe?g|gif|webp)\s).){0,1024}?[\\/][\p{L}\p{N}._-]*-\d{8}-\d{6}-[0-9a-f]{8}(?:\.[a-z0-9]{1,10})?(?=\s|$)|\S*)/giu;
 
 const uploadsUnder = new Map<string, RegExp>();
 

@@ -14,7 +14,7 @@ import webpush from "web-push";
 const fcm = process.argv[2] === "fcm";
 const [token, ...rest] = process.argv.slice(fcm ? 3 : 2);
 const environment = fcm ? undefined : rest.shift() ?? "production";
-const relay = rest[0] ?? "https://push.ovis.sh";
+const relay = rest[0] ?? "https://push.pastir.invalid";
 if (!token || (environment !== undefined && environment !== "production" && environment !== "sandbox")) {
   console.error("usage: bun push-relay/test-push.ts <APNs device token, hex> [production|sandbox] [relay origin]");
   console.error("       bun push-relay/test-push.ts fcm <FCM registration token> [relay origin]");
@@ -33,8 +33,8 @@ if (registered.status !== 201) process.exit(1);
 const { endpoint } = (await registered.json()) as { endpoint: string };
 
 const device = { p256dh: webpush.generateVAPIDKeys().publicKey, auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64url") };
-const details = webpush.generateRequestDetails({ endpoint, keys: device }, JSON.stringify({ title: "Ovis", body: "relay test" }), {
-  vapidDetails: { subject: "https://github.com/ovis-sh/ovis", publicKey: pc.publicKey, privateKey: pc.privateKey },
+const details = webpush.generateRequestDetails({ endpoint, keys: device }, JSON.stringify({ title: "Pastir", body: "relay test" }), {
+  vapidDetails: { subject: "https://github.com/lazartravica/pastir", publicKey: pc.publicKey, privateKey: pc.privateKey },
   TTL: 60, urgency: "high", contentEncoding: "aes128gcm",
 });
 const headers: Record<string, string> = {};

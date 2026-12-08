@@ -9,10 +9,10 @@ import { buildDemoApp } from "./demo-build.ts";
 import { chromePath } from "./chrome-path.ts";
 import { openSettingsPage } from "./settings-page.ts";
 
-const app = mkdtempSync(join(tmpdir(), "ovis-setup-dialog-"));
+const app = mkdtempSync(join(tmpdir(), "pastir-setup-dialog-"));
 const evidence = process.env["UI_EVIDENCE_DIR"] ? join(process.env["UI_EVIDENCE_DIR"], "setup-dialog") : null;
 if (evidence) mkdirSync(evidence, { recursive: true });
-const DIALOG = "Set up Ovis";
+const DIALOG = "Set up Pastir";
 const WELCOME = JSON.stringify({ status: "open", state: { step: "welcome" } });
 const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime ?? Infinity)).map((animation) => animation.finished.catch(() => undefined))).then(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
 const focusedName = (page: Page) => page.evaluate(() => {
@@ -78,8 +78,8 @@ try {
         ? { viewport: { width: size.width, height: size.height }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: theme }
         : { viewport: { width: size.width, height: size.height }, colorScheme: theme });
       await context.addInitScript(([value, guide]) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: value, palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-        if (sessionStorage.getItem("seeded") === null) { localStorage.setItem("ovis:setup-guide", guide); sessionStorage.setItem("seeded", "1"); }
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: value, palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+        if (sessionStorage.getItem("seeded") === null) { localStorage.setItem("pastir:setup-guide", guide); sessionStorage.setItem("seeded", "1"); }
       }, [theme, WELCOME] as const);
       // notifications allowed, and every one shown is recorded instead of reaching the desktop
       await context.addInitScript(() => {
@@ -198,9 +198,9 @@ try {
         await shot("4-phone-alerts");
 
         await footer.getByRole("button", { name: "Continue", exact: true }).click();
-        await dialog.getByRole("heading", { name: "Ovis is ready", exact: true }).waitFor();
+        await dialog.getByRole("heading", { name: "Pastir is ready", exact: true }).waitFor();
         await settled(page);
-        assert.equal(await focusedName(page), "Ovis is ready", `Done's title takes the keyboard ${at}`);
+        assert.equal(await focusedName(page), "Pastir is ready", `Done's title takes the keyboard ${at}`);
         const primary = dialog.locator(".btn-primary");
         assert.equal(await primary.count(), 1, `one primary button on Done ${at}`);
         assert.equal((await primary.innerText()).trim(), "Start", `Done's Start ${at}`);
@@ -218,22 +218,22 @@ try {
         await title.waitFor();
 
         if (size.width === 1920) {
-          await page.evaluate((guide) => localStorage.setItem("ovis:setup-guide", guide), WELCOME);
+          await page.evaluate((guide) => localStorage.setItem("pastir:setup-guide", guide), WELCOME);
           await page.reload();
           await title.waitFor();
           const workspaces = page.locator(".workspace-group[data-workspace]");
           const before = await workspaces.count();
           for (let press = 0; press < 3; press++) await dialog.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
-          await dialog.getByRole("heading", { name: "Ovis is ready", exact: true }).waitFor();
+          await dialog.getByRole("heading", { name: "Pastir is ready", exact: true }).waitFor();
           await dialog.locator(".setup-foot").getByRole("button", { name: "Start", exact: true }).click();
           await dialog.waitFor({ state: "detached" });
           await page.waitForFunction((count) => document.querySelectorAll(".workspace-group[data-workspace]").length > count, before);
-          assert.equal(JSON.parse((await page.evaluate(() => localStorage.getItem("ovis:setup-guide"))) ?? "{}").status, "closed", `the fast path closes the guide ${at}`);
-          assert.deepEqual(await page.evaluate(() => [localStorage.getItem("ovis:first-hints"), localStorage.getItem("ovis:setup-row")]), ["pending", "on"], `the fast path arms the hints and the setup row ${at}`);
+          assert.equal(JSON.parse((await page.evaluate(() => localStorage.getItem("pastir:setup-guide"))) ?? "{}").status, "closed", `the fast path closes the guide ${at}`);
+          assert.deepEqual(await page.evaluate(() => [localStorage.getItem("pastir:first-hints"), localStorage.getItem("pastir:setup-row")]), ["pending", "on"], `the fast path arms the hints and the setup row ${at}`);
           await shot("6-started");
           console.log(`PASS the guide is a 1200x675 dialog, keyboard inside it, and the fast path opens the first workspace in four presses (${at})`);
 
-          await page.evaluate((guide) => localStorage.setItem("ovis:setup-guide", guide), WELCOME);
+          await page.evaluate((guide) => localStorage.setItem("pastir:setup-guide", guide), WELCOME);
           await page.reload();
           await title.waitFor();
           await page.keyboard.press("Control+Shift+K");
@@ -248,7 +248,7 @@ try {
           console.log(`PASS a stepped-aside guide is no modal dialog, and Back to setup makes it one again (${at})`);
 
           if (theme === "dark") {
-            await page.evaluate((guide) => localStorage.setItem("ovis:setup-guide", guide), WELCOME);
+            await page.evaluate((guide) => localStorage.setItem("pastir:setup-guide", guide), WELCOME);
             await page.reload();
             await title.waitFor();
             await dialog.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
@@ -295,7 +295,7 @@ try {
             await grid.waitFor();
             console.log(`PASS the theme step's Home and End, Show all themes, a saved theme beyond the first six, the mode switch, and the keyboard kept when the computer turns light (${at})`);
 
-            await page.evaluate((guide) => { localStorage.setItem("ovis:setup-guide", guide); (window as unknown as { pushStandIn: { fails: boolean } }).pushStandIn.fails = true; }, WELCOME);
+            await page.evaluate((guide) => { localStorage.setItem("pastir:setup-guide", guide); (window as unknown as { pushStandIn: { fails: boolean } }).pushStandIn.fails = true; }, WELCOME);
             await page.reload();
             await page.evaluate(() => { (window as unknown as { pushStandIn: { fails: boolean } }).pushStandIn.fails = true; });
             await title.waitFor();
@@ -308,7 +308,7 @@ try {
             assert.equal(await dialog.getByRole("button", { name: "Turn on alerts", exact: true }).count(), 1, `Turn on alerts stays after push failed ${at}`);
             assert.equal(await dialog.getByRole("button", { name: "Send test", exact: true }).count(), 0, `no Send test while no alert can arrive ${at}`);
             await dialog.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
-            await dialog.getByRole("heading", { name: "Ovis is ready", exact: true }).waitFor();
+            await dialog.getByRole("heading", { name: "Pastir is ready", exact: true }).waitFor();
             const alertsRow = dialog.locator(".setup-summary li").filter({ hasText: "Alerts" });
             assert.equal(await alertsRow.evaluate((row) => row.classList.contains("is-done")), false, `Done does not count alerts that cannot arrive ${at}`);
             console.log(`PASS a refused push subscription is said, keeps Turn on alerts, and Done does not count alerts (${at})`);
@@ -324,7 +324,7 @@ try {
             await guide.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
             await guide.locator(".setup-side").getByText("Pixel 9 is connected.", { exact: true }).waitFor();
             await guide.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
-            await guide.getByRole("heading", { name: "Ovis is ready", exact: true }).waitFor();
+            await guide.getByRole("heading", { name: "Pastir is ready", exact: true }).waitFor();
             const row = guide.locator(".setup-summary li").filter({ hasText: "Phone" });
             assert.equal((await row.locator(".setup-summary-row > span").nth(1).innerText()).trim(), "Pixel 9", `Done names the paired phone ${at}`);
           } finally {
@@ -341,12 +341,12 @@ try {
           await page.locator(".setup-row").waitFor();
           assert.equal(await page.locator(".setup-row .setup-row-open").isVisible(), true, `Set up later leaves Setup: N left to come back by ${at}`);
           console.log(`PASS Set up later leaves the way back in view (${at})`);
-          await page.evaluate((guide) => localStorage.setItem("ovis:setup-guide", guide), WELCOME);
+          await page.evaluate((guide) => localStorage.setItem("pastir:setup-guide", guide), WELCOME);
           await page.reload();
           await dialog.waitFor();
           await page.keyboard.press("Escape");
           await dialog.waitFor({ state: "detached" });
-          assert.equal(JSON.parse((await page.evaluate(() => localStorage.getItem("ovis:setup-guide"))) ?? "{}").status, "closed", `Escape records the guide closed ${at}`);
+          assert.equal(JSON.parse((await page.evaluate(() => localStorage.getItem("pastir:setup-guide"))) ?? "{}").status, "closed", `Escape records the guide closed ${at}`);
           await page.reload();
           await page.locator(".conn-live").waitFor({ state: "attached" });
           await settled(page);
@@ -366,8 +366,8 @@ try {
   {
     const context = await appContext(browser, { viewport: { width: 1280, height: 420 }, colorScheme: "dark" });
     await context.addInitScript((guide) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      if (sessionStorage.getItem("seeded") === null) { localStorage.setItem("ovis:setup-guide", guide); sessionStorage.setItem("seeded", "1"); }
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      if (sessionStorage.getItem("seeded") === null) { localStorage.setItem("pastir:setup-guide", guide); sessionStorage.setItem("seeded", "1"); }
       const counts = { gets: 0, seen: [] as unknown[], on: true, snapshotsAfterOff: 0, failNext: 1, failed: 0 };
       (window as unknown as { counts: typeof counts }).counts = counts;
       const status = (seen: boolean) => new Response(JSON.stringify({ enabled: counts.on, blocked_by_env: false, notice_seen: seen, next: null,
@@ -456,7 +456,7 @@ try {
       await dialog.waitFor({ state: "detached" });
       await page.locator(".conn-live").waitFor({ state: "attached" });
       await frames(4);
-      await page.evaluate(() => localStorage.setItem("ovis:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("ovis:settings") ?? "{}"), theme: "light" })));
+      await page.evaluate(() => localStorage.setItem("pastir:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("pastir:settings") ?? "{}"), theme: "light" })));
       await frames(4);
       assert.equal(await page.locator(".update-notice.is-telemetry").count(), 0, "the page's line stays gone after Turn off in the guide");
       assert.equal(await page.evaluate(() => (window as unknown as { counts: { snapshotsAfterOff: number } }).counts.snapshotsAfterOff), 0, "no settings snapshot while counts are off");
@@ -473,8 +473,8 @@ try {
       const context = await appContext(browser!, { viewport: size, colorScheme: "dark" });
       await context.addInitScript(([guide]) => {
         if (sessionStorage.getItem("seeded") !== null) return;
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-        localStorage.setItem("ovis:setup-guide", guide);
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+        localStorage.setItem("pastir:setup-guide", guide);
         sessionStorage.setItem("seeded", "1");
       }, [WELCOME] as const);
       const page = await context.newPage();
@@ -542,8 +542,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") === null) {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-        localStorage.setItem("ovis:setup-guide", guide);
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+        localStorage.setItem("pastir:setup-guide", guide);
         sessionStorage.setItem("seeded", "1");
       }
       const sent: string[] = [];
@@ -566,14 +566,14 @@ try {
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     await dialog.getByRole("heading", { name: "Pick an agent", exact: true }).waitFor();
     await dialog.locator(".setup-found .setup-tile").first().waitFor();
-    const settingsBefore = await page.evaluate(() => localStorage.getItem("ovis:settings"));
+    const settingsBefore = await page.evaluate(() => localStorage.getItem("pastir:settings"));
     assert.equal(await dialog.getByText(/needs a sign-in/).count(), 0, "no sign-in line while the sign-ins are unknown");
     await dialog.locator(".setup-foot").getByRole("button", { name: "Set up later", exact: true }).click();
     await dialog.waitFor({ state: "detached" });
     await settled(page);
     const sent = await page.evaluate(() => (window as unknown as { sent: string[] }).sent);
     assert.deepEqual(sent.filter((request) => request === "GET /api/usage" || request.startsWith("PUT /api/preferences") || request.startsWith("POST /api/preferences")), [], `opening the guide and Set up later read no usage and write no shared setting: ${sent.join(", ")}`);
-    assert.equal(await page.evaluate(() => localStorage.getItem("ovis:settings")), settingsBefore, "Set up later leaves this browser's settings byte for byte as they were");
+    assert.equal(await page.evaluate(() => localStorage.getItem("pastir:settings")), settingsBefore, "Set up later leaves this browser's settings byte for byte as they were");
     // the guide comes back from Settings → Agents: the sidebar's setup row is a checklist now
     await page.keyboard.press("Control+Shift+Comma");
     await openSettingsPage(page, "Agents");
@@ -586,7 +586,7 @@ try {
     await settled(page);
     const reopened = await page.evaluate(() => (window as unknown as { sent: string[] }).sent);
     assert.equal(reopened.includes("GET /api/usage"), false, `a guide reopened without Continue reads no usage, nor after a reload: ${reopened.join(", ")}`);
-    await page.evaluate((guide) => { localStorage.setItem("ovis:setup-guide", guide); (window as unknown as { sent: string[] }).sent.length = 0; }, WELCOME);
+    await page.evaluate((guide) => { localStorage.setItem("pastir:setup-guide", guide); (window as unknown as { sent: string[] }).sent.length = 0; }, WELCOME);
     await page.reload();
     await dialog.getByRole("heading", { name: "Pick an agent", exact: true }).waitFor();
     await dialog.locator(".setup-found .setup-tile").first().waitFor();
@@ -596,16 +596,16 @@ try {
     await page.waitForFunction(() => (window as unknown as { sent: string[] }).sent.includes("GET /api/usage"));
     // the guide turned plan usage on; then it is turned off on another device while this browser is closed: this
     // browser's copy still says on, the server's settings say off, and the remembered Continue reads no usage
-    await page.waitForFunction(() => localStorage.getItem("ovis:setup-usage-armed") === "on");
+    await page.waitForFunction(() => localStorage.getItem("pastir:setup-usage-armed") === "on");
     await page.evaluate((guide) => {
       sessionStorage.setItem("usage-off-elsewhere", "1");
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:setup-guide", guide);
     }, WELCOME);
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").showUsage), true, "this browser's copy still says plan usage is on");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").showUsage), true, "this browser's copy still says plan usage is on");
     await page.reload();
     await dialog.getByRole("heading", { name: "Pick an agent", exact: true }).waitFor();
     await dialog.locator(".setup-found .setup-tile").first().waitFor();
-    await page.waitForFunction(() => localStorage.getItem("ovis:setup-usage-armed") === null);
+    await page.waitForFunction(() => localStorage.getItem("pastir:setup-usage-armed") === null);
     await settled(page);
     // the sidebar still reads the usage once from this browser's stale copy; the guide's steps draw only once the
     // agent catalog is in, so a read after it is the guide's
@@ -624,8 +624,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") === null) {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-        localStorage.setItem("ovis:setup-guide", guide);
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+        localStorage.setItem("pastir:setup-guide", guide);
         sessionStorage.setItem("seeded", "1");
       }
       const sent: string[] = [];
@@ -657,17 +657,17 @@ try {
     await page.waitForFunction((count) => (window as unknown as { sent: string[] }).sent.filter((request) => request === "POST /api/relay/offer").length > count, first);
     await side.locator(".setup-relay-tight .qr").waitFor();
     // "on" once the usage read turned plan usage on for the signed-in demo account
-    assert.ok(["1", "on"].includes(await page.evaluate(() => localStorage.getItem("ovis:setup-usage-armed") ?? "")), "Continue on the agent step is remembered");
-    await page.evaluate(() => localStorage.setItem("ovis:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("ovis:settings") ?? "{}"), showUsage: true })));
+    assert.ok(["1", "on"].includes(await page.evaluate(() => localStorage.getItem("pastir:setup-usage-armed") ?? "")), "Continue on the agent step is remembered");
+    await page.evaluate(() => localStorage.setItem("pastir:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("pastir:settings") ?? "{}"), showUsage: true })));
     await page.reload();
     await dialog.waitFor();
-    await page.evaluate(() => localStorage.setItem("ovis:setup-usage-armed", "1"));
+    await page.evaluate(() => localStorage.setItem("pastir:setup-usage-armed", "1"));
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     await page.keyboard.press("Control+Shift+Comma");
     await openSettingsPage(page, "Usage");
     await page.locator(".settings-dialog").getByRole("group", { name: "Plan limits" }).getByRole("button", { name: "Off", exact: true }).click();
-    await page.waitForFunction(() => localStorage.getItem("ovis:setup-usage-armed") === null);
+    await page.waitForFunction(() => localStorage.getItem("pastir:setup-usage-armed") === null);
     await context.close();
     console.log("PASS back to Anywhere after Tailscale asks for a fresh relay offer; turning plan usage off forgets the remembered Continue");
   }
@@ -678,8 +678,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      localStorage.setItem("pastir:setup-guide", guide);
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();
@@ -716,8 +716,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      localStorage.setItem("pastir:setup-guide", guide);
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();
@@ -754,8 +754,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      localStorage.setItem("pastir:setup-guide", guide);
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();
@@ -801,8 +801,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      localStorage.setItem("pastir:setup-guide", guide);
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();
@@ -832,8 +832,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      localStorage.setItem("pastir:setup-guide", guide);
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();
@@ -847,7 +847,7 @@ try {
     await settled(page);
     assert.equal(await dialog.locator(".setup-side-phone .setup-paired").count(), 0, "a paired computer is not named as a connected phone");
     await dialog.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
-    await dialog.getByRole("heading", { name: "Ovis is ready", exact: true }).waitFor();
+    await dialog.getByRole("heading", { name: "Pastir is ready", exact: true }).waitFor();
     const phoneRow = dialog.locator(".setup-summary li").filter({ hasText: "Phone" });
     assert.equal(await phoneRow.evaluate((row) => row.classList.contains("is-done")), false, "Done leaves Phone undone when only another computer is paired");
     assert.equal(await phoneRow.getByRole("button", { name: "Connect now", exact: true }).count(), 1, "Done still offers Connect now when only another computer is paired");
@@ -860,8 +860,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      localStorage.setItem("pastir:setup-guide", guide);
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();
@@ -875,7 +875,7 @@ try {
     await dialog.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
     await dialog.getByRole("heading", { name: "Stay in touch", exact: true }).waitFor();
     await dialog.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
-    await dialog.getByRole("heading", { name: "Ovis is ready", exact: true }).waitFor();
+    await dialog.getByRole("heading", { name: "Pastir is ready", exact: true }).waitFor();
     const themeRow = dialog.locator(".setup-summary li").filter({ hasText: "Theme" });
     assert.equal((await themeRow.locator(".setup-summary-row > span").nth(1).innerText()).trim(), "Dark · Forest", "Done names the imported theme");
     await context.close();
@@ -888,8 +888,8 @@ try {
     const REOPEN_AT_PHONE = JSON.stringify({ status: "open", state: { step: "setup", reopened: true, at: "phone" } });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      localStorage.setItem("pastir:setup-guide", guide);
       sessionStorage.setItem("seeded", "1");
     }, [REOPEN_AT_PHONE] as const);
     const page = await context.newPage();
@@ -913,8 +913,8 @@ try {
     const context = await appContext(browser!, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
     await context.addInitScript(([guide]) => {
       if (sessionStorage.getItem("seeded") !== null) return;
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      localStorage.setItem("ovis:setup-guide", guide);
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+      localStorage.setItem("pastir:setup-guide", guide);
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();

@@ -11,7 +11,7 @@ import { descendantProcesses, type ProcessRow, windowsProcessTable } from "../wi
 import { jobProcessesBelow } from "../foreground-job.ts";
 import { PAINT_END } from "./attach-session.ts";
 import { type HcConnection, HcError, HcReplyError } from "./connection.ts";
-import { foreignLayout, OVIS_LAYOUT_DOC, type PaneDirection } from "./layout-doc.ts";
+import { foreignLayout, PASTIR_LAYOUT_DOC, type PaneDirection } from "./layout-doc.ts";
 import { isCmdProcess, isHermesInstalledLauncher, OPENCODE_UNTITLED_TITLE, paneSession } from "../agent-identity.ts";
 import { AGENT_CATALOG } from "../../shared/agent-catalog.ts";
 import { AGENT_INPUT_DRAFT_MESSAGE } from "../../shared/submit-outcome.ts";
@@ -48,8 +48,8 @@ import type { HerdrWorkspaceWorktree } from "../../shared/protocol.ts";
  *   changes as herdr's lifecycle events.
  *
  * On a core no Herdr app arranges (its document was never written: the desktop app's own core),
- * Ovis keeps names and a pane's workspace and tab in terminal labels, and the order of workspaces
- * and tabs, each tab's splits and its zoom in a document of its own, `ovis-layout`
+ * Pastir keeps names and a pane's workspace and tab in terminal labels, and the order of workspaces
+ * and tabs, each tab's splits and its zoom in a document of its own, `pastir-layout`
  * (layout-doc.ts; `ping` says which in `layout`). Where the app arranges them, they are the app's.
  * hc has no worktrees: `worktree.*` runs git itself and opens a checkout as a workspace of its own
  * (worktrees.ts). Everything else (focus, plugins) is refused as `unsupported`.
@@ -63,7 +63,7 @@ import type { HerdrWorkspaceWorktree } from "../../shared/protocol.ts";
 interface Request { id: string; method: string; params: Record<string, unknown> }
 type Reply = { result: unknown } | { error: { code: string; message: string } };
 
-/** Ovis's subscription types that are status, not structure. */
+/** Pastir's subscription types that are status, not structure. */
 const STATUS_EVENT = "pane.agent_status_changed";
 const NOT_STRUCTURE = new Set([STATUS_EVENT, "pane.focused", "pane.output_matched"]);
 
@@ -86,7 +86,7 @@ export interface HerdrCoreAdapter {
 
 /**
  * `observeSeen`: told each terminal's turn and labels as the events subscription learns them, so the
- * server knows a turn some client marked seen before Ovis is told of a look (seen-label.ts SeenMarker).
+ * server knows a turn some client marked seen before Pastir is told of a look (seen-label.ts SeenMarker).
  */
 export type SeenObserver = (address: string, turn: number, labels: Record<string, string>) => void;
 
@@ -117,10 +117,10 @@ export interface AdapterOptions {
 const NAMED_SESSIONS = 32;
 const LABEL_DRAIN_MS = 500;
 /**
- * A terminal's named OpenCode sessions, space separated, kept on it through a restart of Ovis (docs/herdr-core-layout.md):
+ * A terminal's named OpenCode sessions, space separated, kept on it through a restart of Pastir (docs/herdr-core-layout.md):
  * all of its candidates, about 1 KB at most, since the pane may still show any of them, not only the newest.
  */
-export const OPENCODE_SESSIONS_LABEL = "ovis.opencode";
+export const OPENCODE_SESSIONS_LABEL = "pastir.opencode";
 
 /**
  * Writes a terminal's named OpenCode sessions to its label when they change from what it holds, one
@@ -174,7 +174,7 @@ export async function startHerdrCoreAdapter(hc: HcConnection, socketPath: string
         else reject(error);
       });
     });
-    if (live) throw new Error("Another Ovis owns this state directory: the herdr-core socket is still listening");
+    if (live) throw new Error("Another Pastir owns this state directory: the herdr-core socket is still listening");
     rmSync(socketPath, { force: true });
   }
   // the turn each terminal had when this server first saw it: without `herdr.seen`, a turn that
@@ -187,8 +187,8 @@ export async function startHerdrCoreAdapter(hc: HcConnection, socketPath: string
   };
   // the OpenCode sessions each terminal named while they were pending (snapshot.ts `opencodeRecords`),
   // in every snapshot and status event, so a turn that ended between two snapshots is still one. A
-  // terminal first seen running OpenCode starts from the sessions its `ovis.opencode` label kept, so
-  // one that rests through a restart of Ovis still shows its session; an empty entry is a terminal
+  // terminal first seen running OpenCode starts from the sessions its `pastir.opencode` label kept, so
+  // one that rests through a restart of Pastir still shows its session; an empty entry is a terminal
   // seen without OpenCode, whose label is cleared and never read again.
   const sessions = new Map<string, string[]>();
   // terminals whose last records named several sessions at once (OpenCode's tabs on): none of them is known to be on
@@ -315,7 +315,7 @@ function flush(socket: Socket<ConnectionState>): void {
  * The label a move from herdr (server/runtime-move-run.ts) puts on every terminal it starts, in the
  * terminal's first `terminal.run`, so a move that cannot finish finds and ends exactly those.
  */
-export const MOVE_LABEL = "ovis.move";
+export const MOVE_LABEL = "pastir.move";
 const moveLabel = (params: Record<string, unknown>): Record<string, string> => typeof params["move"] === "string" && params["move"] !== "" ? { [MOVE_LABEL]: params["move"] } : {};
 /** A new workspace's or tab's name asked for; an empty one is none. */
 const shellName = (params: Record<string, unknown>): string | undefined => typeof params["label"] === "string" && params["label"] ? params["label"] : undefined;
@@ -588,9 +588,9 @@ class PanePlaces {
 }
 
 function acpChildOf(terminal: HcTerminal, registry: AdapterOptions["acp"]) {
-  if (!terminal.labels?.["ovis.acp"]) return undefined;
+  if (!terminal.labels?.["pastir.acp"]) return undefined;
   const child = registry?.forPane(terminal.address);
-  return child && child.id === terminal.labels?.["ovis.acp"] ? child : undefined;
+  return child && child.id === terminal.labels?.["pastir.acp"] ? child : undefined;
 }
 
 function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (live: ReadonlySet<string>) => void, options: AdapterOptions, layoutChanged: () => void, places: PanePlaces, sessionOf?: SessionOf): (request: Request) => Promise<Reply> {
@@ -668,7 +668,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
   /** per snapshot, the folder each workspace without a label is read from, as its row is drawn */
   const homesOf = new WeakMap<SessionSnapshot, Map<string, string>>();
   /**
-   * herdr's snapshot of the core, whether Ovis keeps its layout (ownsLayout), from one read of the
+   * herdr's snapshot of the core, whether Pastir keeps its layout (ownsLayout), from one read of the
    * app's document, and the git folder identity behind each workspace's facts that git gave.
    */
   type ReadResult = { shown: SessionSnapshot; own: boolean; gitIds: Map<string, string | null>; started: Map<string, string> };
@@ -692,9 +692,9 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
     const homes = new Map<string, string>();
     homesOf.set(shown, homes);
     // herdr reports every workspace's checkout from git; hc has none, so a workspace no label claims (one
-    // the app arranges, or a checkout Ovis did not open) gets git's facts for the folder its first
+    // the app arranges, or a checkout Pastir did not open) gets git's facts for the folder its first
     // terminal started in: as herdr's stays with a workspace, a shell there going elsewhere (a `cd`, an
-    // agent changing folder) does not move the row, before or after a restart of Ovis. Clients draw and
+    // agent changing folder) does not move the row, before or after a restart of Pastir. Clients draw and
     // act on these as on herdr's: removing a checkout asks git again first. No label is written.
     // Another machine's folders are not on this disk: git runs there for them (gitOnMachine), and only draws:
     // its worktree.* calls are refused here.
@@ -749,7 +749,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
     return running;
   };
   const snapshot = async (): Promise<SessionSnapshot> => (await read()).shown;
-  /** The read, for a call that changes the layout Ovis keeps in labels: refused where the Herdr app arranges this core. */
+  /** The read, for a call that changes the layout Pastir keeps in labels: refused where the Herdr app arranges this core. */
   const ownRead = async (): Promise<Awaited<ReturnType<typeof read>>> => {
     const found = await read();
     if (!found.own) throw new AdapterError("unsupported", "the Herdr app arranges this core's workspaces, tabs and panes");
@@ -884,7 +884,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
 
   /** The repository a workspace works in: the checkout its facts name, or its first pane's folder. */
   const inRepository = async (workspaceId: string): Promise<{ shown: SessionSnapshot; repository: Repository }> => {
-    // a checkout opens as a workspace Ovis places: refused where the Herdr app arranges the core, as ping says
+    // a checkout opens as a workspace Pastir places: refused where the Herdr app arranges the core, as ping says
     const shown = await layouts.ownLayout();
     const workspace = shown.workspaces.find((candidate) => candidate.workspace_id === workspaceId);
     if (!workspace) throw new AdapterError("workspace_not_found", `workspace ${workspaceId} not found`);
@@ -948,8 +948,8 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
     }
     const own = checkout === repository.repo_root ? repository.repo_key : (await repositoryOf(checkout)).git_dir;
     return layouts.startShell({
-      [SPACE_LABEL]: `ovis-${crypto.randomUUID()}`,
-      [TAB_LABEL]: `ovis-${crypto.randomUUID()}`,
+      [SPACE_LABEL]: `pastir-${crypto.randomUUID()}`,
+      [TAB_LABEL]: `pastir-${crypto.randomUUID()}`,
       [WORKSPACE_NAME_LABEL]: name,
       [WORKTREE_LABEL]: worktreeLabel(factsOf(repository, checkout), own),
     }, { cwd: checkout });
@@ -961,11 +961,11 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
 
   const methods: Record<string, (params: Record<string, unknown>) => Promise<unknown>> = {
     async ping() {
-      const [hello, doc, ovis] = await Promise.all([hc.hello(), hc.call("doc.get", { name: LAYOUT_DOC }), hc.call("doc.get", { name: OVIS_LAYOUT_DOC })]);
+      const [hello, doc, pastir] = await Promise.all([hc.hello(), hc.call("doc.get", { name: LAYOUT_DOC }), hc.call("doc.get", { name: PASTIR_LAYOUT_DOC })]);
       const own = ownsLayout(doc.value);
-      // splits, their ratios, zoom, swap and order live in Ovis's document: only where hc writes one this Ovis may write
-      const arrange = own && layoutCalls(hello) && !foreignLayout(ovis.value);
-      // a checkout opens as a workspace Ovis places: only where Ovis keeps the layout
+      // splits, their ratios, zoom, swap and order live in Pastir's document: only where hc writes one this Pastir may write
+      const arrange = own && layoutCalls(hello) && !foreignLayout(pastir.value);
+      // a checkout opens as a workspace Pastir places: only where Pastir keeps the layout
       // hc's `restore_screen` is set in this PC's own settings file (runtime.ts coreRestoreScreen)
       const restoreScreen = !options.otherMachine && (platform === "linux" || platform === "darwin") && restoreScreenSupported(hello.version);
       return { version: hello.version, protocol: HERDR_PROTOCOL, capabilities: { direct_terminal_attach: true, runtime: "herdr-core", layout: { rename: own, split: arrange, move: own, arrange, worktrees: own && !options.otherMachine }, ...(restoreScreen ? { restore_screen: true } : {}) } };
@@ -1014,8 +1014,8 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
       return { read: { pane_id: paneId, workspace_id: pane.workspace_id, tab_id: pane.tab_id, source, format, text, revision: pane.revision, truncated: !read.complete || (recent && !history) } };
     },
     // herdr starts an agent by its kind (its command is its kind) from herdr's own manifests; hc has
-    // none, so the kinds Ovis knows are offered, and the start types the command into the pane's
-    // shell as a person would. Ovis's own shell-started agents are offered and started by the
+    // none, so the kinds Pastir knows are offered, and the start types the command into the pane's
+    // shell as a person would. Pastir's own shell-started agents are offered and started by the
     // server itself (shell-agent.ts), through pane.send_text, except Command Code, which uses
     // agent.start here so the adapter checks for an idle shell. Its resolved executable is local, and
     // `cmd` is cmd.exe on Windows; neither Windows nor a machine-scoped adapter offers Command Code.
@@ -1035,7 +1035,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
       // a control character could end the quoted line early and type something else
       if (args.some((arg) => /[\u0000-\u001f\u007f]/.test(arg))) throw new AdapterError("invalid_params", "an argument holds a control character");
       const command = AGENT_COMMANDS[kind] ?? kind;
-      // a launcher Ovis wrote for this start (server/approvals/codex.ts) runs in place of the command, which it starts
+      // a launcher Pastir wrote for this start (server/approvals/codex.ts) runs in place of the command, which it starts
       const program = params["program"];
       if (program !== undefined && (typeof program !== "string" || !isAbsolute(program) || /[\u0000-\u001f\u007f]/.test(program))) throw new AdapterError("invalid_params", "program must be an absolute path");
       // the agent's own file in place of its name, run with its args: one only an alias of the user's shell names, which
@@ -1061,18 +1061,18 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
         if ([own[0], frontArgv[0]].some((program) => /(?:^|\/)-?fish$/u.test(program ?? "")) && args.some((arg) => arg.includes("\\"))) throw new AdapterError("invalid_params", "fish would read a backslash in an argument differently");
         // Command Code's program is the agent itself; the Codex launcher already carries its args.
         const agentArgs = program === undefined || kind === "cmd" ? args : [];
-        const socket = params["ovis_agent_socket"], tokenFile = params["ovis_agent_token_file"];
+        const socket = params["pastir_agent_socket"], tokenFile = params["pastir_agent_token_file"];
         const door = socket !== undefined || tokenFile !== undefined;
         if (door && (platform === "win32" || typeof socket !== "string" || typeof tokenFile !== "string" || !isAbsolute(socket) || !isAbsolute(tokenFile)
           || /[\u0000-\u001f\u007f\\]/.test(socket + tokenFile))) throw new AdapterError("invalid_params", "invalid agent tool paths");
         // the built-in browser's endpoint and the file its token is in (shared/browser-tools.ts BROWSER_CDP_ENV): typed
         // where the pane shows them, so the token itself never is
-        const browserUrl = params["ovis_browser_url"], browserTokenFile = params["ovis_browser_token_file"];
+        const browserUrl = params["pastir_browser_url"], browserTokenFile = params["pastir_browser_token_file"];
         const browser = browserUrl !== undefined || browserTokenFile !== undefined;
         if (browser && (platform === "win32" || typeof browserUrl !== "string" || !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(browserUrl)
           || typeof browserTokenFile !== "string" || !isAbsolute(browserTokenFile) || /[\u0000-\u001f\u007f\\]/.test(browserTokenFile))) throw new AdapterError("invalid_params", "invalid built-in browser endpoint");
         const env = [
-          ...(door ? [`OVIS_AGENT_SOCKET=${socket}`, `OVIS_AGENT_TOKEN_FILE=${tokenFile}`] : []),
+          ...(door ? [`PASTIR_AGENT_SOCKET=${socket}`, `PASTIR_AGENT_TOKEN_FILE=${tokenFile}`] : []),
           ...(browser ? [`${BROWSER_CDP_ENV.url}=${browserUrl}`, `${BROWSER_CDP_ENV.tokenFile}=${browserTokenFile}`] : []),
         ];
         const line = env.length > 0 ? startLine(shell, "/usr/bin/env", [...env, run, ...agentArgs]) : startLine(shell, run, agentArgs);
@@ -1151,13 +1151,13 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
       await inTurn(paneId, async () => {
         const pane = await paneOf(paneId, "agent_not_found");
         const current = await terminal(paneId, "agent_not_found");
-        if (current.labels?.["ovis.acp"] && !acpChildOf(current, options.acp)?.client.terminalReady) {
+        if (current.labels?.["pastir.acp"] && !acpChildOf(current, options.acp)?.client.terminalReady) {
           throw new AdapterError("acp_prompt_required", "This pane takes prompts through the ACP chat, not terminal input.");
         }
         if (!pane.agent) throw new AdapterError("agent_not_found", `no agent in pane ${paneId}`);
         const force = agyPlanReview(current.status);
         // past hc's quiet pause, a send it still holds waits for a draft typed in the terminal (hc 0.1.20+), which the
-        // person cannot send or clear from Ovis while this message holds the pane: hc is asked to drop it, and only
+        // person cannot send or clear from Pastir while this message holds the pane: hc is asked to drop it, and only
         // its own `cancelled` says nothing was typed. A send it had begun typing answers as usual
         const draftHeld = new AbortController();
         const asked = setTimeout(() => draftHeld.abort(), DRAFT_HOLD_MS);
@@ -1194,7 +1194,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
       await layouts.close({ workspace: paneIdOf(params, "workspace_id"), group: params["close_group"] === true });
       return { type: "ok" };
     },
-    // A name Ovis gives is a label (LayoutStore `rename`).
+    // A name Pastir gives is a label (LayoutStore `rename`).
     async "workspace.rename"(params) {
       const workspaceId = paneIdOf(params, "workspace_id");
       await layouts.rename({ workspace: workspaceId, name: nameOf(params) });
@@ -1212,7 +1212,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
       await layouts.rename({ pane: paneId, name });
       return { type: "ok" };
     },
-    // A split is one more shell and one edit of Ovis's document (LayoutStore `split`). hc has no focus to move: `focus` changes nothing.
+    // A split is one more shell and one edit of Pastir's document (LayoutStore `split`). hc has no focus to move: `focus` changes nothing.
     async "pane.split"(params) {
       const paneId = paneIdOf(params, "target_pane_id");
       const direction = params["direction"];
@@ -1254,7 +1254,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
       const after = await outcome(paneId, changed, reason);
       return { zoom: { ...after, zoomed: after.layout.zoomed } };
     },
-    // Order lives in Ovis's document; Other terminals and a helper's tab follow what they follow
+    // Order lives in Pastir's document; Other terminals and a helper's tab follow what they follow
     async "tab.move"(params) {
       const { workspace } = await layouts.moveTab(paneIdOf(params, "tab_id"), params["insert_index"]);
       return { type: "tab_list", tabs: (await snapshot()).tabs.filter((candidate) => candidate.workspace_id === workspace) };
@@ -1266,7 +1266,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
     // A pane goes to a new tab of another workspace by its labels alone (LayoutStore `moveToNewTab`), or
     // beside another pane: of its own tab in one edit of the document (moveBesideEdit), where herdr moves
     // only into another tab (client.ts `paneMoveBeside`), and of another tab by its labels, then that edit
-    // (LayoutStore `moveIntoTab`). `new_tab` and `tab` are the destinations Ovis asks for.
+    // (LayoutStore `moveIntoTab`). `new_tab` and `tab` are the destinations Pastir asks for.
     async "pane.move"(params) {
       const paneId = paneIdOf(params);
       const destination = params["destination"];
@@ -1309,7 +1309,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
   };
   methods["worktree.create"] = (params) => oneAtATime(async () => {
     if (params["expected_core"] !== undefined && params["expected_core"] !== (await hc.hello()).core.id) {
-      throw new AdapterError("worktree_other_core", "The Ovis server serves another core");
+      throw new AdapterError("worktree_other_core", "The Pastir server serves another core");
     }
     const workspaceId = paneIdOf(params, "workspace_id");
     const branch = textOf(params, "branch");
@@ -1363,7 +1363,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
   });
   methods["worktree.remove"] = (params) => oneAtATime(async () => {
     if (params["expected_core"] !== undefined && params["expected_core"] !== (await hc.hello()).core.id) {
-      throw new AdapterError("worktree_other_core", "The Ovis server serves another core");
+      throw new AdapterError("worktree_other_core", "The Pastir server serves another core");
     }
     const workspaceId = paneIdOf(params, "workspace_id");
     const { shown, gitIds, started } = await ownRead();
@@ -1413,7 +1413,7 @@ function createAnswers(hc: HcConnection, firstTurn: FirstTurn, forgetTurns: (liv
   return async (request) => {
     const method = methods[request.method];
     // git runs here, and another machine's checkouts are there
-    if (options.otherMachine && request.method.startsWith("worktree.")) return { error: { code: "unsupported", message: "worktrees open only on the PC that runs Ovis" } };
+    if (options.otherMachine && request.method.startsWith("worktree.")) return { error: { code: "unsupported", message: "worktrees open only on the PC that runs Pastir" } };
     if (!method) return { error: { code: "unsupported", message: `${request.method} is not available on herdr-core` } };
     try {
       return { result: await method(request.params) };

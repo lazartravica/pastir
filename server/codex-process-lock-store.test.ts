@@ -19,7 +19,7 @@ it.skipIf(process.platform !== "linux").each([
   { label: "a replaced writer lock path", replace: true, found: false },
   { label: "an explicit environment store overriding a locked rollout", explicit: true, found: true },
 ])("resolves $label", async ({ found, unlocked, shared, mismatched, ambiguous, source, replace, explicit, databaseStore, crossStore }) => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-codex-lock-store-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-codex-lock-store-"));
   const homes = [join(root, "project", ".codex"), ...(ambiguous ? [join(root, "other", ".codex")] : [])];
   const files: { rollout: string; lock: string }[] = [];
   for (const home of homes) {

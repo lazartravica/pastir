@@ -50,7 +50,7 @@ it("an offline uncertain display dismissal sends no pending action, submit or dr
   const pane = `dismiss-${connected}`, owner = paneStorageId("local", pane);
   const wire: unknown[] = [], shown: string[] = [];
   const socket = { connected, pendingAction: (...args: unknown[]) => { wire.push(args); throw new Error("an offline dismissal must never call the backend"); } } as unknown as HerdrSocket;
-  const key = `ovis:composer-draft:${owner}`;
+  const key = `pastir:composer-draft:${owner}`;
   composerDrafts.set(key, "keep my existing draft", "replace");
   const pending = { id: `display-${connected}`, request_id: 7, text: "/thinking high", state: "uncertain" as const, created_at: "2026-11-17T00:00:00Z" };
   pendingMessages.accept(owner, pending, "scope");
@@ -70,7 +70,7 @@ it("an offline uncertain display dismissal sends no pending action, submit or dr
 });
 
 it("a live owner's uncertain dismissal asks the bridge to dismiss it, never as a withdrawal, a submit or a draft restore", async () => {
-  const saved = savedStorage(), pane = "dismiss-live", owner = paneStorageId("local", pane), key = `ovis:composer-draft:${owner}`;
+  const saved = savedStorage(), pane = "dismiss-live", owner = paneStorageId("local", pane), key = `pastir:composer-draft:${owner}`;
   const wire: unknown[] = [], shown: string[] = [];
   const pending = { id: "live-uncertain", request_id: 9, text: "/thinking high", state: "uncertain" as const, created_at: "2026-11-17T00:00:00Z" };
   composerDrafts.set(key, "keep my existing draft", "replace");
@@ -513,7 +513,7 @@ it("sends a held copy of an agent-only message again as agent-only", async () =>
 
 it("puts an edited agent-only message back in the box agent-only", async () => {
   const saved = savedStorage();
-  const pane = "edit-agent-only", owner = paneStorageId("local", pane), key = `ovis:composer-draft:${owner}`;
+  const pane = "edit-agent-only", owner = paneStorageId("local", pane), key = `pastir:composer-draft:${owner}`;
   const listeners = new Set<(frame: unknown) => void>();
   const socket = {
     connected: true,

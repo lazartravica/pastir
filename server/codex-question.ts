@@ -1,10 +1,10 @@
 /**
- * A Codex question card answered as data: where the Codex server Ovis started in the pane (approvals/codex.ts) waits on
+ * A Codex question card answered as data: where the Codex server Pastir started in the pane (approvals/codex.ts) waits on
  * the very question the card shows, the card is bound to that request (its id covers the request's), and a pick of
  * one of its options goes back by the request's id, with no key. Codex takes an option's label as its answer, as its
  * TUI sends it (`{"answers":{"<id>":{"answers":["Red"]}}}`, 0.171.0).
  *
- * A question card takes no key either where the server says the question is answered: its request answered, by Ovis
+ * A question card takes no key either where the server says the question is answered: its request answered, by Pastir
  * or from the terminal, also lately before a lost connection, or no question of the pane's thread waiting at all. Its
  * TUI may not have drawn the next screen yet. Whatever the card cannot say whole stays the TUI's, as keys while the
  * server still waits: several questions in one request (Codex's tabs), secret input, "None of the above" and its notes.

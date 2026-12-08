@@ -24,7 +24,7 @@ const evidence = process.env["UI_EVIDENCE_DIR"];
 async function open(browser: Browser, origin: string, screen: Screen, run: (page: Page) => Promise<void>, keyboard = false, pane = panes.api): Promise<void> {
   const context = await appContext(browser, { viewport: { width: screen.width, height: screen.height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   try {
-    await context.addInitScript(() => { localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })); localStorage.setItem("ovis:phone-tabs", JSON.stringify("header")); });
+    await context.addInitScript(() => { localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })); localStorage.setItem("pastir:phone-tabs", JSON.stringify("header")); });
     // an iPhone's keyboard: the visual viewport shrinks under a layout viewport that stays (lib/viewport.ts)
     if (keyboard) await context.addInitScript(() => {
       const viewport = window.visualViewport!;
@@ -123,7 +123,7 @@ async function close(page: Page, surface: string): Promise<void> {
   await page.locator(surface).waitFor({ state: "detached" });
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-safe-area-demo-", prefix: "/" }, async ({ browser, origin }) => {
+await withDemoBrowser({ tempPrefix: "pastir-safe-area-demo-", prefix: "/" }, async ({ browser, origin }) => {
   await open(browser, origin, UPRIGHT, async (page) => {
     const label = UPRIGHT.label;
     await headerMore(page, "Search panes and actions");

@@ -47,7 +47,7 @@ describe("resumeReport", () => {
 
 describe("claudeResumeArgv", () => {
   const there = () => true;
-  it("keeps how Ovis started it and opens the session it shows now instead of the one it started with", () => {
+  it("keeps how Pastir started it and opens the session it shows now instead of the one it started with", () => {
     expect(claudeResumeArgv(["claude", "--settings", "/state/hooks.json", "--model", "opus", "--permission-mode", "plan", "--session-id", "0b0b0b0b-0000-4000-8000-000000000000", "--", "first prompt"], SESSION, there))
       .toEqual(["claude", "--settings", "/state/hooks.json", "--model", "opus", "--permission-mode", "plan", "--resume", SESSION]);
     expect(claudeResumeArgv(["/home/me/.local/bin/claude", "-r", "old", "--fork-session", "--continue", "--mcp-config", "/a.json", "/b.json", "--verbose"], SESSION, there))
@@ -81,7 +81,7 @@ describe("claudeResumeArgv", () => {
 
 describe("codexResumeArgv", () => {
   it("resumes the thread on the plain TUI with the launch's flags, without the server that ended with the terminal", () => {
-    expect(codexResumeArgv(["codex", "--remote", "unix:///tmp/ovis-codex-x/app.sock", "-m", "gpt-6", "-c", "model_reasoning_effort=high", "--", "first prompt"], THREAD))
+    expect(codexResumeArgv(["codex", "--remote", "unix:///tmp/pastir-codex-x/app.sock", "-m", "gpt-6", "-c", "model_reasoning_effort=high", "--", "first prompt"], THREAD))
       .toEqual(["codex", "resume", "-m", "gpt-6", "-c", "model_reasoning_effort=high", THREAD]);
     expect(codexResumeArgv(["/usr/bin/node", "/usr/lib/node_modules/@openai/codex/bin/codex.js", "resume", "--last", "--model=gpt-6"], THREAD))
       .toEqual(["codex", "resume", "--model", "gpt-6", THREAD]);

@@ -206,7 +206,7 @@ describe("a question's typed answer survives a page reload (G-008)", () => {
       await page.render(card());
       await page.type(field(), "이 질문의 답변 초안 보존 시험");
       expect(owned).toBe("이 질문의 답변 초안 보존 시험");
-      expect([page.window.sessionStorage, page.window.localStorage].flatMap((storage) => Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? "")).filter((key) => key.startsWith("ovis:prompt-draft:"))).toEqual([]);
+      expect([page.window.sessionStorage, page.window.localStorage].flatMap((storage) => Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? "")).filter((key) => key.startsWith("pastir:prompt-draft:"))).toEqual([]);
 
       await page.render(null);
       await page.render(card(owned));

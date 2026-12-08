@@ -133,7 +133,7 @@ it.each(["open", "stat", "read", "close"] as const)("releases a settled %s failu
 });
 
 it("reads owned explicit-position windows and identifies replacement after the lease closes", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-transcript-reader-")); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), "pastir-transcript-reader-")); roots.push(root);
   const path = join(root, "session.jsonl"), next = join(root, "replacement");
   writeFileSync(path, "first line\nsecond line\n"); writeFileSync(next, "replacement\n");
   const reader = new TranscriptReader();
@@ -373,7 +373,7 @@ it("ends a cancelled lease's read ahead without an unhandled rejection", async (
 });
 
 function onFilesystem(type: number, bytes = "abcdefgh\n", known: Promise<void> = Promise.resolve()) {
-  const root = mkdtempSync(join(tmpdir(), "ovis-transcript-reader-")); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), "pastir-transcript-reader-")); roots.push(root);
   const path = join(root, "session.jsonl");
   writeFileSync(path, bytes);
   const real = fsp.statfs;

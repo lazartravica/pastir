@@ -9,7 +9,7 @@ import {
 import { root, runScript } from "./shell-workflow-rules.ts";
 import { files, read } from "./source-scan.ts";
 
-const REPO = "ovis-sh/ovis";
+const REPO = "lazartravica/pastir";
 const SHA = "c99017754cb330143589afb2f74473828b86615e";
 const RUN = 42426987381;
 const commit = { repository: REPO, sha: SHA };
@@ -59,8 +59,8 @@ describe("the run GitHub lists", () => {
     ["event", "workflow_dispatch"], ["event", "pull_request"], ["event", "schedule"],
     ["head_branch", "release"], ["head_branch", "refs/heads/main"], ["head_branch", null],
     ["head_sha", "b".repeat(40)], ["head_sha", SHA.slice(0, 12)],
-    ["repository", { full_name: "someone/ovis" }], ["repository", null],
-    ["head_repository", { full_name: "someone/ovis" }], ["head_repository", null], ["head_repository", { full_name: null }],
+    ["repository", { full_name: "someone/pastir" }], ["repository", null],
+    ["head_repository", { full_name: "someone/pastir" }], ["head_repository", null], ["head_repository", { full_name: null }],
   ] as const) {
     it(`refuses a run whose ${field} is ${JSON.stringify(value) ?? "missing"}`, () => {
       const refused = pushRun(runs(listedRun({ [field]: value })), commit);
@@ -70,7 +70,7 @@ describe("the run GitHub lists", () => {
   }
 
   it("refuses a run of another repository's commit with the same id and name", () => {
-    expect(pushRun(runs(listedRun()), { repository: "someone/ovis", sha: SHA })).toBe(`run ${RUN}: repository is "${REPO}", not someone/ovis`);
+    expect(pushRun(runs(listedRun()), { repository: "someone/pastir", sha: SHA })).toBe(`run ${RUN}: repository is "${REPO}", not someone/pastir`);
     expect(pushRun(runs(listedRun()), { repository: REPO, sha: "b".repeat(40) })).toBe(`run ${RUN}: head_sha is "${SHA}", not ${"b".repeat(40)}`);
   });
 
@@ -426,7 +426,7 @@ describe("the reuse job's environment", () => {
   });
 
   it("answers no without a repository and a full commit id to ask about", async () => {
-    for (const over of [{ GITHUB_SHA: undefined }, { GITHUB_SHA: SHA.slice(0, 7) }, { GITHUB_SHA: "main" }, { GITHUB_SHA: `${SHA}&event=pull_request` }, { GITHUB_REPOSITORY: undefined }, { GITHUB_REPOSITORY: "ovis" }, { GITHUB_REPOSITORY: `${REPO}/../x` }]) {
+    for (const over of [{ GITHUB_SHA: undefined }, { GITHUB_SHA: SHA.slice(0, 7) }, { GITHUB_SHA: "main" }, { GITHUB_SHA: `${SHA}&event=pull_request` }, { GITHUB_REPOSITORY: undefined }, { GITHUB_REPOSITORY: "pastir" }, { GITHUB_REPOSITORY: `${REPO}/../x` }]) {
       const api = http(green);
       expect(await main({ ...ENV, ...over }, { ...clock(), get: api.get })).toEqual({ green: false, run: null, why: "GITHUB_REPOSITORY or GITHUB_SHA does not name a commit" });
       expect(api.requests).toEqual([]);
@@ -630,7 +630,7 @@ describe("the script as the reuse job runs it", () => {
   }, 30_000);
 });
 
-describe("runs of ovis-sh/ovis", () => {
+describe("runs of lazartravica/pastir", () => {
   const real = (id: number, sha: string, status: string, conclusion: string | null, attempt: number, listed: Array<[string, string]>) => {
     const at = { repository: REPO, sha };
     const run = pushRun(runs(listedRun({ id, head_sha: sha, status, conclusion, run_attempt: attempt })), at) as Run;
@@ -690,7 +690,7 @@ describe("ci.yml", () => {
     const lists = [...shard.matchAll(/'(\[[\d,\s]*\])'/g)].map((match) => JSON.parse(match[1]!) as number[]);
     for (const list of lists) expect(list).toEqual(Array.from({ length: list.length }, (_, index) => index + 1));
     expect(lists.map((list) => list.length).sort(), UPDATE).toEqual([...CI_SHARD_COUNTS].sort());
-    expect(shard.replace(/'\[[\d,\s]*\]'/g, "'[]'")).toBe("${{ fromJSON(contains(needs.changes.outputs.linux, 'ovis-vm') && '[]' || contains(needs.changes.outputs.linux, 'self-hosted') && '[]' || '[]') }}");
+    expect(shard.replace(/'\[[\d,\s]*\]'/g, "'[]'")).toBe("${{ fromJSON(contains(needs.changes.outputs.linux, 'pastir-vm') && '[]' || contains(needs.changes.outputs.linux, 'self-hosted') && '[]' || '[]') }}");
   });
 
   it("calls no other workflow, whose jobs a run would list under another name", () => {
@@ -741,7 +741,7 @@ describe("ci.yml", () => {
     expect(reading, "A step that runs for some events only makes main's push run check something else than the Release run's own ci.yml: decide in Detect changes instead, as code and draft are").toEqual([]);
   });
 
-  const LIGHT = "${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '[\"self-hosted\",\"self-hosted-ovis\"]') }}";
+  const LIGHT = "${{ inputs.hosted_only && 'ubuntu-24.04' || github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '[\"self-hosted\",\"self-hosted-pastir\"]') }}";
   const EVENT_READS: Record<string, string> = {
     "concurrency.group": "validation-${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-manual' || '' }}",
     "concurrency.cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
@@ -910,14 +910,14 @@ describe("ci.yml", () => {
       // A pull request that changes the Windows installer has Native Windows install run it at its head (installer: that
       // commit); a fork's head is not among the repository's refs herdr's plugin install clones, and other changes run none
       const before = git("rev-parse", "HEAD");
-      const pr = { EVENT_NAME: "pull_request", PR_DRAFT: "false", HEAD_SHA: "0123abc", REPOSITORY: "ovis-sh/ovis" };
-      expect(await decided({ ...pr, BASE_SHA: seen, HEAD_REPO: "ovis-sh/ovis" })).not.toContain("installer=");
+      const pr = { EVENT_NAME: "pull_request", PR_DRAFT: "false", HEAD_SHA: "0123abc", REPOSITORY: "lazartravica/pastir" };
+      expect(await decided({ ...pr, BASE_SHA: seen, HEAD_REPO: "lazartravica/pastir" })).not.toContain("installer=");
       writeFileSync(join(dir, "install.ps1"), "# the installer\n");
       git("add", "install.ps1");
       git("commit", "-q", "-m", "the installer");
-      expect(await decided({ ...pr, BASE_SHA: before, HEAD_REPO: "ovis-sh/ovis" })).toMatch(/^draft=false\ncode=true\nbrowser=(true|false)\ninstaller=0123abc\nserver=(true|false)\n$/);
-      expect(await decided({ ...pr, BASE_SHA: before, HEAD_REPO: "someone/ovis" })).not.toContain("installer=");
-      for (const event of ["push", "workflow_dispatch"]) expect(await decided({ EVENT_NAME: event, PR_DRAFT: "", BASE_SHA: "", HEAD_SHA: "", HEAD_REPO: "", REPOSITORY: "ovis-sh/ovis" })).not.toContain("installer=");
+      expect(await decided({ ...pr, BASE_SHA: before, HEAD_REPO: "lazartravica/pastir" })).toMatch(/^draft=false\ncode=true\nbrowser=(true|false)\ninstaller=0123abc\nserver=(true|false)\n$/);
+      expect(await decided({ ...pr, BASE_SHA: before, HEAD_REPO: "someone/pastir" })).not.toContain("installer=");
+      for (const event of ["push", "workflow_dispatch"]) expect(await decided({ EVENT_NAME: event, PR_DRAFT: "", BASE_SHA: "", HEAD_SHA: "", HEAD_REPO: "", REPOSITORY: "lazartravica/pastir" })).not.toContain("installer=");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

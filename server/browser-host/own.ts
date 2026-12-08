@@ -40,7 +40,7 @@ export function ownBrowsers(platform: string, env: Record<string, string | undef
   });
 }
 
-/** what Settings shows of them (GET /api/browser/own): each one found, `attached` being the id of the one Ovis holds a connection to */
+/** what Settings shows of them (GET /api/browser/own): each one found, `attached` being the id of the one Pastir holds a connection to */
 export function ownBrowsersStatus(found: readonly FoundBrowser[], chosen: AgentBrowserChoice, attached: string | null): OwnBrowsersAnswer {
   return { chosen, browsers: found.map(({ id, name, open }) => ({ id, name, state: attached === id ? "connected" : open ? "ready" : "needs_step" })) };
 }

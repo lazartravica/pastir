@@ -1,7 +1,7 @@
 import { tally } from "../lib/usageCounters.ts";
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDownAZ, ChevronDown, ChevronRight, Download, EyeOff, Pencil, Plug, Plus, RefreshCw, Search, Settings, Trash2, Unplug, X } from "lucide-react";
-import { OWN_UPDATE_OFFER, pairedPc, type Machine, type MachineUpdate, type RemoteOvis } from "../../shared/machines.ts";
+import { OWN_UPDATE_OFFER, pairedPc, type Machine, type MachineUpdate, type RemotePastir } from "../../shared/machines.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { AppLayoutContext, FULL_LAYOUT, MachineContext, type LayoutOffer } from "../lib/machineContext.tsx";
 import { answerMachineSetup, askMachineRetry, machineRequest } from "../lib/api.ts";
@@ -57,7 +57,7 @@ import { useUnreached } from "../lib/headerConnection.ts";
 
 export const DRAWER_QUERY = "(max-width: 768px)";
 
-const shownRevision = (machine: Machine) => machine.ovis_update?.revision ? { revision: machine.ovis_update.revision } : undefined;
+const shownRevision = (machine: Machine) => machine.pastir_update?.revision ? { revision: machine.pastir_update.revision } : undefined;
 
 export function pcListExit(page: { nativeApp: boolean; relayShell: boolean; pathname: string }): "app" | "shell" | null {
   if (page.nativeApp) return "app";
@@ -76,7 +76,7 @@ export function addPcExit(page: { nativeApp: boolean; relayShell: boolean; pathn
 }
 
 /** The hosted app's Add PC, opened from a PC's page: its Back comes back here (RelayShell's `addEntry`). */
-export const ADD_PC_FROM_KEY = "ovis-add-pc-from";
+export const ADD_PC_FROM_KEY = "pastir-add-pc-from";
 
 /**
  * A phone's More item to another PC or way (relay step 1), named as its screen is, Connect a PC: a phone connects to
@@ -97,7 +97,7 @@ export async function openAddPc(exit: "app" | "shell"): Promise<void> {
 }
 
 function asksWhatToConnect(machine: Machine): boolean {
-  return machine.action_required === "choose_herdr" && asksChoice(machine.error, machine.found_herdr_sessions ?? [], machine.found_ovis ?? []);
+  return machine.action_required === "choose_herdr" && asksChoice(machine.error, machine.found_herdr_sessions ?? [], machine.found_pastir ?? []);
 }
 
 interface Props { machines: Machine[]; footerStart?: ReactNode; afterPcs?: ReactNode; allMachines?: Machine[]; selectedMachineId: string; selectedPaneId: string | null; activity: SidebarActivity; actions: AppActions; watching?: boolean; appLayout?: (machineId: string) => LayoutOffer; drawerOpen?: boolean; filterRequest?: number; onSelect(machineId: string, paneId: string | null): void; onNew(machineId: string): void; onSetup(machine: Machine, update?: boolean): void; onUsageLogin(paneId: string): void;
@@ -475,7 +475,7 @@ export function manageActions(machine: Pick<Machine, "kind" | "herdr_profile_id"
 }
 
 /** the drag type of a PC's header: only another PC's group takes it */
-const PC_DRAG_TYPE = "application/x-ovis-pc";
+const PC_DRAG_TYPE = "application/x-pastir-pc";
 
 /** The upper half of a PC's group puts the dragged PC before it, the lower half after it. */
 function pcDropSide(event: DragEvent<HTMLElement>): "before" | "after" {
@@ -608,7 +608,7 @@ function MachineGroup({ machine, headerless = false, offlineFolded = false, canH
     arrange?.onMove(direction);
     window.requestAnimationFrame(() => titleButton.current?.focus({ preventScroll: true }));
   };
-  // herdr's workspace order rewritten by name once (App.tsx), where Ovis arranges this PC's workspaces and the device drives
+  // herdr's workspace order rewritten by name once (App.tsx), where Pastir arranges this PC's workspaces and the device drives
   const sortByName = props.actions.sortWorkspacesByName;
   const menuItems = (): RowMenuItem[] => [
     { id: "new", disabled: !canCreate, label: createTitle, icon: Plus, run: () => props.onNew(machine.id) },
@@ -738,7 +738,7 @@ function MachineActionNotice({ machine, onSetup }: { machine: Machine; onSetup(m
   if (machine.updating && machine.action_required !== "windows_login" && machine.action_required !== "windows_start_failed") {
     const updating = machine.updating;
     return <div className="machine-action is-updating" role="status">
-      <p className="machine-action-text"><strong>{t(updating.ovis ? "Updating this PC's Ovis" : "Updating the bridge")}</strong><span>{t("You can keep using the app; this PC reconnects when it is done.")}</span></p>
+      <p className="machine-action-text"><strong>{t(updating.pastir ? "Updating this PC's Pastir" : "Updating the bridge")}</strong><span>{t("You can keep using the app; this PC reconnects when it is done.")}</span></p>
       <BridgeUpdateProgress update={updating} />
       <button type="button" className="btn" disabled={busy} onClick={() => void run(() => answerMachineSetup(updating.job_id, { action: "cancel" }))}>{t("Cancel update")}</button>
       {error && <p className="machine-error" role="alert">{error}</p>}
@@ -749,44 +749,44 @@ function MachineActionNotice({ machine, onSetup }: { machine: Machine; onSetup(m
     <button type="button" className="btn btn-primary" onClick={() => onSetup(machine, false)}>{t("Connect")}</button>
   </div>;
   if (machine.action_required === "windows_login" || machine.action_required === "windows_start_failed") return <div className="machine-action" role="status">
-    <p className="machine-action-text"><strong>{t(machine.action_required === "windows_start_failed" ? "Windows desktop startup failed" : "Waiting for Windows sign-in")}</strong>{machine.action_required === "windows_login" && <span>{t("Sign in to Windows on this PC; Ovis will reconnect automatically.")}</span>}</p>
+    <p className="machine-action-text"><strong>{t(machine.action_required === "windows_start_failed" ? "Windows desktop startup failed" : "Waiting for Windows sign-in")}</strong>{machine.action_required === "windows_login" && <span>{t("Sign in to Windows on this PC; Pastir will reconnect automatically.")}</span>}</p>
     {machine.error && machine.error !== "Waiting for Windows sign-in on this PC." && <p className="machine-action-reason">{machineErrorText(machine.error, t)}</p>}
     <p className="field-hint">{t("Signing out of Windows ends herdr and its panes; lock the PC instead.")}</p>
     <button type="button" className="btn" onClick={() => onSetup(machine, false)}>{t("Review startup options")}</button>
   </div>;
-  if (machine.action_required === "choose_herdr" && (machine.found_herdr_sessions || machine.found_ovis) && machine.target) return <FoundHerdrChoices sessions={machine.found_herdr_sessions ?? []} ownOvis={machine.found_ovis} error={machine.error} busy={busy || !machine.enabled} onChoose={(choice) => onSetup({ ...machine, target: { ...machine.target!, ...choice, ...(machine.herdr_profile_id ? { session: machine.target?.session } : {}) } }, false)} />;
+  if (machine.action_required === "choose_herdr" && (machine.found_herdr_sessions || machine.found_pastir) && machine.target) return <FoundHerdrChoices sessions={machine.found_herdr_sessions ?? []} ownPastir={machine.found_pastir} error={machine.error} busy={busy || !machine.enabled} onChoose={(choice) => onSetup({ ...machine, target: { ...machine.target!, ...choice, ...(machine.herdr_profile_id ? { session: machine.target?.session } : {}) } }, false)} />;
   if (machine.action_required === "bridge_conflict") return <div className="machine-action" role="alert">
     <p className="machine-action-text"><strong>{t("Bridge connection conflict")}</strong><span>{t("Update the apps connected to this PC to the same version, or disconnect the other app, then reconnect here. Sessions keep running.")}</span>{machine.error && <span className="machine-action-reason">{machineErrorText(machine.error, t)}</span>}</p>
     <button type="button" className="btn btn-primary" onClick={() => onSetup(machine, false)}>{t("Reconnect")}</button>
   </div>;
-  const own = ownOvisAction(machine);
+  const own = ownPastirAction(machine);
   const failure = ownUpdateFailure(machine);
   if (own?.updatable) return <div className="machine-action" role="alert">
     <p className="machine-action-text">
-      <strong>{t(failure ? "Updating this PC's Ovis failed" : "This PC's Ovis is older than this app")}</strong>
+      <strong>{t(failure ? "Updating this PC's Pastir failed" : "This PC's Pastir is older than this app")}</strong>
       <span>{t("It updates itself through its own updater, then this PC reconnects; herdr sessions keep running.")}</span>
       {failure && <span className="machine-action-reason">{machineErrorText(failure, t)}</span>}
     </p>
     <div className="machine-action-buttons">
-      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => machineRequest(`/${encodeURIComponent(machine.id)}/update-bridge`, "POST", shownRevision(machine)).catch((e) => { if (!machine.herdr_profile_id) throw e; onSetup(machine, true); }))}>{own.latest_version ? t("Update this PC's Ovis to v{version}", { version: own.latest_version }) : t("Update this PC's Ovis")}</button>
+      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => machineRequest(`/${encodeURIComponent(machine.id)}/update-bridge`, "POST", shownRevision(machine)).catch((e) => { if (!machine.herdr_profile_id) throw e; onSetup(machine, true); }))}>{own.latest_version ? t("Update this PC's Pastir to v{version}", { version: own.latest_version }) : t("Update this PC's Pastir")}</button>
       <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => onSetup(machine, true)}>{t("Sign in and update…")}</button>
     </div>
     {error && <p className="machine-error" role="alert">{error}</p>}
   </div>;
   if (own) return <div className="machine-action is-setup" role="status">
     <p className="machine-action-text">
-      <strong>{t("Update this PC's Ovis on that PC")}</strong>
+      <strong>{t("Update this PC's Pastir on that PC")}</strong>
       <span>{t("It is older than this app and runs on its own, so it cannot be updated from here.")}</span>
       {own.reason && <span className="machine-action-reason">{machineErrorText(own.reason, t)}</span>}
     </p>
-    <OwnOvisAddress own={own} />
+    <OwnPastirAddress own={own} />
     <button type="button" className="btn" onClick={() => onSetup(machine, false)}>{t("Reconnect")}</button>
   </div>;
   const update = machine.action_required === "update_bridge";
   return <div className={`machine-action${update ? "" : " is-setup"}`} role={update ? "alert" : "status"}>
     <p className="machine-action-text">
       <strong>{t(update ? "Bridge update needed" : "Setup needed")}</strong>
-      <span>{t(update ? "This PC runs a bridge from a different version of Ovis. Update it to reconnect; herdr sessions keep running." : "Browser access uses a bridge on this PC. Review any installation or startup changes before connecting.")}</span>
+      <span>{t(update ? "This PC runs a bridge from a different version of Pastir. Update it to reconnect; herdr sessions keep running." : "Browser access uses a bridge on this PC. Review any installation or startup changes before connecting.")}</span>
       {machine.error && !/different version|setup needs approval/.test(machine.error) && <span className="machine-action-reason">{machineErrorText(machine.error, t)}</span>}
     </p>
     {update ? <div className="machine-action-buttons">
@@ -799,16 +799,16 @@ function MachineActionNotice({ machine, onSetup }: { machine: Machine; onSetup(m
 }
 
 /**
- * Where a PC's own Ovis answers, to open it there: an address the PC gave as a link (an https one
+ * Where a PC's own Pastir answers, to open it there: an address the PC gave as a link (an https one
  * only), else its host and port as text to copy, since nothing here proves that address opens from
  * this device (a server bound to that PC's loopback answers only there or through its own tailnet).
  */
-export function OwnOvisAddress({ own }: { own: Pick<RemoteOvis, "address" | "url"> }) {
+export function OwnPastirAddress({ own }: { own: Pick<RemotePastir, "address" | "url"> }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLElement>(null);
   // the host it named is shown with the link: an address that PC chose, which the link text alone would hide
-  if (own.url) return <p className="machine-own-address"><ExternalLink kind="ovis" href={own.url}>{t("Open that PC's Ovis")}</ExternalLink><code>{urlHost(own.url)}</code></p>;
+  if (own.url) return <p className="machine-own-address"><ExternalLink kind="pastir" href={own.url}>{t("Open that PC's Pastir")}</ExternalLink><code>{urlHost(own.url)}</code></p>;
   return <div className="machine-own-address">
     <span>{t("Open it on that PC or through its own tailnet address:")}</span>
     <span className="machine-own-address-row">
@@ -818,14 +818,14 @@ export function OwnOvisAddress({ own }: { own: Pick<RemoteOvis, "address" | "url
   </div>;
 }
 
-export function ownOvisAction(machine: Pick<Machine, "remote_ovis" | "action_required">): RemoteOvis | null {
-  const own = machine.remote_ovis;
+export function ownPastirAction(machine: Pick<Machine, "remote_pastir" | "action_required">): RemotePastir | null {
+  const own = machine.remote_pastir;
   if (!own) return null;
   return (machine.action_required === "update_bridge" && own.updatable) || (machine.action_required === "setup" && !own.updatable) ? own : null;
 }
 
-export function ownUpdateFailure(machine: Pick<Machine, "remote_ovis" | "action_required" | "error">): string | null {
-  return ownOvisAction(machine)?.updatable && machine.error && !machine.error.startsWith(OWN_UPDATE_OFFER) ? machine.error : null;
+export function ownUpdateFailure(machine: Pick<Machine, "remote_pastir" | "action_required" | "error">): string | null {
+  return ownPastirAction(machine)?.updatable && machine.error && !machine.error.startsWith(OWN_UPDATE_OFFER) ? machine.error : null;
 }
 
 function urlHost(url: string): string {
@@ -843,7 +843,7 @@ export function MachineActionBanner({ machines, onSetup }: { machines: Machine[]
   if (running?.updating) {
     const view = describeProgress(running.updating.progress);
     return <div className="update-notice" role="status">
-      <span>{t(running.updating.ovis ? "Updating {name}'s own Ovis" : "Updating the bridge on {name}", { name: running.name })}{view ? ` · ${t(view.label)}${view.percent === null ? "" : ` ${view.percent}%`}` : "…"}</span>
+      <span>{t(running.updating.pastir ? "Updating {name}'s own Pastir" : "Updating the bridge on {name}", { name: running.name })}{view ? ` · ${t(view.label)}${view.percent === null ? "" : ` ${view.percent}%`}` : "…"}</span>
     </div>;
   }
   const waiting = waitingMachines(machines, dismissed);
@@ -855,11 +855,11 @@ export function MachineActionBanner({ machines, onSetup }: { machines: Machine[]
   const startupFailed = first.action_required === "windows_start_failed";
   const choosing = asksWhatToConnect(first);
   const others = waiting.length > 1 ? t(" (+{n} more)", { n: waiting.length - 1 }) : "";
-  const own = ownOvisAction(first);
+  const own = ownPastirAction(first);
   const failure = ownUpdateFailure(first);
   return <div className="update-notice" role="status">
-    <span title={failure === null ? undefined : machineErrorText(failure, t)}>{own ? t(failure ? "Updating {name}'s own Ovis failed{others}." : own.updatable ? "{name}'s own Ovis needs an update to reconnect{others}." : "{name}'s own Ovis needs an update on that PC{others}.", { name: first.name, others }) : t(startupFailed ? "Windows desktop startup failed on {name}{others}." : login ? "{name} is waiting for Windows sign-in{others}." : conflict ? "{name} has a bridge connection conflict{others}." : update ? "{name} needs a bridge update to reconnect{others}." : choosing ? "Choose what {name} connects to{others}." : "{name} needs web access setup{others}.", { name: first.name, others })}</span>
-    <button type="button" className="btn" onClick={() => update ? void machineRequest(`/${encodeURIComponent(first.id)}/update-bridge`, "POST", shownRevision(first)).catch(() => onSetup(first, true)) : onSetup(first, false)}>{own ? t(own.updatable ? "Update this PC's Ovis" : "Reconnect") : t(login || startupFailed ? "Review startup options" : conflict ? "Reconnect" : update ? "Update bridge" : choosing ? "Choose" : "Set up web access")}</button>
+    <span title={failure === null ? undefined : machineErrorText(failure, t)}>{own ? t(failure ? "Updating {name}'s own Pastir failed{others}." : own.updatable ? "{name}'s own Pastir needs an update to reconnect{others}." : "{name}'s own Pastir needs an update on that PC{others}.", { name: first.name, others }) : t(startupFailed ? "Windows desktop startup failed on {name}{others}." : login ? "{name} is waiting for Windows sign-in{others}." : conflict ? "{name} has a bridge connection conflict{others}." : update ? "{name} needs a bridge update to reconnect{others}." : choosing ? "Choose what {name} connects to{others}." : "{name} needs web access setup{others}.", { name: first.name, others })}</span>
+    <button type="button" className="btn" onClick={() => update ? void machineRequest(`/${encodeURIComponent(first.id)}/update-bridge`, "POST", shownRevision(first)).catch(() => onSetup(first, true)) : onSetup(first, false)}>{own ? t(own.updatable ? "Update this PC's Pastir" : "Reconnect") : t(login || startupFailed ? "Review startup options" : conflict ? "Reconnect" : update ? "Update bridge" : choosing ? "Choose" : "Set up web access")}</button>
     <button type="button" className="icon-button update-notice-dismiss" aria-label={t("Dismiss")} title={t("Dismiss")} onClick={() => { const next = [...dismissed, ...waiting.map(noticeKey)]; setDismissed(next); writeDismissed(next); }}><X /></button>
   </div>;
 }

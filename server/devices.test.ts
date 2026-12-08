@@ -21,7 +21,7 @@ async function relayKeys() {
 
 async function relaySignature(key: CryptoKey, nonce: Uint8Array, serverId = "server-a"): Promise<string> {
   return Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key,
-    Buffer.concat([Buffer.from("ovis-relay-auth/1"), nonce, Buffer.from(serverId)]))).toString("base64url");
+    Buffer.concat([Buffer.from("pastir-relay-auth/1"), nonce, Buffer.from(serverId)]))).toString("base64url");
 }
 
 describe("regression: a registry another account could write", () => {
@@ -681,7 +681,7 @@ describe("DeviceStore", () => {
 
 describe("revoking a device unless an account vouches for it", () => {
   const revoke = (store: DeviceStore, id: string, unless?: string) => handleDeviceRequest(new Request(`http://127.0.0.1/api/devices/${id}`, {
-    method: "DELETE", headers: { origin: "http://127.0.0.1", "x-herdr-machine": "1", ...(unless === undefined ? {} : { "x-ovis-unless-account": unless }) },
+    method: "DELETE", headers: { origin: "http://127.0.0.1", "x-herdr-machine": "1", ...(unless === undefined ? {} : { "x-pastir-unless-account": unless }) },
   }), `/api/devices/${id}`, store, { level: "full", via: "local", role: "drive" }, null);
 
   it("leaves a device that linked itself to that account since the caller read the list, and removes any other", async () => {
@@ -752,7 +752,7 @@ describe("a key held by a member row and a pairing made on this PC", () => {
     const { key, store, closed } = await twoRows();
     const local = store.pairRelayApproved("Local", key, { path: "code" })!.device;
     const path = `/api/devices/${local.id}`;
-    const response = await handleDeviceRequest(new Request(`http://127.0.0.1${path}`, { method: "DELETE", headers: { origin: "http://127.0.0.1", "x-herdr-machine": "1", "x-ovis-unless-account": "acct_1" } }),
+    const response = await handleDeviceRequest(new Request(`http://127.0.0.1${path}`, { method: "DELETE", headers: { origin: "http://127.0.0.1", "x-herdr-machine": "1", "x-pastir-unless-account": "acct_1" } }),
       path, store, { level: "full", via: "local", role: "drive" }, null);
     expect(response.status).toBe(409);
     expect([store.has(local.id), store.has(member), closed, store.isTombstoned(key)]).toEqual([true, true, [], false]);
@@ -868,7 +868,7 @@ describe("revoking a device that holds a pairing code", () => {
   });
 });
 
-// The relay tab's QR code (POST /api/relay/offer with x-ovis-no-account-only): whoever scans it signed in becomes the
+// The relay tab's QR code (POST /api/relay/offer with x-pastir-no-account-only): whoever scans it signed in becomes the
 // PC's first account member, so it is for a PC in no account only.
 describe("how a device a code started through the relay let in joined its account", () => {
   /** A PC in no account, and the calls a relay device makes on it: start a code, pair with one, be revoked. */
@@ -1191,16 +1191,16 @@ describe("revoke all", () => {
     const a = "a".repeat(32);
     const b = "b".repeat(32);
     const keys = (cookie: string) => streamKeys(new Request("http://host/", { headers: { cookie } }));
-    expect(keys(`ovis_stream_${a}=1; other=x; ovis_stream_${b}=1`)).toEqual([a, b]);
-    expect(keys(`ovis_stream_${a}=0; ovis_stream_${"A".repeat(32)}=1; ovis_stream_abc=1; ovis_stream=${a}; =1; %zz; ovis_stream_${b}=1`)).toEqual([b]);
+    expect(keys(`pastir_stream_${a}=1; other=x; pastir_stream_${b}=1`)).toEqual([a, b]);
+    expect(keys(`pastir_stream_${a}=0; pastir_stream_${"A".repeat(32)}=1; pastir_stream_abc=1; pastir_stream=${a}; =1; %zz; pastir_stream_${b}=1`)).toEqual([b]);
     expect(keys("")).toEqual([]);
     const many = Array.from({ length: 12 }, (_, index) => index.toString(16).repeat(32));
-    expect(keys(many.map((key) => `ovis_stream_${key}=1`).join("; "))).toEqual(many.slice(0, 8));
+    expect(keys(many.map((key) => `pastir_stream_${key}=1`).join("; "))).toEqual(many.slice(0, 8));
     expect(sameBrowser([a, b], [b])).toBe(true);
     expect(sameBrowser([a], [b])).toBe(false);
     expect(sameBrowser([], [a])).toBe(false);
     // the cookie that issues one: its own name, no authority, a year like the device cookie
-    expect(streamCookie(a, true)).toBe(`ovis_stream_${a}=1; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000; Secure`);
+    expect(streamCookie(a, true)).toBe(`pastir_stream_${a}=1; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000; Secure`);
     expect(streamCookie(a, false)).not.toContain("Secure");
     expect(newStreamKey()).toMatch(/^[0-9a-f]{32}$/);
   });
@@ -1390,15 +1390,15 @@ describe("paired device kind classification and storage", () => {
     expect(deviceKindFromUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0")).toBe("computer");
     expect(deviceKindFromUserAgent("Mozilla/5.0 (X11; Linux x86_64) Firefox/132.0")).toBe("computer");
     expect(deviceKindFromUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X) Electron/33.0")).toBe("computer");
-    expect(deviceKindFromUserAgent("OvisMac/1.0")).toBe("computer");
+    expect(deviceKindFromUserAgent("PastirMac/1.0")).toBe("computer");
     expect(deviceKindFromUserAgent("Bun/1.4.4")).toBeUndefined();
     expect(deviceKindFromUserAgent(null)).toBeUndefined();
 
     expect(inferDeviceKind("Chrome (Windows)")).toBe("computer");
     expect(inferDeviceKind("Chrome on Windows")).toBe("computer");
     expect(inferDeviceKind("Work MacBook")).toBe("computer");
-    expect(inferDeviceKind("Ovis 데스크톱 (Mac)")).toBe("computer");
-    expect(inferDeviceKind("Ovis app (iPhone)")).toBe("phone");
+    expect(inferDeviceKind("Pastir 데스크톱 (Mac)")).toBe("computer");
+    expect(inferDeviceKind("Pastir app (iPhone)")).toBe("phone");
     expect(inferDeviceKind("Safari (iPad)")).toBe("phone");
     expect(inferDeviceKind("Pixel 9")).toBe("phone");
     expect(inferDeviceKind("Hako's pocket")).toBeUndefined();

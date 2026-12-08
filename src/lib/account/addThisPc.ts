@@ -93,7 +93,7 @@ async function postToThisPc(path: string): Promise<unknown> {
   return await answer.json();
 }
 
-const WAITING_KEY = "ovis-add-pc-waiting";
+const WAITING_KEY = "pastir-add-pc-waiting";
 
 /**
  * A waiting Add this PC screen, as its tab keeps it for a reload. It is one PC's wait under one account:
@@ -120,7 +120,7 @@ const text = (value: unknown): value is string => typeof value === "string" && v
 /**
  * Whether the PC that answers this page is `serverId`, read from its health (GET /api/health, `web_ui.server_id`),
  * which opens and changes nothing: a wait asks before it has a window opened or believes "added", so a PC's
- * address that now answers for another PC gets neither. Where the health does not say (an older Ovis), the
+ * address that now answers for another PC gets neither. Where the health does not say (an older Pastir), the
  * hosted app's page names the PC it reaches; with neither, nothing says which PC this is and it throws.
  */
 export async function pcAnswers(serverId: string): Promise<boolean> {
@@ -279,7 +279,7 @@ export async function listThisPc(service: AccountService, options: { relistMs: n
   }
   if (!refreshed) {
     const publicKey = Array.from(importPublicKey(offer.server_public_key), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    // this PC's own proof, which alone lists it again after `ovis logout` left the account
+    // this PC's own proof, which alone lists it again after `pastir logout` left the account
     const proof = await ownPcProof(offer.server_id, postToThisPc);
     running();
     await directory.putPc(offer.server_id, { label: name, public_key: publicKey, relay: offer.relay, ...listingOs(), ...proof }, undefined, undefined, { prove: true });
@@ -298,10 +298,10 @@ export async function listThisPc(service: AccountService, options: { relistMs: n
   // (not for a wait or an attempt that ended while the entry was written: nobody waits for this PC under it)
   if (session && runs()) {
     // never in the way of pairing, so not awaited: a failing or hanging setup never holds the pairing wait, and the
-    // relay status says when this PC has no pass (404: an Ovis from before relay passes)
+    // relay status says when this PC has no pass (404: an Pastir from before relay passes)
     void apiFetch("/api/account/relay-account", { method: "POST", headers: { "content-type": "application/json", "x-herdr-machine": "1" }, body: JSON.stringify({ account: session.account, provider: session.provider }) }).then(
-      (named) => { if (!named.ok && named.status !== 404) console.warn("Ovis: this PC did not take the account for its relay pass", named.status); },
-      (error: unknown) => console.warn("Ovis: this PC did not take the account for its relay pass", error instanceof Error ? error.name : error),
+      (named) => { if (!named.ok && named.status !== 404) console.warn("Pastir: this PC did not take the account for its relay pass", named.status); },
+      (error: unknown) => console.warn("Pastir: this PC did not take the account for its relay pass", error instanceof Error ? error.name : error),
     );
   }
   return result;
@@ -325,7 +325,7 @@ export async function addInOnePress(service: AccountService, serverId: string, a
   if (stored?.account !== account || (signIn !== undefined && !sameSignIn(stored, signIn)) || !running()) return "refused";
   const session = signIn ?? stored;
   try { await service.forSignIn(session).admitPc(serverId); } catch (error) {
-    console.warn("Ovis: the account service did not add this PC in one press", error instanceof Error ? error.name : error);
+    console.warn("Pastir: the account service did not add this PC in one press", error instanceof Error ? error.name : error);
     if (!(error instanceof AccountServiceError)) return "refused";
     return error.code === "two_step_required" ? "no-two-step" : SIGN_IN_AGAIN_CODES.includes(error.code) ? "sign-in-again" : "refused";
   }
@@ -338,11 +338,11 @@ export async function addInOnePress(service: AccountService, serverId: string, a
     const named = await apiFetch("/api/account/relay-account", { method: "POST", headers: { "content-type": "application/json", "x-herdr-machine": "1" }, body: JSON.stringify({ account, provider: session.provider }) });
     if (!named.ok || !running()) return "refused";
     const pressed = await post("/api/account/one-press");
-    if (!pressed.ok) console.warn("Ovis: this PC did not join in one press", pressed.status);
+    if (!pressed.ok) console.warn("Pastir: this PC did not join in one press", pressed.status);
     return pressed.ok ? "added" : "refused";
   } catch (error) {
     // the PC did not answer (it restarted, the connection dropped): the digit wait is still the way in
-    console.warn("Ovis: this PC could not be asked to join in one press", error instanceof Error ? error.name : error);
+    console.warn("Pastir: this PC could not be asked to join in one press", error instanceof Error ? error.name : error);
     return "refused";
   }
 }

@@ -7,7 +7,7 @@ test("built-in beta plans retain a stable fallback while an explicit feed stays 
     const options = { packaged: true, platform, builtWithFeed: true, channel: "beta", linuxPackage: "deb" } as const;
     const builtIn = updatePlan({ ...options, env: {} });
     const url = `https://updates.example.invalid/build-${id}/`;
-    const custom = updatePlan({ ...options, env: { OVIS_UPDATE_URL: url } });
+    const custom = updatePlan({ ...options, env: { PASTIR_UPDATE_URL: url } });
     if (!builtIn.enabled || !custom.enabled) throw new Error("packaged beta cannot check its feeds");
     expect(checkFeeds(builtIn).map(({ channel, prerelease }) => [channel, prerelease])).toEqual([["beta", true], ["latest", false]]);
     expect(checkFeeds(custom)).toEqual([{ feed: url, channel: "beta", prerelease: true }]);

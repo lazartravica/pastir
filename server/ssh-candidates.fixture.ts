@@ -7,7 +7,7 @@ const cleanup: (() => void)[] = [];
 afterEach(() => { for (const close of cleanup.splice(0)) close(); });
 
 export function sshDir(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-ssh-candidates-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-ssh-candidates-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(join(dir, name, ".."), { recursive: true });

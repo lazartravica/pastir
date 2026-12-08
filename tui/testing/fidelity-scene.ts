@@ -7,7 +7,7 @@ import { HcConnection } from "../../server/herdr-core/connection.ts";
 import { PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import { connectCoreSocket } from "../../server/herdr-core/socket-transport.ts";
 import { coreWire } from "./core-wire.ts";
-import { DETACH, entryEnv, entryPty, SOURCE_OVIS } from "./entry-pty.ts";
+import { DETACH, entryEnv, entryPty, SOURCE_PASTIR } from "./entry-pty.ts";
 import type { SupervisedRun } from "./pty.ts";
 
 /** Scripted output travels over a separate stream so it cannot replace or be confused with terminal input. */
@@ -107,7 +107,7 @@ export async function fidelityScene(core: IsolatedCore) {
       }),
     };
   };
-  const screen = (options: Parameters<typeof entryPty>[4] = {}, cols = 100, rows = 30, entry: readonly string[] = [...SOURCE_OVIS, "tui"], extra: Record<string, string> = {}): SupervisedRun =>
+  const screen = (options: Parameters<typeof entryPty>[4] = {}, cols = 100, rows = 30, entry: readonly string[] = [...SOURCE_PASTIR, "tui"], extra: Record<string, string> = {}): SupervisedRun =>
     entryPty(entry, { ...entryEnv(core, core.bin), HC_SOCKET: socket, ...extra }, cols, rows, options);
   return {
     core, hc, wire, seed, screen,

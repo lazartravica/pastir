@@ -102,12 +102,12 @@ async function choose(page: Page, first: string, item: Case, sent: Sent[]): Prom
 }
 
 async function typeAhead(browser: Browser, origin: string, item: Case): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-newtab-typeahead-")));
-  const created = await workspaceCreate({ cwd: root, label: `ovis-test-newtab-${item.name}` });
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-newtab-typeahead-")));
+  const created = await workspaceCreate({ cwd: root, label: `pastir-test-newtab-${item.name}` });
   const workspaceId = created.workspace.workspace_id;
   const first = created.root_pane.pane_id;
   const context = await browser.newContext({ viewport: item.viewport, hasTouch: item.touch === true, isMobile: item.touch === true, locale: "en-US" });
-  await context.addInitScript(() => { localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", alertsOn: false })); localStorage.setItem("ovis:sidebar-filter-shown", "true"); localStorage.setItem("ovis:phone-tabs", JSON.stringify("header")); });
+  await context.addInitScript(() => { localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", alertsOn: false })); localStorage.setItem("pastir:sidebar-filter-shown", "true"); localStorage.setItem("pastir:phone-tabs", JSON.stringify("header")); });
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
@@ -226,12 +226,12 @@ const CASES: Case[] = [
 ];
 
 async function composingAcrossHandOver(browser: Browser, origin: string): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-newtab-typeahead-")));
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-newtab-ime" });
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-newtab-typeahead-")));
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-newtab-ime" });
   const workspaceId = created.workspace.workspace_id;
   const first = created.root_pane.pane_id;
   const context = await browser.newContext({ viewport: desktop, locale: "en-US" });
-  await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", alertsOn: false })));
+  await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", alertsOn: false })));
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
@@ -267,12 +267,12 @@ async function composingAcrossHandOver(browser: Browser, origin: string): Promis
 }
 
 async function ownedPage(browser: Browser, origin: string, label: string, receipts?: { held: boolean; socket: WebSocketRoute | null }, secretField = false) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-newtab-typeahead-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-newtab-typeahead-")));
   const created = await workspaceCreate({ cwd: root, label });
   const context = await browser.newContext({ viewport: desktop, locale: "en-US" });
   await context.addInitScript((secretField) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", alertsOn: false }));
-    if (secretField) localStorage.setItem("ovis:terminal-password-field", "true");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", alertsOn: false }));
+    if (secretField) localStorage.setItem("pastir:terminal-password-field", "true");
   }, secretField);
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -304,7 +304,7 @@ async function ownedPage(browser: Browser, origin: string, label: string, receip
 }
 
 async function twoCatches(browser: Browser, origin: string): Promise<void> {
-  const owned = await ownedPage(browser, origin, "ovis-test-newtab-two");
+  const owned = await ownedPage(browser, origin, "pastir-test-newtab-two");
   const { page, sent, ready, held, first, added, errors } = owned;
   try {
     await screenOf(page, first).click();
@@ -339,7 +339,7 @@ async function twoCatches(browser: Browser, origin: string): Promise<void> {
 async function secretAfterComposition(browser: Browser, origin: string): Promise<void> {
   const receipts: { held: boolean; socket: WebSocketRoute | null } = { held: false, socket: null };
   // the masked field, chosen on for this desktop, says when the page has read the prompt
-  const owned = await ownedPage(browser, origin, "ovis-test-newtab-secret", receipts, true);
+  const owned = await ownedPage(browser, origin, "pastir-test-newtab-secret", receipts, true);
   const { page, context, sent, ready, held, first, added, errors } = owned;
   try {
     await screenOf(page, first).click();
@@ -365,7 +365,7 @@ async function secretAfterComposition(browser: Browser, origin: string): Promise
     await receipts.socket!.close();
     await page.getByText("A key may not have reached the terminal", { exact: false }).first().waitFor();
     await page.locator(".conn-live").waitFor();
-    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("ovis:terminal-draft:"))
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("pastir:terminal-draft:"))
       .some((key) => { try { return /[하한]/.test((JSON.parse(localStorage.getItem(key) ?? "{}") as { text?: string }).text ?? ""); } catch { return false; } })), false,
     "typed into a masked prompt, it is kept in no draft");
     assert.equal(await page.locator(".draft-text").count(), 0, "typed into a masked prompt, it is never held in a draft");
@@ -387,7 +387,7 @@ if (import.meta.main) {
   const { chromium } = await import("playwright-core");
   const { createServer } = await import("../server/index.ts");
   const { UsageService } = await import("../server/usage.ts");
-  const state = mkdtempSync(join(tmpdir(), "ovis-newtab-typeahead-state-"));
+  const state = mkdtempSync(join(tmpdir(), "pastir-newtab-typeahead-state-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: state, usage: new UsageService(undefined, []) });
   const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] });
   try { await checkNewTabTypeAhead(browser, `http://127.0.0.1:${server.port}`); }

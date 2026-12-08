@@ -47,11 +47,11 @@ describe("the shell's page", () => {
 
   it("renders exactly one parent message through document.open/write/close, when the person asked for the page's scripts", () => {
     const { parent, calls, frames, listeners, fire } = renderHost();
-    fire({}, { type: "ovis-render", html: "foreign", scripts: true });
-    fire(parent, { type: "ovis-render", html: 1, scripts: true });
+    fire({}, { type: "pastir-render", html: "foreign", scripts: true });
+    fire(parent, { type: "pastir-render", html: 1, scripts: true });
     expect(calls).toEqual([]);
-    fire(parent, { type: "ovis-render", html: "<body>owned</body>", scripts: true });
-    fire(parent, { type: "ovis-render", html: "second", scripts: true });
+    fire(parent, { type: "pastir-render", html: "<body>owned</body>", scripts: true });
+    fire(parent, { type: "pastir-render", html: "second", scripts: true });
     expect(calls).toEqual(["open", "<body>owned</body>", "close"]);
     expect(frames).toEqual([]);
     expect(listeners.size).toBe(0);
@@ -61,10 +61,10 @@ describe("the shell's page", () => {
     // anything but `scripts: true` is a page without its scripts: a message that says nothing about them too
     for (const scripts of [false, undefined, "true", 1]) {
       const { parent, calls, frames, listeners, fire } = renderHost();
-      fire({}, { type: "ovis-render", html: "foreign", scripts });
+      fire({}, { type: "pastir-render", html: "foreign", scripts });
       expect(calls).toEqual([]);
-      fire(parent, { type: "ovis-render", html: "<body><script>run()</script>owned</body>", ...(scripts === undefined ? {} : { scripts }) });
-      fire(parent, { type: "ovis-render", html: "second", scripts: true });
+      fire(parent, { type: "pastir-render", html: "<body><script>run()</script>owned</body>", ...(scripts === undefined ? {} : { scripts }) });
+      fire(parent, { type: "pastir-render", html: "second", scripts: true });
       expect(calls).toEqual(["frame:iframe"]);
       expect(frames).toEqual([{ sandbox: "", srcdoc: "<body><script>run()</script>owned</body>" }]);
       expect(listeners.size).toBe(0);
@@ -74,7 +74,7 @@ describe("the shell's page", () => {
   it("carries the shell meta, which the app's page does not", () => {
     const html = shellIndexHtml(indexHtml);
     expect(html).toContain(SHELL_META);
-    expect(indexHtml).not.toContain('name="ovis-shell"');
+    expect(indexHtml).not.toContain('name="pastir-shell"');
     expect(html.indexOf(SHELL_META)).toBeLessThan(html.indexOf("</head>"));
     // the blocking theme boot script reads the mode where it stands, whichever plugin writes first
     const script = '<script src="/boot.js">';
@@ -91,29 +91,29 @@ describe("the shell's page", () => {
     expect(() => shellIndexHtml("<html><head></head></html>")).toThrow(/manifest/);
   });
 
-  it("names account.ovis.sh unless the build names another https service or none", () => {
-    expect(shellIndexHtml(indexHtml)).toContain('<meta name="ovis-account-service" content="https://account.ovis.sh" />');
-    for (const off of ["off", "", "http://account.example"]) expect(shellIndexHtml(indexHtml, { OVIS_ACCOUNT_SERVICE_URL: off })).not.toContain("ovis-account");
-    const github = shellIndexHtml(indexHtml, { OVIS_ACCOUNT_SERVICE_URL: "https://account.example/v1/" });
-    expect(github).toContain('<meta name="ovis-account-service" content="https://account.example" />');
-    expect(github).not.toContain("ovis-account-providers");
-    const both = shellIndexHtml(indexHtml, { OVIS_ACCOUNT_SERVICE_URL: "https://account.example", OVIS_ACCOUNT_PROVIDERS: "github, apple, \"><script>" });
-    expect(both).toContain('<meta name="ovis-account-providers" content="github,apple" />');
-    expect(both.indexOf("ovis-account-providers")).toBeLessThan(both.indexOf("</head>"));
+  it("names account.pastir.invalid unless the build names another https service or none", () => {
+    expect(shellIndexHtml(indexHtml)).toContain('<meta name="pastir-account-service" content="https://account.pastir.invalid" />');
+    for (const off of ["off", "", "http://account.example"]) expect(shellIndexHtml(indexHtml, { PASTIR_ACCOUNT_SERVICE_URL: off })).not.toContain("pastir-account");
+    const github = shellIndexHtml(indexHtml, { PASTIR_ACCOUNT_SERVICE_URL: "https://account.example/v1/" });
+    expect(github).toContain('<meta name="pastir-account-service" content="https://account.example" />');
+    expect(github).not.toContain("pastir-account-providers");
+    const both = shellIndexHtml(indexHtml, { PASTIR_ACCOUNT_SERVICE_URL: "https://account.example", PASTIR_ACCOUNT_PROVIDERS: "github, apple, \"><script>" });
+    expect(both).toContain('<meta name="pastir-account-providers" content="github,apple" />');
+    expect(both.indexOf("pastir-account-providers")).toBeLessThan(both.indexOf("</head>"));
   });
 
   it("names the relay typed codes are looked up on only when the build names one, and refuses one that is not a wss origin", () => {
-    expect(shellIndexHtml(indexHtml)).not.toContain("ovis-relay");
-    for (const not of ["", "https://relay.example", "not a url", "wss://relay.example/path", `wss://${"a".repeat(250)}.example`]) expect(() => shellIndexHtml(indexHtml, { OVIS_RELAY_URL: not })).toThrow("OVIS_RELAY_URL must be a wss origin");
+    expect(shellIndexHtml(indexHtml)).not.toContain("pastir-relay");
+    for (const not of ["", "https://relay.example", "not a url", "wss://relay.example/path", `wss://${"a".repeat(250)}.example`]) expect(() => shellIndexHtml(indexHtml, { PASTIR_RELAY_URL: not })).toThrow("PASTIR_RELAY_URL must be a wss origin");
     // written as the PC reads it
-    expect(shellIndexHtml(indexHtml, { OVIS_RELAY_URL: "wss://Relay.Example:443" })).toContain('<meta name="ovis-relay" content="wss://relay.example" />');
-    // a PC on one of Ovis's relays holds its codes on the global one, where a shell with no meta looks
-    for (const ovis of ["wss://relay.ovis.sh", "wss://relay-ap.ovis.sh"]) expect(shellIndexHtml(indexHtml, { OVIS_RELAY_URL: ovis })).not.toContain("ovis-relay");
-    expect(shellIndexHtml(indexHtml, { OVIS_RELAY_URL: "wss://relay.example/" })).toContain('<meta name="ovis-relay" content="wss://relay.example" />');
+    expect(shellIndexHtml(indexHtml, { PASTIR_RELAY_URL: "wss://Relay.Example:443" })).toContain('<meta name="pastir-relay" content="wss://relay.example" />');
+    // a PC on one of Pastir's relays holds its codes on the global one, where a shell with no meta looks
+    for (const pastir of ["wss://relay.pastir.invalid", "wss://relay-ap.pastir.invalid"]) expect(shellIndexHtml(indexHtml, { PASTIR_RELAY_URL: pastir })).not.toContain("pastir-relay");
+    expect(shellIndexHtml(indexHtml, { PASTIR_RELAY_URL: "wss://relay.example/" })).toContain('<meta name="pastir-relay" content="wss://relay.example" />');
   });
 
   it("changes nothing else in the page", () => {
-    const html = shellIndexHtml(indexHtml, { OVIS_ACCOUNT_SERVICE_URL: "off" }).replace(`  ${SHELL_META}\n  `, "").replace('href="manifest.webmanifest', 'href="/manifest.webmanifest');
+    const html = shellIndexHtml(indexHtml, { PASTIR_ACCOUNT_SERVICE_URL: "off" }).replace(`  ${SHELL_META}\n  `, "").replace('href="manifest.webmanifest', 'href="/manifest.webmanifest');
     expect(html).toBe(indexHtml);
   });
 });
@@ -143,7 +143,7 @@ describe("the shell's app links", () => {
 
   it("match the Android app's verified link", () => {
     const androidManifest = readFileSync(join(root, "app", "android", "app", "src", "main", "AndroidManifest.xml"), "utf8");
-    expect(androidManifest).toMatch(/<intent-filter android:autoVerify="true">[^]*?<data android:scheme="https" android:host="app\.ovis\.sh" android:pathPrefix="\/s\/" \/>[^]*?<\/intent-filter>/);
+    expect(androidManifest).toMatch(/<intent-filter android:autoVerify="true">[^]*?<data android:scheme="https" android:host="app\.pastir\.sh" android:pathPrefix="\/s\/" \/>[^]*?<\/intent-filter>/);
   });
 });
 
@@ -211,14 +211,14 @@ describe("the shell's hashed files", () => {
 
 describe("the shell's Caddy site", () => {
   it("sends the policies of the copy it serves, which change with it, and the caching the Pages headers send", () => {
-    const site = shellCaddyfile("app-ap.ovis.sh");
-    expect(site).toContain(`header @notrender Content-Security-Policy "{file./opt/ovis-shell/current/${SHELL_POLICY_FILES.page}}"`);
-    expect(site).toContain(`header @render Content-Security-Policy "{file./opt/ovis-shell/current/${SHELL_POLICY_FILES.render}}"`);
+    const site = shellCaddyfile("app-ap.pastir.invalid");
+    expect(site).toContain(`header @notrender Content-Security-Policy "{file./opt/pastir-shell/current/${SHELL_POLICY_FILES.page}}"`);
+    expect(site).toContain(`header @render Content-Security-Policy "{file./opt/pastir-shell/current/${SHELL_POLICY_FILES.render}}"`);
     // a policy written into the site stays when a release changes it: #5174 lost WebAssembly, so every terminal
     for (const value of [shellContentSecurityPolicy(Object.values(REGIONAL_APPS)), pagePolicy(null)]) expect(site).not.toContain(value);
     expect(site).toContain(`@hidden path /_headers /_redirects /${SHELL_POLICY_FILES.page} /${SHELL_POLICY_FILES.render}`);
     // a file missing, unreadable or empty would be an empty policy: such a copy is not served
-    const files = `"file./opt/ovis-shell/current/${SHELL_POLICY_FILES.page}", "file./opt/ovis-shell/current/${SHELL_POLICY_FILES.render}"`;
+    const files = `"file./opt/pastir-shell/current/${SHELL_POLICY_FILES.page}", "file./opt/pastir-shell/current/${SHELL_POLICY_FILES.render}"`;
     expect(site).toContain(`@nopolicy expression \`[${files}].exists(p, ph(req, p) in [null, ""])\``);
     expect(site).toContain("respond @nopolicy 503");
     expect(site).toContain(`@asset {\n\t\tpath /assets/*\n\t\tfile\n\t}`);
@@ -230,7 +230,7 @@ describe("the shell's Caddy site", () => {
   });
 
   it("refuses a site or folder that would break out of the file", () => {
-    expect(() => shellCaddyfile("app-ap.ovis.sh {\n}")).toThrow();
-    expect(() => shellCaddyfile("app-ap.ovis.sh", "/opt/x }")).toThrow();
+    expect(() => shellCaddyfile("app-ap.pastir.invalid {\n}")).toThrow();
+    expect(() => shellCaddyfile("app-ap.pastir.invalid", "/opt/x }")).toThrow();
   });
 });

@@ -2,7 +2,7 @@
  Run the form fixture.                        
                                               
 ╭─ Ask · 3 of 3 answered ────────────────────╮
-│ origin = devswha/ovis). It stores the    │ │
+│ origin = devswha/pastir). It stores the    │ │
 │ newest page of messages in IndexedDB so  █ │
 │ the chat shows up instantly on a cold    █ │
 │ start.                                   █ │

@@ -1,11 +1,11 @@
 # Contributing
 
-Thanks for helping. Questions and chat go to the [Ovis Discord](https://ovis.sh/discord). Bugs and
-ideas go in an [issue](https://github.com/ovis-sh/ovis/issues/new/choose); security problems never
+Thanks for helping. Questions and chat go to the [Pastir Discord](https://pastir.invalid/discord). Bugs and
+ideas go in an [issue](https://github.com/lazartravica/pastir/issues/new/choose); security problems never
 do: see [SECURITY.md](SECURITY.md). For a larger change, open an issue first so
 the approach can be agreed before you build it. Small fixes can go straight to a PR.
 
-**Features (outside contributors).** Open a [feature request](https://github.com/ovis-sh/ovis/issues/new?template=feature_request.yml)
+**Features (outside contributors).** Open a [feature request](https://github.com/lazartravica/pastir/issues/new?template=feature_request.yml)
 and wait for a maintainer's yes before you write code; a feature PR without one may be closed, however
 well it is built. The app is a bridge to herdr, so a feature should either mirror something herdr's
 own TUI does, or meet a need that widely used coding-agent apps already meet (the Codex and Claude
@@ -32,8 +32,8 @@ another project, with its license.
   [.github/actions/setup-ci/action.yml](.github/actions/setup-ci/action.yml).
 
 ```bash
-git clone https://github.com/ovis-sh/ovis.git
-cd ovis
+git clone https://github.com/lazartravica/pastir.git
+cd pastir
 bun install
 bun run server   # API + WebSocket on :7317
 bun run dev      # Vite on :5173, proxies /api and /ws; run it in a second terminal
@@ -73,14 +73,14 @@ bun run build
 bun run test:unit
 ```
 
-**Integration and browser** needs herdr on `PATH` (or `OVIS_HERDR_BIN`) and Chrome
+**Integration and browser** needs herdr on `PATH` (or `PASTIR_HERDR_BIN`) and Chrome
 (`CHROME_PATH`, default `/opt/google/chrome/chrome`):
 
 ```bash
-bun run test:integration   # runs the files 4 at a time on `ovis-test-1` to `-4`, which it
+bun run test:integration   # runs the files 4 at a time on `pastir-test-1` to `-4`, which it
                            # stops itself; HERDR_TEST_SHARDS=1 runs them one by one on `-1`
-bun run test:ui            # builds, then browser regression on `ovis-test`; stop it with
-                           # herdr --session ovis-test server stop
+bun run test:ui            # builds, then browser regression on `pastir-test`; stop it with
+                           # herdr --session pastir-test server stop
 bun scripts/browser-checks.ts   # lists the CI browser scripts covering your changed files
                                 # (`--surfaces` lists every feature surface; `--run` runs them)
 bun scripts/verify-ui.ts        # probes desktop/phone x dark/light on the disposable demo
@@ -93,19 +93,19 @@ bun scripts/verify-ui.ts        # probes desktop/phone x dark/light on the dispo
 ## Terminology
 
 herdr, the browser and the agents use some of the same words. This index lists the five that matter
-for Ovis's code, with a link to the place that defines each one.
+for Pastir's code, with a link to the place that defines each one.
 
 | Term | What it is | Defined in |
 | --- | --- | --- |
-| **Pane** | A herdr terminal and the process in it. herdr owns its pty, scrollback and agent state; Ovis attaches to it, or mirrors it where there is no attach. | [AGENTS.md](AGENTS.md), [How it works](docs/guide.md#how-it-works) |
+| **Pane** | A herdr terminal and the process in it. herdr owns its pty, scrollback and agent state; Pastir attaches to it, or mirrors it where there is no attach. | [AGENTS.md](AGENTS.md), [How it works](docs/guide.md#how-it-works) |
 | **Tab** | A herdr tab: one or more panes split inside one workspace, as herdr's prefix+c makes. Not a browser tab. | [Quick start](docs/guide.md#quick-start), [Features](docs/guide.md#features) |
 | **Workspace** | A herdr workspace: a project's group of tabs and their panes, one sidebar row each. | [Quick start](docs/guide.md#quick-start) |
 | **PC** | This computer or a remote one reached over SSH, each through its own herdr socket. The sidebar groups PC → workspace → pane, and drafts, held messages, recent panes and notifications name the PC together with the pane. | [Remote PCs](docs/remote-pcs.md), [Disconnects and updates](docs/remote-pcs.md#disconnects-and-updates) |
 | **Agent session** | An agent's own conversation: its ID and history in that agent's store. A resumable session-history row can reopen it; not every row carries resume data. Not a pane, a workspace or a herdr session. | `SessionHistoryRow` in [shared/session-history.ts](shared/session-history.ts), [How it works](docs/guide.md#how-it-works) |
 
-A **browser tab** is the browser tab showing Ovis; it shows herdr tabs but is not one. A
+A **browser tab** is the browser tab showing Pastir; it shows herdr tabs but is not one. A
 **herdr session** is a running herdr server, picked by its socket
-([`HERDR_SOCKET`](docs/guide.md#configuration)), whose workspaces Ovis shows; it is not an agent
+([`HERDR_SOCKET`](docs/guide.md#configuration)), whose workspaces Pastir shows; it is not an agent
 session. The code and the docs call both a herdr session (the server's herdr instance) and an
 agent session (a coding agent's conversation history) a session, so say which one you mean when
 the context does not make it clear. The dialog that makes a workspace is

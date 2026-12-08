@@ -308,7 +308,7 @@ describe("usage meters", () => {
 
       // Also verify rememberReadings preserves the fresher session=55% even when storing the older Desk snapshot after Laptop
       rememberReadings(deskHeld, desk, NOW);
-      const stored = JSON.parse(records.get("ovis.usage.readings") ?? "{}") as Record<string, { usage: { windows: UsageWindow[] } }>;
+      const stored = JSON.parse(records.get("pastir.usage.readings") ?? "{}") as Record<string, { usage: { windows: UsageWindow[] } }>;
       expect(stored["claude:acct-1"]?.usage.windows.map((w) => [w.kind, w.scope, w.used_percent])).toEqual([
         ["session", null, 55],
         ["week", "Fable", 80],
@@ -352,7 +352,7 @@ describe("usage meters", () => {
         }],
       }, { wall: NOW, running: 0 });
       rememberReadings(borrowedFromB, pcA, NOW);
-      expect(JSON.parse(records.get("ovis.usage.readings") ?? "{}")).toEqual({});
+      expect(JSON.parse(records.get("pastir.usage.readings") ?? "{}")).toEqual({});
 
       // After PC A evicts PC B and falls back to its older local reading (15%), neither PC A nor PC C resurrects 85%
       const localA = heldReport(null, {
@@ -402,7 +402,7 @@ describe("usage meters", () => {
         }],
       }, { wall: NOW, running: 0 });
       rememberReadings(hybridA, pcA, NOW);
-      const storedHybrid = JSON.parse(records.get("ovis.usage.readings") ?? "{}") as Record<string, { usage: { windows: UsageWindow[] } }>;
+      const storedHybrid = JSON.parse(records.get("pastir.usage.readings") ?? "{}") as Record<string, { usage: { windows: UsageWindow[] } }>;
       expect(storedHybrid["claude:acct-1"]?.usage.windows.map((w) => [w.kind, w.scope, w.used_percent])).toEqual([
         ["week", "Fable", 80],
       ]);

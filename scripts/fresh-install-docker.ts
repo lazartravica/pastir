@@ -3,7 +3,7 @@
  *
  * ONE_LINE=1 is the other door: a box with curl and git but no Node, herdr or Bun, and this
  * checkout's install.sh piped into sh as `curl … | sh` would, before herdr ever runs. It installs
- * the plugin at `ref` (install.sh reads OVIS_REF), starts herdr (the box has no service manager:
+ * the plugin at `ref` (install.sh reads PASTIR_REF), starts herdr (the box has no service manager:
  * once, in the background), and the startup hook brings the app up. install-service-docker.ts
  * covers a PC with systemd.
  *
@@ -16,7 +16,7 @@ const ref = process.argv[3] ?? Bun.spawnSync(["git", "rev-parse", "--abbrev-ref"
 const name = `herdr-fresh-install-${process.pid}`;
 const oneLine = process.env["ONE_LINE"] === "1";
 const NOISE = /cannot set terminal process group|no job control in this shell|tcsetattr: Inappropriate ioctl/;
-const pluginRoot = `$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "devswha.ovis")?.plugin_root ?? "")')`;
+const pluginRoot = `$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "devswha.pastir")?.plugin_root ?? "")')`;
 
 function originSlug(): string {
   const url = Bun.spawnSync(["git", "remote", "get-url", "origin"]).stdout.toString().trim();
@@ -37,10 +37,10 @@ async function docker(args: string[], input?: string): Promise<string> {
 const asUser = (script: string) => docker(["exec", "-i", "-u", "alice", "-w", "/home/alice", name, "bash", "-li"], script);
 /**
  * The Rust PTY host the plugin's server runs answers and opens a pty, as every attach will: in the checkout's bin/ for a
- * source build, else in the newest release the plugin installed under .ovis/server (scripts/plugin-launch.ts).
+ * source build, else in the newest release the plugin installed under .pastir/server (scripts/plugin-launch.ts).
  */
 const ptyHostOpensPty = async () => {
-  const out = await asUser(`cd "${pluginRoot}" && for h in bin/ovis-pty-sidecar $(ls -td .ovis/server/releases/*/bin/ovis-pty-sidecar 2>/dev/null); do if [ -x "$h" ]; then timeout 10 "$h" 1 1 true </dev/null >/dev/null && echo "PTY_OK $h"; break; fi; done; true`);
+  const out = await asUser(`cd "${pluginRoot}" && for h in bin/pastir-pty-sidecar $(ls -td .pastir/server/releases/*/bin/pastir-pty-sidecar 2>/dev/null); do if [ -x "$h" ]; then timeout 10 "$h" 1 1 true </dev/null >/dev/null && echo "PTY_OK $h"; break; fi; done; true`);
   assert.match(out, /PTY_OK/, `the Rust PTY host opens no pty:\n${out.slice(-1500)}`);
 };
 const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
@@ -68,7 +68,7 @@ try {
 
 async function oneLineInstall(): Promise<void> {
   await docker(["cp", "install.sh", `${name}:/tmp/install.sh`]);
-  const out = await step("install.sh: herdr, Bun, the plugin, and Node where the Rust PTY host cannot run", () => asUser(`cat /tmp/install.sh | OVIS_REF=${ref} sh 2>&1; echo "exit=$?"`));
+  const out = await step("install.sh: herdr, Bun, the plugin, and Node where the Rust PTY host cannot run", () => asUser(`cat /tmp/install.sh | PASTIR_REF=${ref} sh 2>&1; echo "exit=$?"`));
   assert.match(out, /exit=0/, `install.sh failed:\n${out.slice(-2500)}`);
   assert.match(out, /Installed /, `the plugin install did not finish:\n${out.slice(-2500)}`);
   assert.doesNotMatch(out, /gyp ERR|node-gyp/, "nothing compiled");
@@ -86,12 +86,12 @@ async function oneLineInstall(): Promise<void> {
   assert.match(again, /already installed/);
   assert.doesNotMatch(again, /not running yet/, "the app is up");
   // the usual case: herdr already runs, and builds the plugin with its own PATH, not install.sh's
-  await asUser("herdr plugin uninstall devswha.ovis >/dev/null 2>&1; curl -sf http://127.0.0.1:7317/api/health >/dev/null && pkill -f server/managed.ts; true");
-  const running = await step("install.sh with herdr running: builds, starts and waits", () => asUser(`cat /tmp/install.sh | OVIS_REF=${ref} sh 2>&1; echo "exit=$?"`));
+  await asUser("herdr plugin uninstall devswha.pastir >/dev/null 2>&1; curl -sf http://127.0.0.1:7317/api/health >/dev/null && pkill -f server/managed.ts; true");
+  const running = await step("install.sh with herdr running: builds, starts and waits", () => asUser(`cat /tmp/install.sh | PASTIR_REF=${ref} sh 2>&1; echo "exit=$?"`));
   assert.match(running, /exit=0/, running.slice(-2500));
   assert.match(running, /Installed /, running.slice(-2500));
   assert.doesNotMatch(running, /not running yet|did not start/, running.slice(-1500));
-  console.log(`\nA bare Ubuntu 24.04 goes from one line to Ovis running. install.sh said:\n${out.split("\n").filter((line) => /^Ovis|Installed /.test(line)).map((l) => `  ${l.trim()}`).join("\n")}`);
+  console.log(`\nA bare Ubuntu 24.04 goes from one line to Pastir running. install.sh said:\n${out.split("\n").filter((line) => /^Pastir|Installed /.test(line)).map((l) => `  ${l.trim()}`).join("\n")}`);
 }
 
 async function pluginInstall(): Promise<void> {
@@ -112,16 +112,16 @@ async function pluginInstall(): Promise<void> {
   });
   assert.match(await asUser("herdr plugin list"), /enabled/);
   await step("start action, then /api/health", async () => {
-    await asUser("herdr plugin action invoke devswha.ovis.start >/dev/null");
+    await asUser("herdr plugin action invoke devswha.pastir.start >/dev/null");
     const health = await asUser('for i in $(seq 1 20); do if curl -sf http://127.0.0.1:7317/api/health; then exit 0; fi; sleep 1; done; echo TIMEOUT; cat ~/.local/state/herdr/plugins/*/server.log 2>/dev/null | tail -20; exit 1');
     assert.match(health, /"ok":true/);
   });
   await step("a terminal through the Rust PTY host the plugin's build put beside the server", ptyHostOpensPty);
   await step("startup hook: herdr restarts, the app comes back by itself", async () => {
-    await asUser("herdr plugin action invoke devswha.ovis.stop >/dev/null 2>&1; sleep 1; herdr server stop >/dev/null 2>&1; sleep 2; setsid nohup herdr server > ~/herdr-server2.log 2>&1 < /dev/null &");
+    await asUser("herdr plugin action invoke devswha.pastir.stop >/dev/null 2>&1; sleep 1; herdr server stop >/dev/null 2>&1; sleep 2; setsid nohup herdr server > ~/herdr-server2.log 2>&1 < /dev/null &");
     const health = await asUser('for i in $(seq 1 25); do if curl -sf http://127.0.0.1:7317/api/health >/dev/null; then echo "up after ${i}s"; exit 0; fi; sleep 1; done; echo TIMEOUT; herdr plugin log list 2>&1 | tail -c 1500; exit 1');
     console.log(`  ${/up after \d+s/.exec(health)?.[0] ?? health.trim().split("\n").pop()}`);
   });
   const said = install.split("\n").filter((line) => /Installed |Config:/.test(line));
-  console.log(`\nA new user on a bare Ubuntu 24.04 gets Ovis working. herdr said:\n${said.map((l) => `  ${l.trim()}`).join("\n")}`);
+  console.log(`\nA new user on a bare Ubuntu 24.04 gets Pastir working. herdr said:\n${said.map((l) => `  ${l.trim()}`).join("\n")}`);
 }

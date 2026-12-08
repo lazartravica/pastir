@@ -41,7 +41,7 @@ export class NativeFapDriver implements SessionDriver {
     // No process from a previous server is ours to signal, and an uncertain prompt must never be replayed.
     for (const row of this.options.ledger.children.values()) {
       const turn = row.turns.at(-1);
-      if (row.native && turn && turn.end === null) this.finish(row, turn, { from: "process", status: "error", response: "", failures: 0, error: "Ovis restarted before the turn ended." });
+      if (row.native && turn && turn.end === null) this.finish(row, turn, { from: "process", status: "error", response: "", failures: 0, error: "Pastir restarted before the turn ended." });
     }
   }
   dispose(): void { this.disposed = true; for (const { runner } of this.active.values()) void runner.stop(); }
@@ -122,7 +122,7 @@ export class NativeFapDriver implements SessionDriver {
       ended.resolve();
     };
     try {
-      runner = spawnFap(spec, ctx, ctx.cwd, { OVIS_AGENT_SOCKET: this.options.address, OVIS_AGENT_TOKEN_FILE: join(this.options.runs.dir, "tokens", `${row.run}.token`) });
+      runner = spawnFap(spec, ctx, ctx.cwd, { PASTIR_AGENT_SOCKET: this.options.address, PASTIR_AGENT_TOKEN_FILE: join(this.options.runs.dir, "tokens", `${row.run}.token`) });
       this.active.set(row.id, { runner, ended: ended.promise });
       const problem = await until(runner.core.ready, REPLY_MS);
       if (problem !== null) throw new Error(problem ?? "Agent did not answer hello.");
@@ -133,7 +133,7 @@ export class NativeFapDriver implements SessionDriver {
         // nothing reached the agent: a retry under the key is a new send, refused the same way while the spec stays changed
         turn.key = null;
         finish({ from: "process", status: "error", response: "", failures: 0, error: changed });
-        // Ovis's earlier callers keep the code they had here; the reason tells the face
+        // Pastir's earlier callers keep the code they had here; the reason tells the face
         return refuse("unavailable", changed, "driver_changed");
       }
       if (this.disposed || !maySend()) throw new Error("The request or grant ended before delivery.");

@@ -19,7 +19,7 @@ test("drafts holding generated key-shaped text remain readable in memory but nev
   Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage } });
   const machine = "property-secret";
   const owner = paneStorageId(machine, "w1:p1");
-  const key = `ovis:terminal-line:${owner}`;
+  const key = `pastir:terminal-line:${owner}`;
   try {
     paneLifetimes.observe([{ id: machine, snapshot: {
       agents: [], layouts: [], panes: [], tabs: [], workspaces: [], protocol: 1, version: "test", herdr_lifetime: "first",

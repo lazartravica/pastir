@@ -43,17 +43,17 @@ export function pluginBinaryOf(checkout: string | undefined, compiled: boolean):
   catch { return { checkout, version: "" }; }
 }
 /** herdr updates a plugin's compiled server, not this app */
-export const PLUGIN_BINARY_REASON = "Ovis runs here as the herdr plugin's compiled server: update it with herdr (herdr plugin update devswha.ovis), then restart Ovis.";
-/** Whether a compiled server runs from where install.sh or install.ps1 put it: `<home>/ovis/releases/<id>`, or on
- * Windows `<home>\\ovis\\bin` (its bin is the release folder itself); a herdr plugin's is under `.ovis/server` */
+export const PLUGIN_BINARY_REASON = "Pastir runs here as the herdr plugin's compiled server: update it with herdr (herdr plugin update devswha.pastir), then restart Pastir.";
+/** Whether a compiled server runs from where install.sh or install.ps1 put it: `<home>/pastir/releases/<id>`, or on
+ * Windows `<home>\\pastir\\bin` (its bin is the release folder itself); a herdr plugin's is under `.pastir/server` */
 export function installedBinaryAt(root: string, compiled: boolean): boolean {
-  return compiled && /[\\/]ovis[\\/](?:releases[\\/][^\\/]+|bin)[\\/]?$/i.test(root);
+  return compiled && /[\\/]pastir[\\/](?:releases[\\/][^\\/]+|bin)[\\/]?$/i.test(root);
 }
-export const INSTALLED_BINARY_REASON = "Ovis runs here as an installed release: update it by running the installer again (curl -fsSL https://ovis.sh/install.sh | sh, or irm https://ovis.sh/install.ps1 | iex on Windows), then restart Ovis.";
+export const INSTALLED_BINARY_REASON = "Pastir runs here as an installed release: update it by running the installer again (curl -fsSL https://pastir.invalid/install.sh | sh, or irm https://pastir.invalid/install.ps1 | iex on Windows), then restart Pastir.";
 
 /**
  * The updates of a compiled server install.sh put in place (server/binary-updates.ts): its releases are tags, each
- * named by its commit, whose signed ovis-server.json ships this platform's binary. An install downloads one beside the
+ * named by its commit, whose signed pastir-server.json ships this platform's binary. An install downloads one beside the
  * release that runs and hands it to the launcher, which points the install's link at it once it answers.
  */
 export interface BinaryUpdates {
@@ -68,7 +68,7 @@ export interface BinaryUpdates {
   stage(version: string, revision: string, signal: AbortSignal): Promise<{ directory: string; fresh: boolean }>;
 }
 
-export const RELEASE_FOLDER_REASON = "This server runs from an installed update's folder, not from its source checkout. Restart Ovis from its source checkout (the herdr plugin's Stop, then Start, or bun run start there) to update.";
+export const RELEASE_FOLDER_REASON = "This server runs from an installed update's folder, not from its source checkout. Restart Pastir from its source checkout (the herdr plugin's Stop, then Start, or bun run start there) to update.";
 
 /**
  * Whether a directory is a release this updater installed: `<state>/updates/<16 hex>/release-*`
@@ -88,19 +88,19 @@ const releaseBase = (version: string) => version.replace(/-beta\.\d+$/, "");
 export const UPDATE_CHANNEL_FILE = "update-channel";
 
 export function updateChannel(env: Record<string, string | undefined>, appStateDir: string): UpdateChannel {
-  const set = readUpdateChannel(env["OVIS_UPDATE_CHANNEL"]);
+  const set = readUpdateChannel(env["PASTIR_UPDATE_CHANNEL"]);
   if (set) return set;
   try { return readUpdateChannel(readFileSync(join(appStateDir, UPDATE_CHANNEL_FILE), "utf8")) ?? "stable"; }
   catch { return "stable"; }
 }
 
 /**
- * The version of the signed ovis-server.json the installers keep beside an installed compiled server, when it is a
+ * The version of the signed pastir-server.json the installers keep beside an installed compiled server, when it is a
  * release's: read as a release's notes are (a bounded regular file, so a FIFO or a huge file cannot hold startup).
  */
 export function manifestVersion(directory: string): string | null {
   try {
-    return releaseVersion((JSON.parse(readNotesFile(join(directory, "ovis-server.json"))) as { version?: unknown }).version);
+    return releaseVersion((JSON.parse(readNotesFile(join(directory, "pastir-server.json"))) as { version?: unknown }).version);
   } catch { return null; }
 }
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { blockedSite, canonicalHost, decide, machineHost, ovisAt, shownAddress, type BrowserDecision, type BrowserPolicy } from "./browser-policy.ts";
+import { blockedSite, canonicalHost, decide, machineHost, pastirAt, shownAddress, type BrowserDecision, type BrowserPolicy } from "./browser-policy.ts";
 
-const policy: BrowserPolicy = { blocked: ["bank.example", "xn--bcher-kva.example", "10.0.0.7", "[2001:db8::1]"], ovis: [{ host: "127.0.0.1", port: 7317 }, { host: "100.64.0.9", port: 7317 }] };
+const policy: BrowserPolicy = { blocked: ["bank.example", "xn--bcher-kva.example", "10.0.0.7", "[2001:db8::1]"], pastir: [{ host: "127.0.0.1", port: 7317 }, { host: "100.64.0.9", port: 7317 }] };
 const reason = (decision: BrowserDecision) => decision.allowed ? "allowed" : decision.reason;
 
 describe("the built-in browser's decision", () => {
@@ -30,19 +30,19 @@ describe("the built-in browser's decision", () => {
   });
 
   it.each([
-    ["http://127.0.0.1:7317/api/machines", "ovis"],
-    ["http://localhost:7317/", "ovis"],
-    ["http://app.localhost:7317/", "ovis"],
-    ["http://127.9.8.7:7317/", "ovis"],
-    ["http://0x7f000001:7317/", "ovis"],
-    ["http://[::1]:7317/", "ovis"],
-    ["http://[::ffff:127.0.0.1]:7317/", "ovis"],
-    ["http://0.0.0.0:7317/", "ovis"],
-    ["ws://localhost:7317/api/terminal", "ovis"],
-    ["http://100.64.0.9:7317/", "ovis"],
+    ["http://127.0.0.1:7317/api/machines", "pastir"],
+    ["http://localhost:7317/", "pastir"],
+    ["http://app.localhost:7317/", "pastir"],
+    ["http://127.9.8.7:7317/", "pastir"],
+    ["http://0x7f000001:7317/", "pastir"],
+    ["http://[::1]:7317/", "pastir"],
+    ["http://[::ffff:127.0.0.1]:7317/", "pastir"],
+    ["http://0.0.0.0:7317/", "pastir"],
+    ["ws://localhost:7317/api/terminal", "pastir"],
+    ["http://100.64.0.9:7317/", "pastir"],
     ["http://localhost:5173/", "allowed"],
     ["http://100.64.0.9:5173/", "allowed"],
-  ])("refuses an Ovis server at its port on any name of its host: %s %s", (address, expected) => {
+  ])("refuses an Pastir server at its port on any name of its host: %s %s", (address, expected) => {
     expect(reason(decide(address, policy))).toBe(expected);
   });
 
@@ -64,7 +64,7 @@ describe("the built-in browser's decision", () => {
     expect(reason(decide("blob:https://bank.example/0b6a3c2e-1111-2222-3333-444455556666", policy))).toBe("blocked");
     expect(reason(decide("blob:https://www.bank.example./0b6a3c2e", policy))).toBe("blocked");
     expect(reason(decide("filesystem:https://bank.example/temporary/a.txt", policy))).toBe("blocked");
-    expect(reason(decide("blob:http://localhost:7317/x", policy))).toBe("ovis");
+    expect(reason(decide("blob:http://localhost:7317/x", policy))).toBe("pastir");
     expect(reason(decide("blob:null/0b6a3c2e", policy))).toBe("invalid");
     expect(reason(decide("blob:file:///x", policy))).toBe("scheme");
     expect(reason(decide("blob:wss://site.example/0b6a3c2e", policy))).toBe("scheme");
@@ -79,7 +79,7 @@ describe("the built-in browser's decision", () => {
     expect(reason(decide("data:text/html,<p>hi", policy))).toBe("opaque");
     expect(reason(decide("about:blank", policy, "null"))).toBe("opaque");
     expect(reason(decide("javascript:alert(1)", policy, "https://bank.example"))).toBe("blocked");
-    expect(reason(decide("about:srcdoc", policy, "http://localhost:7317"))).toBe("ovis");
+    expect(reason(decide("about:srcdoc", policy, "http://localhost:7317"))).toBe("pastir");
     expect(decide("about:blank", policy, "https://site.example")).toMatchObject({ allowed: true, origin: "https://site.example" });
   });
 
@@ -120,19 +120,19 @@ describe("a blocked site as typed", () => {
   });
 
   it("blocks one loopback site without its siblings", () => {
-    const sites: BrowserPolicy = { blocked: [blockedSite("a.localhost")!], ovis: [] };
+    const sites: BrowserPolicy = { blocked: [blockedSite("a.localhost")!], pastir: [] };
     expect(reason(decide("http://a.localhost:5173/", sites))).toBe("blocked");
     expect(reason(decide("http://b.localhost:5173/", sites))).toBe("allowed");
   });
 });
 
-describe("an Ovis server at an address a name resolved to", () => {
+describe("an Pastir server at an address a name resolved to", () => {
   it("is found by the address and the port, loopback in any spelling", () => {
-    expect(ovisAt("127.0.0.1", 7317, policy)).toBe(true);
-    expect(ovisAt("[::1]", 7317, policy)).toBe(true);
-    expect(ovisAt("100.64.0.9", 7317, policy)).toBe(true);
-    expect(ovisAt("127.0.0.1", 7318, policy)).toBe(false);
-    expect(ovisAt("203.0.113.7", 7317, policy)).toBe(false);
+    expect(pastirAt("127.0.0.1", 7317, policy)).toBe(true);
+    expect(pastirAt("[::1]", 7317, policy)).toBe(true);
+    expect(pastirAt("100.64.0.9", 7317, policy)).toBe(true);
+    expect(pastirAt("127.0.0.1", 7318, policy)).toBe(false);
+    expect(pastirAt("203.0.113.7", 7317, policy)).toBe(false);
   });
 });
 

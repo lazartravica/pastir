@@ -1,7 +1,7 @@
 /**
  * Lightweight RFC 6762 / RFC 6763 mDNS responder and query helper for LAN direct-carrier discovery.
  *
- * Advertises `<server_id>._ovis._tcp.local.` with SRV (direct port), TXT (`v=1`, `id=<server_id>`),
+ * Advertises `<server_id>._pastir._tcp.local.` with SRV (direct port), TXT (`v=1`, `id=<server_id>`),
  * and A records for private RFC 1918 LAN IPv4 addresses only (never Tailscale, never link-local
  * `169.254.*` cloud metadata ranges). Any discovered address is only an untrusted hint: Noise NK
  * against the PC's pinned static key still proves identity.
@@ -12,7 +12,7 @@ import { MAX_DIRECT_CARRIERS } from "../../shared/relay-mux.ts";
 
 export const MDNS_MULTICAST_ADDR = "224.0.0.251";
 export const MDNS_PORT = 5353;
-export const OVIS_MDNS_SERVICE = "_ovis._tcp.local";
+export const PASTIR_MDNS_SERVICE = "_pastir._tcp.local";
 export const MDNS_TTL_SECONDS = 120;
 /** How long after a failed bind the advertiser binds again: another responder may hold the port for a while. */
 export const MDNS_REBIND_MS = 30_000;
@@ -111,7 +111,7 @@ function concatBytes(chunks: readonly Uint8Array[]): Uint8Array {
 }
 
 export function instanceName(serverId: string): string {
-  return `${serverId}.${OVIS_MDNS_SERVICE}`;
+  return `${serverId}.${PASTIR_MDNS_SERVICE}`;
 }
 
 export function hostName(serverId: string): string {
@@ -134,7 +134,7 @@ export function encodeMdnsAnnouncement(serverId: string, port: number, addresses
   srvRdata.set(targetEncoded, 6);
 
   const records: Uint8Array[] = [
-    encodeRecord(OVIS_MDNS_SERVICE, TYPE_PTR, CLASS_IN, ttl, encodeName(instance)),
+    encodeRecord(PASTIR_MDNS_SERVICE, TYPE_PTR, CLASS_IN, ttl, encodeName(instance)),
     encodeRecord(instance, TYPE_SRV, CLASS_FLUSH, ttl, srvRdata),
     encodeRecord(instance, TYPE_TXT, CLASS_FLUSH, ttl, encodeTxt(["v=1", `id=${serverId}`])),
     ...lan.map((address) => encodeRecord(target, TYPE_A, CLASS_FLUSH, ttl, encodeIpv4(address))),
@@ -151,9 +151,9 @@ export function encodeMdnsAnnouncement(serverId: string, port: number, addresses
   return concatBytes([header, ...records]);
 }
 
-/** Encodes an mDNS query packet for `<serverId>._ovis._tcp.local.` (or `_ovis._tcp.local.` when omitted). */
+/** Encodes an mDNS query packet for `<serverId>._pastir._tcp.local.` (or `_pastir._tcp.local.` when omitted). */
 export function encodeMdnsQuery(serverId?: string): Uint8Array {
-  const qname = serverId ? encodeName(instanceName(serverId)) : encodeName(OVIS_MDNS_SERVICE);
+  const qname = serverId ? encodeName(instanceName(serverId)) : encodeName(PASTIR_MDNS_SERVICE);
   const type = serverId ? TYPE_ANY : TYPE_PTR;
   const header = new Uint8Array(12);
   const h = new DataView(header.buffer);
@@ -198,7 +198,7 @@ export function decodeMdnsQuestions(packet: Uint8Array): DecodedQuestion[] {
   return questions;
 }
 
-/** Extracts valid Ovis LAN carrier announcements (`ws://<rfc1918-ipv4>:<port>`) from an mDNS response packet. */
+/** Extracts valid Pastir LAN carrier announcements (`ws://<rfc1918-ipv4>:<port>`) from an mDNS response packet. */
 export function decodeMdnsAnnouncements(packet: Uint8Array): DecodedMdnsAnnouncement[] {
   if (packet.length < 12) return [];
   const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
@@ -227,7 +227,7 @@ export function decodeMdnsAnnouncements(packet: Uint8Array): DecodedMdnsAnnounce
       const port = view.getUint16(rdataStart + 4);
       const target = decodeName(packet, rdataStart + 6);
       if (target && port >= 1 && port <= 65535) {
-        const suffix = `.${OVIS_MDNS_SERVICE}`;
+        const suffix = `.${PASTIR_MDNS_SERVICE}`;
         if (name.endsWith(suffix)) {
           const id = name.slice(0, -suffix.length);
           if (SERVER_ID_PATTERN.test(id)) srvs.set(id, { target: target.name.toLowerCase(), port, ttl });
@@ -305,7 +305,7 @@ export class DirectMdnsAdvertiser {
         const questions = decodeMdnsQuestions(new Uint8Array(msg.buffer, msg.byteOffset, msg.byteLength));
         const mine = instanceName(this.serverId);
         const host = hostName(this.serverId);
-        if (questions.some((q) => q.name === OVIS_MDNS_SERVICE || q.name === mine || q.name === host)) {
+        if (questions.some((q) => q.name === PASTIR_MDNS_SERVICE || q.name === mine || q.name === host)) {
           // RFC 6762 §5.5: a one-shot query from a non-mDNS port expects a unicast reply back to the sender
           if (rinfo.port !== this.port) this.announce(rinfo.port, rinfo.address);
           else this.announce();
@@ -358,7 +358,7 @@ export class DirectMdnsAdvertiser {
   }
 }
 
-/** Queries LAN mDNS for `<serverId>._ovis._tcp.local.` and returns any discovered `ws://<ip>:<port>` hints within `timeoutMs`. */
+/** Queries LAN mDNS for `<serverId>._pastir._tcp.local.` and returns any discovered `ws://<ip>:<port>` hints within `timeoutMs`. */
 export function discoverDirectMdns(serverId: string, options: { timeoutMs?: number; port?: number; multicastAddr?: string; signal?: AbortSignal } = {}): Promise<string[]> {
   if (!SERVER_ID_PATTERN.test(serverId) || options.signal?.aborted) return Promise.resolve([]);
   const timeoutMs = options.timeoutMs ?? 500;

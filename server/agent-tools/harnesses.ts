@@ -10,7 +10,7 @@ import type { AcpSpec } from "./fap-specs.ts";
 
 type ReaderAgent = ConversationResponse["source"] extends infer S ? S extends `${infer A}-transcript` ? A : never : never;
 const READER_AGENTS: ReadonlySet<string> = new Set<ReaderAgent>(["dsh", "kiro", "copilot", "grok", "agy", "muse", "letta", "kimi", "claude", "omp", "omo", "gjc", "pi", "cmd", "codex", "devin", "opencode", "hermes"]);
-/** A terminal session's tier (FAP design, section 8): B when Ovis reads the agent's transcript file, else C (the screen only). */
+/** A terminal session's tier (FAP design, section 8): B when Pastir reads the agent's transcript file, else C (the screen only). */
 export const terminalTier = (kind: string): SessionRef["tier"] => READER_AGENTS.has(kind) ? "B" : "C";
 
 export interface HarnessCommand {
@@ -111,7 +111,7 @@ export const sdkServes = (kind: string, version: string | null): boolean => {
 
 /**
  * A new child's tier on this PC (FAP design 8): its wire's own, one lower when the agent's version is outside the
- * window its file says was measured. An ACP wire measured only through its adapter (whose version Ovis does not read)
+ * window its file says was measured. An ACP wire measured only through its adapter (whose version Pastir does not read)
  * keeps its tier; a wire never measured at all drops one.
  */
 export function childTier(kind: string, drive: "acp" | "terminal", version: string | null, served = true): Tier {
@@ -126,7 +126,7 @@ export function childTier(kind: string, drive: "acp" | "terminal", version: stri
   return tested(wire?.tested.agent, version) ? own : lower(own);
 }
 
-/** Whether Ovis can open `kind` as its real TUI for an agent here: a terminal wire whose mode is pinned, told or absent, and its binary. */
+/** Whether Pastir can open `kind` as its real TUI for an agent here: a terminal wire whose mode is pinned, told or absent, and its binary. */
 export function terminalOpens(kind: string): boolean {
   const wire = terminalWire(kind);
   return wire !== null && modeHeld(wire) && onPath(wire.launch.binary) !== null;
@@ -149,7 +149,7 @@ export function harnessPresets(kind: string): string[] {
 
 /**
  * What `agent_harnesses` announces for one harness on this PC, built in this one place: its description file (what
- * could work) intersected with what Ovis can prove here (an ACP launch it resolves, a TUI it can open with its mode
+ * could work) intersected with what Pastir can prove here (an ACP launch it resolves, a TUI it can open with its mode
  * held, an approval hook the hub handles, the agent's version inside a measured window, the browser tool). A flag that
  * is not proven reports its safe value (docs/harness-contract.md, "Capability flags"); `turn_end` is the best end a
  * proven path always gives, never the best it sometimes gives.

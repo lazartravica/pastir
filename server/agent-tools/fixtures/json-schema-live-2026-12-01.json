@@ -1,5 +1,5 @@
 {
-  "about": "FAP json_schema, recorded 2026-12-01 in isolated homes through the team proxy (lane fap-align). Claude Code 2.1.330 (claude -p, claude-haiku-4-5-20251001) and OmO 5.1.86 (omo -p, anthropic/claude-haiku-4-5-20251001) were asked with the one line Ovis appends (schemaPrompt): each ended its answer with one fenced block. Codex 0.171.0 (codex app-server, gpt-6.2-sol-fast) ran a turn/start with outputSchema: a strict schema came back as the bare JSON message; a schema without additionalProperties false failed the turn before any answer.",
+  "about": "FAP json_schema, recorded 2026-12-01 in isolated homes through the team proxy (lane fap-align). Claude Code 2.1.330 (claude -p, claude-haiku-4-5-20251001) and OmO 5.1.86 (omo -p, anthropic/claude-haiku-4-5-20251001) were asked with the one line Pastir appends (schemaPrompt): each ended its answer with one fenced block. Codex 0.171.0 (codex app-server, gpt-6.2-sol-fast) ran a turn/start with outputSchema: a strict schema came back as the bare JSON message; a schema without additionalProperties false failed the turn before any answer.",
   "schema": {
     "type": "object",
     "properties": {

@@ -27,7 +27,7 @@ export function usePairedNotices(pendingAccess: boolean | undefined, watching = 
   const dismissPairedNotice = useCallback((event: DevicePairedEvent) => {
     setPairedNotices((list) => list.filter((item) => item.event_id !== event.event_id));
     if (watching) { setHiddenHere(hideJoin(browserStorage(), event.event_id)); return; }
-    markJoinSeen(event.event_id).catch((error: unknown) => console.warn("Ovis: the join could not be marked seen on the PC", error instanceof Error ? error.message : error));
+    markJoinSeen(event.event_id).catch((error: unknown) => console.warn("Pastir: the join could not be marked seen on the PC", error instanceof Error ? error.message : error));
   }, [watching]);
   return { pairedNotices: pairedNotices.filter((event) => !hiddenHere.has(event.event_id)), setPairedNotices, dismissPairedNotice, relayPairings, setRelayPairings, removedNotices, setRemovedNotices, dismissRemovedNotice, pendingKeys: pendingAccess === true ? pendingKeys : [], setPendingKeys, clearPendingKeys };
 }

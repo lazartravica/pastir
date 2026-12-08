@@ -17,7 +17,7 @@ export const ALLOW_LIFETIME_MS = 5 * 60_000;
 const SIGN = { name: "ECDSA", hash: "SHA-256" };
 type UnsignedAllow = Omit<AccountAllow, "signature">;
 const signingBytes = (r: UnsignedAllow) => new TextEncoder().encode(JSON.stringify([
-  "ovis-account-allow/1", r.account, r.server_id, r.key, r.request, r.signer, r.issued_at,
+  "pastir-account-allow/1", r.account, r.server_id, r.key, r.request, r.signer, r.issued_at,
 ]));
 
 export async function signAllow(input: UnsignedAllow, key: CryptoKey): Promise<AccountAllow> {

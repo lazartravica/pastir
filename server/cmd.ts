@@ -34,7 +34,7 @@ export function cmdModelCatalogPath(): string {
 }
 
 /** Where integrations/cmd-session.ts names each Command Code process's session, under the Command Code home. */
-const CMD_SESSION_DIRECTORY = "ovis";
+const CMD_SESSION_DIRECTORY = "pastir";
 
 type CmdTranscriptOptions = {
   agent?: Awaited<ReturnType<typeof agentGet>> | null;
@@ -44,7 +44,7 @@ type CmdTranscriptOptions = {
 
 /**
  * The session the web UI's Command Code mod (integrations/cmd-session.ts) names for the pane's one
- * Command Code process: `~/.commandcode/ovis/<pid>.json`, written by that very pid.
+ * Command Code process: `~/.commandcode/pastir/<pid>.json`, written by that very pid.
  */
 async function cmdPid(paneId: string, processes?: readonly PaneProcessInfoProcess[]): Promise<number | null> {
   const list = processes ?? (await paneProcessInfo(paneId).catch(() => undefined))?.foreground_processes ?? [];

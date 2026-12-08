@@ -5,7 +5,7 @@
  * service never holds anything that redeems an invite. This file is the line, the redeem message and its check,
  * which the account service reads too: it reads no line.
  *
- * The line names the account service, the account and a `list` member, which only an Ovis that followed its
+ * The line names the account service, the account and a `list` member, which only an Pastir that followed its
  * account's signed list ever filled in (0.5.10 to 0.5.13). It has one form, and the reader proves it by writing the
  * line again from what it read. The reader is told which account service its caller uses and refuses any other
  * line, and every line that names a list, itself, so no caller acts on a line it should not. What it gives back
@@ -16,7 +16,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { SPKI_BYTES, SPKI_PREFIX } from "./account-records.ts";
 import { fromBase64Url, toBase64Url } from "./relay-pair-sas.ts";
 
-export const JOIN_LINE_PREFIX = "ovis-join:1:";
+export const JOIN_LINE_PREFIX = "pastir-join:1:";
 /** The one PKCS8 form of a P-256 private key a line carries: version 0, the curve named once, ECPrivateKey version 1 with the public point. */
 export const JOIN_SECRET_BYTES = 138;
 /**
@@ -25,7 +25,7 @@ export const JOIN_SECRET_BYTES = 138;
  */
 export const JOIN_LINE_MAX_CHARS = 1024;
 /** What a machine signs to redeem an invite starts with these bytes. */
-export const INVITE_REDEEM_PREFIX = "ovis-invite-redeem/1";
+export const INVITE_REDEEM_PREFIX = "pastir-invite-redeem/1";
 /** A redeem signature as text: the base64url of `r || s`, 64 bytes, in its one spelling. */
 export const INVITE_SIGNATURE_CHARS = 86;
 
@@ -54,7 +54,7 @@ export class InviteRedeemError extends Error {
  * `not_extractable` is the writer's alone: an invite's key the runtime will not let out, so no line can carry it.
  * `length` is a line longer than JOIN_LINE_MAX_CHARS; `scalar` a secret in its form whose private value is not from 1 to n-1.
  * Two are of a line in its form that no caller acts on: `other_service`, a line for another account service than the
- * caller's, and `needs_lists`, a line that names a signed list, which no Ovis follows any more.
+ * caller's, and `needs_lists`, a line that names a signed list, which no Pastir follows any more.
  */
 export type JoinLineReason = "prefix" | "length" | "base64url" | "json" | "members" | "version" | "service" | "account" | "list" | "secret" | "scalar"
   | "not_one_form" | "not_extractable" | "other_service" | "needs_lists";
@@ -123,7 +123,7 @@ const SPKI_HEAD = Uint8Array.from([
 ]);
 /** The secret's base64url length: 138 bytes spell 184 characters, with nothing left over. */
 const SECRET_CHARS = 184;
-const PROBE = utf8ToBytes("ovis-join-secret-check/1");
+const PROBE = utf8ToBytes("pastir-join-secret-check/1");
 const MEMBERS = ["v", "service", "account", "list", "secret"] as const;
 
 function refuse(reason: JoinLineReason, message: string): never {
@@ -202,7 +202,7 @@ function tagged(tag: string, values: readonly string[]): Uint8Array<ArrayBuffer>
 }
 
 /**
- * The bytes a redeem signature is over: `ovis-invite-redeem/1`, then `account`, `server_id`, `public_key` and
+ * The bytes a redeem signature is over: `pastir-invite-redeem/1`, then `account`, `server_id`, `public_key` and
  * `challenge_id` in that order, each as its length (4 bytes, big-endian) and its bytes. Every value is ASCII by its
  * form. Refuses `redeem_malformed` for a value out of its form, so two parties never sign or check other bytes than
  * these.
@@ -267,7 +267,7 @@ function originOf(service: string): string | null {
   }
 }
 
-/** `list` is a list id, or empty: what a line of an Ovis that followed no list holds. */
+/** `list` is a list id, or empty: what a line of an Pastir that followed no list holds. */
 function lineJson(service: string, account: string, list: string, secret: string): string {
   return `{"v":1,"service":${JSON.stringify(service)},"account":${JSON.stringify(account)},"list":${JSON.stringify(list)},"secret":${JSON.stringify(secret)}}`;
 }
@@ -380,7 +380,7 @@ export async function readJoinLine(line: string, reader: JoinLineReader): Promis
   if (!scalarInRange(pkcs8.subarray(SECRET_HEAD.length, SECRET_HEAD.length + 32))) refuse("scalar", "The secret's private value is not from 1 to n-1 of P-256");
   if (lineText(service, account, list, secret) !== line) refuse("not_one_form", "The line is not in its one form");
   if (typeof own !== "string" || originOf(own) !== service) refuse("other_service", "This invite is for another account service than this one uses");
-  if (list !== "") refuse("needs_lists", "This invite names a signed list, which Ovis no longer follows");
+  if (list !== "") refuse("needs_lists", "This invite names a signed list, which Pastir no longer follows");
   const key = toBase64Url(new Uint8Array([...SPKI_HEAD, ...pkcs8.subarray(POINT_AT, POINT_AT + 65)]));
   let privateKey: CryptoKey;
   try {
@@ -402,7 +402,7 @@ export async function readJoinLine(line: string, reader: JoinLineReader): Promis
 
 /**
  * A new invite, made where the line is shown: a fresh key pair, the line that carries its private key, and its
- * public key, which is all the account service is given. `list`: a list id for a line as an Ovis that followed its
+ * public key, which is all the account service is given. `list`: a list id for a line as an Pastir that followed its
  * account's signed list wrote it, which every reader refuses; null for every other line. Nothing keeps the private
  * key but the line. Refuses as writeJoinLine does.
  */

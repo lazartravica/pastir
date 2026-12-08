@@ -35,6 +35,6 @@ export function RelayRenderedPage({ path, title, scripts, frame }: { path: strin
     onLoad={(event) => {
       if (sent.current) return;
       sent.current = true;
-      event.currentTarget.contentWindow?.postMessage({ type: "ovis-render", html: loaded.html, scripts }, "*");
+      event.currentTarget.contentWindow?.postMessage({ type: "pastir-render", html: loaded.html, scripts }, "*");
     }} />;
 }

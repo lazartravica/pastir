@@ -223,7 +223,7 @@ describe("inline markdown", () => {
   });
 
   it("decodes a percent-encoded file link once, as a file URI is", () => {
-    expect(parseInline("[photo](/tmp/ovis%20test/%EC%82%AC%EC%A7%84.png)")).toMatchObject([{ type: "file", path: "/tmp/ovis test/사진.png" }]);
+    expect(parseInline("[photo](/tmp/pastir%20test/%EC%82%AC%EC%A7%84.png)")).toMatchObject([{ type: "file", path: "/tmp/pastir test/사진.png" }]);
     expect(parseInline("[x](src/a%20b.ts#L12) [y](a%2520b.md:3)")).toMatchObject([
       { type: "file", path: "src/a b.ts#L12" },
       { type: "text", value: " " },
@@ -393,8 +393,8 @@ describe("autolinks", () => {
   const link = (href: string): InlineNode => ({ type: "link", href, children: [{ type: "text", value: href }] });
 
   it("links a bare http(s) URL and keeps the text around it", () => {
-    expect(parseInline("https://github.com/ovis-sh/ovis/pull/36 이런거")).toEqual([
-      link("https://github.com/ovis-sh/ovis/pull/36"),
+    expect(parseInline("https://github.com/lazartravica/pastir/pull/36 이런거")).toEqual([
+      link("https://github.com/lazartravica/pastir/pull/36"),
       { type: "text", value: " 이런거" },
     ]);
     expect(parseInline("see https://example.com/a에서 확인")).toEqual([

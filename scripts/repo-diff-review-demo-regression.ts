@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { withDemoBrowser } from "./demo-browser.ts";
 
 const failures: string[] = [];
-await withDemoBrowser({ tempPrefix: "ovis-diff-review-" }, async ({ baseUrl, newContext, evidence }) => {
+await withDemoBrowser({ tempPrefix: "pastir-diff-review-" }, async ({ baseUrl, newContext, evidence }) => {
   for (const width of [390, 1440]) for (const colorScheme of ["light", "dark"] as const) {
     const phone = width === 390;
     const scene = `${width}-${colorScheme}`;

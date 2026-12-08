@@ -3297,7 +3297,7 @@ type RolloutDescriptorProof = { readonly path: string; readonly identity: string
  * `codex --remote unix://<socket>` holds no rollout: the server its launcher started beside it does
  * (server/approvals/codex.ts). That server is the TUI's own when it is the TUI's sibling under the launcher or its child, its
  * command line names the socket the TUI names, and the kernel shows that TUI is its sole connected client (on a kernel
- * that names no peers, that the server has one client and Ovis launched it for this TUI: codexUnixPeer).
+ * that names no peers, that the server has one client and Pastir launched it for this TUI: codexUnixPeer).
  * null when no such server is proven: the lookup goes on as before. "unproven" when it is, but does not say which
  * conversation the TUI shows: it holds more or other than one rollout and that thread's write flock (a /new not
  * written yet, a resume), or its descriptors or its birth changed while they were read. Linux only.
@@ -3382,10 +3382,10 @@ async function ownServerRollout(codexProcesses: readonly { pid: number; argv?: s
 }
 
 /**
- * The conversations the Codex server Ovis started beside a pane's one TUI holds for it, as that server says
+ * The conversations the Codex server Pastir started beside a pane's one TUI holds for it, as that server says
  * (approvals/codex.ts servedConversations): only that TUI is on it, so none is another pane's. `only` for the one it
  * holds, written in `home` under its own name, with the identity of its file; `among` for the written ones of `home`
- * when it holds more (a /new, a /resume of a thread still loaded), none written yet, or it did not tell. null where Ovis
+ * when it holds more (a /new, a /resume of a thread still loaded), none written yet, or it did not tell. null where Pastir
  * has no connection to such a server: the lookup goes on as before.
  */
 async function servedRollouts(paneId: string, codexProcesses: readonly { argv?: string[] }[], home: string): Promise<{ only: { path: string; identity: string } } | { among: string[]; running?: true } | null> {
@@ -3677,7 +3677,7 @@ async function withoutStartedThreads(paneId: string, processes: string, screen: 
 }
 
 /**
- * A pane's rollout and how codexTranscriptPath knew it: `served` when the Codex server Ovis started beside the pane
+ * A pane's rollout and how codexTranscriptPath knew it: `served` when the Codex server Pastir started beside the pane
  * says it (servedRollouts), `held` when the pane's Codex, or the server its TUI runs on, is proven to hold that file open, and
  * `inferred` for every other way (the screen, a binding remembered from it, the thread herdr reported, the command
  * line). For the reader to tell a fact from a guess; nothing refuses an inferred one yet.

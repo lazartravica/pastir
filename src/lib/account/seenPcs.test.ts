@@ -33,7 +33,7 @@ describe("what a device keeps of the PCs it held sessions with", () => {
     expect(invitedPc.pcs[B]).toEqual({ how: "invited" });
     expect(seenInSession(invitedPc, B, 9_000, "none").pcs[B]).toEqual({ since: 9_000, last: 9_000, how: "invited" });
     // and it reads back from storage as it was written
-    const kept = new Map<string, string>([["ovis:seen-pcs:" + invitedPc.account, JSON.stringify(invitedPc)]]);
+    const kept = new Map<string, string>([["pastir:seen-pcs:" + invitedPc.account, JSON.stringify(invitedPc)]]);
     expect(readSeenPcs(invitedPc.account, { getItem: (name: string) => kept.get(name) ?? null } as unknown as Storage).pcs[B]).toEqual({ how: "invited" });
     expect(seenInSession(added, B, 9_000, "none").pcs[B]).toEqual({ since: 9_000, last: 9_000, how: "added" });
   });
@@ -41,7 +41,7 @@ describe("what a device keeps of the PCs it held sessions with", () => {
   it("keeps a row whose `how` this build does not know as it is, through every write, and counts it as none for a decision", async () => {
     const storage = memory();
     // a later build wrote a value this one does not know
-    storage.setItem("ovis:seen-pcs:acct", JSON.stringify({ v: 1, account: "acct", pcs: { [A]: { since: 1_000, last: 2_000, how: "vouched_later" } } }));
+    storage.setItem("pastir:seen-pcs:acct", JSON.stringify({ v: 1, account: "acct", pcs: { [A]: { since: 1_000, last: 2_000, how: "vouched_later" } } }));
     expect(readSeenPcs("acct", storage).pcs[A]).toEqual({ since: 1_000, last: 2_000, how: "vouched_later" });
     // a session with another PC, then one with this PC, and an act for it: the row stays, its `how` unchanged
     await noteSession("acct", B, "paired", 3_000_000, storage);
@@ -75,12 +75,12 @@ describe("the record in this browser's storage", () => {
     expect(readSeenPcs("acct_one", storage)).toEqual({ v: 1, account: "acct_one", pcs: { [A]: { since: 5_000, last: 5_000, how: "paired" } } });
     expect(Object.keys(readSeenPcs("acct_two", storage).pcs)).toEqual([B]);
     expect(readSeenPcs("acct_none", storage)).toEqual(empty("acct_none"));
-    storage.setItem("ovis:seen-pcs:acct_bad", "{not json");
+    storage.setItem("pastir:seen-pcs:acct_bad", "{not json");
     expect(readSeenPcs("acct_bad", storage)).toEqual(empty("acct_bad"));
-    storage.setItem("ovis:seen-pcs:acct_other", JSON.stringify({ v: 1, account: "acct_someone_else", pcs: { [A]: { since: 1, last: 1, how: "none" } } }));
+    storage.setItem("pastir:seen-pcs:acct_other", JSON.stringify({ v: 1, account: "acct_someone_else", pcs: { [A]: { since: 1, last: 1, how: "none" } } }));
     expect(readSeenPcs("acct_other", storage)).toEqual(empty("acct_other"));
     // one row out of form does not cost the others
-    storage.setItem("ovis:seen-pcs:acct_mixed", JSON.stringify({ v: 1, account: "acct_mixed", pcs: { [A]: { since: 1, last: 1, how: "none" }, [B]: { since: "soon", how: "paired" }, short: { how: "none" } } }));
+    storage.setItem("pastir:seen-pcs:acct_mixed", JSON.stringify({ v: 1, account: "acct_mixed", pcs: { [A]: { since: 1, last: 1, how: "none" }, [B]: { since: "soon", how: "paired" }, short: { how: "none" } } }));
     expect(Object.keys(readSeenPcs("acct_mixed", storage).pcs)).toEqual([A]);
   });
 

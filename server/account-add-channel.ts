@@ -59,7 +59,7 @@ export class AccountAddChannel {
     clearTimeout(this.#timer);
     if (!("local" in this.socket)) return;
     await this.ssh.closeSocketForward(this.socket.local).catch((error: unknown) => {
-      console.warn("Ovis: an account add's forward did not close cleanly", error instanceof Error ? error.message : error);
+      console.warn("Pastir: an account add's forward did not close cleanly", error instanceof Error ? error.message : error);
     });
   }
 

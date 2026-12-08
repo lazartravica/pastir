@@ -23,7 +23,7 @@ describe("/api/memory", () => {
   const codeOf = async (response: Response) => [response.status, ((await response.json()) as { error: { code: string } }).error.code];
 
   beforeAll(() => {
-    root = mkdtempSync(join(tmpdir(), "ovis-memory-route-"));
+    root = mkdtempSync(join(tmpdir(), "pastir-memory-route-"));
     state = join(root, "state");
     mkdirSync(state);
     writeFileSync(join(state, "devices.json"), JSON.stringify({ gate_closed_at: new Date().toISOString(), devices: [{ id: "0123456789abcdef", label: "Watch fixture", role: "watch", token_hash: createHash("sha256").update(WATCH_TOKEN).digest("hex"), created_at: new Date().toISOString(), last_seen_at: null }] }), { mode: 0o600 });
@@ -53,7 +53,7 @@ describe("/api/memory", () => {
     }));
     const digest = (await view()).items.find((item) => item.id === id)!.digest;
     expect((await post("/api/memory/confirm", { id, digest }, { authorization: `Bearer ${BRIDGE_TOKEN}` })).status).toBe(401);
-    expect(await codeOf(await post("/api/memory/confirm", { id, digest }, { cookie: `ovis_device=${WATCH_TOKEN}`, "x-forwarded-for": "100.64.0.9" }))).toEqual([403, "read_only"]);
+    expect(await codeOf(await post("/api/memory/confirm", { id, digest }, { cookie: `pastir_device=${WATCH_TOKEN}`, "x-forwarded-for": "100.64.0.9" }))).toEqual([403, "read_only"]);
     expect((await view()).items.find((item) => item.id === id)?.state).toBe("unconfirmed");
     expect(await codeOf(await post("/api/memory/confirm", { id, digest: "0".repeat(64) }))).toEqual([409, "memory_conflict"]);
     expect((await post("/api/memory/confirm", { id, digest })).status).toBe(200);

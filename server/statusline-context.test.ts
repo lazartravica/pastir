@@ -11,7 +11,7 @@ const capture = { session_id: "session-a", model: "claude-test", window: 1_000_0
 const target = () => join(directory, contextFilename(profile, capture.session_id));
 const saved = () => `${CONTEXT_MARK}${JSON.stringify({ ...capture, _herdr: { profile } }).slice(1)}`;
 beforeEach(() => {
-  home = fs.mkdtempSync(join(tmpdir(), "ovis-context-protocol-"));
+  home = fs.mkdtempSync(join(tmpdir(), "pastir-context-protocol-"));
   directory = join(home, "contexts");
   fs.mkdirSync(directory, { mode: 0o700 });
   profile = contextProfile(home);

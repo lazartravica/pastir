@@ -81,11 +81,11 @@ describe("SetupGuide AlertsChecking wiring and device kind display", () => {
     devices = [];
     resetPushHealth();
     savedDescriptors = new Map(SAVED_GLOBALS.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-    page = openPage("https://ovis.example/");
+    page = openPage("https://pastir.example/");
     for (const key of ["HTMLElement", "Element", "Node", "Event", "CustomEvent", "ResizeObserver", "localStorage", "sessionStorage"] as const) {
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: page.window[key] });
     }
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", alertsOn: true }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", alertsOn: true }));
     jest.useFakeTimers();
     Object.assign(page.window, { setTimeout, clearTimeout });
 
@@ -105,10 +105,10 @@ describe("SetupGuide AlertsChecking wiring and device kind display", () => {
     });
 
     const stubFetch = async (input: RequestInfo | URL) => {
-      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "https://ovis.example/").pathname;
+      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "https://pastir.example/").pathname;
       if (path === "/api/agent-catalog") return Response.json({ platform: "linux", agents: [CLAUDE_INSTALLED] });
       if (path === "/api/devices") return Response.json({ devices });
-      if (path === "/api/relay") return Response.json({ phase: "off", relay: "wss://relay.ovis.sh", app: "https://app.ovis.sh", sessions: 0, blocked: null, error: null });
+      if (path === "/api/relay") return Response.json({ phase: "off", relay: "wss://relay.pastir.invalid", app: "https://app.pastir.invalid", sessions: 0, blocked: null, error: null });
       if (path === "/api/telemetry") return Response.json({ error: { code: "not_found", message: "none" } }, { status: 404 });
       if (path === "/api/push") return Response.json({ public_key: "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ" });
       if (path === "/api/push/status") {

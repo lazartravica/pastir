@@ -43,7 +43,7 @@ test("copy in a Markdown file preview retains the TeX source of selected formula
 test("copy in a Markdown file preview restores full URLs of compact GitHub link chips even without math", async () => {
   const page = openPage();
   try {
-    const url = "https://github.com/devswha/ovis/pull/36";
+    const url = "https://github.com/devswha/pastir/pull/36";
     const blocks = parseMarkdown(`# Guide\n\nSee ${url} now.`);
     await page.render(createElement(SettingsProvider, { children: createElement(TextFileView, {
       path: "/w/guide.md", blocks, lines: [], virtual: null, selectable: false,

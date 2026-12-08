@@ -1,24 +1,24 @@
-# The Ovis relay
+# The Pastir relay
 
-[← User guide](guide.md#through-the-ovis-relay) · [Trust model](#trust-model) · [Connecting](#how-a-connection-is-made) · [Ovis Mux v1](#ovis-mux-v1) · [Errors](#errors-and-close-codes) · [Versions](#versions) · [Operations](#operations) · [Code](#code)
+[← User guide](guide.md#through-the-pastir-relay) · [Trust model](#trust-model) · [Connecting](#how-a-connection-is-made) · [Pastir Mux v1](#pastir-mux-v1) · [Errors](#errors-and-close-codes) · [Versions](#versions) · [Operations](#operations) · [Code](#code)
 
-The Ovis relay lets a phone use Ovis on a PC from anywhere, with no Tailscale, port forwarding or
+The Pastir relay lets a phone use Pastir on a PC from anywhere, with no Tailscale, port forwarding or
 account. It's off until it's turned on in **Settings → PCs & devices** on the PC. Then the PC and
 the phone each open a connection out to the relay, which joins the two. Everything they say to each
 other is end-to-end encrypted: the relay passes it on, but it can't read it, change it or add to it.
-The phone runs the same Ovis app a browser on the PC does, loaded from `app.ovis.sh` instead of from
+The phone runs the same Pastir app a browser on the PC does, loaded from `app.pastir.invalid` instead of from
 the PC.
 
-This page is the detail behind [Through the Ovis relay](guide.md#through-the-ovis-relay) in the
-guide: what the relay and `app.ovis.sh` can see, who gets in, and the protocol the phone and the PC
+This page is the detail behind [Through the Pastir relay](guide.md#through-the-pastir-relay) in the
+guide: what the relay and `app.pastir.invalid` can see, who gets in, and the protocol the phone and the PC
 speak. There are three parts:
 
 - **The relay service**, [`relay/`](../relay/README.md), pairs a PC's WebSockets with a phone's and
-  passes frames on as they came. `relay.ovis.sh` runs it on Cloudflare; anyone can run it with Bun.
+  passes frames on as they came. `relay.pastir.invalid` runs it on Cloudflare; anyone can run it with Bun.
 - **The PC's side**, [`server/relay/`](../server/relay), keeps a connection to the relay while the
   relay is on, admits paired phones and runs their requests through the same code as a direct
   connection's.
-- **The hosted app**, the client built with `bun run build:shell` and served at `app.ovis.sh`, holds
+- **The hosted app**, the client built with `bun run build:shell` and served at `app.pastir.invalid`, holds
   the phone's key and reaches the PC through the relay.
 
 ## Trust model
@@ -35,12 +35,12 @@ Terminal output of 256 bytes or more is zstd-compressed before it is encrypted, 
 compressed size; what that can and cannot reveal is in
 [Terminal output control](terminal-flow-control.md#compression).
 
-`relay.ovis.sh` writes no logs and uses the address only to rate-limit connections. It keeps only
+`relay.pastir.invalid` writes no logs and uses the address only to rate-limit connections. It keeps only
 usage counters for capacity planning: per PC (under a hash of its relay ID), bytes each way, time
 connected and sessions, kept three months; no content, address or device identity
 ([what it keeps](../relay/README.md#what-it-sees-and-keeps)). That is how
 it's run, not something you can check from outside, so assume that whoever runs a relay, and the
-network in front of it (Cloudflare, for `relay.ovis.sh`), can record everything above.
+network in front of it (Cloudflare, for `relay.pastir.invalid`), can record everything above.
 
 ### What the relay can't do
 
@@ -68,8 +68,8 @@ socket it opens, the PC has to prove to the relay that it holds the secret key b
 
 ### The hosted app is a trust root
 
-The encryption ends in the app on the phone, and that app comes from `app.ovis.sh`. It holds the
-phone's key for each PC and shows everything the PC sends, so whoever controls what `app.ovis.sh`
+The encryption ends in the app on the phone, and that app comes from `app.pastir.invalid`. It holds the
+phone's key for each PC and shows everything the PC sends, so whoever controls what `app.pastir.invalid`
 serves (the maintainer, and Cloudflare Pages, which hosts it) could serve a version that copies both
 somewhere else. No protocol protects against the end it runs in.
 
@@ -77,10 +77,10 @@ What keeps that in check:
 
 - Only the Release workflow deploys it, from a release tag, never from a branch or a laptop. Each
   GitHub release carries that build as `dist-shell.tar.gz` with its SHA-256, so anyone can compare
-  what `app.ovis.sh` serves with what the tag builds ([Releasing](development.md#releasing)). Your
+  what `app.pastir.invalid` serves with what the tag builds ([Releasing](development.md#releasing)). Your
   browser doesn't make that comparison for you.
-- The app's own pages run scripts from `app.ovis.sh` only. Their Content-Security-Policy is the one
-  the PC's own server sends, with only the relay's `wss:` connections, the account service (`https://account.ovis.sh`) and
+- The app's own pages run scripts from `app.pastir.invalid` only. Their Content-Security-Policy is the one
+  the PC's own server sends, with only the relay's `wss:` connections, the account service (`https://account.pastir.invalid`) and
   `blob:` media and frames added (`shellContentSecurityPolicy()` in [`shared/web-policy.ts`](../shared/web-policy.ts)). A rendered
   HTML page from the PC runs apart from them, in a sandboxed render host with the PC's own policy
   for rendered pages ([Files](#files)).
@@ -98,20 +98,20 @@ What keeps that in check:
   without the app.
 
 Once a phone has opened a PC, the app's service worker starts that PC's page from the copy of the
-app it kept and fetches `app.ovis.sh`'s in the background for the next open
+app it kept and fetches `app.pastir.invalid`'s in the background for the next open
 ([`public/sw.js`](../public/sw.js)), so a reopen doesn't wait on the host. A new release, a fix
 included, therefore reaches a phone on the open after the one that fetched it. A copy kept more
 than a day ago is not opened first: the host is asked, the copy is used only when it doesn't
 answer. A PC newer than the app reloads the page once onto the host's copy at once (`reloadPage` in
 [`src/lib/relay/updateFlow.ts`](../src/lib/relay/updateFlow.ts)).
 
-To take `app.ovis.sh` out of the picture, [host the app yourself](guide.md#running-your-own-relay).
+To take `app.pastir.invalid` out of the picture, [host the app yourself](guide.md#running-your-own-relay).
 
 ### Who gets in
 
 **Pairing.** While the relay is online (or while a direct carrier is listening on the LAN/Tailscale),
 **Settings → PCs & devices** on the PC shows a QR code
-holding a link of the form `https://app.ovis.sh/s/<server_id>/#offer=<data>`. The data names the PC
+holding a link of the form `https://app.pastir.invalid/s/<server_id>/#offer=<data>`. The data names the PC
 (`server_id`), its public key, the relay's address, a pairing code, the PC's host name (at most 64
 characters), which the phone lists the PC under, and optionally ranked `direct` carrier hints
 (Tailscale first, then private RFC 1918 LAN addresses; never `169.254.*` link-local addresses)
@@ -136,20 +136,20 @@ its own key there and sit between the phone and the PC. Trust comes from two peo
 two screens instead, as in Bluetooth's numeric comparison:
 
 1. The phone offers the feature `pair-sas` in `HELLO`; a PC that supports it selects it in
-   `WELCOME`. An older PC selects nothing, and the phone says to update Ovis on the PC. An older
+   `WELCOME`. An older PC selects nothing, and the phone says to update Pastir on the PC. An older
    phone never offers it, and pairs with a code as before.
-2. Both ends work out a **channel binding**: SHA-256 over `ovis-relay-channel-binding/1`, the PC's
+2. Both ends work out a **channel binding**: SHA-256 over `pastir-relay-channel-binding/1`, the PC's
    static key and the two Noise handshake messages, each length-prefixed
    (`channelBinding` in [`shared/relay-e2ee.ts`](../shared/relay-e2ee.ts)). The two ends of one
    handshake hold the same binding. A relay in the middle runs one handshake with the phone (with
    its own key) and another with the PC, so the two ends hold different ones: it cannot make the
    PC's handshake message, whose DH needs the PC's secret key, appear on the phone's side.
 3. **Commit.** The phone picks 32 random bytes `Np` and sends `PAIR_REQUEST` with its label, its new
-   device key and `commitment = SHA-256("ovis-relay-pair-commit/1" || binding || device key || Np)`.
+   device key and `commitment = SHA-256("pastir-relay-pair-commit/1" || binding || device key || Np)`.
 4. **Challenge.** The PC answers `PAIR_CHALLENGE` with 32 random bytes `Nc` of its own.
 5. **Reveal.** The phone sends `PAIR_REVEAL` with `Np`. The PC checks it against the commitment
    (in constant time) and ends the session with `auth_failed` if it does not hold.
-6. **Compare.** Both show `SHA-256("ovis-relay-pair-digits/1" || binding || device key || Np || Nc)`,
+6. **Compare.** Both show `SHA-256("pastir-relay-pair-digits/1" || binding || device key || Np || Nc)`,
    its first 8 bytes as a number modulo 10^6, as six digits. The PC shows them in every one of
    its own windows that may approve a phone (driving, direct, not a Portal visitor, not an open LAN
    window, which also gets 403 `owner_only` for the codeless link and the approval): **{name} wants to
@@ -212,8 +212,8 @@ then waits for the approval. On a PC's own page, the join shows the digits under
 
 **Pairing with a typed code.** For a device with no camera pointed at the PC, **Show a code to
 type** under the QR code shows ten characters, `XXXXX-XXXXX` (Crockford base32: no I, L, O or U;
-O, I and L typed are read as 0, 1 and 1), and **Pair with a code** on app.ovis.sh (or the PC's own
-app, below) takes them (in a browser, in the **Ovis relay** tab of the signed-out front page, **Connect a PC**, or under
+O, I and L typed are read as 0, 1 and 1), and **Pair with a code** on app.pastir.invalid (or the PC's own
+app, below) takes them (in a browser, in the **Pastir relay** tab of the signed-out front page, **Connect a PC**, or under
 **Add a PC → Scan a QR code**, the front page itself when no account service runs). The code finds the PC and hands the device the same offer the QR code carries, then the
 device pairs with the six-digit code in it as a scanned QR code does: nothing else admits it
 ([`shared/relay-pair-code.ts`](../shared/relay-pair-code.ts),
@@ -221,11 +221,11 @@ device pairs with the six-digit code in it as a scanned QR code does: nothing el
 [`src/lib/relay/pairCode.ts`](../src/lib/relay/pairCode.ts)).
 
 1. Its first three characters are a public **nameplate**: the PC holds a rendezvous for it on
-   `relay.ovis.sh` (`/v1/pair`, [relay/README.md](../relay/README.md#what-it-answers)), and the
+   `relay.pastir.invalid` (`/v1/pair`, [relay/README.md](../relay/README.md#what-it-answers)), and the
    device joins it. The PC proves its relay key for that nameplate before the relay lets it hold
    one, and sends its [relay pass](#relay-pass) there as on its other sockets. The other seven (35 bits) are the **password**, which never leaves either end.
 2. The two run CPace ([draft-irtf-cfrg-cpace-21](https://datatracker.ietf.org/doc/draft-irtf-cfrg-cpace/),
-   `CPACE-RISTR255-SHA512`, the PC as initiator) with the password, `CI = lv_cat("ovis-pair-code/1",
+   `CPACE-RISTR255-SHA512`, the PC as initiator) with the password, `CI = lv_cat("pastir-pair-code/1",
    nameplate)`, a fresh 16-byte `sid` per try and role labels as associated data. The device answers
    with its share and a confirmation (HKDF of the session key). The PC checks it in constant time and
    only then sends the offer, sealed with ChaCha20-Poly1305 under another key from the session key.
@@ -247,10 +247,10 @@ long as it; the PC checks that code is still the pending one before it sends the
 device that knew the code it ran out otherwise. Wrong typed codes do not count toward the 20 failed
 relay pairings that pause QR pairing. A code is a relay control like the QR code: made on the PC or
 a direct connection, never through the relay (`local_required`) or by a Portal visitor. The PC
-offers codes on `relay.ovis.sh`, where app.ovis.sh looks for them, and on a relay of its own only when
-`OVIS_RELAY_APP_URL` names an app of its own too, built with the same `OVIS_RELAY_URL` so it looks
-there (`<meta name="ovis-relay">`); a relay of its own with app.ovis.sh or its regional copy answers
-409 `code_unavailable`, and a build that names one of Ovis's relays writes no meta. The relay sees
+offers codes on `relay.pastir.invalid`, where app.pastir.invalid looks for them, and on a relay of its own only when
+`PASTIR_RELAY_APP_URL` names an app of its own too, built with the same `PASTIR_RELAY_URL` so it looks
+there (`<meta name="pastir-relay">`); a relay of its own with app.pastir.invalid or its regional copy answers
+409 `code_unavailable`, and a build that names one of Pastir's relays writes no meta. The relay sees
 the nameplate, when the two meet and how big the frames are.
 CPace asks for the password's mapping to run in constant time; this one is JavaScript (noble), which
 promises no such thing. The PC works out its first message before a device arrives and every try
@@ -258,9 +258,9 @@ hashes a fresh `sid`, so the relay cannot time it against an arrival or measure 
 
 **Device keys.** Pairing makes a key pair on the phone for that one PC: ECDSA P-256, made by
 WebCrypto as non-extractable, so no script, the app's own included, can read the private half out.
-The phone keeps it in IndexedDB (`ovis-relay`), never in `localStorage`. The PC keeps only the public
+The phone keeps it in IndexedDB (`pastir-relay`), never in `localStorage`. The PC keeps only the public
 half, as `relay_public_key` in its device list (`devices.json`). On every later connection the PC
-sends 32 fresh random bytes, and the phone signs `ovis-relay-auth/1`, those bytes and the PC's
+sends 32 fresh random bytes, and the phone signs `pastir-relay-auth/1`, those bytes and the PC's
 `server_id` with its key (`matchRelay` in [`server/devices.ts`](../server/devices.ts)). A signature
 the relay saw is therefore no use later, or with another PC.
 
@@ -280,14 +280,14 @@ the default watch visitor gets 403 `read_only`; even a visitor with a saved driv
 403 `owner_only`. The watch guard runs before the Portal owner guard
 (`handleRequest` in [`server/dispatch.ts`](../server/dispatch.ts), its `watch-refusal` before its `owner-refusal`).
 Settings shows a disabled switch, an explanation of the direct-owner requirement, no offer and
-no reset. Open Ovis on the PC or at its direct address, using the owner's access token or a
+no reset. Open Pastir on the PC or at its direct address, using the owner's access token or a
 paired device with drive access instead.
 The hosted shell hides the group because mutations
 over the relay answer 403 `local_required`. While the relay is off an offer answers 409
 `relay_off`; while it is in error and no direct carrier is listening it answers 409 `relay_offline`
 (with a direct carrier bound, the offer still mints with `direct` hints so pairing works on the local
 network or Tailscale even when the relay is unreachable).
-An offer asked for with the header `x-ovis-no-account-only: 1` (the QR code of the Ovis relay tab
+An offer asked for with the header `x-pastir-no-account-only: 1` (the QR code of the Pastir relay tab
 of Add a connection, which puts the PC in the account named for it) is made only while the PC is in no
 account and an account is named for it: a PC in an account answers 409 `in_account`, one that no
 account was named for 409 `no_account_named`, and the code of such an offer ends when the PC joins
@@ -299,7 +299,7 @@ account: until then it reads its own account status and sends its link, and noth
 the header never carries that code: with it pending, the offer starts a code of its own, which
 replaces it.
 An offer or a typed code (`POST /api/relay/code`) asked for with the header
-`x-ovis-expect-account: <account id>` is such a code made for that one account: a device that
+`x-pastir-expect-account: <account id>` is such a code made for that one account: a device that
 pairs with it is taken into that account alone, the answer repeats the account and names the
 code, and `POST /api/relay/offer/keep` reads by that name whether the code is still pending and how
 it ended ([account.md](account.md#adding-a-pc)).
@@ -321,23 +321,23 @@ code as well ([Access and safety](guide.md#access-and-safety)).
 
 A PC you reach only over SSH (a home server, a desktop in another room) links itself from its own
 terminal, with the same two ways its Settings page offers and the same rules. The installer's
-`ovis` command runs them ([In a terminal](guide.md#in-a-terminal)); from a checkout, or on Windows,
+`pastir` command runs them ([In a terminal](guide.md#in-a-terminal)); from a checkout, or on Windows,
 `bun scripts/plugin.ts` takes its place:
 
 ```bash
-ovis login              # sign in to your account, type yes at its name, then press Add for this PC on a device of it
-ovis login --account <id> # the same, checking the account against the id instead of asking (a script, an agent)
-ovis login --qr         # the same sign-in, then scan this PC's QR code with a device of the account
-ovis login --approve    # the same sign-in, then approve here the device that adds this PC
-ovis login --google     # either, at Google's own device page (--github: GitHub's)
-ovis login --no-browser # show the address and code only (the default over SSH or without a desktop)
-ovis join --invite-file ./ovis-invite.txt # with an invite line you already have (your invite file), no sign-in here
-ovis join -             # the same, with the invite on standard input
-ovis pair --relay       # a code to type and the relay QR code, renewed until Ctrl+C (was: ovis link --code)
+pastir login              # sign in to your account, type yes at its name, then press Add for this PC on a device of it
+pastir login --account <id> # the same, checking the account against the id instead of asking (a script, an agent)
+pastir login --qr         # the same sign-in, then scan this PC's QR code with a device of the account
+pastir login --approve    # the same sign-in, then approve here the device that adds this PC
+pastir login --google     # either, at Google's own device page (--github: GitHub's)
+pastir login --no-browser # show the address and code only (the default over SSH or without a desktop)
+pastir join --invite-file ./pastir-invite.txt # with an invite line you already have (your invite file), no sign-in here
+pastir join -             # the same, with the invite on standard input
+pastir pair --relay       # a code to type and the relay QR code, renewed until Ctrl+C (was: pastir link --code)
 ```
 
-The installer runs `ovis add` as its last step when it is given `--add`
-(`curl -fsSL https://ovis.sh/install.sh | sh -s -- --add`), at a terminal you can answer at and
+The installer runs `pastir add` as its last step when it is given `--add`
+(`curl -fsSL https://pastir.invalid/install.sh | sh -s -- --add`), at a terminal you can answer at and
 while the app runs. What was typed in that terminal while the installer worked is discarded before
 the step starts, so it answers nothing the step asks; where the installer cannot discard it, it
 prints the command instead. On a PC where herdr was not running (installed just now, or stopped),
@@ -347,28 +347,28 @@ line adds a new server from a script or a coding agent, with no terminal
 ([INSTALL.md](../INSTALL.md) says how an agent runs it and relays the sign-in code):
 
 ```bash
-curl -fsSL https://ovis.sh/install.sh | sh -s -- --add --account <id>
+curl -fsSL https://pastir.invalid/install.sh | sh -s -- --add --account <id>
 ```
 
-It runs `ovis add --account <id>` and exits non-zero when the PC was not added. A release whose add
+It runs `pastir add --account <id>` and exits non-zero when the PC was not added. A release whose add
 does not take `--account` (before 0.5.10) is not started that way, since it would not check the
-account; the installer says to update first. Afterwards `ovis status --json` on the PC names the
+account; the installer says to update first. Afterwards `pastir status --json` on the PC names the
 account it is in.
 
-The Ovis apps no longer make invites, so that is the way to add a PC. With an invite line you already
-have (`ovis join`, below), nothing is signed in to on the PC, and the installer runs `ovis join` with the
-line in its environment (`OVIS_INVITE`), never on a command line:
+The Pastir apps no longer make invites, so that is the way to add a PC. With an invite line you already
+have (`pastir join`, below), nothing is signed in to on the PC, and the installer runs `pastir join` with the
+line in its environment (`PASTIR_INVITE`), never on a command line:
 
 ```bash
-curl -fsSL https://ovis.sh/install.sh | sh -s -- --join-file ./ovis-invite.txt --account <id>
+curl -fsSL https://pastir.invalid/install.sh | sh -s -- --join-file ./pastir-invite.txt --account <id>
 ```
 
-`OVIS_JOIN=<line>` does the same where arguments cannot be given; `--join <line>` too, but the line then
-shows in the process list while the installer runs. A line that is not one (`ovis-join:1:` and
+`PASTIR_JOIN=<line>` does the same where arguments cannot be given; `--join <line>` too, but the line then
+shows in the process list while the installer runs. A line that is not one (`pastir-join:1:` and
 base64url) is refused before anything is installed, and so is `--join` with `--add`. `--account` is
-the account the invite must be for; without it the installer runs `ovis join` at a terminal, which
+the account the invite must be for; without it the installer runs `pastir join` at a terminal, which
 asks, and where nobody can answer it refuses before installing anything, naming `--account <id>`. It exits non-zero unless the PC joined, with one line for what
-`ovis join` reported (a used or expired invite, a PC in another account, an account service that did
+`pastir join` reported (a used or expired invite, a PC in another account, an account service that did
 not answer, …).
 
 `login`, `add` and `link` are one command under three names. On a desktop, `login` opens the sign-in
@@ -376,8 +376,8 @@ page in the browser itself, as `codex login` does; the address and code stay on 
 it is off. `add` waits for it to come online once this PC is in the account; `--qr` and `--approve` wait
 for it before they show or ask anything.
 
-- **`add`** signs in the way a PC's own page does: it prints the Ovis sign-in page
-  (`https://account.ovis.sh/link`), a code and a QR code of the page with the code filled in. On any
+- **`add`** signs in the way a PC's own page does: it prints the Pastir sign-in page
+  (`https://account.pastir.invalid/link`), a code and a QR code of the page with the code filled in. On any
   device, open it, check the code, choose **Continue with GitHub** or **Continue with Google**, sign
   in, and confirm. An account service without that page, or `--github` / `--google`, uses the
   provider's own device page and its code instead. Signing in adds nothing by itself, but whoever
@@ -388,9 +388,9 @@ for it before they show or ask anything.
   the question:
 
   ```
-  Ovis account acct_1a2b3c4d (signed in with GitHub).
+  Pastir account acct_1a2b3c4d (signed in with GitHub).
   Compare this ID with Settings → Manage account → Account ID in your
-  Ovis app, or with ovis status on a PC you already use.
+  Pastir app, or with pastir status on a PC you already use.
   That account lists:
     - Desk (added 2026-10-02)
     - Laptop (added 2026-11-20)
@@ -401,22 +401,22 @@ for it before they show or ask anything.
   can sign in with an account of their own whose PCs carry your PCs' names. Anything but yes (in any
   case, full-width too) ends the run with nothing listed.
   With `--account <id>` it checks the account against that id instead of asking, and ends with
-  nothing listed when it is another account. The id is all of the account's id or its start as `ovis
+  nothing listed when it is another account. The id is all of the account's id or its start as `pastir
   status` shows it on a PC already in the account (12 characters); **Manage account** in Settings
   shows the same. Where the command is not run in a terminal (its input or its output is not one: a
   pipe, a script, CI, a coding agent's shell), nobody can type yes, so it runs only with
   `--account` and otherwise refuses before the sign-in, in one line that says to pass it or run in a
-  terminal. That is the way to script it: `ovis add --account <id>` prints plain lines with no cursor
+  terminal. That is the way to script it: `pastir add --account <id>` prints plain lines with no cursor
   control, the sign-in address and code first (and the QR code of the page), then **Added. Open (this PC) from My PCs.**, the
   line that says where to type a phone's six digits (below) and exit code 0, or a line saying why not and a non-zero exit. Under the fleet preview it asks at a terminal
   only, `--account` or not. Then it lists this PC in the account ([Adding a PC](account.md#adding-a-pc))
-  and waits: **Open Ovis on your phone or another PC and press Add for (this PC)**. Every device signed in
+  and waits: **Open Pastir on your phone or another PC and press Add for (this PC)**. Every device signed in
   to that account with a sign-in of its own shows this PC's card, **Add this PC to your account?**,
   with the name the PC gave itself, the system it runs (the command sends this PC's platform) and
   roughly where it asked from, when it was listed and the minutes left. **Add** there is the
   account's one-press admission of this PC (`POST /v1/pcs/{server_id}/admit`, [In one
   press](account.md#adding-a-pc)): the account service takes it from a sign-in made in that app
-  within the last 10 minutes, or an older one that the phone app or app.ovis.sh proves by itself with
+  within the last 10 minutes, or an older one that the phone app or app.pastir.invalid proves by itself with
   the key that sign-in registered (any other sign-in older than that gets **Sign in again**, and the
   add goes on after it), within the account's daily cap of such adds, and tells the account's other
   devices. The command asks this PC every 6 seconds (every 15
@@ -437,13 +437,13 @@ for it before they show or ask anything.
   `add --approve` instead. When the run ends without the add (the 10 minutes, Ctrl+C, a SIGTERM, the terminal
   closing, a refusal at the PC), it first reads which account this PC is in (it may have taken the
   admission as the run was stopped, or during the relay's wait): in the account that signed in, it
-  says so, with **If that is not your account, run `ovis logout` now**; in another, it reports both.
+  says so, with **If that is not your account, run `pastir logout` now**; in another, it reports both.
   In none, it tries to take this PC off the account's list, which its sign-in may do
   only for a listing it made and nobody admitted, so the listing can stay; it says where the PC is: off the list and in no account; no
   longer listed, since a device chose **No**; still listed, as a device pressed **Add** just then
   (run `add` again within the 10 minutes to finish) or an earlier run listed it; or not known. As the
   10 minutes end and the listing is still there, it asks this PC once more first. A PC that joined
-  another account meanwhile is reported with both ids and **Revoke all**, as below. An Ovis that
+  another account meanwhile is reported with both ids and **Revoke all**, as below. An Pastir that
   takes no one-press add from this terminal (its Step 2 is off, or it is older, or it does not count
   this terminal as the PC itself: `403 owner_only`, as for a forwarded port) answers the command's
   first ask, made with no account, otherwise than `400 invalid_account`: `add` then says which and
@@ -459,12 +459,12 @@ for it before they show or ask anything.
 
   ```
   Added. Open Desk from My PCs on your phone. If the phone shows six digits, type them here (Enter to finish without):
-  Pixel asks to open this PC (from Ovis account acct_1a2b3c4, asked at 10:02). Type the six digits Pixel shows (one wrong entry ends this request), or press Enter to finish without: 482913
+  Pixel asks to open this PC (from Pastir account acct_1a2b3c4, asked at 10:02). Type the six digits Pixel shows (one wrong entry ends this request), or press Enter to finish without: 482913
   Pixel is let in; it opens this PC in a moment.
   ```
 
   1. Open the PC from **My PCs** on the phone. If it shows six digits, go on here.
-  2. The terminal names the request it reads from this PC (`GET /api/relay/joins`, as `ovis approve`
+  2. The terminal names the request it reads from this PC (`GET /api/relay/joins`, as `pastir approve`
      does): the phone's name, the account its admission came from and when it asked. It never shows
      the digits.
   3. Type the six digits the phone shows. They go to this PC (`POST /api/relay/join`), which compares
@@ -480,19 +480,19 @@ for it before they show or ask anything.
   account**): a row of `GET /api/devices` that was not there as the wait began, or a row of the
   account's list that signs in during it (its `last_seen_at`, the day it last signed in, or its live
   `connection` changes). That row may be another device than the phone in hand, so each end says how
-  to let a device in later: **If your phone asks for six digits when you open (this PC), run `ovis
+  to let a device in later: **If your phone asks for six digits when you open (this PC), run `pastir
   approve` on this PC and type them.** Where nobody can type (no terminal, with `--account`), or the
   relay did not come online in time, the command prints that line right after **Added.** and ends. The
   PC stays added however this part ends, and the exit code is 0.
 - **`add --qr`** (also `--print`) signs in and lists this PC the same way and, once the relay is
-  online, shows **one QR code** with a code to type and this PC's ID. Ovis's own account service gives a
+  online, shows **one QR code** with a code to type and this PC's ID. Pastir's own account service gives a
   PC listed by such a sign-in no relay pass until a device of the account pressed **Add** for it, so
   there the relay does not come online and `--qr` stops after its 30 seconds unless that was done; plain
   `add` is the way there. A device signed in to the same
-  account that scans it (or types the code at app.ovis.sh, **Pair with a code**) is paired, puts
+  account that scans it (or types the code at app.pastir.invalid, **Pair with a code**) is paired, puts
   this PC in the account and brings in the account's other devices: there is no **Add** to press,
   no digits to compare and nothing to answer in the terminal. The code is made for that account
-  (`x-ovis-expect-account` on both calls, [Adding a PC](account.md#adding-a-pc)):
+  (`x-pastir-expect-account` on both calls, [Adding a PC](account.md#adding-a-pc)):
   a device signed in to another account, or to none, pairs with it but gets nothing of this PC.
   Its link into another account is refused and it goes at once, one that does not link goes after
   30 seconds, and the code stays usable for your own device while it has time and pairings left. The command takes the code only when this
@@ -532,12 +532,12 @@ for it before they show or ask anything.
     this PC, it was taken back there, a device that held it was revoked, five devices paired with
     it and none joined the account, or a wrong code was typed for it five times) ends the run
     with **The code no longer works:** and why; one this PC no longer knows (it restarted) is said
-    to be dead, and the next comes when it would have run out. When this PC runs an older Ovis, the
+    to be dead, and the next comes when it would have run out. When this PC runs an older Pastir, the
     command says so on the screen of each QR code it draws (once, before its first code, with
     `--print`), and once a device paired, through the relay or with the six digits at this PC's
-    own address, no code is shown again. Update Ovis on that PC in Settings → About before you
+    own address, no code is shown again. Update Pastir on that PC in Settings → About before you
     pair. The command
-    asks for its QR code with `x-ovis-pairing`: the code to type it just made, else a fresh one.
+    asks for its QR code with `x-pastir-pairing`: the code to type it just made, else a fresh one.
     It shows only a QR code that this PC's answer names as that code; when another code was made
     since (in Settings, by `pair`, or by another run), it shows none, leaves that code as it is
     and says to run it again.
@@ -555,7 +555,7 @@ for it before they show or ask anything.
     account's other devices in meanwhile), and says which went, with both account ids and the
     device that added the PC. With those gone this PC is in no account again: it stays listed in
     the account that signed in, its relay pass is asked under that account
-    (`POST /api/account/relay-account`), and the command fails with **Run ovis add again**. When
+    (`POST /api/account/relay-account`), and the command fails with **Run pastir add again**. When
     a device paired before this run holds this PC in that account, or a device could not be
     removed, the command says so, takes this PC off the list of the account that signed in and
     names **Revoke all** in Settings → PCs & devices. When this PC's devices or its account
@@ -575,14 +575,14 @@ for it before they show or ask anything.
     included), no answer in the time left, an input that is not a terminal, and a run that ends
     before an answer (Ctrl+C, a SIGTERM, the terminal closing, an error, the 30 minutes; also
     for a device still in its 15 seconds) remove it (`DELETE /api/devices/{id}`), and the command
-    says which devices went. The removal carries `x-ovis-unless-account` with the account that
+    says which devices went. The removal carries `x-pastir-unless-account` with the account that
     signed in, so a device that linked itself in that very moment stays
     ([PC API](account.md#pc-api)). A pairing code the removed device started, or was handed, ends
     with it, so nobody pairs with that code afterwards. The command never ends on what it read
     before a removal: it looks at this PC's account and devices once more, so a device that paired
     or an account this PC joined while the removal was on its way is dealt with as above. With this
     PC still in no account it then fails with **Sign
-    in on that device, then run ovis add again**; with this PC in the account it ends as above,
+    in on that device, then run pastir add again**; with this PC in the account it ends as above,
     and fails only when the device could not be removed. As a run ends, this PC's devices are read
     up to three times. When they cannot be read, or more keep pairing than the command looks again
     for, it removes the devices it knew of and says that one **may still be paired**, and where to
@@ -597,22 +597,22 @@ for it before they show or ask anything.
     member after all while the question waits, the question is dropped and the command ends well.
 
   The approve-here window that listing the PC opens is closed at once
-  (`POST /api/relay/link/close`): this way takes no approval. An Ovis server that stops answering
+  (`POST /api/relay/link/close`): this way takes no approval. An Pastir server that stops answering
   for a moment is waited for, also when a code is due: none is made while a look goes unanswered,
   and one that was refused because the relay is off or not back online is asked for again, as one
-  of the same three (**This PC's Ovis relay is off or not online just now**). A code refused
+  of the same three (**This PC's Pastir relay is off or not online just now**). A code refused
   because this PC is in an account by now is not asked for again, and one refused because this PC
   did not take the account's id ends the run; neither ends the code pending on this PC. A server that restarted lost the code, and the next comes when that one would have
   run out. However it ends, the sign-in ends with it: nothing of it is kept on
   the PC. On a PC already in an account it says so, with the start of that account's id, and
   signs in to nothing (with `--account` naming another account it fails instead, and says to run
-  `ovis logout` first: a script never reads another account as done); when that account's other devices are still being brought in, it waits for
+  `pastir logout` first: a script never reads another account as done); when that account's other devices are still being brought in, it waits for
   them, up to 30 minutes, and fails if they are not in by then. With
-  `OVIS_ACCOUNT_SERVICE_URL=off` it points to `--code` instead.
+  `PASTIR_ACCOUNT_SERVICE_URL=off` it points to `--code` instead.
 - **`add --approve`** signs in and lists the PC the same way, shows no code, and waits. Like `--qr`, it
-  waits for the relay first, which Ovis's own account service lets come online for such a listing only
+  waits for the relay first, which Pastir's own account service lets come online for such a listing only
   once a device of the account pressed **Add** on its card. On a device
-  already signed in to this account (the Ovis app or app.ovis.sh), choose **Add** on this PC; the
+  already signed in to this account (the Pastir app or app.pastir.invalid), choose **Add** on this PC; the
   terminal shows the request with its six digits, which that device asks you to type there
   (**… wants to add this PC to your account. Type 123 456 on that device, or check that it shows
   the same number, then type 456 here to approve, or press Enter to decline**). A request that
@@ -671,7 +671,7 @@ for it before they show or ask anything.
   which the last window is the one before it). Every nine minutes, and once more in that last half minute,
   it lists the PC anew so the account's devices keep showing it as new until the run is all but
   over; a renewal the account service does not take is tried again until it is, also once the PC
-  is in the account, so the PC never stays off the list. An Ovis server that stops
+  is in the account, so the PC never stays off the list. An Pastir server that stops
   answering meanwhile (a restart, an update) does not end the command: it waits, keeping the
   sign-in, and asks for the window again with the first call the server answers. It ends well only
   once the PC is in the account that signed in and the adding device has brought in the account's
@@ -686,45 +686,45 @@ for it before they show or ask anything.
   that ends sooner (the PC was added, Ctrl+C) leaves the window to run out by itself, within ten
   minutes.
 - **`link --code`** prints what **Connect a device** shows: the code to type in the PC's app
-  (app.ovis.sh unless `OVIS_RELAY_APP_URL` names another, **Pair with a code**), the relay pairing
+  (app.pastir.invalid unless `PASTIR_RELAY_APP_URL` names another, **Pair with a code**), the relay pairing
   link as a QR code drawn in the terminal, and this PC's ID for the other device to compare. Both
-  renew when they run out. When the relay mints no typed code (a relay of its own beside Ovis's app
-  or its regional copy, or one that refuses it), it says why and shows a QR code of its own alone. Its QR code carries its own code to type, else a fresh code (`x-ovis-pairing`,
+  renew when they run out. When the relay mints no typed code (a relay of its own beside Pastir's app
+  or its regional copy, or one that refuses it), it says why and shows a QR code of its own alone. Its QR code carries its own code to type, else a fresh code (`x-pastir-pairing`,
   [Adding a PC](account.md#adding-a-pc)). Ctrl+C, SIGTERM, SIGHUP
   (the terminal closing), or any error, takes back what it made (`POST /api/devices/pair/cancel`
   with `{ "code", "id" }`, the six-digit code it showed and its id, or the id of a code to type whose
   QR code never came, which ends that code and the typed code bound to it; a pairing started
   since, in Settings or on another device, stays). Redeeming them follows the usual admission rules. A PC that runs the
-  machine profile makes no such code (409 `machine_profile`): it takes devices through its Ovis
+  machine profile makes no such code (409 `machine_profile`): it takes devices through its Pastir
   account, so `link --code` says so, points to `add`, and has nothing to take back.
 
 - **`join`** adds this PC to an account with an **invite** you already have: a join line
-  (`ovis-join:1:`, [PC invites](account.md#pc-invites)), which works once, for 15 minutes. The Ovis
+  (`pastir-join:1:`, [PC invites](account.md#pc-invites)), which works once, for 15 minutes. The Pastir
   apps no longer make invites; without one, add the PC with `login` (`add`). It names the account
   service, the account, and carries the invite's private key. Nothing is signed in to on the PC. Give
   it the invite in a file (`--invite-file <path>`: a regular file, read up to 4 KiB; a FIFO or a device
   is refused at once),
-  on standard input (`ovis join -`) or in `OVIS_INVITE`; `ovis join <invite>` works too, but a line
+  on standard input (`pastir join -`) or in `PASTIR_INVITE`; `pastir join <invite>` works too, but a line
   on the command line shows in the process list to every user of the PC and lands in the shell's
   history, so a script or an agent writes it to a file only it can read. The command trims the line
   and reads it in its one form before anything else, and refuses any other line with nothing sent.
-  It acts only on a line for the account service this PC uses (`OVIS_ACCOUNT_SERVICE_URL`, so a
-  staging PC takes staging lines); a line that names a signed list (as Ovis 0.5.10 to 0.5.13 made for
+  It acts only on a line for the account service this PC uses (`PASTIR_ACCOUNT_SERVICE_URL`, so a
+  staging PC takes staging lines); a line that names a signed list (as Pastir 0.5.10 to 0.5.13 made for
   an account with one) is refused, with nothing sent. The line never leaves the
-  command: it is not printed, logged, written or sent, not even to the Ovis on this PC, and the PC
+  command: it is not printed, logged, written or sent, not even to the Pastir on this PC, and the PC
   proves it holds it by a signature (below).
 
   Whoever handed over the invite chose the account, so before anything is sent the command shows
   that account's id, says where to compare it, and asks you to type `yes`, as `add` does
-  (**This invite adds this PC to Ovis account …. Is this your account? Type yes to add this PC to
+  (**This invite adds this PC to Pastir account …. Is this your account? Type yes to add this PC to
   it**). Anything else ends the run with the invite unused. `--account <id>` checks the id instead of
-  asking: all of it, or its first 12 characters or more as Settings and `ovis status` show it, as
+  asking: all of it, or its first 12 characters or more as Settings and `pastir status` show it, as
   `add --account` takes it. Another account ends the run with nothing sent at all, and the refusal
-  does not name the invite's account (`ovis status --json` on a PC already in yours shows its full
+  does not name the invite's account (`pastir status --json` on a PC already in yours shows its full
   id). Where nobody can type (no terminal, the invite came on standard input, or `--json`) it runs
   only with `--account`. Under the fleet preview it asks at a terminal even with `--account`, and
   refuses anywhere else, as `add` does. A PC in that account already says so and ends well without
-  using the invite; a PC in another account is refused, and the command names `ovis logout`.
+  using the invite; a PC in another account is refused, and the command names `pastir logout`.
 
   Then it turns the relay on, and lists this PC in the account with its own key's proof (`POST
   /api/account/pc-proof`, then `POST /v1/pc-invites/redeem` with the listing `add` would make: the
@@ -746,7 +746,7 @@ for it before they show or ask anything.
   A run that ends with this PC in no account (Ctrl+C, the card's time, an auto admission that is not
   there, a refusal, an error of its own) takes this PC off that account's list by its own proof
   (`POST /v1/pcs/{server_id}/leave`), and says so or says what to do when it could not. That removes
-  this PC's listing in that account whoever made it, an earlier `ovis add`'s included. It also puts
+  this PC's listing in that account whoever made it, an earlier `pastir add`'s included. It also puts
   back what it changed here: the account it named for the relay pass (back to the one named before,
   or none), the approve-here window that listing opened, and the relay, turned off again when it
   was off before the run. Stopped, it takes the PC off the list first, within the ten seconds a
@@ -767,16 +767,16 @@ for it before they show or ask anything.
   `online` says whether the relay came online within 30 seconds (the PC is added either way).
   `rate_limited` and `pc_add_cap` carry `retry_after` (seconds, or null when the service named none);
   an error after the PC may have been listed carries `listed`: whether the account still lists it
-  (null: not known). Each name has its exit code (`not_added` and `stopped` share 1): `ovis join --help` lists
+  (null: not known). Each name has its exit code (`not_added` and `stopped` share 1): `pastir join --help` lists
   them, and `JOIN_EXIT` in `scripts/plugin-join.ts` is the source.
 
-  `ovis status --json` prints where the PC stands, for an agent to read before or after:
+  `pastir status --json` prints where the PC stands, for an agent to read before or after:
   `{ "version", "running", "server_id", "relay": { "on", "connected", "phase" } | null, "account",
   "account_known", "waiting_for_add", "problem" }`. `account` is the id of the account the PC is in (null for
-  none), told only to the app's owner, as `ovis status` names it: `account_known` is false where the
+  none), told only to the app's owner, as `pastir status` names it: `account_known` is false where the
   command was not let in as the owner. `waiting_for_add` is true while a run of `add` or `join`
   (or the PC's own window) asked for its admission in the last 30 seconds and found none yet (null
-  from an older Ovis). `problem` is null unless the PC answered that it cannot read
+  from an older Pastir). `problem` is null unless the PC answered that it cannot read
   its own account state and lets only itself in: then it is what the PC could not read (a file, a
   folder), and the other account fields are unknown. `server_id` comes from this PC's own window or CLI only (`GET /api/relay`
   names it, and the account named for the relay pass, `relay_account`, to no other caller). Nothing in it is a token, a key or an e-mail address.
@@ -784,17 +784,17 @@ for it before they show or ask anything.
 **Which copy runs.** An in-app update (**Settings → About**) installs a new release beside the
 plugin checkout and does not replace the checkout. `link` follows the release that runs, as
 `phone-setup` does, from the first checkout that has it on. A checkout from before `link` prints
-the usage line without it: reinstall the plugin (`herdr plugin install ovis-sh/ovis`), which
+the usage line without it: reinstall the plugin (`herdr plugin install lazartravica/pastir`), which
 replaces the checkout, then run it again. A checkout from before `add` and `login` does the same
 for those two names, and its `link` still works. A server too old for it (no account routes) is named as
 such: `link` says to update it rather than failing on the first request.
 
-**Who counts as this PC.** `link` talks only to an Ovis on a loopback address, with the token the
-plugin reads (`OVIS_TOKEN`), and refuses a server named by any other address. It cannot tell
+**Who counts as this PC.** `link` talks only to an Pastir on a loopback address, with the token the
+plugin reads (`PASTIR_TOKEN`), and refuses a server named by any other address. It cannot tell
 where a loopback port leads: an SSH port forward (`ssh -L`) to another PC's `127.0.0.1:7317` looks
-the same, and links that PC. That is the server's own rule too: without `OVIS_TOKEN`, every
+the same, and links that PC. That is the server's own rule too: without `PASTIR_TOKEN`, every
 connection from loopback counts as the PC itself, which includes any other user account on the PC
-and anyone who can forward a port to it. On a PC that others log in to, set `OVIS_TOKEN`
+and anyone who can forward a port to it. On a PC that others log in to, set `PASTIR_TOKEN`
 ([Access and safety](guide.md#access-and-safety)); `link` then needs it too.
 
 ### Ending access
@@ -811,19 +811,19 @@ and anyone who can forward a port to it. On a PC that others log in to, set `OVI
 - A relay identity file that can't be read is never replaced silently, since a new identity cuts
   off every paired phone: the relay stays off (`identity_unreadable`) until **Reset relay identity**
   makes a new one. That includes an identity made by a prerelease build, from before the PC proved
-  its key to the relay: reset it, then scan a new QR code on each phone. The identity lives in `relay/identity.json` under `OVIS_STATE_DIR`, readable by
+  its key to the relay: reset it, then scan a new QR code on each phone. The identity lives in `relay/identity.json` under `PASTIR_STATE_DIR`, readable by
   your user only.
 
-**Serve-only installs.** `OVIS_TAILSCALE_SERVE_ONLY=1` says `tailscale serve` is the only way into
+**Serve-only installs.** `PASTIR_TAILSCALE_SERVE_ONLY=1` says `tailscale serve` is the only way into
 the PC. The relay would be another, so it can't be turned on there, no phone is admitted through
 it, and the identity reset is refused.
 
 ## How a connection is made
 
 1. **The PC connects.** With the relay on, the PC opens a control WebSocket to
-   `wss://relay.ovis.sh/v1/ws?server_id=<id>&role=server&v=1&proof=1&public_key=<64 lowercase hex>`.
+   `wss://relay.pastir.invalid/v1/ws?server_id=<id>&role=server&v=1&proof=1&public_key=<64 lowercase hex>`.
    The `server_id` is the first 16 bytes of
-   `SHA256(UTF8("ovis-relay-server-id-v1") || public_key)`, encoded as 32 lowercase hex digits. Before the
+   `SHA256(UTF8("pastir-relay-server-id-v1") || public_key)`, encoded as 32 lowercase hex digits. Before the
    relay lets that socket, or any data socket below, take the PC's place, it sends a fresh
    challenge, and the PC answers with a code only its secret key can make (X25519 and
    HMAC-SHA256, tied to the `server_id`, the socket's role and its connection ID). The relay closes
@@ -847,7 +847,7 @@ it, and the identity reset is refused.
    The challenge is `{"type":"server_challenge","public_key":"<ephemeral X25519 hex>","nonce":"<32 random bytes hex>"}`;
    the answer is `{"type":"server_proof","answer":"<HMAC-SHA256 hex>"}`. The MAC key is the raw
    X25519 shared secret, and the message is
-   `nonce || UTF8(server_id + NUL + role + NUL + connection_id + NUL + "ovis-relay-server-proof-v1")`,
+   `nonce || UTF8(server_id + NUL + role + NUL + connection_id + NUL + "pastir-relay-server-proof-v1")`,
    with role `control`, `data` or `warm` and an empty connection ID for `control` (the generation for `warm`). The relay rejects an all-zero
    shared secret and compares the MAC in constant time. This proves the PC's secret possession to
    the relay; it does not authenticate the relay to the PC or replace the phone's Noise handshake.
@@ -884,7 +884,7 @@ it, and the identity reset is refused.
    one keeps its growing wait ([`src/lib/relay/transport.ts`](../src/lib/relay/transport.ts)).
 3. **Handshake.** The phone and the PC run the Noise NK handshake over those sockets, with the PC's
    public key from the QR code.
-4. **Admission.** Inside the encrypted channel they speak Ovis Mux v1. The phone sends `HELLO`; the
+4. **Admission.** Inside the encrypted channel they speak Pastir Mux v1. The phone sends `HELLO`; the
    PC sends `WELCOME` with 32 fresh random bytes, its version and its limits as soon as its side of
    the handshake is done, without waiting for `HELLO`, so it reaches the phone one round trip
    sooner, unless a pairing window is open (then it answers `HELLO`, as older phones expect when they
@@ -915,9 +915,9 @@ time up to 30 seconds (step 2 above) — and at once when the phone
 is back online or the app back in front. Nothing is sent again: a request that was under way fails,
 and text you typed waits as a draft, as after any disconnect.
 
-## Ovis Mux v1
+## Pastir Mux v1
 
-Ovis Mux v1 carries HTTP requests, event streams and WebSockets over the one encrypted channel:
+Pastir Mux v1 carries HTTP requests, event streams and WebSockets over the one encrypted channel:
 [`shared/relay-mux.ts`](../shared/relay-mux.ts) has the frames,
 [`shared/relay-mux-engine.ts`](../shared/relay-mux-engine.ts) the streams, flow control and
 scheduling. Each mux frame is one encrypted message.
@@ -944,7 +944,7 @@ For reviewers and other clients: `FrameType` and the payload types in
 
 | Type | Name | From | Carries |
 | --- | --- | --- | --- |
-| `0x01` | `HELLO` | phone | `protocol: "ovis-mux"`, the versions and the features it offers (the feature strings in `shared/relay-mux.ts`; `relay-hints` and `direct-carrier`, for one, are answered in `AUTH_OK`) |
+| `0x01` | `HELLO` | phone | `protocol: "pastir-mux"`, the versions and the features it offers (the feature strings in `shared/relay-mux.ts`; `relay-hints` and `direct-carrier`, for one, are answered in `AUTH_OK`) |
 | `0x02` | `WELCOME` | PC | version 1, the limits, `nonce` (32 random bytes), `server_version`, `relay_protocol`, `min_supported_client`; `provisional` on the one sent before `HELLO` |
 | `0x03` | `AUTH` | phone | `scheme: "device-key"`, `device_id`, `signature` (64 bytes, P-256 `r` and `s`, base64url) |
 | `0x0A` | `PAIR` | phone | the six-digit `code`, a `label` of up to 64 characters, `public_key` (P-256 SPKI, base64url), and optionally `kind` (`phone` or `computer`, shown only; an older PC ignores it and an unknown value is dropped) |
@@ -978,7 +978,7 @@ For reviewers and other clients: `FrameType` and the payload types in
 - **Headers.** A request keeps only `content-type`, `accept`, `range`, `if-none-match`,
   `if-modified-since`, `content-length`, `x-request-id`, `x-herdr-machine`, `x-herdr-update` and
   `last-event-id`; the PC drops any other. It gives every request the origin
-  `https://relay.ovis.invalid`, marks it same-origin and asks for an unencoded body. A response keeps
+  `https://relay.pastir.invalid`, marks it same-origin and asks for an unencoded body. A response keeps
   only `content-type`, `content-length`, `content-range`, `accept-ranges`, `etag`, `last-modified`,
   `cache-control`, `content-disposition`, `retry-after`, `x-request-id` and the security headers
   `content-security-policy`, `x-content-type-options`, `cross-origin-resource-policy` and
@@ -1015,7 +1015,7 @@ scope, `/s/<server_id>/~/api/…`, which that PC's service worker answers
   routes only, `fs/file`, `fs/favicon`, `pane/conversation/image` and a browser call's `browser/results/<id>`, on this PC or on a remote PC
   behind it (`/api/machines/<id>/…`), from one list (`RELAY_RESOURCE_ROUTES` in
   [`shared/relay-mux.ts`](../shared/relay-mux.ts)). With no window of that PC connected, it answers
-  503 ("Open this PC in Ovis to load its files."). It answers only this PC's own app window, as
+  503 ("Open this PC in Pastir to load its files."). It answers only this PC's own app window, as
   the PC's own server does through its `SameSite=Strict` cookie: a navigation by its referrer, any
   other request by the window that made it. Another site's frame or link, a typed address, another
   PC's page and a rendered page get 403, and every file it serves carries `frame-ancestors 'self'`
@@ -1166,7 +1166,7 @@ What the app on the phone shows when a connection doesn't come up, for the commo
 | Screen | When |
 | --- | --- |
 | Could not reach this machine | no answer from the relay within 10 seconds, or the connection to it failed (the words say the relay); or the PC answered but admission didn't finish within 10 seconds (the words say so) |
-| Machine offline | the relay answered, but the PC didn't within 15 seconds (25 on a reconnect): its Ovis is stopped or not connected to the relay |
+| Machine offline | the relay answered, but the PC didn't within 15 seconds (25 on a reconnect): its Pastir is stopped or not connected to the relay |
 | That pairing code no longer works | the code was wrong, spent or expired |
 | … did not approve this device | a pairing by comparing digits was declined on the PC, or not approved in time; no key is saved |
 | This device was removed from … | the device was revoked; the phone has deleted its key |
@@ -1174,7 +1174,7 @@ What the app on the phone shows when a connection doesn't come up, for the commo
 | This link is not …'s | the link's key isn't the one its `server_id` is worked out from: refused before any connection every time it's opened, Forget or not, with only **Back**; nothing is saved or removed |
 | This phone forgot … | **Forget this PC** on the new-identity screen removed the saved key; it pairs with nothing, so pairing again needs a new QR code from the PC itself. Forget never makes a forged link pairable: opened again, it is refused again |
 | Update needed | the PC speaks another relay protocol or mux version |
-| Update Ovis on … | the PC is older than the app supports ([Versions](#versions)) |
+| Update Pastir on … | the PC is older than the app supports ([Versions](#versions)) |
 | Update the app | the phone app's own copy of the client is older than the PC supports ([Versions](#versions)) |
 | This pairing link is damaged | the link's offer doesn't parse or names another PC than its path |
 
@@ -1189,7 +1189,7 @@ can be apart.
   its address (`v=1`) and closes a socket that asks for another with 1008.
 - **Oldest PC.** The app connects to any PC from `MIN_SERVER_VERSION` in `shared/relay-mux.ts` on:
   0.4.21, just below 0.4.22, the first release with the relay, so every PC that has the relay passes. A PC below
-  the floor gets **Update Ovis on …**: with
+  the floor gets **Update Pastir on …**: with
   **Update now**, which asks the PC to install the latest release through the relay, when the PC's
   install updates itself, and with the installer and plugin steps otherwise. Raise it only in a PR
   that makes the app need a newer PC, with a changelog line, and mark code kept for older PCs
@@ -1208,14 +1208,14 @@ can be apart.
 
 ## Relay pass
 
-Ovis's own relays (`relay.ovis.sh` and the regional ones) may let in only PCs whose owner has an
-Ovis account. They check a **relay pass**, a short-lived token the account service signs for the PC
+Pastir's own relays (`relay.pastir.invalid` and the regional ones) may let in only PCs whose owner has an
+Pastir account. They check a **relay pass**, a short-lived token the account service signs for the PC
 ([relay/README.md](../relay/README.md#relay-pass) has the format and the relay's side). Only the PC
 needs one: phones and browsers never sign in for the relay, pairing works as before, and the frames
 stay end-to-end encrypted. Direct connections on the same network or Tailscale, SSH, and a relay you
 run yourself need no account and no pass.
 
-- **Getting one** (`server/relay/pass.ts`). While its relay is one of Ovis's, the PC proves its relay
+- **Getting one** (`server/relay/pass.ts`). While its relay is one of Pastir's, the PC proves its relay
   key to the account service (the `account` server proof, as for its mailbox) and asks
   `POST /v1/pc/relay-pass` for a pass under an account: the account of its members
   ([Linking devices with an account](account.md)), else the one its signed-in owner named with
@@ -1259,11 +1259,11 @@ run yourself need no account and no pass.
   within that minute goes out once it has passed (65 s after the one before), and one that came
   while a control socket was still being let in goes out as soon as that socket is. The file names the
   account service the pass came from, and a pass from another one (a staging one) is never sent.
-  While `OVIS_ACCOUNT_SERVICE_URL` cannot be used, the saved pass still holds until it runs out.
-- **Sending it.** In the `x-ovis-relay-pass` header of every socket the PC opens to Ovis's relays,
-  never in the address, and never to any other relay (`OVIS_RELAY_URL` naming your own). A pass only
-  goes to the relays of the service that signed it. For testing only, `OVIS_RELAY_STAGING=1` with
-  `OVIS_ACCOUNT_SERVICE_URL` naming Ovis's staging account service makes the relay `OVIS_RELAY_URL`
+  While `PASTIR_ACCOUNT_SERVICE_URL` cannot be used, the saved pass still holds until it runs out.
+- **Sending it.** In the `x-pastir-relay-pass` header of every socket the PC opens to Pastir's relays,
+  never in the address, and never to any other relay (`PASTIR_RELAY_URL` naming your own). A pass only
+  goes to the relays of the service that signed it. For testing only, `PASTIR_RELAY_STAGING=1` with
+  `PASTIR_ACCOUNT_SERVICE_URL` naming Pastir's staging account service makes the relay `PASTIR_RELAY_URL`
   names the only one the PC uses and sends the staging service's pass to
   ([relay/README.md](../relay/README.md#staging)); with any other service it does nothing.
 - **When it is refused.** A relay that asks for a pass closes a PC socket without one `4402`. The PC
@@ -1278,8 +1278,8 @@ run yourself need no account and no pass.
   the relay lets in (`enforced` true, `new_sessions` false), the PC refuses every device new to it,
   and the app says so on the PC ("This account has reached its relay data limit for new
   connections"), whatever `enforce_at` says: a relay in `enforce` names no date, or one far ahead.
-  `pass` is absent on a relay that is not Ovis's, and with
-  `OVIS_ACCOUNT_SERVICE_URL=off`. `error_code` says which of the reasons below it is.
+  `pass` is absent on a relay that is not Pastir's, and with
+  `PASTIR_ACCOUNT_SERVICE_URL=off`. `error_code` says which of the reasons below it is.
 
 ## Why it is not online
 
@@ -1290,20 +1290,20 @@ ask the user to act. The codes, each with what happened and whether the PC tries
 
 ## Operations
 
-The maintainer runs `relay.ovis.sh` and `app.ovis.sh` as a best effort, with no promise that either
+The maintainer runs `relay.pastir.invalid` and `app.pastir.invalid` as a best effort, with no promise that either
 is always up.
 
-- **`relay.ovis.sh`** is a Cloudflare Worker with one Durable Object per PC. Only the Relay deploy
+- **`relay.pastir.invalid`** is a Cloudflare Worker with one Durable Object per PC. Only the Relay deploy
   workflow (`.github/workflows/relay-deploy.yml`), on GitHub-hosted runners, deploys it after a change
   to `relay/`, `shared/relay-server-proof.ts` or `shared/relay-pass.ts` reaches main
   and passes CI or when run by hand from main, and always with the maintainer's approval. A deploy
   drops every connection; PCs and phones reconnect by themselves, and nothing is sent again. Workers
   Logs are off and the relay stores only its usage counters
   ([relay/README.md](../relay/README.md#usage-counters)).
-- **`app.ovis.sh`** is a Cloudflare Pages project. The Release workflow deploys it from each release
+- **`app.pastir.invalid`** is a Cloudflare Pages project. The Release workflow deploys it from each release
   tag, and [Releasing](development.md#releasing) has its one-time setup. A build of main can be
-  deployed by hand to `preview.ovis-app.pages.dev` to try before a release; it never changes `app.ovis.sh`.
-- To report abuse that goes through `relay.ovis.sh`, see [SECURITY.md](../SECURITY.md#the-ovis-relay).
+  deployed by hand to `pastir.invalid` to try before a release; it never changes `app.pastir.invalid`.
+- To report abuse that goes through `relay.pastir.invalid`, see [SECURITY.md](../SECURITY.md#the-pastir-relay).
 
 A relay you run with Bun limits connections and outbound queues by default: 120 a minute from one
 address, 600 a minute in all, 1024 sockets, 256 PCs, 256 typed-code pairing rooms (apart from the
@@ -1328,34 +1328,34 @@ To run your own relay, or your own copy of the app, see
 
 ## Regional relays
 
-`relay.ovis.sh` runs on Cloudflare, which serves some networks from far away (from Korea, from Los
+`relay.pastir.invalid` runs on Cloudflare, which serves some networks from far away (from Korea, from Los
 Angeles). Regional relay endpoints run the same relay (`relay/bun.ts` behind a TLS proxy) closer to
 them; the list is `REGIONAL_RELAYS` in [`shared/relay-regions.ts`](../shared/relay-regions.ts), now
-`relay-ap.ovis.sh` in Seoul.
+`relay-ap.pastir.invalid` in Seoul.
 
-- **The PC chooses.** A PC with no `OVIS_RELAY_URL` measures each relay's `/health` when the relay
+- **The PC chooses.** A PC with no `PASTIR_RELAY_URL` measures each relay's `/health` when the relay
   is turned on (the best of two round trips after a first one that opens the connection). A regional
   relay that answers in at most half the global relay's time, with both answering, is saved in
-  `relay/region.json` under `OVIS_STATE_DIR` and kept from then on; with none saved, the PC measures
+  `relay/region.json` under `PASTIR_STATE_DIR` and kept from then on; with none saved, the PC measures
   again at every start, and a measurement that finishes after the relay was turned off is dropped.
-  A PC with `OVIS_RELAY_URL` set uses that relay alone, unless it names one of Ovis's regional
-  relays: that one is used with no measuring, and beside `relay.ovis.sh`, as below.
-- **It stays on both.** The PC keeps its link to `relay.ovis.sh` and opens a second one, with the
+  A PC with `PASTIR_RELAY_URL` set uses that relay alone, unless it names one of Pastir's regional
+  relays: that one is used with no measuring, and beside `relay.pastir.invalid`, as below.
+- **It stays on both.** The PC keeps its link to `relay.pastir.invalid` and opens a second one, with the
   same key and proof, to the regional relay. New pairing QR codes and pairing links without a code
   name the regional relay while its link is online (the global one otherwise), and the relay status
   is the global link's. Signed-in sessions share one limit across both links (and the
   [direct carriers](#direct-on-the-same-network)): eight at once and four per device key.
 - **It tells phones paired before.** A phone that offers `relay-hints` is told in `AUTH_OK` the
-  relay new offers name, then `relay.ovis.sh`, and saves that list for the PC (and, when it did not
+  relay new offers name, then `relay.pastir.invalid`, and saves that list for the PC (and, when it did not
   race, the first as the relay it opens first). This comes inside the encrypted channel from the PC the phone authenticated,
-  so the relay cannot change it, and a phone only ever moves between Ovis's own relays: one saved
-  with any other relay, and a named relay that is not Ovis's, are left as they are (`hintedRelay`
+  so the relay cannot change it, and a phone only ever moves between Pastir's own relays: one saved
+  with any other relay, and a named relay that is not Pastir's, are left as they are (`hintedRelay`
   and `hintedRelays` in [`shared/relay-regions.ts`](../shared/relay-regions.ts)). An older phone or PC offers or takes
   no hints, and nothing changes for it.
 - **The client races.** A client (the app in a browser or in the desktop and phone apps, or a PC
-  that added this PC through the relay) that knows more than one of Ovis's relays for a PC (the ones
+  that added this PC through the relay) that knows more than one of Pastir's relays for a PC (the ones
   the PC named last, and only those once it named any; before that, a regional relay with
-  `relay.ovis.sh` beside it) opens a socket to each at once,
+  `relay.pastir.invalid` beside it) opens a socket to each at once,
   and sends each relay's own `{"type":"ping"}` as soon as that relay assigns its socket. It goes on
   through the first relay whose `{"type":"pong"}` comes back, on that same socket, and closes every
   other socket at once, before the Noise handshake begins: the PC is reached through one relay only,
@@ -1363,10 +1363,10 @@ them; the list is `REGIONAL_RELAYS` in [`shared/relay-regions.ts`](../shared/rel
   that relay (or take its warm one), which closes with it having carried nothing. The relay that won
   is saved for the PC and raced first next time, and every reconnect races again (`raceRelays` and
   `openRelayChannelWithFallback` in [`shared/relay-channel.ts`](../shared/relay-channel.ts)). So a
-  phone in Korea opens a PC that has `relay-ap.ovis.sh` there, and one far from Seoul stays on
-  `relay.ovis.sh`. A pairing races once it has the PC's offer; looking a typed code up still goes
-  to `relay.ovis.sh`, which then names the relay the PC prefers. With one relay to go to (a PC on
-  `relay.ovis.sh` alone, one that named no other, a self-hosted relay) nothing is raced and no ping
+  phone in Korea opens a PC that has `relay-ap.pastir.invalid` there, and one far from Seoul stays on
+  `relay.pastir.invalid`. A pairing races once it has the PC's offer; looking a typed code up still goes
+  to `relay.pastir.invalid`, which then names the relay the PC prefers. With one relay to go to (a PC on
+  `relay.pastir.invalid` alone, one that named no other, a self-hosted relay) nothing is raced and no ping
   is sent.
 - **It races again while connected.** The app pings the PC's relays again when it is shown or the
   network comes back (at most once a minute), and at once when the PC names a relay its connection
@@ -1376,22 +1376,22 @@ them; the list is `REGIONAL_RELAYS` in [`shared/relay-regions.ts`](../shared/rel
   that relay, which gets 300 ms before the others are opened. A measurement sends nothing to the PC.
 - **The client falls back.** When the relay a client went through does not get through to the PC
   (the relay does not answer, or the PC does not answer there), it tries the next relay it raced at
-  once (with none raced, `relay.ovis.sh` after a regional relay), and does not race back to the
+  once (with none raced, `relay.pastir.invalid` after a regional relay), and does not race back to the
   first while that connection lasts. A race in which no relay answered is not tried again elsewhere.
-  A client never falls back from any other relay, so a self-hosted one is never traded for Ovis's.
+  A client never falls back from any other relay, so a self-hosted one is never traded for Pastir's.
 
 - **The app comes from nearby too.** Beside each regional relay a copy of the hosted app is served
-  (`app-ap.ovis.sh` beside `relay-ap.ovis.sh`, `REGIONAL_APPS` in the same file). A browser that
-  opens a pairing link on `app.ovis.sh` for a regional relay moves to that copy before the app's
+  (`app-ap.pastir.invalid` beside `relay-ap.pastir.invalid`, `REGIONAL_APPS` in the same file). A browser that
+  opens a pairing link on `app.pastir.invalid` for a regional relay moves to that copy before the app's
   bundle loads (`regionalAppUrl`, run by the page's first script), and pairs there. Only a link
   with a pairing code moves: a phone keeps a PC's key in the address it paired on, so a PC saved on
-  `app.ovis.sh` stays there, and a browser's list of PCs is then split between the two addresses
-  (each lists the PCs paired on it). The iOS and Android apps stay on `app.ovis.sh`. The page moves
-  only once the copy answers with the build `app.ovis.sh` serves, so a copy that is down or a
+  `app.pastir.invalid` stays there, and a browser's list of PCs is then split between the two addresses
+  (each lists the PCs paired on it). The iOS and Android apps stay on `app.pastir.invalid`. The page moves
+  only once the copy answers with the build `app.pastir.invalid` serves, so a copy that is down or a
   release behind is never moved to. Each file of the copy is checked byte for byte against
-  `app.ovis.sh` before it is served ([relay/README.md](../relay/README.md#a-regional-copy-of-the-app)),
+  `app.pastir.invalid` before it is served ([relay/README.md](../relay/README.md#a-regional-copy-of-the-app)),
   but the box still delivers the code that holds the phone's keys: whoever controls it is a trust
-  root, as Cloudflare Pages is for `app.ovis.sh`
+  root, as Cloudflare Pages is for `app.pastir.invalid`
   ([The hosted app is a trust root](#the-hosted-app-is-a-trust-root)).
 
 Which relay carries a connection changes nothing about its protection: the phone and the PC
@@ -1411,13 +1411,13 @@ own adapter (`tailscale0`, Windows' `Tailscale`), or on a macOS `utun` only when
 `tailscale status` names (with one named, only that one); never one on a real adapter (an ISP's
 shared address space) or another VPN's tunnel. It keeps one of the four
 places. A phone that can reach one of them opens
-it there instead of through `relay.ovis.sh`. A phone's app tries its direct carriers at once and opens
+it there instead of through `relay.pastir.invalid`. A phone's app tries its direct carriers at once and opens
 the relay beside them when none is up within 100 ms (or immediately at 0 ms after the relay won the
 previous open for that PC, resetting on direct win, direct probe success, `online` or OS wake); a PC
 added through the relay tries the same network, then Tailscale, within 1.5 s, then the relay (below).
-While listening on private LAN interfaces, the PC also advertises `_ovis._tcp.local.` over LAN mDNS
-([`server/relay/mdns.ts`](../server/relay/mdns.ts)) so other Ovis PCs on the same network can
-rediscover its current address when DHCP changes it. The iOS and Android apps open it through their OvisDirect
+While listening on private LAN interfaces, the PC also advertises `_pastir._tcp.local.` over LAN mDNS
+([`server/relay/mdns.ts`](../server/relay/mdns.ts)) so other Pastir PCs on the same network can
+rediscover its current address when DHCP changes it. The iOS and Android apps open it through their PastirDirect
 plugin ([native-app.md](native-app.md#direct-on-the-same-network)); a browser stays on the relay.
 
 - **Same channel, same trust.** The listener speaks to a phone what the relay does (`/v1/ws`, an
@@ -1482,7 +1482,7 @@ plugin ([native-app.md](native-app.md#direct-on-the-same-network)); a browser st
   closes the relay one, so the PC never shows as lost.
 - **Said where it is.** While the relay is on, Settings → PCs & devices → More settings → Devices and
   access shows **Direct connection** with its one switch, which governs the home network and the Tailscale
-  listener together, and one line: off, "Relay connections stay on the relay."; on, that the Ovis
+  listener together, and one line: off, "Relay connections stay on the relay."; on, that the Pastir
   app on a phone that reaches this PC on the same Wi-Fi or over Tailscale moves to a direct
   connection, faster, and that this PC listens for it on those addresses. Each device paired with a relay key says there how it
   reaches the PC right now (**Same Wi-Fi, direct**, **Tailscale, direct**, the relay it uses, or
@@ -1518,7 +1518,7 @@ plugin ([native-app.md](native-app.md#direct-on-the-same-network)); a browser st
 | [`server/relay/`](../server/relay) | the PC's side: identity, link to the relay, direct carrier and LAN mDNS (`mdns.ts`), sessions, WebSockets over the mux, the switch and its routes |
 | [`shared/relay-wake.ts`](../shared/relay-wake.ts) | OS sleep/wake clock-jump detection for immediate PC and client redial |
 | [`shared/relay-e2ee.ts`](../shared/relay-e2ee.ts) | the encryption, from paseo's code vendored in `shared/vendor/paseo-e2ee/` (never edited; `bun scripts/vendor-paseo.ts <commit>` updates it) |
-| [`shared/relay-mux.ts`](../shared/relay-mux.ts), [`shared/relay-mux-engine.ts`](../shared/relay-mux-engine.ts) | Ovis Mux v1 |
+| [`shared/relay-mux.ts`](../shared/relay-mux.ts), [`shared/relay-mux-engine.ts`](../shared/relay-mux-engine.ts) | Pastir Mux v1 |
 | [`shared/relay-offer.ts`](../shared/relay-offer.ts) | the pairing link |
 | [`shared/relay-pair-sas.ts`](../shared/relay-pair-sas.ts), [`server/relay/pairing-approvals.ts`](../server/relay/pairing-approvals.ts) | pairing by comparing digits: the commitment and digits, and the prompts waiting on the PC |
 | [`src/lib/relay/`](../src/lib/relay) | the hosted app: channel, device key, transport, file loading and screens |

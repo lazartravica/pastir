@@ -205,7 +205,7 @@ describe("herdr socket", () => {
   const UNIX_CONNECT_ALLOWED: Record<string, string> = {
     "server/herdr/client.ts": "the one herdr RPC client: one connection per call, plus subscribeEvents",
     "server/herdr-marker.ts": "a liveness probe: connects and ends at once, sends no request",
-    "server/account/recovery.ts": "ovis recover's own private recovery socket in this PC's state folder, not herdr's",
+    "server/account/recovery.ts": "pastir recover's own private recovery socket in this PC's state folder, not herdr's",
     "server/herdr-core/socket-transport.ts": "herdr-core's socket, not herdr's: a line that never starts a core, for a client that must not",
     "server/prime.ts": "Prime Agent's daemon socket, not herdr's: one read-only `list` per connection, named by the kernel as the pane's TUI's peer",
   };
@@ -216,7 +216,7 @@ describe("herdr socket", () => {
     "server/approvals/extension.ts": "the generated pi, omp and omo extension reaching the approval hub's own socket or pipe for live stream deltas, not herdr's",
     "server/herdr-core/adapter.ts": "a liveness probe of the core adapter's own socket before startup: sends no request",
     "server/herdr-core/runtime.ts": "a liveness probe of herdr-core's socket, not herdr's: connects and closes, sends nothing",
-    "server/runtime-move-lock.ts": "the herdr-core move's own lock socket, not herdr's: asks which Ovis server holds it",
+    "server/runtime-move-lock.ts": "the herdr-core move's own lock socket, not herdr's: asks which Pastir server holds it",
     "server/omo-control.ts": "OmO's own terminal-control socket, the one the pane's OmO process listens on, not herdr's: one request per connection",
     "server/acp/client.ts": "an ACP keeper's own socket in this server's state folder (crates/acp-keeper), not herdr's: one connection the keeper streams its log on",
     "server/agent-tools/mcp.ts": "the agent tool hub's own private socket, not herdr's: the one connection its events stream keeps open (FAP)",
@@ -262,7 +262,7 @@ describe("runtime gates", () => {
     "server/runtime-move-run.ts": "the move goes from herdr to herdr-core",
     "server/runtime-move-service.ts": "the move goes from herdr to herdr-core",
     "server/index.ts": "a saved choice of herdr-core falls back to herdr when no hc is found",
-    "server/machines.ts": "a remote PC's own Ovis is taken by the runtime its identity names",
+    "server/machines.ts": "a remote PC's own Pastir is taken by the runtime its identity names",
     "server/conversation.ts": "the name of hc's program in an attach client's argv",
     "server/agents-routes.ts": "herdr itself starts two agent kinds without a manifest",
     "server/herdr-update.ts": "`herdr update` updates herdr, no other runtime",
@@ -445,7 +445,7 @@ describe("test servers", () => {
     const counts = new Map<string, number>();
     for (const call of open) counts.set(call.file, (counts.get(call.file) ?? 0) + 1);
     fail(open.filter((call) => counts.get(call.file) !== OWN[call.file]?.calls).map((call) => call.at),
-      "A test's createServer takes `port: 0` and a `stateDir` the test made (`mkdtempSync(join(tmpdir(), \"ovis-…\"))`), in the call or in the `const` object it passes or spreads: without them it binds the port and reads and writes the state folder of whoever runs the tests. A call that cannot is counted in OWN in server/conventions.test.ts with its reason.");
+      "A test's createServer takes `port: 0` and a `stateDir` the test made (`mkdtempSync(join(tmpdir(), \"pastir-…\"))`), in the call or in the `const` object it passes or spreads: without them it binds the port and reads and writes the state folder of whoever runs the tests. A call that cannot is counted in OWN in server/conventions.test.ts with its reason.");
     fail(Object.keys(OWN).filter((file) => counts.get(file) !== OWN[file]!.calls),
       "These files no longer hold that many createServer calls without port: 0 and a stateDir: set their count in OWN in server/conventions.test.ts, or remove them.");
   });

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { capturePiDeliveryAnchor, capturePiDeliveryAnchorAttempt, capturePiDeliveryAnchorRetrying, matchPiDeliveries, PiReceiptCapacity, piRecordText, type PiDeliveryAnchor, type PiDeliveryCandidate } from "./pi-delivery.ts";
 
 const roots: string[] = [];
-const dir = () => { const root = mkdtempSync(join(tmpdir(), "ovis-pi-delivery-")); roots.push(root); return root; };
+const dir = () => { const root = mkdtempSync(join(tmpdir(), "pastir-pi-delivery-")); roots.push(root); return root; };
 afterEach(() => { for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true }); });
 /** `stamp` is the time Pi gave the message when it was submitted, before it was written. */
 const entry = (id: string, parentId: string | null, role: string, text: string, stamp = Date.now()) => JSON.stringify({
@@ -173,7 +173,7 @@ describe("Pi delivery transcript matching", () => {
     expect(matchPiDeliveries(path, receipts).consumed).toEqual(["one", "two"]);
   });
 
-  it("skips a record no Ovis send claims for a /name message, which may still be recorded as typed", () => {
+  it("skips a record no Pastir send claims for a /name message, which may still be recorded as typed", () => {
     const path = join(dir(), "slash-message.jsonl");
     writeFileSync(path, header() + entry("base", null, "assistant", "working"));
     const anchor = capturePiDeliveryAnchor(path)!;
@@ -427,7 +427,7 @@ describe("Pi delivery transcript matching", () => {
     expect(matchPiDeliveries(path, [candidate("r1", "later", anchor!)])).toEqual({ consumed: ["r1"], changed: [], retry: false });
   });
 
-  it("matches duplicate Ovis text by FIFO occurrence and consumes one receipt per entry", () => {
+  it("matches duplicate Pastir text by FIFO occurrence and consumes one receipt per entry", () => {
     const path = join(dir(), "session.jsonl");
     writeFileSync(path, header() + entry("a0", null, "assistant", "working"));
     const anchor = capturePiDeliveryAnchor(path)!;
@@ -438,12 +438,12 @@ describe("Pi delivery transcript matching", () => {
     expect(matchPiDeliveries(path, receipts)).toEqual({ consumed: ["r1", "r2"], changed: [], retry: false });
   });
 
-  it("ignores unrelated external user entries without advancing an Ovis receipt", () => {
+  it("ignores unrelated external user entries without advancing an Pastir receipt", () => {
     const path = join(dir(), "session.jsonl");
     writeFileSync(path, header() + entry("a0", null, "assistant", "working"));
     const anchor = capturePiDeliveryAnchor(path)!;
-    appendFileSync(path, entry("external", "a0", "user", "from the terminal") + entry("ours", "external", "user", "from Ovis"));
-    expect(matchPiDeliveries(path, [candidate("r1", "from Ovis", anchor)])).toEqual({ consumed: ["r1"], changed: [], retry: false });
+    appendFileSync(path, entry("external", "a0", "user", "from the terminal") + entry("ours", "external", "user", "from Pastir"));
+    expect(matchPiDeliveries(path, [candidate("r1", "from Pastir", anchor)])).toEqual({ consumed: ["r1"], changed: [], retry: false });
   });
 
   it("does not let a same-text record Pi stamped before the capture confirm the receipt", () => {
@@ -501,7 +501,7 @@ describe("Pi delivery transcript matching", () => {
     expect(matchPiDeliveries(path, [receipts[2]!], consumed)).toEqual({ consumed: ["r3"], changed: [], retry: false });
   });
 
-  it("settles, rather than strands, Ovis's own record stamped while the wall clock was set back", () => {
+  it("settles, rather than strands, Pastir's own record stamped while the wall clock was set back", () => {
     const path = join(dir(), "clock.jsonl");
     writeFileSync(path, header() + entry("a0", null, "assistant", "working"));
     const first = capturePiDeliveryAnchor(path)!;
@@ -527,7 +527,7 @@ describe("Pi delivery transcript matching", () => {
       .toEqual({ consumed: ["r2"], changed: [], retry: false });
   });
 
-  it("does not cross ordered Ovis receipts when a later text appears first", () => {
+  it("does not cross ordered Pastir receipts when a later text appears first", () => {
     const path = join(dir(), "session.jsonl");
     writeFileSync(path, header() + entry("a0", null, "assistant", "working"));
     const anchor = capturePiDeliveryAnchor(path)!;
@@ -541,7 +541,7 @@ describe("Pi delivery transcript matching", () => {
     const path = join(dir(), "session.jsonl");
     writeFileSync(path, header() + entry("a0", null, "assistant", "working"));
     const anchor = capturePiDeliveryAnchor(path)!;
-    // hc typed a finished terminal's notice into Pi's box between Ovis's paste and its Enter
+    // hc typed a finished terminal's notice into Pi's box between Pastir's paste and its Enter
     appendFileSync(path, entry("u1", "a0", "user", "I have access now... <hc>t236 build exited (exit 0). Read: hc read t236</hc>")
       + entry("a1", "u1", "assistant", "ok") + entry("u2", "a1", "user", "next"));
     expect(matchPiDeliveries(path, [candidate("r1", "I have access now...", anchor), candidate("r2", "next", anchor)]))

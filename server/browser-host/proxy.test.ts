@@ -4,7 +4,7 @@ import { connect } from "node:net";
 import { PolicyProxy, reach, type ProxyRules } from "./proxy.ts";
 
 const rules = (resolved: Record<string, string[]>): ProxyRules => ({
-  policy: () => ({ blocked: ["bank.example"], ovis: [{ host: "localhost", port: 7420 }, { host: "100.64.0.9", port: 443 }, { host: "mypc.tailnet.ts.net", port: 7777 }] }),
+  policy: () => ({ blocked: ["bank.example"], pastir: [{ host: "localhost", port: 7420 }, { host: "100.64.0.9", port: 443 }, { host: "mypc.tailnet.ts.net", port: 7777 }] }),
   ownAddresses: () => ["192.168.1.20"],
   resolve: async (host) => resolved[host] ?? [],
 });
@@ -17,30 +17,30 @@ describe("where the server browser's proxy connects", () => {
     expect(await reach("https://printer.example/", rules({ "printer.example": ["fe80::1%en0", "192.0.2.30"] }))).toEqual({ host: "printer.example", addresses: ["fe80::1%en0", "192.0.2.30"], port: 443 });
   });
 
-  it("refuses a name that resolves to this PC's own address or to an Ovis server, whatever the name", async () => {
-    expect(await reach("https://rebind.example/", rules({ "rebind.example": ["192.168.1.20"] }))).toBe("ovis");
-    expect(await reach("https://rebind.example/", rules({ "rebind.example": ["8.8.8.8", "100.64.0.9"] }))).toBe("ovis");
-    expect(await reach("http://rebind.example:7420/", rules({ "rebind.example": ["127.0.0.1"] }))).toBe("ovis");
+  it("refuses a name that resolves to this PC's own address or to an Pastir server, whatever the name", async () => {
+    expect(await reach("https://rebind.example/", rules({ "rebind.example": ["192.168.1.20"] }))).toBe("pastir");
+    expect(await reach("https://rebind.example/", rules({ "rebind.example": ["8.8.8.8", "100.64.0.9"] }))).toBe("pastir");
+    expect(await reach("http://rebind.example:7420/", rules({ "rebind.example": ["127.0.0.1"] }))).toBe("pastir");
     // an IPv4-mapped answer in its dotted form, behind one that cannot be reached: the next tried is checked as the IPv4 it is
-    expect(await reach("https://rebind.example/", rules({ "rebind.example": ["203.0.113.1", "::ffff:192.168.1.20"] }))).toBe("ovis");
-    expect(await reach("http://rebind.example:7420/", rules({ "rebind.example": ["203.0.113.1", "::ffff:127.0.0.1"] }))).toBe("ovis");
-    expect(await reach("http://192.168.1.20:3000/", rules({}))).toBe("ovis");
-    expect(await reach("http://localhost:7420/", rules({}))).toBe("ovis");
+    expect(await reach("https://rebind.example/", rules({ "rebind.example": ["203.0.113.1", "::ffff:192.168.1.20"] }))).toBe("pastir");
+    expect(await reach("http://rebind.example:7420/", rules({ "rebind.example": ["203.0.113.1", "::ffff:127.0.0.1"] }))).toBe("pastir");
+    expect(await reach("http://192.168.1.20:3000/", rules({}))).toBe("pastir");
+    expect(await reach("http://localhost:7420/", rules({}))).toBe("pastir");
   });
 
   it("refuses a PC saved by its name at any address it has, as an address or under another name", async () => {
     const named = { "mypc.tailnet.ts.net": ["100.64.0.5", "fd7a:115c:a1e0::5"] };
-    expect(await reach("http://100.64.0.5:7777/", rules(named))).toBe("ovis");
-    expect(await reach("http://[::ffff:6440:5]:7777/", rules(named))).toBe("ovis");
-    expect(await reach("http://[fd7a:115c:a1e0::5]:7777/", rules(named))).toBe("ovis");
-    expect(await reach("http://other.example:7777/", rules({ ...named, "other.example": ["100.64.0.5"] }))).toBe("ovis");
+    expect(await reach("http://100.64.0.5:7777/", rules(named))).toBe("pastir");
+    expect(await reach("http://[::ffff:6440:5]:7777/", rules(named))).toBe("pastir");
+    expect(await reach("http://[fd7a:115c:a1e0::5]:7777/", rules(named))).toBe("pastir");
+    expect(await reach("http://other.example:7777/", rules({ ...named, "other.example": ["100.64.0.5"] }))).toBe("pastir");
     // its other ports, and other addresses at that port, are sites
     expect(await reach("http://100.64.0.5:3000/", rules(named))).toEqual({ host: "100.64.0.5", addresses: ["100.64.0.5"], port: 3000 });
     expect(await reach("http://100.64.0.6:7777/", rules(named))).toEqual({ host: "100.64.0.6", addresses: ["100.64.0.6"], port: 7777 });
     // a PC saved by name at a public address is refused there too, as an address or under another name
     const open = { "mypc.tailnet.ts.net": ["203.0.113.5"], "alias.example": ["203.0.113.5"] };
-    expect(await reach("http://203.0.113.5:7777/", rules(open))).toBe("ovis");
-    expect(await reach("http://alias.example:7777/", rules(open))).toBe("ovis");
+    expect(await reach("http://203.0.113.5:7777/", rules(open))).toBe("pastir");
+    expect(await reach("http://alias.example:7777/", rules(open))).toBe("pastir");
   });
 
   it("refuses blocked sites and what is no web address", async () => {

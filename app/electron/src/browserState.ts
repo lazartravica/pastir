@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { addressPcEndpoints, browserBlockedSites, type BrowserPolicy, type OvisEndpoint } from "../../../shared/browser-policy.ts";
+import { addressPcEndpoints, browserBlockedSites, type BrowserPolicy, type PastirEndpoint } from "../../../shared/browser-policy.ts";
 
 export interface BrowserState {
   enabled: boolean;
@@ -18,8 +18,8 @@ function readJson(path: string): unknown {
 /**
  * The built-in browser as the server's state folder has it: on only when its shared setting is
  * (preferences.json, written by the server alone) and the app was not started with a debugging
- * port, which would hand every page of the app, the Ovis window's included, to whoever reaches it.
- * The policy refuses this PC's Ovis server on any loopback name at `serverPort`, and every PC added by its
+ * port, which would hand every page of the app, the Pastir window's included, to whoever reaches it.
+ * The policy refuses this PC's Pastir server on any loopback name at `serverPort`, and every PC added by its
  * address (address-pcs.json). This PC's other addresses are refused at every port by the tabs' guard, which
  * reads them anew on each request (BrowserTabs, `ownAddresses`).
  */
@@ -28,8 +28,8 @@ export function readBrowserState(stateDir: string, serverPort: number | null, de
   const settings = typeof preferences === "object" && preferences !== null ? (preferences as { settings?: unknown }).settings : null;
   const shared = typeof settings === "object" && settings !== null ? settings as Record<string, unknown> : {};
   const blocked = browserBlockedSites(shared["browserBlockedSites"]);
-  const ovis: OvisEndpoint[] = [...(serverPort === null ? [] : [{ host: "localhost", port: serverPort }]), ...addressPcEndpoints(readJson(join(stateDir, "address-pcs.json")))];
-  return { enabled: !debugging && shared["builtInBrowser"] === true, policy: { blocked, ovis } };
+  const pastir: PastirEndpoint[] = [...(serverPort === null ? [] : [{ host: "localhost", port: serverPort }]), ...addressPcEndpoints(readJson(join(stateDir, "address-pcs.json")))];
+  return { enabled: !debugging && shared["builtInBrowser"] === true, policy: { blocked, pastir } };
 }
 
 /** Chromium's switches that open the app's pages to a debugger from outside */

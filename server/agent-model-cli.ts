@@ -100,7 +100,7 @@ const cliModelLists = new Map<string, CliModelList>([
   // one control request and no prompt: no turn, so no tokens and no transcript; the user's hooks and MCP servers stay off
   ["claude", {
     args: ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--settings", '{"disableAllHooks":true}'],
-    input: `${JSON.stringify({ type: "control_request", request_id: "ovis-models", request: { subtype: "initialize" } })}\n`,
+    input: `${JSON.stringify({ type: "control_request", request_id: "pastir-models", request: { subtype: "initialize" } })}\n`,
     parse: claudeModels,
   }],
   ["agy", { args: ["agy", "models"], parse: agyModels }],

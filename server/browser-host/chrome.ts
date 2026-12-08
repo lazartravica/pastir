@@ -1,11 +1,11 @@
 /**
  * The Chrome or Edge a server runs for its agents (server/browser-host/host.ts): one already installed on the PC, started
- * headless with a profile of Ovis's own and spoken to over a pipe (`--remote-debugging-pipe`), so no port of it is open
+ * headless with a profile of Pastir's own and spoken to over a pipe (`--remote-debugging-pipe`), so no port of it is open
  * to any other program or user of the PC. Every request it makes goes through the server's policy proxy
  * (server/browser-host/proxy.ts), loopback included.
  *
  * Or the browser the person uses (ChromeSocket): one they opened to agents themselves, reached at the socket it names
- * in its profile folder (DevToolsActivePort). Ovis did not start it and never ends it.
+ * in its profile folder (DevToolsActivePort). Pastir did not start it and never ends it.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -58,7 +58,7 @@ export function chromeArgs({ profile, proxyPort }: Omit<ChromeStart, "program">)
 /** what a start that failed said, with the one line that fixes it where it is known */
 export function startFailure(stderr: string, code: number | null): string {
   if (/No usable sandbox|setuid sandbox|zygote_host_impl/i.test(stderr)) {
-    return "The browser could not start its sandbox, which this Linux restricts: allow it for Chrome (an AppArmor profile, or `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`). Ovis never turns the sandbox off.";
+    return "The browser could not start its sandbox, which this Linux restricts: allow it for Chrome (an AppArmor profile, or `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`). Pastir never turns the sandbox off.";
   }
   const last = stderr.trim().split("\n").filter((line) => line.trim() !== "").at(-1) ?? "";
   return `The browser did not start (exit ${code ?? "signal"})${last === "" ? "" : `: ${last.slice(0, 300)}`}`;
@@ -86,9 +86,9 @@ export abstract class CdpLink {
   private listeners = new Set<(message: CdpMessage) => void>();
   protected ended = false;
   abstract readonly exited: Promise<void>;
-  /** the browser's process, when Ovis started it */
+  /** the browser's process, when Pastir started it */
   abstract readonly pid: number | undefined;
-  /** ends the link: a browser Ovis started is ended, the person's own is only let go of */
+  /** ends the link: a browser Pastir started is ended, the person's own is only let go of */
   abstract close(): void;
   protected abstract write(text: string): void;
 
@@ -229,14 +229,14 @@ export class ChromeSocket extends CdpLink {
 
   /**
    * Connects to the browser whose DevToolsActivePort file `portFile` is (attachEndpoint); rejects with why it could not,
-   * also once `signal` aborts before it answered; `letIn` is told the moment the browser let Ovis in
+   * also once `signal` aborts before it answered; `letIn` is told the moment the browser let Pastir in
    */
   static async connect(portFile: string, ms = START_MS, signal?: AbortSignal, letIn?: () => void): Promise<ChromeSocket> {
     const socket = new WebSocket(await attachEndpoint(portFile));
     await new Promise<void>((opened, failed) => {
       // a browser opened from chrome://inspect asks the person to allow each connection: the wait covers their answer
       const timer = setTimeout(() => { socket.close(); failed(new Error(`The browser did not answer within ${ms / 1000} s.`)); }, ms);
-      const stop = () => { clearTimeout(timer); socket.close(); failed(new Error("Ovis stopped waiting for it.")); };
+      const stop = () => { clearTimeout(timer); socket.close(); failed(new Error("Pastir stopped waiting for it.")); };
       if (signal?.aborted) stop();
       signal?.addEventListener("abort", stop, { once: true });
       socket.addEventListener("open", () => { signal?.removeEventListener("abort", stop); letIn?.(); }, { once: true });
@@ -244,7 +244,7 @@ export class ChromeSocket extends CdpLink {
       socket.addEventListener("close", () => { clearTimeout(timer); failed(new Error("The browser refused the connection (remote debugging is off, or it was not allowed).")); }, { once: true });
     });
     const link = new ChromeSocket(socket);
-    // one that let Ovis in but never answers is let go of, never waited for: within the time any start has, however long
+    // one that let Pastir in but never answers is let go of, never waited for: within the time any start has, however long
     // the person had to let it in
     const answerMs = Math.min(ms, START_MS);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -253,7 +253,7 @@ export class ChromeSocket extends CdpLink {
       await Promise.race([
         link.send("Browser.getVersion"),
         new Promise((_, late) => { timer = setTimeout(() => late(new Error(`The browser did not answer within ${answerMs / 1000} s.`)), answerMs); }),
-        new Promise((_, stopped) => { stop = () => stopped(new Error("Ovis stopped waiting for it.")); if (signal?.aborted) stop(); else signal?.addEventListener("abort", stop, { once: true }); }),
+        new Promise((_, stopped) => { stop = () => stopped(new Error("Pastir stopped waiting for it.")); if (signal?.aborted) stop(); else signal?.addEventListener("abort", stop, { once: true }); }),
       ]);
     } catch (error) {
       link.close();

@@ -65,7 +65,7 @@ const warnedFrameAncestors = new Set<string>();
 /** The policy for a request from `origin` (requestOrigin): its host's other ports may be framed. */
 export function contentSecurityPolicy(origin?: string, options?: { allowFrameAncestors?: boolean }): string {
   const account = accountServiceOrigin();
-  const rawAncestors = options?.allowFrameAncestors === false ? "" : (process.env["OVIS_FRAME_ANCESTORS"] ?? "");
+  const rawAncestors = options?.allowFrameAncestors === false ? "" : (process.env["PASTIR_FRAME_ANCESTORS"] ?? "");
   const key = `${origin ?? ""}\0${account ?? ""}\0${rawAncestors}`;
   const cached = cspCache.get(key);
   if (cached !== undefined) return cached;
@@ -80,7 +80,7 @@ export function contentSecurityPolicy(origin?: string, options?: { allowFrameAnc
   if (ancestors.invalid && !warnedFrameAncestors.has(rawAncestors)) {
     if (warnedFrameAncestors.size >= 64) warnedFrameAncestors.clear();
     warnedFrameAncestors.add(rawAncestors);
-    console.warn("Ignoring invalid OVIS_FRAME_ANCESTORS; keeping frame-ancestors 'none'. Expected whitespace-separated https:// origins with no wildcards or paths.");
+    console.warn("Ignoring invalid PASTIR_FRAME_ANCESTORS; keeping frame-ancestors 'none'. Expected whitespace-separated https:// origins with no wildcards or paths.");
   }
   const policy = CSP_DIRECTIVES.map((directive) => {
     if (directive === "frame-src 'self'" && frameable) return `frame-src 'self' http://${host}:* https://${host}:*`;
@@ -94,12 +94,12 @@ export function contentSecurityPolicy(origin?: string, options?: { allowFrameAnc
 }
 
 /**
- * OVIS_CSP=report-only measures the policy above without enforcing it: the browser
+ * PASTIR_CSP=report-only measures the policy above without enforcing it: the browser
  *   logs what the policy would have blocked and the app keeps working. `report-only` is the
  *   measurement mode; anything else enforces.
  */
 function cspHeader(origin?: string, options?: { allowFrameAncestors?: boolean }): Record<string, string> {
-  const mode = process.env["OVIS_CSP"];
+  const mode = process.env["PASTIR_CSP"];
   const policy = contentSecurityPolicy(origin, options);
   return mode === "report-only"
     ? { "content-security-policy-report-only": policy }
@@ -108,11 +108,11 @@ function cspHeader(origin?: string, options?: { allowFrameAncestors?: boolean })
 
 /**
  * Each PC is its own origin, so two PCs installed on one phone are two apps, and both would be called
- * "Ovis" (#476). Read on every request, like OVIS_CSP; the manifest and the shell revalidate on every
+ * "Pastir" (#476). Read on every request, like PASTIR_CSP; the manifest and the shell revalidate on every
  * load, so an installed app learns a new name without a reinstall.
  */
 export function appName(): string | null {
-  const name = process.env["OVIS_APP_NAME"]?.trim();
+  const name = process.env["PASTIR_APP_NAME"]?.trim();
   return name ? name : null;
 }
 
@@ -161,13 +161,13 @@ export function renameShell(html: string, name: string): string {
 }
 
 /**
- * The shell with the account service its own pages sign in to (`ovis-pc-account-service`, read by
+ * The shell with the account service its own pages sign in to (`pastir-pc-account-service`, read by
  * src/lib/account/service.ts): the very origin `connect-src` admits, so the two never disagree, and
- * none when the account is off. The hosted shell's `ovis-account-service` is another meta.
+ * none when the account is off. The hosted shell's `pastir-account-service` is another meta.
  */
 export function accountShell(html: string): string {
   const origin = accountServiceOrigin();
-  return origin === null ? html : html.replace("</head>", `<meta name="ovis-pc-account-service" content="${origin}" />\n</head>`);
+  return origin === null ? html : html.replace("</head>", `<meta name="pastir-pc-account-service" content="${origin}" />\n</head>`);
 }
 
 async function body(file: BunFile, kind: "manifest" | "shell" | null, origin?: string): Promise<BunFile | string> {
@@ -200,14 +200,14 @@ async function isRegularFile(file: BunFile): Promise<boolean> {
 
 export async function serveStatic(pathname: string, acceptEncoding?: string | null, origin?: string): Promise<Response> {
   // the desktop app's window draws an agent's page from another PC of the account in this render host, under the page's
-  // own sandboxed policy (always enforced: it is what keeps the page's scripts away from the app), as app.ovis.sh does
+  // own sandboxed policy (always enforced: it is what keeps the page's scripts away from the app), as app.pastir.invalid does
   if (RENDER_HOST_PATH.test(pathname)) {
     return new Response(RENDER_HOST_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": REVALIDATE, "content-security-policy": pagePolicy(null) } });
   }
   const indexPath = join(DIST_DIR, "index.html");
   if (!existsSync(indexPath)) {
     return new Response(
-      "Ovis server is running, but the browser client has not been built yet.\nRun: bun run build\n",
+      "Pastir server is running, but the browser client has not been built yet.\nRun: bun run build\n",
       { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } },
     );
   }

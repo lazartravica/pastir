@@ -15,7 +15,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 function fixture(name = "parent") {
-  const root = mkdtempSync(join(tmpdir(), "ovis-command-history-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-command-history-"));
   roots.push(root);
   const path = join(root, name);
   writeFileSync(path, "");

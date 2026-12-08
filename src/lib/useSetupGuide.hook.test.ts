@@ -103,7 +103,7 @@ describe("the setup guide closed in another tab", () => {
     await resumeAt(REOPENED);
     const before = hook.ticket();
     await act(async () => { hook.close(); });
-    await act(async () => { page.window.dispatchEvent(new page.window.Event("ovis:open-setup-guide")); });
+    await act(async () => { page.window.dispatchEvent(new page.window.Event("pastir:open-setup-guide")); });
     expect(hook.guide).not.toBeNull();
     expect(before()).toBe(false);
   });
@@ -128,7 +128,7 @@ describe("the setup guide closed in another tab", () => {
     await resumeAt({ ...REOPENED, at: "theme" });
     const close = JSON.stringify({ status: "closed" });
     page.window.localStorage.setItem(GUIDE_STORAGE_KEY, close);
-    await act(async () => { page.window.dispatchEvent(new page.window.Event("ovis:open-setup-guide")); });
+    await act(async () => { page.window.dispatchEvent(new page.window.Event("pastir:open-setup-guide")); });
     expect(JSON.parse(page.window.localStorage.getItem(GUIDE_STORAGE_KEY)!).status).toBe("open");
     const event = new page.window.StorageEvent("storage", { key: GUIDE_STORAGE_KEY, newValue: close });
     await act(async () => { page.window.dispatchEvent(event); });
@@ -151,7 +151,7 @@ describe("the setup guide closed in another tab", () => {
   it("opens again here when Settings asks, over a close made elsewhere", async () => {
     await resumeAt(REOPENED);
     await otherTabWrites(JSON.stringify({ status: "closed" }));
-    await act(async () => { page.window.dispatchEvent(new page.window.Event("ovis:open-setup-guide")); });
+    await act(async () => { page.window.dispatchEvent(new page.window.Event("pastir:open-setup-guide")); });
     expect(hook.guide?.step).toBe("setup");
     expect(JSON.parse(page.window.localStorage.getItem(GUIDE_STORAGE_KEY)!).status).toBe("open");
   });
@@ -181,7 +181,7 @@ describe("the setup guide on a watching device", () => {
 
   it("does not open it again when Settings asks", async () => {
     await mount(true, null);
-    await act(async () => { page.window.dispatchEvent(new page.window.Event("ovis:open-setup-guide")); });
+    await act(async () => { page.window.dispatchEvent(new page.window.Event("pastir:open-setup-guide")); });
     expect(hook.guide).toBeNull();
   });
 

@@ -85,7 +85,7 @@
   border-radius: var(--radius-lg);
 }
 
-/* two lines of one size: what Ovis is, then what this screen asks, quieter */
+/* two lines of one size: what Pastir is, then what this screen asks, quieter */
 .relay-shell-hero {
   display: flex;
   flex-direction: column;
@@ -654,7 +654,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Connect a PC's line that this browser cleared what Ovis saved here, between its title and its tabs */
+/* Connect a PC's line that this browser cleared what Pastir saved here, between its title and its tabs */
 .relay-shell-wiped {
   margin: 0 0 var(--space-5);
   font-size: var(--fs-sm);

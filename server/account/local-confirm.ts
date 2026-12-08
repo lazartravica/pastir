@@ -1,13 +1,13 @@
 /**
  * Proof from this PC's own screen (docs/account.md, "Confirmed on this PC"): one named act, asked for by whoever
- * may ask, answered on a screen of this PC that no caller of Ovis' routes can supply, and used up once by the code
+ * may ask, answered on a screen of this PC that no caller of Pastir' routes can supply, and used up once by the code
  * that does the act. Only two paths answer one: the desktop-owner channel, a descriptor the desktop app that started
  * this server holds the other end of, and the local confirm listener, a page on 127.0.0.1 of its own that is not
  * the server's dispatcher, the relay or any route. Every answer is in memory: a restart ends every open confirm.
  *
  * What it does not prove: that a person sat there. A program that runs as this PC's user, a terminal a device that
  * drives this PC opened included, can reach the listener and the descriptor as the owner does, and change the files
- * the acts write; Ovis has no boundary there.
+ * the acts write; Pastir has no boundary there.
  */
 import { dlopen, FFIType } from "bun:ffi";
 import { spawn } from "node:child_process";
@@ -390,7 +390,7 @@ export function openConfirmListener(confirms: LocalConfirms, options: {
   if (platform !== "linux" || ownUid === undefined) return null;
   const peerUid = options.peerUid ?? peerUidOnLinux;
   const nonces = new Map<string, string>();
-  const refuse = (message: string) => new Response(`<!doctype html><title>Ovis</title><p>${escapeHtml(message)}</p>`, { status: 403, headers: PAGE_HEADERS });
+  const refuse = (message: string) => new Response(`<!doctype html><title>Pastir</title><p>${escapeHtml(message)}</p>`, { status: 403, headers: PAGE_HEADERS });
   const server = Bun.serve({
     hostname: "127.0.0.1", port: 0, maxRequestBodySize: 4096,
     async fetch(request, bun) {
@@ -443,7 +443,7 @@ export function openConfirmListener(confirms: LocalConfirms, options: {
 }
 
 /**
- * Opens `url` (this listener's page) in a browser on this PC's own desktop, as `ovis confirm` does: on Linux, under X11
+ * Opens `url` (this listener's page) in a browser on this PC's own desktop, as `pastir confirm` does: on Linux, under X11
  * or Wayland only. False where there is no desktop to open it on, and where `xdg-open` could not be started (a desktop
  * without it): only a started opener counts as opened.
  */
@@ -457,17 +457,17 @@ export function openOnDesktop(url: string, env: NodeJS.ProcessEnv = process.env,
 
 function listPage(open: readonly OpenConfirm[]): string {
   const items = open.map((entry) => `<li><a href="/confirm/${entry.id}">${escapeHtml(entry.shown.title)}</a></li>`).join("");
-  return `<!doctype html><title>Ovis: confirm on this PC</title><h1>Waiting for this PC</h1>${items === "" ? "<p>Nothing is waiting.</p>" : `<ul>${items}</ul>`}`;
+  return `<!doctype html><title>Pastir: confirm on this PC</title><h1>Waiting for this PC</h1>${items === "" ? "<p>Nothing is waiting.</p>" : `<ul>${items}</ul>`}`;
 }
 
 function confirmPage(open: OpenConfirm, nonce: string): string {
   const lines = open.shown.lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
   const fingerprint = open.shown.fingerprint === undefined ? "" : `<p>Key fingerprint: <strong>${escapeHtml(open.shown.fingerprint)}</strong></p>`;
-  return `<!doctype html><title>Ovis: ${escapeHtml(open.shown.title)}</title><h1>${escapeHtml(open.shown.title)}</h1>${lines}${fingerprint}`
+  return `<!doctype html><title>Pastir: ${escapeHtml(open.shown.title)}</title><h1>${escapeHtml(open.shown.title)}</h1>${lines}${fingerprint}`
     + `<form method="post"><input type="hidden" name="nonce" value="${nonce}">`
     + `<button name="answer" value="approve">Approve</button> <button name="answer" value="decline">Decline</button></form>`;
 }
 
 function donePage(message: string): string {
-  return `<!doctype html><title>Ovis</title><p>${escapeHtml(message)}</p><p><a href="/">Back</a></p>`;
+  return `<!doctype html><title>Pastir</title><p>${escapeHtml(message)}</p><p><a href="/">Back</a></p>`;
 }

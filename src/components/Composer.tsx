@@ -131,7 +131,7 @@ export interface ComposerProps {
 const UPLOADS_AT_ONCE = 3;
 const ATTACH_LIMIT = 100;
 const PREVIEW_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"] as const;
-const SLASH_USAGE_KEY = "ovis:slash-usage";
+const SLASH_USAGE_KEY = "pastir:slash-usage";
 const COMMIT_WAIT_MS = 300;
 export const SOURCE_LABEL: Record<SlashCommand["source"], string> = {
   builtin: "Built in",
@@ -2065,7 +2065,7 @@ export function Composer({
             <span className={`composer-pill${shownModel ? "" : " is-bare"}`}>
               {agent && <AgentMark agent={agent} size={14} />}
               {modelShown && <ModelSwitch control={paneModel}>{modelInner}</ModelSwitch>}
-              {/* plan mode (Claude Code's, or a Codex Ovis started) is the one mode the pill marks: in words on a desktop, as an
+              {/* plan mode (Claude Code's, or a Codex Pastir started) is the one mode the pill marks: in words on a desktop, as an
                   icon on a phone, where the row has no room for them; every other mode draws nothing */}
               {metadata?.permission_mode === "plan" && (mobile
                 ? <span className="composer-mode" role="img" aria-label={t("Plan mode")} title={t("Plan mode")}>

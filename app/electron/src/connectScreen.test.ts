@@ -15,8 +15,8 @@ function screen() {
   let answer: (update: unknown) => void = () => undefined;
   const listeners: ((update: unknown) => void)[] = [];
   const window = {
-    ovisDesktop: { status: () => new Promise(() => undefined), onStatus: () => undefined, retry: () => undefined, showLogs: () => undefined },
-    ovisUpdate: {
+    pastirDesktop: { status: () => new Promise(() => undefined), onStatus: () => undefined, retry: () => undefined, showLogs: () => undefined },
+    pastirUpdate: {
       current: () => new Promise((resolve) => { answer = resolve; }),
       onChange: (listener: (update: unknown) => void) => { listeners.push(listener); return () => undefined; },
       install: () => new Promise(() => undefined),
@@ -33,7 +33,7 @@ function screen() {
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
-const ready = { version: "0.5.3", closed: false, text: "Ovis 0.5.3 is ready", action: "Restart to Update" };
+const ready = { version: "0.5.3", closed: false, text: "Pastir 0.5.3 is ready", action: "Restart to Update" };
 
 describe("the connection screen's update line", () => {
   it("shows the update the app answers with, in the app's words, also one whose line was closed", async () => {
@@ -41,7 +41,7 @@ describe("the connection screen's update line", () => {
     expect(page.line()).toBeNull();
     page.answer({ ...ready, closed: true });
     await settled();
-    expect(page.line()).toBe("Ovis 0.5.3 is ready / Restart to Update");
+    expect(page.line()).toBe("Pastir 0.5.3 is ready / Restart to Update");
   });
 
   it("follows the app: a download that finishes later, and an offer withdrawn", async () => {
@@ -49,7 +49,7 @@ describe("the connection screen's update line", () => {
     page.answer(null);
     await settled();
     page.tell(ready);
-    expect(page.line()).toBe("Ovis 0.5.3 is ready / Restart to Update");
+    expect(page.line()).toBe("Pastir 0.5.3 is ready / Restart to Update");
     page.tell(null);
     expect(page.line()).toBeNull();
   });
@@ -59,6 +59,6 @@ describe("the connection screen's update line", () => {
     page.tell(ready);
     page.answer(null);
     await settled();
-    expect(page.line()).toBe("Ovis 0.5.3 is ready / Restart to Update");
+    expect(page.line()).toBe("Pastir 0.5.3 is ready / Restart to Update");
   });
 });

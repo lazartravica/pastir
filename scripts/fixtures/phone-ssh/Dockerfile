@@ -1,4 +1,4 @@
-# Disposable SSH fixture for the Android SSH prototype: sshd + herdr + an Ovis server + a stand-in
+# Disposable SSH fixture for the Android SSH prototype: sshd + herdr + an Pastir server + a stand-in
 # Claude agent, all inside one container. Built by up.sh from a staged context; never pushed.
 FROM ubuntu:24.04
 
@@ -21,7 +21,7 @@ COPY bin/herdr /usr/local/bin/herdr
 COPY bin/bun /usr/local/bin/bun
 COPY claude-standin.py /usr/local/bin/claude
 COPY entrypoint.sh start-fixture.sh /opt/phone-ssh/
-COPY --chown=fixture:fixture ovis /opt/ovis
+COPY --chown=fixture:fixture pastir /opt/pastir
 RUN chmod 755 /usr/local/bin/herdr /usr/local/bin/bun /usr/local/bin/claude /opt/phone-ssh/*.sh
 
 EXPOSE 22

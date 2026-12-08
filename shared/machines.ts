@@ -10,8 +10,8 @@ export const LOCAL_MACHINE = "local";
  * it to the server in this environment variable and adds it to every request its own window sends there, in this header
  * (app/electron/src/main.ts). Only such a request may sign for, open and drive the account PCs that window opened.
  */
-export const WINDOW_SECRET_ENV = "OVIS_WINDOW_SECRET";
-export const WINDOW_SECRET_HEADER = "x-ovis-window";
+export const WINDOW_SECRET_ENV = "PASTIR_WINDOW_SECRET";
+export const WINDOW_SECRET_HEADER = "x-pastir-window";
 /** Grace for an absent window signer, also the limit on keeping it connected before the reloaded window reads its directory. */
 export const WINDOW_PC_GRACE_MS = 15_000;
 /** The roster ID of an account PC the own window opened: the same each time it opens it again (no other PC's starts so). */
@@ -27,15 +27,15 @@ export interface SshTarget {
   identity_file?: string;
   session?: string;
   herdr_socket?: string;
-  /** Socket identity of this account's own Ovis registration; reverified over SSH on every connection. */
-  own_ovis?: string;
+  /** Socket identity of this account's own Pastir registration; reverified over SSH on every connection. */
+  own_pastir?: string;
   /** Explicitly chosen on this PC; permits starting its configured session when absent. */
   start_new_herdr?: boolean;
 }
 /** Why POST /api/machines/address added no PC, answered as `address_pc_<failure>`: the app words each one. */
-export const ADDRESS_PC_FAILURES = ["address", "target", "code", "wrong_code", "waiting", "unreachable", "not_ovis", "added", "self"] as const;
+export const ADDRESS_PC_FAILURES = ["address", "target", "code", "wrong_code", "waiting", "unreachable", "not_pastir", "added", "self"] as const;
 export type AddressPcFailure = typeof ADDRESS_PC_FAILURES[number];
-/** A PC this server is paired with as one of its devices (relay, address): it runs its own Ovis, which it is revoked on. */
+/** A PC this server is paired with as one of its devices (relay, address): it runs its own Pastir, which it is revoked on. */
 export function pairedPc(machine: Pick<Machine, "kind">): boolean { return machine.kind === "relay" || machine.kind === "address"; }
 /** The PC's relay ID as far as this server knows it: a relay PC's from its pairing, any other's from its own server. */
 export function pcServerId(machine: Pick<Machine, "relay" | "server_id">): string | undefined { return machine.relay?.server_id ?? machine.server_id; }
@@ -45,12 +45,12 @@ export interface Machine {
   id: string;
   name: string;
   /** hc: another machine of this PC's herdr-core (`hc machine add`), reached through that core */
-  /** address: another PC's own Ovis added by its https address, paired as a device that drives it */
+  /** address: another PC's own Pastir added by its https address, paired as a device that drives it */
   kind: "local" | "ssh" | "relay" | "hc" | "address";
   /** Last observation from the core's machine list, for PCs reached through hc. */
   logout_warning?: LogoutWarning;
   target?: SshTarget;
-  /** a PC added through the Ovis relay (no SSH): its relay ID and the relay it is reached through */
+  /** a PC added through the Pastir relay (no SSH): its relay ID and the relay it is reached through */
   relay?: { server_id: string; relay: string };
   /** an address PC's origin, such as https://desk.example.ts.net */
   address?: string;
@@ -93,7 +93,7 @@ export interface Machine {
   action_required?: MachineAction | null;
   /** herdr daemons found on the PC before this bridge was started */
   found_herdr_sessions?: FoundHerdrSession[];
-  found_ovis?: FoundOvis[];
+  found_pastir?: FoundPastir[];
   /** Runtime proved by the server's HerdrIdentity, absent until it answers. */
   runtime?: "herdr" | "herdr-core";
   /** a bridge update running for this PC right now (in the background, or from its dialog) */
@@ -109,23 +109,23 @@ export interface Machine {
    */
   source_boot_id?: string;
   /**
-   * The PC's own Ovis (an independently managed web server, not a bridge this app started) when it
+   * The PC's own Pastir (an independently managed web server, not a bridge this app started) when it
    * is older than this app, as its own updater told it over SSH; null or absent otherwise, and from
    * an older server. With `updatable`, `action_required` is "update_bridge" and that update asks it
    * to install its own update; without, it is "setup" and `reason` says why.
    */
-  remote_ovis?: RemoteOvis | null;
+  remote_pastir?: RemotePastir | null;
   /**
    * The update this PC can take from here, told without being asked (the devices list's badge): absent or null
    * when it is up to date or cannot tell yet (not connected, an older server). `POST /api/machines/:id/update`
    * runs it; `updating` shows its steps. Not for this server's own PC (Settings → Updates) or a herdr-core machine.
    */
-  ovis_update?: PcUpdateOffer | null;
+  pastir_update?: PcUpdateOffer | null;
   /** why this PC's last update from here failed, in plain words; cleared when another one starts or it succeeds */
   update_error?: string | null;
   /**
    * A connected SSH or relay PC's move to herdr-core (docs/runtime-move.md, "On another PC"), as its own
-   * GET /api/runtime/move tells it. Null when that PC cannot tell (an older Ovis, or a bridge with no
+   * GET /api/runtime/move tells it. Null when that PC cannot tell (an older Pastir, or a bridge with no
    * runtime to switch); absent while it is not connected, not read yet, and for this PC and hc machines.
    */
   runtime_move?: PcMoveOffer | null;
@@ -133,9 +133,9 @@ export interface Machine {
 /**
  * An update a PC can take from here.
  * - `bridge`: this app's bridge on an SSH PC is of another version; the bridge update replaces it (approved setup).
- * - `own`: the PC runs its own Ovis (a relay PC, direct or through the relay, or an SSH PC's own server) and its own
+ * - `own`: the PC runs its own Pastir (a relay PC, direct or through the relay, or an SSH PC's own server) and its own
  *   updater offers a newer release, which it installs by revision when asked from here.
- * - `install`: an SSH PC's own Ovis cannot update itself from here (started by hand, or a supervisor too old to
+ * - `install`: an SSH PC's own Pastir cannot update itself from here (started by hand, or a supervisor too old to
  *   install by revision): this app does it over SSH (PcInstallJob), as `steps` says, then updates it.
  * `updatable` false: `reason` says why in plain words, and asking for it is refused with that reason.
  * Versions are releases without the v (`0.5.1`), null where the PC names none (a bridge).
@@ -147,7 +147,7 @@ export interface PcUpdateOffer {
   updatable: boolean;
   reason: string | null;
   /**
-   * `own`, and an `install` that restarts its Ovis and then updates it: the release on offer (its commit), which an
+   * `own`, and an `install` that restarts its Pastir and then updates it: the release on offer (its commit), which an
    * update asked for may name; only that release is installed
    */
   revision?: string | null;
@@ -155,17 +155,17 @@ export interface PcUpdateOffer {
   steps?: string[];
 }
 /**
- * POST /api/machines/install: install Ovis on a PC over SSH with the official installer, pinned to this app's
- * release (docs/remote-pcs.md). `machine_id` names a PC added here whose own Ovis cannot update itself (its offer's
- * `how: "install"`); without one, the PC is added once Ovis answers there.
+ * POST /api/machines/install: install Pastir on a PC over SSH with the official installer, pinned to this app's
+ * release (docs/remote-pcs.md). `machine_id` names a PC added here whose own Pastir cannot update itself (its offer's
+ * `how: "install"`); without one, the PC is added once Pastir answers there.
  */
 export type PcInstallRequest = { machine_id: string } | (SshTarget & { name?: string; machine_id?: undefined });
 /** why an install over SSH stopped, for the words to show (`error` carries them in English) */
 export type PcInstallFailure = "ssh_refused" | "ssh_host_key" | "ssh_unreachable" | "unsupported" | "missing_tool" | "disk" | "permission"
-  | "bridge_there" | "ovis_there" | "changed" | "not_stopped" | "installer_failed" | "no_launcher" | "not_started" | "connect_failed";
+  | "bridge_there" | "pastir_there" | "changed" | "not_stopped" | "installer_failed" | "no_launcher" | "not_started" | "connect_failed";
 /**
- * An install over SSH (GET /api/machines/install/:id). `mode`: `install` on a PC without Ovis; `replace` stops the
- * Ovis server started by hand there, then installs; `restart` restarts an Ovis whose supervisor is too old through
+ * An install over SSH (GET /api/machines/install/:id). `mode`: `install` on a PC without Pastir; `replace` stops the
+ * Pastir server started by hand there, then installs; `restart` restarts an Pastir whose supervisor is too old through
  * its own launcher, then updates it. `connect_job`: the setup job (GET /api/machines/setup/:id) that connects the PC.
  * SSH uses keys only (BatchMode): nothing asks for a password.
  */
@@ -226,10 +226,10 @@ export interface MoveAllResponse {
   unknown: { machine_id: string; message: string }[];
 }
 /**
- * What a PC's own Ovis says of its own update (GET /api/updates there, read through the SSH tunnel).
+ * What a PC's own Pastir says of its own update (GET /api/updates there, read through the SSH tunnel).
  * Every field is that server's word, shown as text, apart from `url`, an https address only.
  */
-export interface RemoteOvis {
+export interface RemotePastir {
   /** its running version and the release its updater offers, without the v; null when it names none */
   version: string | null;
   latest_version: string | null;
@@ -242,10 +242,10 @@ export interface RemoteOvis {
   /** the HTTPS address it says Tailscale already serves it at, when it says so */
   url: string | null;
 }
-export const OWN_UPDATE_OFFER = "This PC runs its own Ovis";
+export const OWN_UPDATE_OFFER = "This PC runs its own Pastir";
 /** A setup failure the app words in its own language from a code and its parameters (versions without the v). */
-export type SetupErrorCode = { code: "own_ovis_older"; version: string | null; target: string | null };
-/** A setup step the app words in its own language from a code and its parameters (versions without the v; stage as that PC's Ovis names it). */
+export type SetupErrorCode = { code: "own_pastir_older"; version: string | null; target: string | null };
+/** A setup step the app words in its own language from a code and its parameters (versions without the v; stage as that PC's Pastir names it). */
 export type SetupStepCode =
   | { code: "connecting" | "fingerprint" | "authentication" | "checking" | "review" | "installing" | "install_herdr" | "register_key" | "restart_bridge" | "start_bridge" | "own_update_connect" | "headless" | "connected" | "failed" | "timed_out" | "cancelled" }
   | { code: "install_bundle"; platform: string }
@@ -286,7 +286,7 @@ export interface HerdrIdentity {
   /** without attach, the terminal lens shows the pane's screen repainted a few times a second (server/mirror.ts) */
   terminal_mirror?: boolean;
   /**
-   * `herdr-core`: the PC's terminals are herdr-core's (OVIS_RUNTIME=herdr-core), which has no
+   * `herdr-core`: the PC's terminals are herdr-core's (PASTIR_RUNTIME=herdr-core), which has no
    * workspaces, tabs or splits of its own: the layout calls and the worktree actions are offered
    * only as `layout` says. Absent: herdr's TUI server.
    */
@@ -301,11 +301,11 @@ export interface HerdrIdentity {
 }
 
 /**
- * What a herdr-core PC lets Ovis do with its workspaces, tabs and splits. On a core no Herdr app
- * arranges (its `herdr-app` document was never written, as on the desktop app's own core) Ovis keeps
+ * What a herdr-core PC lets Pastir do with its workspaces, tabs and splits. On a core no Herdr app
+ * arranges (its `herdr-app` document was never written, as on the desktop app's own core) Pastir keeps
  * names and places in terminal labels (`rename`, `move` a one-pane tab to another workspace) and
- * splits, ratios, zoom, swap and order in its own `ovis-layout` document (`split`, `arrange`: only
- * where the core writes documents). `worktrees`: Ovis runs git's worktree commands itself and opens
+ * splits, ratios, zoom, swap and order in its own `pastir-layout` document (`split`, `arrange`: only
+ * where the core writes documents). `worktrees`: Pastir runs git's worktree commands itself and opens
  * a checkout as a workspace it places. Where the Herdr app arranges them, they are the app's, and
  * none is offered.
  */
@@ -319,13 +319,13 @@ export interface HerdrCoreLayout {
 export const HC_OTHER_WORKSPACE_ID = "hc-other";
 /**
  * A runtime a server can be asked to serve: herdr's TUI server, herdr-core (the Herdr app's core), or
- * `alt-runtime`. `alt-runtime` is never picked from what the PC has, only by OVIS_RUNTIME or a choice
+ * `alt-runtime`. `alt-runtime` is never picked from what the PC has, only by PASTIR_RUNTIME or a choice
  * saved from Settings, and a saved choice of it that cannot start falls back to herdr.
  */
 export type RuntimeName = "herdr" | "herdr-core" | "alt-runtime";
-/** where this server's runtime came from: OVIS_RUNTIME, the choice saved from Settings, or what the PC has */
+/** where this server's runtime came from: PASTIR_RUNTIME, the choice saved from Settings, or what the PC has */
 export type RuntimeSource = "env" | "saved" | "detected";
-/** why Settings cannot switch the runtime: the desktop app always serves its own herdr-core, OVIS_RUNTIME decides, the server was not started by Ovis's launcher, or herdr-core is not served on this OS */
+/** why Settings cannot switch the runtime: the desktop app always serves its own herdr-core, PASTIR_RUNTIME decides, the server was not started by Pastir's launcher, or herdr-core is not served on this OS */
 export type RuntimeLock = "desktop" | "env" | "unmanaged" | "platform";
 /**
  * Which runtime this server serves and what Settings may switch it to (GET /api/health, a driving
@@ -361,16 +361,16 @@ export interface FoundHerdrSession { socket_path: string; session?: string; labe
  * `port`: the loopback port it answers on, to tell two on one PC apart (absent from a record saved before it was sent).
  * `newer_than_app`: it runs a newer release than this app, which must be updated before it can connect.
  */
-export interface FoundOvis { socket_path: string; runtime: "herdr-core"; port?: number; newer_than_app?: true }
-/** `install_ovis`: an account add over SSH found no Ovis of that PC's own there; installing Ovis there (PcInstallJob) is the way on */
-export type MachineAction = "connect" | "update_bridge" | "setup" | "bridge_conflict" | "windows_login" | "windows_start_failed" | "choose_herdr" | "install_ovis";
-/** `ovis`: the PC's own Ovis updates itself (Machine.remote_ovis); absent for a bridge this app installs */
+export interface FoundPastir { socket_path: string; runtime: "herdr-core"; port?: number; newer_than_app?: true }
+/** `install_pastir`: an account add over SSH found no Pastir of that PC's own there; installing Pastir there (PcInstallJob) is the way on */
+export type MachineAction = "connect" | "update_bridge" | "setup" | "bridge_conflict" | "windows_login" | "windows_start_failed" | "choose_herdr" | "install_pastir";
+/** `pastir`: the PC's own Pastir updates itself (Machine.remote_pastir); absent for a bridge this app installs */
 export interface MachineUpdate {
   /** what cancels it: DELETE /api/machines/:id/update (any update), or a setup job's cancel; empty while `queued` */
   job_id: string;
   step: string;
   progress: SetupProgress | null;
-  ovis?: boolean;
+  pastir?: boolean;
   /** waiting for the bridge updates of Update all before it to finish */
   queued?: boolean;
 }
@@ -392,10 +392,10 @@ export interface MachineSettings {
 }
 /**
  * `account_add`: the setup also adds that PC to this PC's account (docs/account.md, "Adding a PC over SSH"): public-key SSH
- * only, a host key known or confirmed here, and that PC's own Ovis only, never a bridge this app starts.
+ * only, a host key known or confirmed here, and that PC's own Pastir only, never a bridge this app starts.
  */
 export interface SetupRequest extends SshTarget { name?: string; machine_id?: string; update_remote?: boolean; start_new_herdr?: boolean; account_add?: boolean }
-/** What a PC's own Ovis told an account add over SSH of itself: its public relay fields, and the account it is in. */
+/** What a PC's own Pastir told an account add over SSH of itself: its public relay fields, and the account it is in. */
 export interface AccountAddTarget { server_id: string; public_key: string; relay: string; label: string; account: string | null }
 /**
  * That PC's relay when it answered the take of an account add over SSH: it turns the relay on and waits a while for it to
@@ -403,7 +403,7 @@ export interface AccountAddTarget { server_id: string; public_key: string; relay
  */
 export interface AccountAddRelay { phase: "off" | "connecting" | "online" | "error"; blocked: "serve_only" | "identity_unreadable" | null }
 /**
- * POST /api/account/ssh-add's answer: that PC is in `account`; `relay` is null where its Ovis did not say (one from before
+ * POST /api/account/ssh-add's answer: that PC is in `account`; `relay` is null where its Pastir did not say (one from before
  * this), or where the take's answer was lost and a second inspect found that PC in the account (`unanswered`).
  */
 export interface AccountAddTaken { account: string; server_id: string; relay: AccountAddRelay | null; unanswered?: true }
@@ -421,7 +421,7 @@ export type SetupPhase = "connecting" | "authentication" | "checking" | "approva
 export interface SetupChallenge { id: string; kind: "host_key" | "secret"; prompt: string }
 export interface SetupJob {
   found_herdr_sessions?: FoundHerdrSession[];
-  found_ovis?: FoundOvis[];
+  found_pastir?: FoundPastir[];
   runtime?: "herdr" | "herdr-core";
   id: string;
   machine_id: string;
@@ -449,8 +449,8 @@ export interface SetupJob {
   ssh_output: string | null;
   target: SshTarget;
   progress?: SetupProgress | null;
-  /** the PC's own Ovis, when it is older than this app (Machine.remote_ovis): a first connect has no PC to carry it */
-  remote_ovis?: RemoteOvis | null;
+  /** the PC's own Pastir, when it is older than this app (Machine.remote_pastir): a first connect has no PC to carry it */
+  remote_pastir?: RemotePastir | null;
   /** an account add's connected job: the PC it reached, for the window to list and admit (POST /api/account/ssh-add next) */
   account_add?: AccountAddTarget;
 }

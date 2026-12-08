@@ -31,7 +31,7 @@ describe("the screen at widths 45, 64 and 65: herdr's narrow layout at 64 column
       const run = await shown(cols);
       const grid = run.grid();
       const box = cols - 10;
-      expect(grid[0]!.slice(0, box + 1)).toBe(` · ovis${" ".repeat(box - 22)}tab main · 1/2 │`);
+      expect(grid[0]!.slice(0, box + 1)).toBe(` · pastir${" ".repeat(box - 22)}tab main · 1/2 │`);
       expect(grid[1]!.slice(0, box + 8)).toBe(` No agents${" ".repeat(box - 10)}│ switch`);
       expect(grid[2]!.startsWith("┌ shell ")).toBe(true);
       expect(grid[2]!.includes("┐┌ files ")).toBe(true);
@@ -78,7 +78,7 @@ describe("the screen at widths 45, 64 and 65: herdr's narrow layout at 64 column
     await run.keys(`click@10:${row + 1}`);
     await run.live();
     await run.advance(10);
-    expect([run.loop.report().mode.overlays, run.loop.model().focus.workspace]).toEqual([[], "w-ovis"]);
+    expect([run.loop.report().mode.overlays, run.loop.model().focus.workspace]).toEqual([[], "w-pastir"]);
   }, TEST_MS);
 
   it("at 120 columns the sidebar's Menu button opens the menu, and its « collapses the sidebar", async () => {

@@ -61,7 +61,7 @@ function connect(port: number): Client {
 
 async function pane(label: string): Promise<string> {
   const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-    "workspace.create", { label: `ovis-test-${label}`, cwd: root, focus: false },
+    "workspace.create", { label: `pastir-test-${label}`, cwd: root, focus: false },
   );
   workspaces.push(created.workspace.workspace_id);
   return created.root_pane.pane_id;

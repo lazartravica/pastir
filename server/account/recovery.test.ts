@@ -12,7 +12,7 @@ const ends: (() => void)[] = [];
 afterEach(() => { for (const end of ends.splice(0).reverse()) end(); });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-recover-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-recover-"));
   chmodSync(dir, 0o700);
   ends.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
@@ -65,7 +65,7 @@ test.if(unix)("R11: a recovery folder another user may enter is refused", () => 
 
 test.if(unix)("R11: a recovery folder that is a symlink is refused", () => {
   const dir = stateDir();
-  const elsewhere = mkdtempSync(join(tmpdir(), "ovis-recover-elsewhere-"));
+  const elsewhere = mkdtempSync(join(tmpdir(), "pastir-recover-elsewhere-"));
   chmodSync(elsewhere, 0o700);
   ends.push(() => rmSync(elsewhere, { recursive: true, force: true }));
   symlinkSync(elsewhere, join(dir, RECOVER_DIR));
@@ -116,7 +116,7 @@ test.if(unix)("R11: a socket whose mode was widened after it was bound answers n
 test.if(unix)("R11: a socket swapped for another after it was bound answers nothing", async () => {
   const dir = stateDir();
   const socket = opened(dir);
-  const other = mkdtempSync(join(tmpdir(), "ovis-recover-other-"));
+  const other = mkdtempSync(join(tmpdir(), "pastir-recover-other-"));
   chmodSync(other, 0o700);
   ends.push(() => rmSync(other, { recursive: true, force: true }));
   const impostor = openRecoverySocket({ stateDir: other, handle: async () => ({ impostor: true }) });

@@ -135,7 +135,7 @@ describe.skipIf(!keeperBuilt)("the agent tool through its socket and real keeper
       thread: { requests: "wait" },
       requests: [{ request_id, request_kind: "elicitation", blocking: true, title: "Which color?",
         options: [{ option_id: "0", name: "Red" }, { option_id: "1", name: "Blue" }],
-        ovis: { question: { prompt: { untrusted: true, from: thread, text: "Which color?" } } } }],
+        pastir: { question: { prompt: { untrusted: true, from: thread, text: "Which color?" } } } }],
     });
     expect(await face("request_answer", { ...params, request_id: "missing" })).toMatchObject({ error: { code: "not_found", details: { request_id: "missing" } } });
     expect(await face("request_answer", { ...params, option_id: "2" })).toMatchObject({ error: { code: "invalid_arguments" } });
@@ -143,9 +143,9 @@ describe.skipIf(!keeperBuilt)("the agent tool through its socket and real keeper
     const parent = token, other = hub.runs.reserve();
     other.bind({ self: "other", root: other.id, started_by: null, depth: 0, harness: "fixture" });
     token = readFileSync(other.tokenFile, "utf8");
-    expect(await face("request_answer", { ...params, all_scope: true })).toMatchObject({ error: { code: "scope_denied", details: { ovis_code: "not_owner" } } });
+    expect(await face("request_answer", { ...params, all_scope: true })).toMatchObject({ error: { code: "scope_denied", details: { pastir_code: "not_owner" } } });
     token = parent;
-    expect(await face("request_answer", params)).toMatchObject({ kind: "ok", thread, request_id, outcome: "answered", ovis: { receipt: { verb: "answer" } } });
+    expect(await face("request_answer", params)).toMatchObject({ kind: "ok", thread, request_id, outcome: "answered", pastir: { receipt: { verb: "answer" } } });
     expect(await face("request_answer", params)).toMatchObject({ error: { code: "already_answered", details: { outcome: "answered" } } });
     expect(await fap("read", { session: thread, what: "result", wait_s: 1 })).toMatchObject({ final_message: { text: '{"action":"accept","content":{"q0":"blue"}}' } });
     expect(await face("thread_read", { thread })).not.toHaveProperty("requests");
@@ -181,10 +181,10 @@ describe.skipIf(!keeperBuilt)("the agent tool through its socket and real keeper
     const visible = await device("thread_read", { thread, what: "state" });
     expect(visible).toMatchObject({ requests: [{ request_id: card.id, request_kind: "permission", blocking: true,
       options: expect.arrayContaining([expect.objectContaining({ option_kind: "reject_once" })]),
-      ovis: { title: { untrusted: true, from: thread } } }] });
+      pastir: { title: { untrusted: true, from: thread } } }] });
     expect(await face("thread_read", { thread })).not.toHaveProperty("requests");
     const params = { thread, request_id: card.id, option_id: "reject" };
-    expect(await face("request_answer", params)).toMatchObject({ error: { code: "scope_denied", details: { reason: "preset_ceiling", ovis_code: "waiting_human" } } });
+    expect(await face("request_answer", params)).toMatchObject({ error: { code: "scope_denied", details: { reason: "preset_ceiling", pastir_code: "waiting_human" } } });
     expect(await device("request_answer", params)).toMatchObject({ error: { code: "approval_unavailable" } });
     expect(acpPrompt(child)?.id).toBe(card.id);
   });
@@ -234,7 +234,7 @@ describe.skipIf(!keeperBuilt)("the agent tool through its socket and real keeper
     for (const msg of messages.slice(2)) expect(Object.keys(msg.params).sort()).toEqual(["prompt", "sessionId"]);
     expect(await call("stop", { session })).toMatchObject({ stopped: true });
     const audit = readFileSync(join(dir, "tools/audit.jsonl"), "utf8").trim().split("\n").map(s => JSON.parse(s));
-    // an ovis-harness/0 caller's rows keep its own verbs, as before fap/1
+    // an pastir-harness/0 caller's rows keep its own verbs, as before fap/1
     expect(audit.map(row => row.verb).sort()).toEqual(["send", "send", "start", "stop", "turn", "turn"]);
     expect(await call("stop", { session })).toMatchObject({ error: { code: "unknown_session" } });
     expect(new Set(audit.map(row => row.id)).size).toBe(audit.length);

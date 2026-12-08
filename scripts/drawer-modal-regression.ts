@@ -17,7 +17,7 @@ declare global {
 }
 
 
-const root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ovis-drawer-modal-"));
+const root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "pastir-drawer-modal-"));
 const app = join(root, "app");
 await buildDemoApp(app);
 const index = (await Bun.file(join(app, "index.html")).text()).replace(
@@ -84,7 +84,7 @@ try {
       } as unknown as typeof WebSocket;
     } });
     document.addEventListener("wheel", (event) => { if (!event.isTrusted) probe.wheels++; }, { capture: true, passive: true });
-    document.addEventListener("ovis:touch-stroke-claimed", () => probe.claims++, { capture: true, passive: true });
+    document.addEventListener("pastir:touch-stroke-claimed", () => probe.claims++, { capture: true, passive: true });
   });
   let page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -100,7 +100,7 @@ try {
   assert.equal(await page.locator(".app-header .new-workspace-button").count(), 0, "the header draws no + over the open drawer");
   const mark = page.locator(".app-header #drawer-toggle");
   assert.deepEqual(await mark.evaluate((node) => [node.getAttribute("aria-label"), node.getAttribute("aria-expanded"), node.querySelector("img") !== null]),
-    ["Close workspace list", "true", true], "the open drawer's head is the Ovis mark, the toggle that closes it, not a way into the inbox");
+    ["Close workspace list", "true", true], "the open drawer's head is the Pastir mark, the toggle that closes it, not a way into the inbox");
   assert.equal(await page.locator(".app-header").getByRole("button", { name: "Open agent inbox" }).count(), 0, "the header over the open drawer offers no inbox");
   const headTitle = page.locator(".app-header .drawer-head-title");
   const pcName = await page.evaluate(async () => ((await (await fetch("/api/machines")).json()) as { machines: { id: string; name: string }[] }).machines.find((machine) => machine.id === "local")?.name ?? null);
@@ -441,9 +441,9 @@ try {
       marker.style.cssText = `position:absolute;top:${node.scrollHeight + 64}px;left:0;width:1px;height:1px;pointer-events:none`;
       const previous = node.scrollHeight - node.clientHeight;
       node.appendChild(marker);
-      node.dispatchEvent(new Event("ovis:layout-scroll-start", { bubbles: true }));
+      node.dispatchEvent(new Event("pastir:layout-scroll-start", { bubbles: true }));
       node.scrollTop = node.scrollHeight;
-      node.dispatchEvent(new Event("ovis:layout-scroll-end", { bubbles: true }));
+      node.dispatchEvent(new Event("pastir:layout-scroll-end", { bubbles: true }));
       return previous;
     });
     await page.waitForFunction((before) => {
@@ -625,7 +625,7 @@ try {
   const beforePinch = await inputProbe();
   await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 130, y: 400, id: 1 }, { x: 230, y: 400, id: 2 }] });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").terminalFontSize > 13);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").terminalFontSize > 13);
   const afterPinch = await inputProbe();
   assert.equal(afterPinch.wheels, beforePinch.wheels, "pinch still finishes without a wheel");
   assert.equal(afterPinch.claims, beforePinch.claims, "the drawer never owns a pinch");
@@ -634,7 +634,7 @@ try {
   assert.equal(await drawer.getAttribute("aria-modal"), null, "the desktop sidebar is not modal");
   await context.close();
   console.log("PASS phone drawer is a modal focus-trapped surface; interior swipes wait for direction, flat-to-vertical strokes scroll, divider-started closing and slow right-half opening work");
-  console.log("PASS phone drawer is a modal focus-trapped surface, headed by the Ovis mark and the PC's name with the gear at its foot, closed by a tap outside, a swipe, Back, Escape and its named close");
+  console.log("PASS phone drawer is a modal focus-trapped surface, headed by the Pastir mark and the PC's name with the gear at its foot, closed by a tap outside, a swipe, Back, Escape and its named close");
 
   {
     const guarded = await appContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

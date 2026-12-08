@@ -57,7 +57,7 @@ describe("icons fitted to their cells", () => {
 // PaneTerminal.css's faces, as FontFace gives them back (Chrome quotes the family, WebKit does not)
 const ICON_RANGE = "U+e000-f8ff, U+f0000-ffffd";
 const HANGUL_RANGE = "U+3131-318e, U+ac00-d7a3";
-const STACK = '"Symbols Nerd Font Mono", Pretendard Variable, Menlo, "Noto Sans Mono CJK KR", "Ovis Hangul Mono", monospace';
+const STACK = '"Symbols Nerd Font Mono", Pretendard Variable, Menlo, "Noto Sans Mono CJK KR", "Pastir Hangul Mono", monospace';
 
 describe("coversAny", () => {
   it("finds a face for text with any character in its ranges", () => {
@@ -106,8 +106,8 @@ const settled = (faces: FakeFace[]) => Promise.allSettled(faces.map((each) => ea
 describe("followLateFaces", () => {
   it("measures again once for faces that arrive between two frames, and again for a later one", async () => {
     const icons = face('"Symbols Nerd Font Mono"', ICON_RANGE);
-    const regular = face("Ovis Hangul Mono", HANGUL_RANGE);
-    const bold = face("Ovis Hangul Mono", HANGUL_RANGE);
+    const regular = face("Pastir Hangul Mono", HANGUL_RANGE);
+    const bold = face("Pastir Hangul Mono", HANGUL_RANGE);
     const { late, frames, arrivals, runFrames } = follow([icons, regular, bold]);
     late.ask(STACK, "\uf07b 가");
     icons.arrive();
@@ -160,8 +160,8 @@ describe("followLateFaces", () => {
 
   it("follows no face that loaded, failed, stands outside the stack or covers none of the text", async () => {
     const faces = [
-      face("Ovis Hangul Mono", HANGUL_RANGE, "loaded"),
-      face("Ovis Hangul Mono", HANGUL_RANGE, "error"),
+      face("Pastir Hangul Mono", HANGUL_RANGE, "loaded"),
+      face("Pastir Hangul Mono", HANGUL_RANGE, "error"),
       face('"JetBrains Mono Web"', "U+0-10ffff"),
       face('"Symbols Nerd Font Mono"', ICON_RANGE),
     ];
@@ -199,7 +199,7 @@ describe("followLateFaces", () => {
 
   it("measures nothing again for a terminal that stopped", async () => {
     const icons = face('"Symbols Nerd Font Mono"', ICON_RANGE);
-    const hangul = face("Ovis Hangul Mono", HANGUL_RANGE);
+    const hangul = face("Pastir Hangul Mono", HANGUL_RANGE);
     const { late, frames, arrivals, runFrames } = follow([icons, hangul]);
     late.ask(STACK, "\uf07b가");
     icons.arrive();

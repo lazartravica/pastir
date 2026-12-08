@@ -1,5 +1,5 @@
 /**
- * What each pane's agent did in the browser Ovis drives for it (GET /api/browser/steps, server/agent-tools/browser-calls.ts),
+ * What each pane's agent did in the browser Pastir drives for it (GET /api/browser/steps, server/agent-tools/browser-calls.ts),
  * as the right panel tells it: whichever browser that is (the desktop app's built-in one, the PC's own), so it is asked
  * of the PC the panel shows, read again every few seconds while the page is in sight.
  */

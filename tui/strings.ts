@@ -243,16 +243,16 @@ export const STRINGS = {
   // Notice messages by code
   noticeText: (code: string, data: Readonly<Record<string, string | number>>): string => {
     switch (code) {
-      case "ovis_server_none":
-        return `${data["action"] === "delete_checkout" ? "Delete worktree checkout" : "New worktree"} needs the Ovis server: start it with \`ovis start\``;
-      case "ovis_server_address":
-        return "ovis_server_address: the Ovis server's address is not this PC's loopback; it was not asked";
-      case "ovis_desktop_not_running":
-        return "The Ovis desktop app is not running. Open it, then reopen this terminal screen.";
-      case "ovis_desktop_changed":
-        return "The Ovis desktop app stopped or restarted. Reopen this terminal screen while the app is running.";
-      case "ovis_server_refused":
-        return `${data["code"] ?? "refused"}: ${data["message"] || "the Ovis server refused it"}`;
+      case "pastir_server_none":
+        return `${data["action"] === "delete_checkout" ? "Delete worktree checkout" : "New worktree"} needs the Pastir server: start it with \`pastir start\``;
+      case "pastir_server_address":
+        return "pastir_server_address: the Pastir server's address is not this PC's loopback; it was not asked";
+      case "pastir_desktop_not_running":
+        return "The Pastir desktop app is not running. Open it, then reopen this terminal screen.";
+      case "pastir_desktop_changed":
+        return "The Pastir desktop app stopped or restarted. Reopen this terminal screen while the app is running.";
+      case "pastir_server_refused":
+        return `${data["code"] ?? "refused"}: ${data["message"] || "the Pastir server refused it"}`;
       case "not_linked_worktree":
         return "not_linked_worktree: this workspace is not a linked worktree";
       case "ime_prefix":

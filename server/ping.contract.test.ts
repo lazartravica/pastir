@@ -40,7 +40,7 @@ class FrameSocket {
 }
 
 describe("WebSocket liveness ping", () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-ping-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-ping-"));
   const sockets: WebSocket[] = [];
   const relays: MachineRelay[] = [];
   let bridge: ServerInstance | undefined;

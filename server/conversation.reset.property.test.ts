@@ -7,7 +7,7 @@ import { forgetTranscriptState, transcriptPage } from "./conversation.ts";
 test("the visible transcript after context reset depends only on records after the last reset (commit 41417d7b57)", () => {
   const root = process.env["TMPDIR"];
   if (!root) throw new Error("Set TMPDIR for the isolated transcript fixture");
-  const dir = mkdtempSync(join(root, "ovis-property-transcript-"));
+  const dir = mkdtempSync(join(root, "pastir-property-transcript-"));
   try {
     const turns = fc.array(fc.nat(), { minLength: 1, maxLength: 10 });
     fc.assert(fc.property(turns, turns, turns, (first, second, last) => {

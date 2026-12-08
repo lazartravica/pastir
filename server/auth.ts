@@ -1,5 +1,5 @@
 /**
- * Optional shared-token gate for Ovis.
+ * Optional shared-token gate for Pastir.
  *
  * There is no user database here: the token is the whole authorization decision,
  * and whoever holds it can type into live terminals. Hence constant-time compares
@@ -20,9 +20,9 @@ import { isLoopbackAddress } from "./access.ts";
 import { PAGE_MEDIA_ROUTE } from "./file-view.ts";
 import { badRequest, jsonResponse } from "./http.ts";
 
-export const TOKEN_COOKIE = "ovis_token";
+export const TOKEN_COOKIE = "pastir_token";
 /** a paired device's own credential; the same flags as the token cookie */
-export const DEVICE_COOKIE = "ovis_device";
+export const DEVICE_COOKIE = "pastir_device";
 /** their names before the rename: a browser signed in then keeps sending them for up to a year */
 const LEGACY_TOKEN_COOKIE = "herdr_web_token";
 const LEGACY_DEVICE_COOKIE = "herdr_web_device";
@@ -138,7 +138,7 @@ export function requiresAuth(pathname: string): boolean {
 export function unauthorizedJson(reason: AccessRefusal = "token_required", why?: string | null): Response {
   if (reason === "other_user") return jsonResponse({ error: { code: "other_user", message: "this PC belongs to another Tailscale user" } }, 403);
   if (reason === "locked") return jsonResponse({ error: { code: "locked", message: "This PC is locked: only devices approved on its own screen can open it" } }, 403);
-  if (reason === "strict") return jsonResponse({ error: { code: "strict", message: "This PC cannot read its safety log: open it on its own screen, or run ovis recover there", ...(why ? { reason: why } : {}) } }, 403);
+  if (reason === "strict") return jsonResponse({ error: { code: "strict", message: "This PC cannot read its safety log: open it on its own screen, or run pastir recover there", ...(why ? { reason: why } : {}) } }, 403);
   return jsonResponse({ error: { code: "unauthorized", message: reason === "pairing_required" ? "pair this device, or use the token" : "token required" } }, 401);
 }
 

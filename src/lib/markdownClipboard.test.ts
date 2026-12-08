@@ -342,11 +342,11 @@ describe("rendered KaTeX clipboard extraction", () => {
   });
 
   test("restores the full URL of compact GitHub link chips on both math and non-math paths while keeping partial selections intact", async () => {
-    const url = "https://github.com/devswha/ovis/pull/36";
+    const url = "https://github.com/devswha/pastir/pull/36";
     // Non-math path (whole paragraph, chip-only drag, and partial drag inside chip)
     const plain = await renderMarkdown(`See ${url} now.`);
     const chipLabel = plain.root.querySelector<HTMLElement>(".markdown-ext-label")!;
-    expect(chipLabel.textContent).toBe("devswha/ovis#36");
+    expect(chipLabel.textContent).toBe("devswha/pastir#36");
     const whole = document.createRange();
     whole.selectNodeContents(plain.root);
     plain.selection.removeAllRanges();
@@ -355,7 +355,7 @@ describe("rendered KaTeX clipboard extraction", () => {
       text: `See ${url} now.`,
       html: `<p>See <a href="${url}">${url}</a> now.</p>`,
     });
-    expect(chipLabel.textContent).toBe("devswha/ovis#36");
+    expect(chipLabel.textContent).toBe("devswha/pastir#36");
 
     const chipText = firstTextNode(chipLabel);
     selectRange(plain.selection, chipText, 0, chipText, chipText.length);
@@ -363,11 +363,11 @@ describe("rendered KaTeX clipboard extraction", () => {
       text: url,
       html: `<p><a href="${url}">${url}</a></p>`,
     });
-    expect(chipLabel.textContent).toBe("devswha/ovis#36");
-    expect(plain.selection.toString()).toBe("devswha/ovis#36");
+    expect(chipLabel.textContent).toBe("devswha/pastir#36");
+    expect(plain.selection.toString()).toBe("devswha/pastir#36");
 
     selectRange(plain.selection, chipText, "devswha/".length, chipText, chipText.length);
-    expect(chatSelectionClipboardPayload(plain.selection, plain.root)?.text).toBe("ovis#36");
+    expect(chatSelectionClipboardPayload(plain.selection, plain.root)?.text).toBe("pastir#36");
 
     await page?.close();
     page = null;

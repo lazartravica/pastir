@@ -1,8 +1,8 @@
 /**
- * The ACP children this server runs: each agent Ovis drives over ACP runs under its own keeper (crates/acp-keeper) in a
- * herdr-core terminal of this PC, which sits under its parent's terminal (G1) and is labelled `ovis.acp` with the
+ * The ACP children this server runs: each agent Pastir drives over ACP runs under its own keeper (crates/acp-keeper) in a
+ * herdr-core terminal of this PC, which sits under its parent's terminal (G1) and is labelled `pastir.acp` with the
  * child's id. The keeper's ROOT is `<state>/acp/<id>`, private to this user, and this server is the keeper's ACP client
- * (KeeperClient). Stopping the server closes the clients but leaves the keepers: a keeper keeps its turn across an Ovis
+ * (KeeperClient). Stopping the server closes the clients but leaves the keepers: a keeper keeps its turn across an Pastir
  * restart, and the next start re-attaches to it (`restore`). Only this server's own ROOTs and the terminals they name are
  * ever touched.
  */
@@ -85,7 +85,7 @@ export interface AcpChildrenOptions {
   ownDaemon?: (harness: string) => OwnDaemon | null;
 }
 
-const LABEL = "ovis.acp";
+const LABEL = "pastir.acp";
 const CHILD_FILE = "child.json";
 /** An own daemon's socket in ROOT, no longer than the keeper's `acp.sock` so the same limit holds. */
 const DAEMON_SOCKET = "pa.sock";
@@ -230,7 +230,7 @@ export class AcpChildren {
       ({ address: terminal } = await this.hc().call("terminal.run", {
         argv, cwd: start.cwd, keep: true,
         ...(start.parentPane === undefined ? { no_parent: true } : { parent: start.parentPane }),
-        labels: { [LABEL]: id, ...(start.runId ? { "ovis.run": start.runId } : {}), ...(displayName ? { [PANE_NAME_LABEL]: displayName, [TAB_NAME_LABEL]: displayName } : {}) },
+        labels: { [LABEL]: id, ...(start.runId ? { "pastir.run": start.runId } : {}), ...(displayName ? { [PANE_NAME_LABEL]: displayName, [TAB_NAME_LABEL]: displayName } : {}) },
         ...(start.env === undefined ? {} : { env: start.env }),
       }));
     } catch (error) {
@@ -353,7 +353,7 @@ export class AcpChildren {
 
   async markTimeLimit(id: string): Promise<void> {
     const child = this.children.get(id);
-    if (child) await this.hc().call("terminal.label", { terminal: child.terminal, labels: { "ovis.limit": "time" } });
+    if (child) await this.hc().call("terminal.label", { terminal: child.terminal, labels: { "pastir.limit": "time" } });
   }
 
   /**

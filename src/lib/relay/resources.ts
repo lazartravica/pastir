@@ -74,8 +74,8 @@ export function resourceWorker(serverId: string): Promise<boolean> {
       resolve(supported);
     };
     const timer = setTimeout(() => finish(false), 1500);
-    channel.port1.onmessage = (event) => finish(event.data?.type === "ovis-relay-resources-v1");
-    worker.postMessage({ type: "ovis-relay-resources-v1" }, [channel.port2]);
+    channel.port1.onmessage = (event) => finish(event.data?.type === "pastir-relay-resources-v1");
+    worker.postMessage({ type: "pastir-relay-resources-v1" }, [channel.port2]);
   });
   capabilities.set(worker, ready);
   return ready;
@@ -120,7 +120,7 @@ export function serveRelayResources(transport: Transport, serverId: string, conn
   const receive = (event: MessageEvent): void => {
     const port = event.ports[0];
     const data = event.data;
-    if (!port || event.source !== workers.controller || data?.type !== "ovis-relay-resource"
+    if (!port || event.source !== workers.controller || data?.type !== "pastir-relay-resource"
       || data.serverId !== serverId || typeof data.target !== "string" || !isRelayResourceTarget(data.target)) return;
     if (!connected()) { port.postMessage({ available: false }); port.close(); return; }
     const abort = new AbortController();

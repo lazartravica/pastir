@@ -53,7 +53,7 @@ export interface ReloadMemory {
   setItem(key: string, value: string): void;
 }
 
-const RELOAD_KEY = "ovis:relay-skew-reloads";
+const RELOAD_KEY = "pastir:relay-skew-reloads";
 const RELOAD_PAIRS = 16;
 
 function reloaded(memory: ReloadMemory): string[] {

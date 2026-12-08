@@ -29,7 +29,7 @@ import { defaultStateDir } from "../server/update-state.ts";
 import { fleetPreview } from "../server/preview.ts";
 import { stateDirRefusal } from "../server/machine-profile.ts";
 import { COMPILED, ENTRIES, entryCommand, ROOT as SERVER_ROOT } from "../server/entries.ts";
-import { launcherPaths, ovisLauncherBin } from "../server/launcher-bin.ts";
+import { launcherPaths, pastirLauncherBin } from "../server/launcher-bin.ts";
 import { compareVersions } from "../server/release-notes.ts";
 import { builtVersion as releaseBuildVersion } from "../server/build-version.ts";
 import { buildVersion } from "../server/app-revision.ts";
@@ -55,7 +55,7 @@ import { herdrStateDir } from "./plugin-state.ts";
 import { HTTPS_PORT_VARIABLE, HTTPS_PORTS, httpsPorts, parseTailscale, parseTailscaleIp, parseTailscaleOwner, readTailscale, tailscaleBinary } from "../server/tailscale.ts";
 import { descendantProcesses, terminateWindowsTree, windowsArgv, windowsProcessTable } from "../server/windows-processes.ts";
 
-// `ovis tui` comes first: the screen needs nothing of this install's state, so it starts before the work below reads the
+// `pastir tui` comes first: the screen needs nothing of this install's state, so it starts before the work below reads the
 // state dirs or copies an old install's settings (adoptLegacyConfig).
 const words = process.argv.slice(2);
 const cliContext: CliContext = { tui: platform() !== "win32" };
@@ -75,17 +75,17 @@ if (import.meta.main || COMPILED) {
 let desktopPort: number | null = null;
 let desktopListenerIsCurrent: (() => Promise<boolean>) | undefined;
 // help and the version are answered here without a server, so they work with the app closed
-if (process.env["OVIS_DESKTOP_COMMAND"] === "1" && early.kind !== "help" && early.kind !== "version") {
+if (process.env["PASTIR_DESKTOP_COMMAND"] === "1" && early.kind !== "help" && early.kind !== "version") {
   // The app owns its server; these commands only explain how to start or stop it.
   if (early.kind === "run" && (early.command === "start" || early.command === "stop")) {
-    process.stderr.write(early.command === "start" ? "The Ovis app starts its own server: open the app.\n" : "The Ovis app stops its own server: quit the app from its menu or tray.\n");
+    process.stderr.write(early.command === "start" ? "The Pastir app starts its own server: open the app.\n" : "The Pastir app stops its own server: quit the app from its menu or tray.\n");
     process.exit(1);
   }
   const record = desktopCommandRecord(process.env);
   const { desktopCommandListener } = await import("../shared/desktop-command-listener.ts");
   const listener = record ? await desktopCommandListener(record) : null;
   if (!record || listener === null || String(listener.port) !== process.env["PORT"]) {
-    process.stderr.write("ovis: open the Ovis app first, then run this again\n");
+    process.stderr.write("pastir: open the Pastir app first, then run this again\n");
     process.exit(1);
   }
   desktopPort = listener.port;
@@ -122,7 +122,7 @@ function settleStateDir(): void {
  * start waits for its turn.
  */
 const LIFECYCLE_LOCK = join(REQUESTED_STATE_DIR, "lifecycle.lock");
-const LIFECYCLE_BUSY = "another start or stop of Ovis is running";
+const LIFECYCLE_BUSY = "another start or stop of Pastir is running";
 /** longer than a start holds the lock (its port wait and its readiness wait, 20 s each) or a stop does */
 const LIFECYCLE_WAIT_MS = 60_000;
 const READY_TIMEOUT_MS = 20_000;
@@ -133,8 +133,8 @@ const KILL_WAIT_MS = 3_000;
 const SERVE_TIMEOUT_MS = 180_000;
 /** how to come back to `phone` once Tailscale is set up: an action's output goes to herdr's log, not a terminal */
 const PHONE_AGAIN = platform() === "win32"
-  ? "irm https://ovis.sh/install.ps1 | iex"
-  : "curl -fsSL https://ovis.sh/install.sh | sh";
+  ? "irm https://pastir.invalid/install.ps1 | iex"
+  : "curl -fsSL https://pastir.invalid/install.sh | sh";
 
 /**
  * herdr keeps a plugin's config dir by its id (`plugins/config/<id>`), so the settings and token
@@ -165,11 +165,11 @@ if (desktopPort !== null) {
   env["HOST"] = "127.0.0.1";
 }
 /**
- * The OVIS_STATE_DIR this command was run with, which a settings file may set over (stateDirWayOut). A command handed on
+ * The PASTIR_STATE_DIR this command was run with, which a settings file may set over (stateDirWayOut). A command handed on
  * to the release Settings installed (handOn) is told it apart: its own environment is the merged one.
  */
-const GIVEN_STATE_DIR_VARIABLE = "OVIS_PLUGIN_GIVEN_STATE_DIR";
-const givenStateDir = process.env[GIVEN_STATE_DIR_VARIABLE] ?? mergeEnvLayers([process.env])["OVIS_STATE_DIR"] ?? "";
+const GIVEN_STATE_DIR_VARIABLE = "PASTIR_PLUGIN_GIVEN_STATE_DIR";
+const givenStateDir = process.env[GIVEN_STATE_DIR_VARIABLE] ?? mergeEnvLayers([process.env])["PASTIR_STATE_DIR"] ?? "";
 // resolved where the command was run: a handed-on release runs in the plugin's root. And told this process alone: a server
 // or command it starts reads its own
 const GIVEN_STATE_DIR = givenStateDir === "" ? "" : resolve(givenStateDir);
@@ -182,10 +182,10 @@ const PORT_FILE = join(APP_STATE_DIR, "plugin-port");
 const portSet = (env["PORT"] ?? "") !== "";
 let port = settledPort(env, PORT_FILE);
 const host = env["HOST"] ?? "127.0.0.1";
-const ipv6Loopback = env["OVIS_IPV6_LOOPBACK"] === "1";
+const ipv6Loopback = env["PASTIR_IPV6_LOOPBACK"] === "1";
 let origin = originOf(host, port);
 
-const machineProfile = fleetPreview(env) && env["OVIS_PROFILE"] === "machine";
+const machineProfile = fleetPreview(env) && env["PASTIR_PROFILE"] === "machine";
 const RECORD_MAX_BYTES = 4096;
 /**
  * How the record is opened, as server/profile-marker.ts opens the profile's marker: never through a link, never waiting
@@ -237,7 +237,7 @@ function ownerDoor(): string | null {
   } catch { return null; }
 }
 /**
- * The way out when a machine profile is not found because the plugin's settings file sets OVIS_STATE_DIR over the one
+ * The way out when a machine profile is not found because the plugin's settings file sets PASTIR_STATE_DIR over the one
  * the command was run with (the file wins, as INSTALL.md documents): the command looked for the owner socket in another
  * folder (#4210). Empty in any other case: also where the file's folder has an owner socket that did not answer.
  */
@@ -245,10 +245,10 @@ function stateDirWayOut(): string {
   const given = GIVEN_STATE_DIR;
   if (!machineProfile || given === "" || serverDoor() !== null || sameDir(given, APP_STATE_DIR)) return "";
   // the last file that sets it is the one that wins
-  const setting = CONFIG_FILES.filter((_, index) => "OVIS_STATE_DIR" in mergeEnvLayers([fileVars[index]!]));
+  const setting = CONFIG_FILES.filter((_, index) => "PASTIR_STATE_DIR" in mergeEnvLayers([fileVars[index]!]));
   const file = setting[setting.length - 1];
   if (file === undefined) return "";
-  return `${file} sets OVIS_STATE_DIR to ${APP_STATE_DIR}, which wins over ${given}. Run it with that profile's HERDR_PLUGIN_CONFIG_DIR, or set the same OVIS_STATE_DIR in the file.\n`;
+  return `${file} sets PASTIR_STATE_DIR to ${APP_STATE_DIR}, which wins over ${given}. Run it with that profile's HERDR_PLUGIN_CONFIG_DIR, or set the same PASTIR_STATE_DIR in the file.\n`;
 }
 
 function sameDir(one: string, other: string): boolean {
@@ -260,7 +260,7 @@ function sameDir(one: string, other: string): boolean {
 }
 
 function notRunning(): number {
-  process.stderr.write(`Ovis is not running at ${origin}; start it first\n${stateDirWayOut()}`);
+  process.stderr.write(`Pastir is not running at ${origin}; start it first\n${stateDirWayOut()}`);
   return 1;
 }
 
@@ -283,11 +283,11 @@ function ownerFetch(door: string, input: string | URL | Request, init?: RequestI
 /**
  * What `pair`, `phone` and `phone-setup` say for a machine profile instead of an address, a pairing code or a Tailscale
  * serve: its TCP port answers liveness only (server/machine-profile.ts machineTcpAnswer), and a phone pairs with it
- * through the Ovis relay.
+ * through the Pastir relay.
  */
 function profileRelayOnly(): string {
-  const cli = env["OVIS_CLI_NAME"] || "ovis";
-  return `A phone reaches this machine profile through the Ovis relay only, not at an address: run ${cli} add to add this machine to your Ovis account, or ${cli} link --code to pair one device.`;
+  const cli = env["PASTIR_CLI_NAME"] || "pastir";
+  return `A phone reaches this machine profile through the Pastir relay only, not at an address: run ${cli} add to add this machine to your Pastir account, or ${cli} link --code to pair one device.`;
 }
 
 function serverFetch(path: string, init: RequestInit = {}, door = serverDoor()): Promise<Response> {
@@ -310,7 +310,7 @@ function timedOut(error: unknown): boolean {
 function toolPath(): string {
   const current = (env[PATH_KEY] ?? "").split(delimiter).filter(Boolean);
   const home = homedir();
-  const extra = [join(home, ".bun", "bin"), join(home, ".local", "bin"), join(home, ".local", "share", "ovis", "node", "bin"), join(home, ".local", "share", "herdr-web-ui", "node", "bin")];
+  const extra = [join(home, ".bun", "bin"), join(home, ".local", "bin"), join(home, ".local", "share", "pastir", "node", "bin"), join(home, ".local", "share", "herdr-web-ui", "node", "bin")];
   return [...current, ...extra.filter((dir) => existsSync(dir) && !current.includes(dir))].join(delimiter);
 }
 
@@ -416,16 +416,16 @@ function defaultHerdrSocket(vars: Readonly<Record<string, string | undefined>>):
 
 /** Explicit herdr socket from plugin config or this command's environment (null when none was named or a non-herdr runtime is forced). */
 function explicitHerdrSocket(): { readonly socket: string; readonly configured: boolean } | null {
-  if (isNonHerdrRuntime(env["OVIS_RUNTIME"])) return null;
+  if (isNonHerdrRuntime(env["PASTIR_RUNTIME"])) return null;
   if (configuredSocket) return { socket: configuredSocketValue, configured: true };
   if ((env["HERDR_SOCKET_PATH"] ?? "") !== "") return { socket: env["HERDR_SOCKET_PATH"]!, configured: false };
   if ((env["HERDR_SOCKET"] ?? "") !== "") return { socket: env["HERDR_SOCKET"]!, configured: false };
   return null;
 }
 
-/** The herdr socket this command expects Ovis to serve (config, herdr hook, environment, or default socket). */
+/** The herdr socket this command expects Pastir to serve (config, herdr hook, environment, or default socket). */
 function expectedHerdrSocket(): string | null {
-  if (isNonHerdrRuntime(env["OVIS_RUNTIME"])) return null;
+  if (isNonHerdrRuntime(env["PASTIR_RUNTIME"])) return null;
   return explicitHerdrSocket()?.socket ?? defaultHerdrSocket(env);
 }
 
@@ -458,7 +458,7 @@ function readProcHerdrSocket(pid: number): string | null {
       const key = entry.slice(0, eq);
       const value = entry.slice(eq + 1);
       if (key === "HERDR_SOCKET" && value !== "") socket = value;
-      else if (key === "OVIS_RUNTIME" && value !== "") runtime = value;
+      else if (key === "PASTIR_RUNTIME" && value !== "") runtime = value;
     }
     if (isNonHerdrRuntime(runtime)) return null;
     return socket;
@@ -492,7 +492,7 @@ function descriptorMatchesLiveProcess(pid: number, recordedBirth: unknown): bool
   return now.state !== "absent" && (now.state !== "identified" || now.birth.value === birth.value);
 }
 
-/** Bound herdr socket from a live bridge descriptor matching `targetPort` (covers standalone / systemd `ovis-server serve`). */
+/** Bound herdr socket from a live bridge descriptor matching `targetPort` (covers standalone / systemd `pastir-server serve`). */
 function bridgeRegistryHerdrSocket(targetPort: number): string | null {
   const dir = bridgeRegistryDir();
   let entries: string[];
@@ -526,7 +526,7 @@ function runningHerdrSocket(targetPort = port): string | null {
   return ownerHerdrSocket(targetPort) ?? bridgeRegistryHerdrSocket(targetPort);
 }
 
-/** Warning message when the Ovis already on `origin` serves a different herdr socket than this command expects. */
+/** Warning message when the Pastir already on `origin` serves a different herdr socket than this command expects. */
 function socketConflict(runtime: string | null | undefined): string | null {
   if (isNonHerdrRuntime(runtime)) return null;
   settleStateDir();
@@ -534,9 +534,9 @@ function socketConflict(runtime: string | null | undefined): string | null {
   const expected = expectedHerdrSocket();
   if (bound === null || expected === null || sameSocket(bound) === sameSocket(expected)) return null;
   const settings = CONFIG_FILES.at(-1) ?? join(CONFIG_DIR, "env");
-  const cli = env["OVIS_CLI_NAME"] || "ovis";
-  return `Ovis is already running at ${origin}, but it is bound to ${formatHerdrSocket(bound)} instead of ${formatHerdrSocket(expected)}.\n`
-    + `Stop it first (${cli} stop), pin HERDR_SOCKET in ${settings}, or run a separate instance with its own PORT and OVIS_STATE_DIR.`;
+  const cli = env["PASTIR_CLI_NAME"] || "pastir";
+  return `Pastir is already running at ${origin}, but it is bound to ${formatHerdrSocket(bound)} instead of ${formatHerdrSocket(expected)}.\n`
+    + `Stop it first (${cli} stop), pin HERDR_SOCKET in ${settings}, or run a separate instance with its own PORT and PASTIR_STATE_DIR.`;
 }
 
 function reportAlreadyRunning(running: AppHealth | null): number {
@@ -546,7 +546,7 @@ function reportAlreadyRunning(running: AppHealth | null): number {
     mkdirSync(STATE_DIR, { recursive: true });
     return failStart(conflict);
   }
-  process.stdout.write(`Ovis already running at ${origin}\n`);
+  process.stdout.write(`Pastir already running at ${origin}\n`);
   return 0;
 }
 
@@ -782,7 +782,7 @@ async function settlePort(): Promise<"ready" | "running" | "failed"> {
       const why = await healthError();
       if (why === null) return "running";
       const pid = recordedPid();
-      failStart(`Ovis is running at ${origin}${pid === null ? "" : ` (pid ${pid})`} but cannot reach herdr: ${why}. It keeps this port and answers again once herdr is back.`);
+      failStart(`Pastir is running at ${origin}${pid === null ? "" : ` (pid ${pid})`} but cannot reach herdr: ${why}. It keeps this port and answers again once herdr is back.`);
       return "failed";
     }
   }
@@ -810,12 +810,12 @@ async function start(): Promise<number> {
   const running = await appHealth();
   if (running !== null) return reportAlreadyRunning(running);
   if (machineProfile) {
-    process.stderr.write("This plugin does not start a machine profile. Start it with OVIS_PROFILE=machine, OVIS_PREVIEW=fleet and OVIS_STATE_DIR naming a folder of its own, running ovis-server serve.\n");
+    process.stderr.write("This plugin does not start a machine profile. Start it with PASTIR_PROFILE=machine, PASTIR_PREVIEW=fleet and PASTIR_STATE_DIR naming a folder of its own, running pastir-server serve.\n");
     return 1;
   }
   mkdirSync(REQUESTED_STATE_DIR, { recursive: true });
   const turn = await takeTurn();
-  if (typeof turn === "string") return failStart(`could not start Ovis: ${turn}`);
+  if (typeof turn === "string") return failStart(`could not start Pastir: ${turn}`);
   try {
     settleStateDir();
     return await startInTurn();
@@ -845,7 +845,7 @@ async function startInTurn(): Promise<number> {
   // have let go of its port for a moment; another server would stop at its supervisor's lock and
   // take over its record, and `stop` would then miss the one that runs
   const running = provedServer();
-  if (running !== null) return failStart(`Ovis (pid ${running}) is still running but does not answer ${origin}/api/health. Stop it before starting it again.`);
+  if (running !== null) return failStart(`Pastir (pid ${running}) is still running but does not answer ${origin}/api/health. Stop it before starting it again.`);
   if (!portSet) {
     if (port === DEFAULT_PORT) rmSync(PORT_FILE, { force: true });
     else {
@@ -859,13 +859,13 @@ async function startInTurn(): Promise<number> {
   const logged = fstatSync(log).size;
   const managed = entryCommand("managed", ROOT);
   // a compiled server keeps its launcher beside itself, a checkout in its own bin/ (scripts/pty-sidecar.ts install)
-  const launcher = ovisLauncherBin(env, launcherPaths(COMPILED ? SERVER_ROOT : ROOT));
-  // the Rust launcher (crates/ovis-launcher) first: one that stops before Ovis answers hands over to the TypeScript one
+  const launcher = pastirLauncherBin(env, launcherPaths(COMPILED ? SERVER_ROOT : ROOT));
+  // the Rust launcher (crates/pastir-launcher) first: one that stops before Pastir answers hands over to the TypeScript one
   const forms = launcher === null ? [managed] : [[launcher, ...entryCommand("launch-plan", ROOT)], managed];
   for (const [index, [program, ...args]] of forms.entries()) {
     const outcome = await startForm(program!, args, log, logged, index < forms.length - 1);
     if (outcome !== "fall back") return outcome;
-    const message = `the Rust launcher ${launcher} stopped before Ovis answered; starting the TypeScript launcher instead`;
+    const message = `the Rust launcher ${launcher} stopped before Pastir answered; starting the TypeScript launcher instead`;
     process.stdout.write(`${message}\n`);
     appendFileSync(log, `start: ${message}\n`);
   }
@@ -918,9 +918,9 @@ async function startForm(program: string, args: string[], log: number, logged: n
   const ended = () => child.exitCode !== null || child.signalCode !== null;
   while (Date.now() < deadline && !ended()) {
     if (await health()) {
-      process.stdout.write(`Ovis listening at ${origin}\n`);
-      if ((env["OVIS_TOKEN"] ?? "") === "") {
-        process.stdout.write(`no token set: your own Tailscale devices get in as you; pair any other device in Settings → Devices, or put OVIS_TOKEN=<token> in ${join(CONFIG_DIR, "env")}\n`);
+      process.stdout.write(`Pastir listening at ${origin}\n`);
+      if ((env["PASTIR_TOKEN"] ?? "") === "") {
+        process.stdout.write(`no token set: your own Tailscale devices get in as you; pair any other device in Settings → Devices, or put PASTIR_TOKEN=<token> in ${join(CONFIG_DIR, "env")}\n`);
       }
       return 0;
     }
@@ -940,9 +940,9 @@ async function startForm(program: string, args: string[], log: number, logged: n
  * `launcher-handover <pid>`: run by a release's supervisor (server/supervisor.ts) that the TypeScript launcher of a
  * plugin checkout from before the Rust launcher started. That checkout's own `start` and `stop` stay its version's until
  * herdr moves the checkout, so every start of an install updated in Settings comes through its managed.ts. This starts
- * the release's Rust launcher in its place and, once Ovis answers, records it where the start recorded `pid` (that
+ * the release's Rust launcher in its place and, once Pastir answers, records it where the start recorded `pid` (that
  * managed.ts), by the pid and birth the old `stop` identifies a server by; the old chain then exits. Exit 0 once the
- * launcher runs and is recorded; any other exit leaves nothing of it running, and the supervisor runs Ovis as before.
+ * launcher runs and is recorded; any other exit leaves nothing of it running, and the supervisor runs Pastir as before.
  */
 async function launcherHandover(args: readonly string[]): Promise<number> {
   const former = Number(args[0]);
@@ -951,10 +951,10 @@ async function launcherHandover(args: readonly string[]): Promise<number> {
     return 2;
   }
   // this release's own launcher: the checkout's (plugin start's launcherPaths) is that version's, which had none
-  const launcher = ovisLauncherBin(env, launcherPaths(SERVER_ROOT));
+  const launcher = pastirLauncherBin(env, launcherPaths(SERVER_ROOT));
   if (launcher === null) return 1;
   // a Windows stop before 0.5.4 knows the server only as Bun running managed.ts, not by the birth recorded here
-  const checkout = env["OVIS_SOURCE_ROOT"] ?? ROOT;
+  const checkout = env["PASTIR_SOURCE_ROOT"] ?? ROOT;
   if (process.platform === "win32") {
     let version = "";
     try { version = String((JSON.parse(readFileSync(join(checkout, "package.json"), "utf8")) as { version?: unknown }).version); } catch {}
@@ -971,9 +971,9 @@ async function launcherHandover(args: readonly string[]): Promise<number> {
     void (child ? stopSpawned(child) : Promise.resolve()).finally(() => process.exit(1));
   };
   for (const signal of ["SIGTERM", "SIGHUP", "SIGINT"] as const) process.once(signal, abandon);
-  // OVIS_LAUNCHER_RELEASE: the launcher runs this release only (server/launch-plan.ts), and its updates keep it
+  // PASTIR_LAUNCHER_RELEASE: the launcher runs this release only (server/launch-plan.ts), and its updates keep it
   child = spawn(launcher, entryCommand("launch-plan", SERVER_ROOT), {
-    cwd: checkout, detached: true, windowsHide: true, stdio: ["ignore", "inherit", "inherit"], env: { ...env, OVIS_LAUNCHER_RELEASE: SERVER_ROOT },
+    cwd: checkout, detached: true, windowsHide: true, stdio: ["ignore", "inherit", "inherit"], env: { ...env, PASTIR_LAUNCHER_RELEASE: SERVER_ROOT },
   });
   child.unref();
   child.once("error", () => {});
@@ -988,11 +988,11 @@ async function launcherHandover(args: readonly string[]): Promise<number> {
   }
   const giveUp = async (why: string): Promise<number> => {
     await stopSpawned(child);
-    process.stderr.write(`The Rust launcher ${launcher} did not take over (${why}); the TypeScript launcher keeps running Ovis.\n`);
+    process.stderr.write(`The Rust launcher ${launcher} did not take over (${why}); the TypeScript launcher keeps running Pastir.\n`);
     return 1;
   };
-  if (!answered || ended()) return await giveUp(ended() ? `it stopped (exit ${child.exitCode ?? child.signalCode})` : `Ovis did not answer ${origin}/api/health within ${READY_TIMEOUT_MS / 1000}s`);
-  // the start that ran the old launcher holds the turn until Ovis answers, and records that launcher before then (on
+  if (!answered || ended()) return await giveUp(ended() ? `it stopped (exit ${child.exitCode ?? child.signalCode})` : `Pastir did not answer ${origin}/api/health within ${READY_TIMEOUT_MS / 1000}s`);
+  // the start that ran the old launcher holds the turn until Pastir answers, and records that launcher before then (on
   // Windows only after a slow query for its birth): its record is read, and the new one written, once the turn is had
   const turn = await takeTurn();
   if (typeof turn === "string") return await giveUp(turn);
@@ -1000,7 +1000,7 @@ async function launcherHandover(args: readonly string[]): Promise<number> {
   try {
     settleStateDir();
     // a launcher nothing records could not be stopped: it only ever takes a recorded server's place
-    if (recordedPid() !== former || recordedServer(former) !== "ours") return await giveUp(`pid ${former} is not the Ovis server ${PID_FILE} records`);
+    if (recordedPid() !== former || recordedServer(former) !== "ours") return await giveUp(`pid ${former} is not the Pastir server ${PID_FILE} records`);
     // a signal's cleanup is stopping it already: never record what it stops
     if (abandoned) return 1;
     const birth = readProcessBirth(launcherPid);
@@ -1031,7 +1031,7 @@ async function launcherHandover(args: readonly string[]): Promise<number> {
   } finally {
     turn.release();
   }
-  process.stdout.write(`The Rust launcher (pid ${launcherPid}) runs Ovis in place of the TypeScript launcher (pid ${former}).\n`);
+  process.stdout.write(`The Rust launcher (pid ${launcherPid}) runs Pastir in place of the TypeScript launcher (pid ${former}).\n`);
   return 0;
 }
 
@@ -1113,24 +1113,24 @@ const stopDependencies: StopDependencies = {
 /**
  * Whether a process (its executable and argv) is this plugin's server in either of the forms it runs in: the form this
  * process would start, Bun running the plugin checkout's server/managed.ts (from source, as before the compiled server),
- * or the checkout's installed ovis-server(.exe) running its managed entry (scripts/plugin-launch.ts). So a stop run by
+ * or the checkout's installed pastir-server(.exe) running its managed entry (scripts/plugin-launch.ts). So a stop run by
  * one form finds the server the other started, as after herdr plugin update moved the plugin to the binary. The Rust
- * launcher (crates/ovis-launcher) counts in each of those forms too: it runs the launch-plan entry, as the form named
+ * launcher (crates/pastir-launcher) counts in each of those forms too: it runs the launch-plan entry, as the form named
  * by what follows its own path.
  */
 export function startedByThisPlugin(path: string, argv: string[], env: Record<string, string | undefined> = process.env): boolean {
-  if (/^ovis-launcher(\.exe)?$/i.test(basename(path))) return argv.length >= 3 && startsEntry(argv[1]!, argv.slice(1), "launch-plan", env);
+  if (/^pastir-launcher(\.exe)?$/i.test(basename(path))) return argv.length >= 3 && startsEntry(argv[1]!, argv.slice(1), "launch-plan", env);
   return startsEntry(path, argv, "managed", env);
 }
 
 function startsEntry(path: string, argv: string[], name: "managed" | "launch-plan", env: Record<string, string | undefined>): boolean {
   const same = (left: string | undefined, right: string) => left?.toLowerCase() === right.toLowerCase();
   if (same(path, process.execPath) && same(argv[1], entryCommand(name, ROOT)[1])) return true;
-  const checkout = env["OVIS_PLUGIN_CHECKOUT"] ?? env["HERDR_PLUGIN_ROOT"];
+  const checkout = env["PASTIR_PLUGIN_CHECKOUT"] ?? env["HERDR_PLUGIN_ROOT"];
   if (!checkout) return false;
   if (same(argv[1], join(checkout, ...ENTRIES[name].split("/"))) && /^bun(\.exe)?$/i.test(basename(path))) return true;
-  const installed = `${join(checkout, ".ovis", "server").toLowerCase()}${sep}`;
-  return argv[1] === name && path.toLowerCase().startsWith(installed) && /^ovis-server(\.exe)?$/i.test(basename(path));
+  const installed = `${join(checkout, ".pastir", "server").toLowerCase()}${sep}`;
+  return argv[1] === name && path.toLowerCase().startsWith(installed) && /^pastir-server(\.exe)?$/i.test(basename(path));
 }
 
 /**
@@ -1138,19 +1138,19 @@ function startsEntry(path: string, argv: string[], name: "managed" | "launch-pla
  * checkout's lock until the bridge under it exits, and a `start` before then finds that lock,
  * gives up, and leaves nothing running.
  *
- * `ifDown` (Ovis for Windows' Start, which stops a recorded server its status read as down): a start
+ * `ifDown` (Pastir for Windows' Start, which stops a recorded server its status read as down): a start
  * may hold the lifecycle turn while its server comes up, so the server is asked again once this stop
  * has the turn, and one that answers by then is left running.
  */
 export async function stop(dependencies: StopDependencies = stopDependencies, { ifDown = false } = {}): Promise<number> {
   if (!existsSync(REQUESTED_STATE_DIR) && recordedPid() === null) {
-    process.stdout.write("Ovis is not running\n");
+    process.stdout.write("Pastir is not running\n");
     return 0;
   }
   mkdirSync(REQUESTED_STATE_DIR, { recursive: true });
   const turn = await takeTurn();
   if (typeof turn === "string") {
-    process.stderr.write(`could not stop Ovis: ${turn}\n`);
+    process.stderr.write(`could not stop Pastir: ${turn}\n`);
     return 1;
   }
   try {
@@ -1159,7 +1159,7 @@ export async function stop(dependencies: StopDependencies = stopDependencies, { 
       followSavedPort();
       // the bridge's own answer, as the full one needs herdr: with herdr down the server still runs, and answers again once herdr is back
       if (await health() || await appOnPort()) {
-        process.stdout.write(`Ovis already running at ${origin}\n`);
+        process.stdout.write(`Pastir already running at ${origin}\n`);
         return 0;
       }
     }
@@ -1169,10 +1169,10 @@ export async function stop(dependencies: StopDependencies = stopDependencies, { 
   }
 }
 
-/** Ovis for Windows' Start goes on to start after this line (exit 0); it reports every stop that exits nonzero. */
+/** Pastir for Windows' Start goes on to start after this line (exit 0); it reports every stop that exits nonzero. */
 function pidReused(pid: number): number {
   forgetServer(pid);
-  process.stdout.write(`Ovis is not running (pid ${pid} now belongs to another process)\n`);
+  process.stdout.write(`Pastir is not running (pid ${pid} now belongs to another process)\n`);
   return 0;
 }
 
@@ -1190,7 +1190,7 @@ async function stopInTurn(dependencies: StopDependencies): Promise<number> {
   const pid = recordedPid();
   if (pid === null) {
     rmSync(PID_FILE, { force: true });
-    process.stdout.write("Ovis is not running\n");
+    process.stdout.write("Pastir is not running\n");
     return 0;
   }
   let target = dependencies.isWindows ? pid : -pid;
@@ -1215,7 +1215,7 @@ async function stopInTurn(dependencies: StopDependencies): Promise<number> {
     if (!owner || !identified
       || !existsSync(PID_FILE) || statSync(PID_FILE).mtimeMs !== recordedAt
       || Number(readFileSync(PID_FILE, "utf8").trim()) !== pid) {
-      process.stderr.write("could not verify the recorded Ovis process; it was left running and its pid file was kept\n");
+      process.stderr.write("could not verify the recorded Pastir process; it was left running and its pid file was kept\n");
       return 1;
     }
     const tree = [owner, ...descendantProcesses(processes, pid).flatMap(({ pid: memberPid }) => {
@@ -1227,7 +1227,7 @@ async function stopInTurn(dependencies: StopDependencies): Promise<number> {
     // (CIM, through local time) can be an hour off the handle's around the end of daylight saving time
     const killed = dependencies.terminateTree(pid, owner.started);
     if (killed.status !== 0 && recordedPid() !== null) {
-      process.stderr.write(`could not stop Ovis: ${killed.error?.message ?? killed.stderr.trim()}\n`);
+      process.stderr.write(`could not stop Pastir: ${killed.error?.message ?? killed.stderr.trim()}\n`);
       return 1;
     }
     const deadline = Date.now() + 10_000;
@@ -1247,14 +1247,14 @@ async function stopInTurn(dependencies: StopDependencies): Promise<number> {
       await Bun.sleep(50);
     }
     if (!exited) {
-      process.stderr.write("could not confirm Ovis stopped; its pid file was kept\n");
+      process.stderr.write("could not confirm Pastir stopped; its pid file was kept\n");
       return 1;
     }
     // Never send another kill to a number Windows may have reassigned after taskkill.
     if (existsSync(PID_FILE) && statSync(PID_FILE).mtimeMs === recordedAt
       && Number(readFileSync(PID_FILE, "utf8").trim()) === pid) rmSync(PID_FILE);
     // install.ps1 reads a stdout line starting `stopped ` as "this stop stopped a server" (scripts/plugin-stop-identity.test.ts pins it)
-    process.stdout.write(`stopped Ovis (pid ${pid})\n`);
+    process.stdout.write(`stopped Pastir (pid ${pid})\n`);
     return 0;
   } else {
     // the recorded server is gone and its pid is someone else's now: nothing of ours to signal.
@@ -1262,14 +1262,14 @@ async function stopInTurn(dependencies: StopDependencies): Promise<number> {
     if (!provenServer(pid)) {
       if ((liveProcess(pid) ?? dependencies.isAlive(pid)) === false) {
         forgetServer(pid);
-        process.stdout.write("Ovis is not running\n");
+        process.stdout.write("Pastir is not running\n");
         return 0;
       }
       process.stderr.write([
-        `could not confirm that pid ${pid} is this Ovis server, so nothing was signalled and its pid file was kept.`,
-        `If it is an older Ovis, quit it where it runs (its herdr plugin's stop, or the window it runs in), or restart this PC.`,
+        `could not confirm that pid ${pid} is this Pastir server, so nothing was signalled and its pid file was kept.`,
+        `If it is an older Pastir, quit it where it runs (its herdr plugin's stop, or the window it runs in), or restart this PC.`,
         `To stop it by hand, first check what it is with: ps -p ${pid} -o command=`,
-        `and only if that shows Ovis: kill ${pid}`,
+        `and only if that shows Pastir: kill ${pid}`,
       ].join("\n") + "\n");
       return 1;
     }
@@ -1300,13 +1300,13 @@ async function stopInTurn(dependencies: StopDependencies): Promise<number> {
     const killDeadline = Date.now() + KILL_WAIT_MS;
     while (running() && Date.now() < killDeadline) await Bun.sleep(100);
     if (running()) {
-      process.stderr.write(`Ovis (pid ${pid}) is still running after SIGKILL; its pid file is kept\n`);
+      process.stderr.write(`Pastir (pid ${pid}) is still running after SIGKILL; its pid file is kept\n`);
       return 1;
     }
   }
   forgetServer(pid);
   // install.ps1 reads a stdout line starting `stopped ` as "this stop stopped a server" (scripts/plugin-stop-identity.test.ts pins it)
-  process.stdout.write(`stopped Ovis (pid ${pid})${killed && !handedOn ? `; it was still running after ${STOP_TIMEOUT_MS / 1000}s, so it was killed` : ""}\n`);
+  process.stdout.write(`stopped Pastir (pid ${pid})${killed && !handedOn ? `; it was still running after ${STOP_TIMEOUT_MS / 1000}s, so it was killed` : ""}\n`);
   return 0;
 }
 
@@ -1319,7 +1319,7 @@ async function pair(args: readonly string[], parts?: Awaited<ReturnType<typeof p
   const { qr, decodeOffer } = parts ?? await pairingParts();
   if (!(await health())) return notRunning();
   const headers: Record<string, string> = { "content-type": "application/json", "x-herdr-machine": "1" };
-  if ((env["OVIS_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["OVIS_TOKEN"]}`;
+  if ((env["PASTIR_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["PASTIR_TOKEN"]}`;
   let code: string;
   try {
     const started = await serverFetch("/api/devices/pair/start", { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(5000) });
@@ -1332,7 +1332,7 @@ async function pair(args: readonly string[], parts?: Awaited<ReturnType<typeof p
     if (!timedOut(error)) throw error;
     // the start may have reached the PC, which then made a code this never got. No route reads it back, and a cancel
     // cannot tell it from a code made elsewhere since; a new start replaces whichever is pending, as every start does
-    process.stderr.write(`Ovis at ${origin} did not answer in time. It may have made a pairing code that was not shown: run ${env["OVIS_CLI_NAME"] || "ovis"} pair again to replace it.\n`);
+    process.stderr.write(`Pastir at ${origin} did not answer in time. It may have made a pairing code that was not shown: run ${env["PASTIR_CLI_NAME"] || "pastir"} pair again to replace it.\n`);
     return 1;
   }
   let url: string | null = null;
@@ -1368,13 +1368,13 @@ async function pair(args: readonly string[], parts?: Awaited<ReturnType<typeof p
           throw new Error("invalid relay offer response");
         }
         if (!decodeOffer(offer.url)) throw new Error("invalid relay offer URL");
-        out.push("", "Ovis relay", link(offer.url), "", qr(offer.url));
+        out.push("", "Pastir relay", link(offer.url), "", qr(offer.url));
       } else {
-        out.push("To turn on Ovis relay: Settings -> PCs & devices -> Ovis relay.");
+        out.push("To turn on Pastir relay: Settings -> PCs & devices -> Pastir relay.");
       }
     }
   } catch (error) {
-    process.stderr.write(`Could not read Ovis relay pairing: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(`Could not read Pastir relay pairing: ${error instanceof Error ? error.message : String(error)}\n`);
   }
   process.stdout.write(out.join("\n") + "\n");
   return 0;
@@ -1395,7 +1395,7 @@ async function approvePairings(): Promise<number> {
     return serverFetch(path, init);
   };
   const headers: Record<string, string> = { "content-type": "application/json", "x-herdr-machine": "1", "x-herdr-update": "1", origin: serverOrigin() };
-  if ((env["OVIS_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["OVIS_TOKEN"]}`;
+  if ((env["PASTIR_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["PASTIR_TOKEN"]}`;
   const errorCode = async (response: Response): Promise<unknown> => ((await response.json().catch(() => null)) as { error?: { code?: unknown } } | null)?.error?.code;
   // a locked or strict PC refuses its terminal too (server/lock-boundary.ts), and says so in words
   const refused = async (what: string, response: Response): Promise<number> => {
@@ -1412,7 +1412,7 @@ async function approvePairings(): Promise<number> {
     const listed = await approvalFetch("/api/relay/pairings", { headers, signal: AbortSignal.timeout(15_000) });
     if (!listed.ok) return await refused("the waiting pairings", listed);
     ({ pairings } = (await listed.json()) as { pairings: WaitingDevice[] });
-    // an Ovis older than this route lists none (404, 405)
+    // an Pastir older than this route lists none (404, 405)
     const asked = await approvalFetch("/api/relay/joins", { headers, signal: AbortSignal.timeout(15_000) });
     if (asked.status === 404 || asked.status === 405) joins = [];
     else if (!asked.ok) return await refused("the waiting account joins", asked);
@@ -1426,7 +1426,7 @@ async function approvePairings(): Promise<number> {
   } catch (error) {
     if (error === listenerGone) return notRunning();
     if (!timedOut(error)) throw error;
-    process.stderr.write(`Ovis at ${origin} did not answer in time; try again\n`);
+    process.stderr.write(`Pastir at ${origin} did not answer in time; try again\n`);
     return 1;
   }
   if (pairings.length === 0 && joins.length === 0) {
@@ -1440,7 +1440,7 @@ async function approvePairings(): Promise<number> {
   const signal = new AbortController().signal;
   if (joins.length > 0) {
     const code = await approveJoins(joins, {
-      out, lines, terminal, discard: discardTyped, signal, account, command: `${env["OVIS_CLI_NAME"] || "ovis"} approve`,
+      out, lines, terminal, discard: discardTyped, signal, account, command: `${env["PASTIR_CLI_NAME"] || "pastir"} approve`,
       approve: async (id, digits) => {
         try {
           const typed = await approvalFetch("/api/relay/join", { method: "POST", headers, body: JSON.stringify({ id, digits }), signal: AbortSignal.timeout(15_000) });
@@ -1456,7 +1456,7 @@ async function approvePairings(): Promise<number> {
     });
     if (code !== 0 || pairings.length === 0) return code;
   }
-  // asked as `ovis add` asks (scripts/plugin-link.ts): a line answers only the request it was typed under
+  // asked as `pastir add` asks (scripts/plugin-link.ts): a line answers only the request it was typed under
   return approveWaiting(pairings, {
     out, lines, terminal, discard: discardTyped, signal,
     // read again before three digits approve: a request that came since may end in the same three
@@ -1502,7 +1502,7 @@ async function handOn(active: string, args: readonly string[], rebind: Record<st
 }
 
 /**
- * `ovis login` opens its sign-in page itself where a person sits at this PC's desktop, as codex login does: never over
+ * `pastir login` opens its sign-in page itself where a person sits at this PC's desktop, as codex login does: never over
  * SSH, with --no-browser (codex's --device-auth), or when the output is not a terminal (a script, a test).
  */
 function desktopBrowser(args: readonly string[]): ((url: string) => boolean) | null {
@@ -1550,17 +1550,17 @@ async function linkCommand(args: readonly string[]): Promise<number> {
   const { link: linkPc, linkSettings } = await import("./plugin-link.ts");
   if (!(await health())) return notRunning();
   const headers: Record<string, string> = {};
-  if ((env["OVIS_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["OVIS_TOKEN"]}`;
+  if ((env["PASTIR_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["PASTIR_TOKEN"]}`;
   const signal = stopOnSignals();
   const openBrowser = desktopBrowser(args);
   return linkPc(args, {
     ...(openBrowser === null ? {} : { openBrowser }),
     ...ownerCalls(), headers, signal,
-    accountService: accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE),
+    accountService: accountServiceOrigin(env["PASTIR_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE),
     ...linkSettings(env),
     out: (text) => process.stdout.write(text),
     lines: console[Symbol.asyncIterator](),
-    // a pipe, a file or a closed stdin approves nothing, whatever it carries and whenever (`yes | ovis add`)
+    // a pipe, a file or a closed stdin approves nothing, whatever it carries and whenever (`yes | pastir add`)
     terminal: process.stdin.isTTY === true,
     discard: discardTyped,
     // the QR code that adds this PC is a key to it: drawn on a terminal only, unless --print asks for it anyway
@@ -1569,7 +1569,7 @@ async function linkCommand(args: readonly string[]): Promise<number> {
   });
 }
 
-/** `ovis join` (scripts/plugin-join.ts): this PC joins an account with an invite, through the same add as `ovis add`. */
+/** `pastir join` (scripts/plugin-join.ts): this PC joins an account with an invite, through the same add as `pastir add`. */
 async function joinCommand(args: readonly string[]): Promise<number> {
   const [{ absoluteInviteFile, join: joinPc, INVITE_READ_MAX, readInviteFile }, { linkSettings }] = await Promise.all([import("./plugin-join.ts"), import("./plugin-link.ts")]);
   const active = activePluginScript(ROOT, port, APP_STATE_DIR);
@@ -1579,11 +1579,11 @@ async function joinCommand(args: readonly string[]): Promise<number> {
   const signal = stopOnSignals();
   const running = await health();
   const headers: Record<string, string> = {};
-  if ((env["OVIS_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["OVIS_TOKEN"]}`;
+  if ((env["PASTIR_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["PASTIR_TOKEN"]}`;
   const json = args.includes("--json");
   return joinPc(args, {
     ...ownerCalls(), headers, signal, running,
-    accountService: accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE),
+    accountService: accountServiceOrigin(env["PASTIR_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE),
     ...linkSettings(env),
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),
@@ -1593,7 +1593,7 @@ async function joinCommand(args: readonly string[]): Promise<number> {
     // what a person reads goes to stderr with --json: that is where the question is asked
     isTty: (json ? process.stderr : process.stdout).isTTY === true,
     // the caller's own environment only: an invite belongs in no settings file
-    ...process.env["OVIS_INVITE"] === undefined ? {} : { inviteEnv: process.env["OVIS_INVITE"] },
+    ...process.env["PASTIR_INVITE"] === undefined ? {} : { inviteEnv: process.env["PASTIR_INVITE"] },
     readFile: readInviteFile,
     readStdin: async () => {
       const chunks: Uint8Array[] = [];
@@ -1611,7 +1611,7 @@ async function joinCommand(args: readonly string[]): Promise<number> {
 /**
  * When Tailscale runs on this PC but does not yet serve the app, this is the one place that changes it:
  * `tailscale serve` of the app's port on the first free HTTPS port, or only on the one
- * OVIS_TAILSCALE_HTTPS_PORT names, said out loud with the command that undoes it. Everything else
+ * PASTIR_TAILSCALE_HTTPS_PORT names, said out loud with the command that undoes it. Everything else
  * only reads. Run by install.sh (and by hand); neither the server nor startup ever calls it.
  */
 async function phone(): Promise<number> {
@@ -1623,7 +1623,7 @@ async function phone(): Promise<number> {
   const qr = await qrDrawer();
   const say = (line = "") => process.stdout.write(line + "\n");
   const running = await health();
-  say(`Ovis on this PC: ${link(origin)}${running ? "" : " (not running yet: it starts with herdr)"}`);
+  say(`Pastir on this PC: ${link(origin)}${running ? "" : " (not running yet: it starts with herdr)"}`);
   if (!["127.0.0.1", "0.0.0.0", "localhost"].includes(host)) {
     say(`HOST is ${host}, so Tailscale, which serves 127.0.0.1, is left alone. On the phone, open ${link(`http://${host}:${port}`)}.`);
     return 0;
@@ -1678,7 +1678,7 @@ async function phone(): Promise<number> {
   say(`On your phone: ${link(url)}`);
   // the name, not the IP, is what the HTTPS certificate is for: https://100.x.y.z would warn
   if (ip !== null) say(`Tailscale IP of this PC: ${ip}. Open the name above, not the IP: the HTTPS certificate is for the name.`);
-  say(`Scan this with a phone signed in to Tailscale${owner === null ? "" : ` as ${owner}`}; that login gets in without a code (with OVIS_TOKEN set, after entering the token once).`);
+  say(`Scan this with a phone signed in to Tailscale${owner === null ? "" : ` as ${owner}`}; that login gets in without a code (with PASTIR_TOKEN set, after entering the token once).`);
   say("Anyone else on your tailnet needs a pairing code: Settings → Devices, or the pair command.");
   say(qr(url));
   return 0;
@@ -1692,11 +1692,11 @@ async function phoneSetup(): Promise<number> {
   let code = 0;
   if (parts === null) code = 0;
   else if (!(await health())) {
-    process.stdout.write("The app is not running. Run the Start Ovis action, then reopen Phone setup.\n");
+    process.stdout.write("The app is not running. Run the Start Pastir action, then reopen Phone setup.\n");
     code = 1;
   } else {
     const headers: Record<string, string> = {};
-    if (env["OVIS_TOKEN"]) headers["authorization"] = `Bearer ${env["OVIS_TOKEN"]}`;
+    if (env["PASTIR_TOKEN"]) headers["authorization"] = `Bearer ${env["PASTIR_TOKEN"]}`;
     try {
       const response = await serverFetch("/api/access", { headers, signal: AbortSignal.timeout(5000) });
       if (!response.ok) throw new Error(`access request failed (${response.status})`);
@@ -1720,7 +1720,7 @@ async function phoneSetup(): Promise<number> {
 }
 
 /**
- * herdr's plugin list names only the checkout's, which keeps the version first installed, so Ovis for Windows reads this line to tell an old server from an updated one.
+ * herdr's plugin list names only the checkout's, which keeps the version first installed, so Pastir for Windows reads this line to tell an old server from an updated one.
  */
 function runningVersion(): string | null {
   // the compiled binary's, as its server tells it
@@ -1773,7 +1773,7 @@ async function accountOf() {
 }
 
 /**
- * `ovis status --json`: what an agent reads to know where this PC stands, as one JSON object. No token, key or e-mail
+ * `pastir status --json`: what an agent reads to know where this PC stands, as one JSON object. No token, key or e-mail
  * address is in it. The account, and whether something waits for Add, are told only to the app's owner, as `status`
  * names the account only to it (`account_known`); the server ID only to this PC's own window and CLI.
  */
@@ -1817,7 +1817,7 @@ async function status(args: readonly string[] = []): Promise<number> {
   // only to the app's owner, whose answer lists the device groups below: nobody else is told the account
   const account = answer?.devices == null ? null : await accountOf();
   if (account !== null) {
-    process.stdout.write(`account: ${account.account === null ? "none (run ovis login)" : `${shortAccount(account.account)} (${account.members} device${account.members === 1 ? "" : "s"})`}\n`);
+    process.stdout.write(`account: ${account.account === null ? "none (run pastir login)" : `${shortAccount(account.account)} (${account.members} device${account.members === 1 ? "" : "s"})`}\n`);
   }
   if (typeof answer?.relay === "string") process.stdout.write(`relay: ${answer.relay}\n`);
   // the groups of the app's own answer, which carries no token: on a machine profile's owner socket, or over TCP when
@@ -1831,7 +1831,7 @@ async function status(args: readonly string[] = []): Promise<number> {
     // the answer of an app that is not its owner's (a token, a pairing or the owner's login needed, the open LAN), or of a
     // release from before the groups: only the token is something to name
     process.stdout.write(answer.tokenRequired
-      ? "account devices: not shown, as Ovis lets this command in only with a token, which status does not send over TCP\n"
+      ? "account devices: not shown, as Pastir lets this command in only with a token, which status does not send over TCP\n"
       : "account devices: not shown, as the app's answer to this command does not list them\n");
   }
   const version = runningVersion();
@@ -1843,7 +1843,7 @@ async function status(args: readonly string[] = []): Promise<number> {
   return 0;
 }
 
-/** `ovis logout` (scripts/plugin-logout.ts runLogout): Revoke all over the local socket, after a typed yes. */
+/** `pastir logout` (scripts/plugin-logout.ts runLogout): Revoke all over the local socket, after a typed yes. */
 async function logout(): Promise<number> {
   const { runLogout } = await import("./plugin-logout.ts");
   return await withLogoutIo((io) => runLogout({ ...io, label: hostname(), account: async () => {
@@ -1860,15 +1860,15 @@ async function logout(): Promise<number> {
 
 /**
  * Takes this PC off `account`'s list at the account service (POST /v1/pcs/{server_id}/leave), by the proof only the PC
- * itself makes (POST /api/account/pc-proof): no sign-in is needed, and for 30 days only the PC's own `ovis login` lists
+ * itself makes (POST /api/account/pc-proof): no sign-in is needed, and for 30 days only the PC's own `pastir login` lists
  * it again. False where it did not happen: a service from before that route, the service off or away.
  */
 async function leaveListing(account: string): Promise<boolean> {
-  const service = accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE);
+  const service = accountServiceOrigin(env["PASTIR_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE);
   if (service === null) return false;
   try {
     const headers: Record<string, string> = { "content-type": "application/json", "x-herdr-machine": "1", "x-herdr-update": "1", origin: serverOrigin() };
-    if ((env["OVIS_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["OVIS_TOKEN"]}`;
+    if ((env["PASTIR_TOKEN"] ?? "") !== "") headers["authorization"] = `Bearer ${env["PASTIR_TOKEN"]}`;
     const proved = await serverFetch("/api/account/pc-proof", { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(15_000) });
     if (!proved.ok) return false;
     const proof = await proved.json() as { server_id?: unknown; challenge_id?: unknown; proof?: unknown };
@@ -1897,7 +1897,7 @@ async function withLogoutIo(run: (io: Pick<import("./plugin-logout.ts").LogoutIo
   } finally { lines?.close(); }
 }
 
-/** Plain `ovis`: the terminal screen where a person sits at a terminal and a core runs (runBareTui, above). A script, a
+/** Plain `pastir`: the terminal screen where a person sits at a terminal and a core runs (runBareTui, above). A script, a
  * pipe or no core gets `status`, as every release gave it. */
 
 // install.sh's launcher greps this file for COMMAND_ALIASES (scripts/plugin-runtime.ts), "link" and "tui" to tell a

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url><loc>https://pastir.invalid/</loc></url>
+<url><loc>https://pastir.invalid/privacy/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://pastir.invalid/privacy/"/>
+<xhtml:link rel="alternate" hreflang="ko" href="https://pastir.invalid/ko/privacy/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://pastir.invalid/privacy/"/>
+</url>
+<url><loc>https://pastir.invalid/ko/privacy/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://pastir.invalid/privacy/"/>
+<xhtml:link rel="alternate" hreflang="ko" href="https://pastir.invalid/ko/privacy/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://pastir.invalid/privacy/"/>
+</url>
+<url><loc>https://pastir.invalid/support/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://pastir.invalid/support/"/>
+<xhtml:link rel="alternate" hreflang="ko" href="https://pastir.invalid/ko/support/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://pastir.invalid/support/"/>
+</url>
+<url><loc>https://pastir.invalid/ko/support/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://pastir.invalid/support/"/>
+<xhtml:link rel="alternate" hreflang="ko" href="https://pastir.invalid/ko/support/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://pastir.invalid/support/"/>
+</url>
+<url><loc>https://pastir.invalid/beta/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://pastir.invalid/beta/"/>
+<xhtml:link rel="alternate" hreflang="zh-CN" href="https://pastir.invalid/zh/beta/"/>
+<xhtml:link rel="alternate" hreflang="ja" href="https://pastir.invalid/ja/beta/"/>
+<xhtml:link rel="alternate" hreflang="ko" href="https://pastir.invalid/ko/beta/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://pastir.invalid/beta/"/>
+</url>
+<url><loc>https://pastir.invalid/zh/beta/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://pastir.invalid/beta/"/>
+<xhtml:link rel="alternate" hreflang="zh-CN" href="https://pastir.invalid/zh/beta/"/>
+<xhtml:link rel="alternate" hreflang="ja" href="https://pastir.invalid/ja/beta/"/>
+<xhtml:link rel="alternate" hreflang="ko" href="https://pastir.invalid/ko/beta/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://pastir.invalid/beta/"/>
+</url>
+<url><loc>https://pastir.invalid/ja/beta/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://pastir.invalid/beta/"/>
+<xhtml:link rel="alternate" hreflang="zh-CN" href="https://pastir.invalid/zh/beta/"/>
+<xhtml:link rel="alternate" hreflang="ja" href="https://pastir.invalid/ja/beta/"/>
+<xhtml:link rel="alternate" hreflang="ko" href="https://pastir.invalid/ko/beta/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://pastir.invalid/beta/"/>
+</url>
+<url><loc>https://pastir.invalid/ko/beta/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://pastir.invalid/beta/"/>
+<xhtml:link rel="alternate" hreflang="zh-CN" href="https://pastir.invalid/zh/beta/"/>
+<xhtml:link rel="alternate" hreflang="ja" href="https://pastir.invalid/ja/beta/"/>
+<xhtml:link rel="alternate" hreflang="ko" href="https://pastir.invalid/ko/beta/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://pastir.invalid/beta/"/>
+</url>
+</urlset>

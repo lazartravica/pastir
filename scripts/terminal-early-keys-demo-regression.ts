@@ -36,10 +36,10 @@ function installEarlyKeysFixture(): void {
   window.WebSocket = Recorded as unknown as typeof WebSocket;
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-early-keys-demo-", afterTransport: `\n<script>(${installEarlyKeysFixture.toString()})()</script>` }, async ({ newContext, baseUrl: url }) => {
+await withDemoBrowser({ tempPrefix: "pastir-early-keys-demo-", afterTransport: `\n<script>(${installEarlyKeysFixture.toString()})()</script>` }, async ({ newContext, baseUrl: url }) => {
   const context = await newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
   try {
-    await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false })));
+    await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: "dark", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false })));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));

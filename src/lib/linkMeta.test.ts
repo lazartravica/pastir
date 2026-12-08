@@ -3,14 +3,14 @@ import { classifyExternalLink, isBareUrlLink, linkHasVisibleText } from "./linkM
 
 describe("classifyExternalLink", () => {
   it("recognizes GitHub PRs, issues, commits, and general repo URLs", () => {
-    expect(classifyExternalLink("https://github.com/devswha/ovis/pull/36")).toEqual({
-      kind: "github-pr", host: "github.com", shortLabel: "devswha/ovis#36",
+    expect(classifyExternalLink("https://github.com/devswha/pastir/pull/36")).toEqual({
+      kind: "github-pr", host: "github.com", shortLabel: "devswha/pastir#36",
     });
-    expect(classifyExternalLink("https://github.com/devswha/ovis/issues/42#issuecomment-1")).toEqual({
-      kind: "github-issue", host: "github.com", shortLabel: "devswha/ovis#42",
+    expect(classifyExternalLink("https://github.com/devswha/pastir/issues/42#issuecomment-1")).toEqual({
+      kind: "github-issue", host: "github.com", shortLabel: "devswha/pastir#42",
     });
-    expect(classifyExternalLink("https://github.com/devswha/ovis/commit/9f86d081884c7d659a2feaa0")).toEqual({
-      kind: "github-commit", host: "github.com", shortLabel: "devswha/ovis@9f86d08",
+    expect(classifyExternalLink("https://github.com/devswha/pastir/commit/9f86d081884c7d659a2feaa0")).toEqual({
+      kind: "github-commit", host: "github.com", shortLabel: "devswha/pastir@9f86d08",
     });
     expect(classifyExternalLink("https://github.com/example/payments")).toEqual({
       kind: "github", host: "github.com", shortLabel: null,

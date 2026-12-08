@@ -279,7 +279,7 @@ function UseRelayHere() {
   const [error, setError] = useState<string | null>(null);
   return (
     <>
-      <button type="button" className="btn" disabled={opening} title={t("Pairs this phone through the relay, so Ovis keeps working away from home.")} onClick={() => {
+      <button type="button" className="btn" disabled={opening} title={t("Pairs this phone through the relay, so Pastir keeps working away from home.")} onClick={() => {
         setError(null);
         setOpening(true);
         requestRelayOffer().then((offer) => openOwnOffer(offer.url)).catch((reason: unknown) => setError(failureText(reason))).finally(() => setOpening(false));
@@ -292,7 +292,7 @@ function UseRelayHere() {
 function RelayControls({ relay, closesGate, onReset }: { relay: RelayState; closesGate: boolean; onReset: () => void }) {
   const t = useT();
   // the English name stays the one the scripts know
-  const switchLabel = t("Ovis relay|relay switch");
+  const switchLabel = t("Pastir relay|relay switch");
   const { status, pending, request } = relay;
   const [error, setError] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -304,8 +304,8 @@ function RelayControls({ relay, closesGate, onReset }: { relay: RelayState; clos
     try { await request(action); } catch (reason) { setError(failureText(reason)); }
   };
   return (
-    <SettingsGroup title={t("Ovis relay")} section="relay">
-      <SettingsRow label={switchLabel} keywords={t("Ovis relay")} description={statusText(t, status)}>
+    <SettingsGroup title={t("Pastir relay")} section="relay">
+      <SettingsRow label={switchLabel} keywords={t("Pastir relay")} description={statusText(t, status)}>
         {status.blocked === null && <Toggle label={switchLabel} checked={on} onChange={(next) => { if (!pending) void run(next ? "start" : "stop"); }} />}
       </SettingsRow>
       {closesGate && !on && status.blocked === null && <p className="settings-item settings-condition">{t("Turning on the relay closes the device gate: a new browser then needs a pairing code or the access token.")}</p>}
@@ -425,7 +425,7 @@ export function MyPcRow({ machine, outside, items, rename = null, tail, selected
             {outside && <button type="button" className="devices-kind is-outside" aria-expanded={why} onClick={() => setWhy(!why)}>{t("Outside the account")}</button>}</span>}
         <span className="settings-description">{pcWordText(row.word, t)}</span>
         {runtime !== null && <span className="settings-description">{runtime}</span>}
-        {why && <span className="settings-description devices-outside-why">{t("Sign in to this account in that PC's own Ovis, and it is reached through the relay instead.")}</span>}
+        {why && <span className="settings-description devices-outside-why">{t("Sign in to this account in that PC's own Pastir, and it is reached through the relay instead.")}</span>}
       </div>
       <CheckOpenAgain retry={row.retryOpen} />
       <AddBack run={row.addBack} />

@@ -1,6 +1,6 @@
 /**
  * Signing in from a button outside Settings (the relay tab of Add a connection): the sign-in starts
- * on the Ovis link page (deviceSignIn.ts, startLinkPageSignIn) in a new tab, with its code filled in,
+ * on the Pastir link page (deviceSignIn.ts, startLinkPageSignIn) in a new tab, with its code filled in,
  * and this page waits for it there. The tab is opened blank in the click itself, so no popup blocker
  * takes it, and pointed at the page once the service named it; in the desktop app that blank window
  * hands the page to the system browser (app/electron/src/main.ts, guard). A blocked tab leaves the
@@ -98,7 +98,7 @@ export function useLinkPageSignIn(service: string, onSignedIn: (session: Account
       }).catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (running.current === controller) running.current = null;
-        console.warn("Ovis: the sign-in did not finish", error instanceof Error ? error.name : error);
+        console.warn("Pastir: the sign-in did not finish", error instanceof Error ? error.name : error);
         setState({ kind: "failed", error });
       });
       return;
@@ -118,7 +118,7 @@ export function useLinkPageSignIn(service: string, onSignedIn: (session: Account
       const fallback = offer.device[0];
       const picked = deviceOnly ? offer.device.find((device) => device === provider) : undefined;
       const started = picked !== undefined ? await startDeviceSignIn({ ...options, provider: picked })
-        : fallback === undefined ? await startDeviceSignIn({ ...options, provider: "ovis" })
+        : fallback === undefined ? await startDeviceSignIn({ ...options, provider: "pastir" })
         : await startLinkPageSignIn(options, fallback);
       controller.signal.throwIfAborted();
       if (tab !== null) tab.location.href = started.verificationUriComplete ?? started.verificationUri;
@@ -131,7 +131,7 @@ export function useLinkPageSignIn(service: string, onSignedIn: (session: Account
     })().catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (!sent) tab?.close();
-      console.warn("Ovis: the sign-in did not finish", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the sign-in did not finish", error instanceof Error ? error.name : error);
       setState({ kind: "failed", error });
     }).finally(() => { if (running.current === controller) running.current = null; });
   }, [service, offer, ownSignIn, deviceOnly, bridge, ownRedirect]);

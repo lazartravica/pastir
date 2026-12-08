@@ -167,7 +167,7 @@ export async function observe(commit: Commit, read: (path: string) => Promise<un
  */
 export const reader = (api: string, token: string | undefined, get: Get = fetch, timeout: (ms: number) => AbortSignal = (ms) => AbortSignal.timeout(ms)) => async (path: string): Promise<unknown> => {
   const response = await get(`${api}${path}`, {
-    headers: { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "ovis-release-ci-reuse", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pastir-release-ci-reuse", ...(token ? { authorization: `Bearer ${token}` } : {}) },
     signal: timeout(CALL_TIMEOUT_MS),
   });
   if (!response.ok) {

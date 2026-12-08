@@ -260,7 +260,7 @@ await withLiveBrowser({ tempPrefix: "terminal-sync-output-" }, async ({ root: st
     return JSON.parse(readFileSync(ack, "utf8"));
   };
   writeFileSync(join(state, "producer.mjs"), PRODUCER(dir));
-  const made = await createWorkspace({ cwd: state, label: "ovis-test-sync-output" });
+  const made = await createWorkspace({ cwd: state, label: "pastir-test-sync-output" });
   const pane = made.root_pane.pane_id;
   const ready = herdrRpc("pane.wait_for_output", { pane_id: pane, source: "visible", match: { type: "substring", value: "PRODUCER_READY" }, timeout_ms: 10000 }, undefined, 12000)
     .then(() => null, (error: unknown) => error);

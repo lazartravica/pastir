@@ -2,7 +2,7 @@ import type { DevicePairedEvent } from "../../shared/protocol.ts";
 
 export const PAIRED_NOTICE_LIMIT = 3;
 /** The joins a watching window hid for itself: it may not mark one seen on the PC (POST /api/devices/joins/seen). */
-export const HIDDEN_JOINS_KEY = "ovis.hiddenJoins";
+export const HIDDEN_JOINS_KEY = "pastir.hiddenJoins";
 const HIDDEN_JOIN_LIMIT = 20;
 
 type JoinStorage = Pick<Storage, "getItem" | "setItem">;

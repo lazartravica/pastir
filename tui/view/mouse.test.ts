@@ -2,7 +2,7 @@ import { PANE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import { afterEach, describe, expect, it } from "bun:test";
 import { FRAME_DATA, HcConnection } from "../../server/herdr-core/connection.ts";
 import type { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { MAX_OSC52_BYTES } from "../../shared/osc52.ts";
 import type { MouseInput } from "../model/effects.ts";
 import { createEmulator } from "../emulator/ghostty.ts";
@@ -1004,7 +1004,7 @@ describe("mouse on the whole screen", () => {
     // "logs" in the tab bar
     expect((await hostScreen(run)).text(0, 37, 40)).toBe("logs");
     await run.keys("click@37:0");
-    expect(run.loop.model().focus.tabs["w-ovis"]).toBe("t-logs");
+    expect(run.loop.model().focus.tabs["w-pastir"]).toBe("t-logs");
     // the second workspace's row in the sidebar
     expect((await hostScreen(run)).text(3, 3, 6)).toBe("문서");
     await run.keys("click@3:3");
@@ -1028,7 +1028,7 @@ describe("mouse on the whole screen", () => {
     await run.advance(20);
     expect(docSets(run).length).toBe(2);
     expect((await hostScreen(run)).text(1, 57, 58)).toBe("┐┌");
-    expect((run.core.docs.get(OVIS_LAYOUT_DOC)!.value as { workspaces: { tabs: { root: { ratio: number } }[] }[] }).workspaces[0]!.tabs[0]!.root.ratio).toBe(32 / 94);
+    expect((run.core.docs.get(PASTIR_LAYOUT_DOC)!.value as { workspaces: { tabs: { root: { ratio: number } }[] }[] }).workspaces[0]!.tabs[0]!.root.ratio).toBe(32 / 94);
   }, TEST_MS);
 
   it("a drag that began with the press that only focused a pane reaches no program, even after an earlier click reached it", async () => {
@@ -1111,7 +1111,7 @@ describe("mouse on the whole screen", () => {
     await run.keys("release@62:10");
     await run.advance(20);
     expect(docSets(run).length).toBe(10);
-    expect((run.core.docs.get(OVIS_LAYOUT_DOC)!.value as { workspaces: { tabs: { root: { ratio: number } }[] }[] }).workspaces[0]!.tabs[0]!.root.ratio).toBe(ratios.at(-1)!);
+    expect((run.core.docs.get(PASTIR_LAYOUT_DOC)!.value as { workspaces: { tabs: { root: { ratio: number } }[] }[] }).workspaces[0]!.tabs[0]!.root.ratio).toBe(ratios.at(-1)!);
   }, TEST_MS);
 
   it("a click on an overlay's close control closes it; a click elsewhere in it does nothing", async () => {
@@ -1171,7 +1171,7 @@ describe("mouse on the whole screen", () => {
     await run.advance(20);
     expect((await hostScreen(run)).text(10, 59, 62)).toBe(" ││ ");
     await run.keys("ctrl+b,n");
-    expect(run.loop.model().focus.tabs["w-ovis"]).toBe("t-logs");
+    expect(run.loop.model().focus.tabs["w-pastir"]).toBe("t-logs");
     await run.live();
     await run.keys("release@60:10");
     await run.advance(20);
@@ -1180,7 +1180,7 @@ describe("mouse on the whole screen", () => {
     // back by a click on "main" in the tab bar
     expect((await hostScreen(run)).text(0, 28, 31)).toBe("main");
     await run.keys("click@28:0");
-    expect(run.loop.model().focus.tabs["w-ovis"]).toBe("t-main");
+    expect(run.loop.model().focus.tabs["w-pastir"]).toBe("t-main");
     await run.live();
     // the core's three quarters of the panes' 94 columns: t1's box ends at x 96, t2's starts at x 97
     expect((await hostScreen(run)).text(10, 95, 98)).toBe(" ││ ");
@@ -1202,7 +1202,7 @@ describe("mouse on the whole screen", () => {
     await run.advance(20);
     expect(docSets(run)).toEqual([]);
     expect(notices(run)).toContain("stale");
-    expect(run.core.docs.get(OVIS_LAYOUT_DOC)!.value).toEqual(rival);
+    expect(run.core.docs.get(PASTIR_LAYOUT_DOC)!.value).toEqual(rival);
   }, TEST_MS);
 
   it("divider drag is stale after a foreign edit", async () => {
@@ -1215,7 +1215,7 @@ describe("mouse on the whole screen", () => {
     await run.advance(20);
     expect(notices(run)).toContain("stale");
     expect(docSets(run)).toEqual([]);
-    expect(run.core.docs.get(OVIS_LAYOUT_DOC)!.value).toEqual(rival);
+    expect(run.core.docs.get(PASTIR_LAYOUT_DOC)!.value).toEqual(rival);
   }, TEST_MS);
 
   for (const replace of [true, false]) it(`a held rename binds a divider to its two panes: ${replace ? "replaced" : "unchanged"}`, async () => {
@@ -1246,13 +1246,13 @@ interface LayoutValue { workspaces: { id: string; tabs: { id: string; root: unkn
 async function rivalWrites(core: FakeHcCore, change: (value: LayoutValue) => LayoutValue): Promise<LayoutValue> {
   const rival = new HcConnection(() => core.transport());
   try {
-    const doc = await rival.call("doc.get", { name: OVIS_LAYOUT_DOC });
+    const doc = await rival.call("doc.get", { name: PASTIR_LAYOUT_DOC });
     const base: LayoutValue = (doc.value as LayoutValue | null) ?? { workspaces: [
-      { id: "w-ovis", tabs: [{ id: "t-main", root: { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } }, zoomed: null }, { id: "t-logs", root: { leaf: "t3" }, zoomed: null }] },
+      { id: "w-pastir", tabs: [{ id: "t-main", root: { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } }, zoomed: null }, { id: "t-logs", root: { leaf: "t3" }, zoomed: null }] },
       { id: "w-docs", tabs: [{ id: "t-notes", root: { leaf: "t4" }, zoomed: null }] },
     ] };
     const value = { schema: 1, ...change(base) };
-    await rival.call("doc.set", { name: OVIS_LAYOUT_DOC, value, version: doc.version });
+    await rival.call("doc.set", { name: PASTIR_LAYOUT_DOC, value, version: doc.version });
     return value as LayoutValue;
   } finally {
     rival.close();

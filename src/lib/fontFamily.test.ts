@@ -84,7 +84,7 @@ describe("terminal font stack", () => {
     const named = TERMINAL_FONT_STACK.split(",").map((name) => name.trim().replace(/["']/g, ""));
     expect(named.slice(0, 2)).toEqual(["Symbols Nerd Font Mono", MONO_FAMILY]);
     expect(named).not.toContain("Pretendard Variable");
-    // both weights, from the bundled files alone: a local() copy is a font Ovis for Mac's canvas cannot measure
+    // both weights, from the bundled files alone: a local() copy is a font Pastir for Mac's canvas cannot measure
     const faces = [...sheets.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((match) => match[1]!).filter((face) => face.includes(`"${MONO_FAMILY}"`));
     expect(faces.map((face) => /font-weight:\s*(\d+)/.exec(face)?.[1])).toEqual(["400", "700"]);
     for (const face of faces) {
@@ -130,7 +130,7 @@ describe("fonts the canvas cannot measure", () => {
   const system = ["Menlo", "Monaco"];
   const installed = ["JetBrains Mono", "D2Coding"];
 
-  it("leaves out the installed fonts Ovis for Mac's web view draws but its canvas cannot measure", () => {
+  it("leaves out the installed fonts Pastir for Mac's web view draws but its canvas cannot measure", () => {
     const widths = page([...system, ...installed], system);
     expect(measurableFontStack(TERMINAL_FONT_STACK, widths)).toBe(TERMINAL_FONT_STACK.replace('"JetBrains Mono", ', "").replace('"D2Coding", ', ""));
     expect(measurableFontStack(terminalFontStack("D2Coding"), widths)).toBe(TERMINAL_FONT_STACK.replace('"JetBrains Mono", ', "").replace('"D2Coding", ', ""));
@@ -216,7 +216,7 @@ describe("waiting for a font", () => {
   it("leaves the bundled Hangul face out whatever case it was typed in, as CSS matches it", async () => {
     const asked: string[] = [];
     withFonts(async (font) => { asked.push(font); return []; });
-    await loadFontStack(terminalFontStack("ovis hangul mono, D2Coding"), 13);
+    await loadFontStack(terminalFontStack("pastir hangul mono, D2Coding"), 13);
     expect(asked[0]).toStartWith('13px "Symbols Nerd Font Mono", D2Coding, "JetBrains Mono Web", "JetBrains Mono"');
     expect(asked[0]!.toLowerCase()).not.toContain(HANGUL_FAMILY.toLowerCase());
   });

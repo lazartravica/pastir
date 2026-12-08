@@ -4,12 +4,12 @@
  * Code and friends) reads the path from the prompt text - the one image channel a pty
  * byte stream can carry; there is no clipboard or sixel hop in between.
  *
- * Files land in `<pane cwd>/.ovis/`, not /tmp, on purpose: agents ask before
+ * Files land in `<pane cwd>/.pastir/`, not /tmp, on purpose: agents ask before
  * reading outside their project directory, and a path inside the project keeps the
  * attachment visible next to the conversation. That folder ignores itself (a `.gitignore`
  * of `*`), so attachments stay out of Git status while their paths still open. A pane without a
  * known cwd falls back to the OS temp dir - the path still works, it just may cost
- * the agent a read-permission prompt. `OVIS_PASTE_DIR` sends every attachment to
+ * the agent a read-permission prompt. `PASTIR_PASTE_DIR` sends every attachment to
  * one directory instead, for those who would rather keep them out of the working tree.
  */
 
@@ -77,7 +77,7 @@ export function pasteDirectory(cwd: string | null | undefined): string {
     const home = /^~(?:[\\/]+(.*))?$/s.exec(override);
     return home ? resolve(homedir(), home[1] ?? "") : resolve(override);
   }
-  return join(cwd ?? join(tmpdir(), "ovis"), ".ovis");
+  return join(cwd ?? join(tmpdir(), "pastir"), ".pastir");
 }
 
 export function pasteDirectoryForAll(): string | undefined {
@@ -85,13 +85,13 @@ export function pasteDirectoryForAll(): string | undefined {
 }
 
 function pasteDirectoryOverride(): string {
-  return process.env["OVIS_PASTE_DIR"]?.trim() ?? "";
+  return process.env["PASTIR_PASTE_DIR"]?.trim() ?? "";
 }
 
 /**
  * Creates the attachment directory and returns it. The default one also gets a `.gitignore`
  * of `*`, created exclusively so an ignore file (or link) already there is never followed or
- * replaced; a directory the user named in `OVIS_PASTE_DIR` is theirs and gets none. Nor does a `.ovis` that is a
+ * replaced; a directory the user named in `PASTIR_PASTE_DIR` is theirs and gets none. Nor does a `.pastir` that is a
  * link: the ignore file would land in the link's target, another folder or repository, and hide files it never wrote.
  */
 export function preparePasteDirectory(cwd: string | null | undefined): string {

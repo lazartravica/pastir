@@ -11,7 +11,7 @@ const owner = "masked-line-pane";
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   const data = new Map<string, string>();
   spyOn(paneLifetimes.paneStorage, "getItem").mockImplementation((key) => data.get(key) ?? null);
   spyOn(paneLifetimes.paneStorage, "setItem").mockImplementation((key, value) => { data.set(key, value); });

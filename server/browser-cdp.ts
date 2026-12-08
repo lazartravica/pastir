@@ -1,5 +1,5 @@
 /**
- * `ovis-server browser-cdp --endpoint <url> --token-file <path> -- <command…>`: starts the browser MCP server an agent is
+ * `pastir-server browser-cdp --endpoint <url> --token-file <path> -- <command…>`: starts the browser MCP server an agent is
  * given for the desktop app's built-in browser (shared/browser-tools.ts) on that browser's endpoint. The token is read
  * from its file here and handed on in the environment only, as the Bearer header PLAYWRIGHT_MCP_CDP_HEADERS sends with
  * every connection (app/electron/src/browserCdp.ts): neither a command line, which other processes of the PC can read,
@@ -11,10 +11,10 @@ import { BROWSER_CDP_ENV } from "../shared/browser-tools.ts";
 
 /**
  * What the agent is told of this server as a whole (MCP `instructions`, which Claude Code puts in its system prompt): the
- * user chose this browser for it in Ovis and watches its tabs there, so a request to browse goes here rather than to
+ * user chose this browser for it in Pastir and watches its tabs there, so a request to browse goes here rather than to
  * another browser tool the agent also has (its own Playwright or Chrome DevTools server, a browser skill).
  */
-export const BROWSER_INSTRUCTIONS = "These tools drive the Ovis built-in browser: the browser the user chose for you in Ovis, whose tabs they watch beside this conversation and can take over. When the user asks you to open, browse, read, click through or test a web page, use these tools instead of any other browser tool you have, such as another Playwright or Chrome DevTools server or a browser skill, unless the user names that other tool. Sites the user blocked do not load. A dialog a page opens is answered by Ovis at once, before you see it: an alert or a leave-page question is accepted, a confirm or a prompt is cancelled. A result that shows one as a modal state needs no browser_handle_dialog; when a step needs a confirm or prompt accepted, tell the user.";
+export const BROWSER_INSTRUCTIONS = "These tools drive the Pastir built-in browser: the browser the user chose for you in Pastir, whose tabs they watch beside this conversation and can take over. When the user asks you to open, browse, read, click through or test a web page, use these tools instead of any other browser tool you have, such as another Playwright or Chrome DevTools server or a browser skill, unless the user names that other tool. Sites the user blocked do not load. A dialog a page opens is answered by Pastir at once, before you see it: an alert or a leave-page question is accepted, a confirm or a prompt is cancelled. A result that shows one as a modal state needs no browser_handle_dialog; when a step needs a confirm or prompt accepted, tell the user.";
 
 /** a line the server wrote, with BROWSER_INSTRUCTIONS put before its own when it is its answer to `initialize` */
 export function withInstructions(line: string): string {
@@ -40,15 +40,15 @@ export function cdpLaunch(argv: readonly string[]): { command: [string, ...strin
   const endpoint = value("--endpoint"), tokenFile = value("--token-file");
   const [program, ...args] = end < 0 ? [] : argv.slice(end + 1);
   if (endpoint === null || !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(endpoint) || tokenFile === null || program === undefined) {
-    return "usage: ovis-server browser-cdp --endpoint http://127.0.0.1:<port> --token-file <path> -- <command…>";
+    return "usage: pastir-server browser-cdp --endpoint http://127.0.0.1:<port> --token-file <path> -- <command…>";
   }
   let token: string;
   try {
     token = readFileSync(tokenFile, "utf8").trim();
   } catch {
-    return "The Ovis built-in browser is not open to this agent (its token is gone): start the agent again from Ovis.";
+    return "The Pastir built-in browser is not open to this agent (its token is gone): start the agent again from Pastir.";
   }
-  if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) return "The Ovis built-in browser's token file does not hold a token.";
+  if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) return "The Pastir built-in browser's token file does not hold a token.";
   return {
     command: [program, ...args],
     env: { PLAYWRIGHT_MCP_CDP_ENDPOINT: endpoint, PLAYWRIGHT_MCP_CDP_HEADERS: `Authorization: Bearer ${token}`, [BROWSER_CDP_ENV.url]: endpoint, [BROWSER_CDP_ENV.tokenFile]: tokenFile },

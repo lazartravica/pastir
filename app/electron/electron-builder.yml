@@ -1,5 +1,5 @@
-appId: sh.ovis.desktop
-productName: Ovis
+appId: sh.pastir.desktop
+productName: Pastir
 copyright: Copyright (c) 2026 devswha
 directories:
   output: dist
@@ -8,22 +8,22 @@ files:
   - renderer/**
   - package.json
 extraResources:
-  # herdr-core, Bun and the Ovis server, staged by scripts/build.ts; outside the asar so they run
+  # herdr-core, Bun and the Pastir server, staged by scripts/build.ts; outside the asar so they run
   - from: stage
-    to: ovis
+    to: pastir
   - from: ../assets/icon-mono-light.png
     to: icon-mono-light.png
   - from: ../assets/icon-mono-dark.png
     to: icon-mono-dark.png
 icon: ../assets/icon-mono-light.png
-# ovis://open?ws=…&pane=…&view=… shows that pane in the window (src/openLink.ts): the Mac's Info.plist
+# pastir://open?ws=…&pane=…&view=… shows that pane in the window (src/openLink.ts): the Mac's Info.plist
 # and the Linux .desktop file name the scheme; Windows registers it as the app starts (src/main.ts)
 protocols:
-  - name: Ovis
+  - name: Pastir
     schemes:
-      - ovis
+      - pastir
 npmRebuild: false
-# the installers' names carry no version (Ovis-linux-x64.AppImage, Ovis-linux-x64.deb, Ovis-mac-arm64.dmg, Ovis-win-x64.exe)
+# the installers' names carry no version (Pastir-linux-x64.AppImage, Pastir-linux-x64.deb, Pastir-mac-arm64.dmg, Pastir-win-x64.exe)
 # so releases/latest/download/<name> always links the newest: scripts/build.ts sets artifactName per build
 toolsets:
   # the static AppImage runtime, which needs no libfuse2 (gone from recent Ubuntu)
@@ -38,7 +38,7 @@ linux:
   # 16 to 512 pixels, made by scripts/build.ts from ../assets/icon-mono-light.png: hicolor lists no 1024 folder
   icon: .cache/linux-icons
   synopsis: Your coding agents in one app
-  executableName: ovis
+  executableName: pastir
   syncDesktopName: true
   maintainer: devswha <devswha@users.noreply.github.com>
 deb:
@@ -76,9 +76,9 @@ mac:
   # signs the PTY host first and brings its record up to the signed bytes (scripts/sign-mac.mjs)
   sign: ./scripts/sign-mac.mjs
   signIgnore:
-    - '/Contents/Resources/(?!ovis/bin/|ovis/server/bin/|ovis/server/ovis-server$)(?!.*(\.node|\.dylib|/spawn-helper)$)'
+    - '/Contents/Resources/(?!pastir/bin/|pastir/server/bin/|pastir/server/pastir-server$)(?!.*(\.node|\.dylib|/spawn-helper)$)'
   extendInfo:
-    NSMicrophoneUsageDescription: Ovis uses the microphone for dictation.
+    NSMicrophoneUsageDescription: Pastir uses the microphone for dictation.
 dmg:
   sign: true
   # electron-updater updates a Mac from the zip; the dmg is changed after it is built (notarized and stapled)

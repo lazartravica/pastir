@@ -1,5 +1,5 @@
 /**
- * A relay client's side of a connection to a PC: Noise NK to its key, then Ovis Mux v1 admission with a device key
+ * A relay client's side of a connection to a PC: Noise NK to its key, then Pastir Mux v1 admission with a device key
  * (docs/relay.md).
  */
 import type { DeviceKind } from "./access.ts";
@@ -204,7 +204,7 @@ export interface RelayChannelOptions {
   /** Optional client channel (`control` stays open past a metered relay byte cap within its control bucket). */
   readonly channel?: "control";
   /**
-   * Additional eligible Ovis relay hints (e.g. from the account directory or an answered probe) included in
+   * Additional eligible Pastir relay hints (e.g. from the account directory or an answered probe) included in
    * `relayCandidates` when the saved device has no authenticated AUTH_OK relay list yet. Never trades a
    * self-hosted relay or overrides `stored.relays`.
    */
@@ -602,7 +602,7 @@ export async function openRelayChannel(offer: RelayOffer, options: RelayChannelO
         });
         mux.receiveLargeMessages();
         await send({ type: FrameType.HELLO, flags: 0, stream_id: 0,
-          payload: { protocol: "ovis-mux", versions: [1], features: [...hinted, LARGE_WS_MESSAGES, SERVER_TIME_HEADER, ...offered], required_features: options.accountOpensAll ? [ACCOUNT_OPENS_ALL_FEATURE] : [] } });
+          payload: { protocol: "pastir-mux", versions: [1], features: [...hinted, LARGE_WS_MESSAGES, SERVER_TIME_HEADER, ...offered], required_features: options.accountOpensAll ? [ACCOUNT_OPENS_ALL_FEATURE] : [] } });
       }).catch(failed);
     };
     // the race read the relay's assignment on this socket already: the channel reads it as its first frame
@@ -859,7 +859,7 @@ export function orderDirectRoutes(carriers: readonly string[], worked?: string):
  * Opens through `first` (the offer's own relay by default), raced against the PC's other relays (RelayChannelOptions
  * `race`), and, when that attempt failed before the PC answered (so no pairing code was spent), once more through the
  * next relay it could have used: the next one it raced, none when a race found no relay answering, or, for an `open`
- * that tells none (`onRelay`), the other of the offer's relay and the global one when the offer names one of Ovis's
+ * that tells none (`onRelay`), the other of the offer's relay and the global one when the offer names one of Pastir's
  * regional relays, which such a PC is always linked to. `mayFallBack` says, once the first attempt failed, whether that
  * failure may speak for the relay (one frozen with the page does not). `candidates`: the relays the first attempt could
  * have used; `missed`: the one it went through where the PC did not answer, when the second attempt opened.

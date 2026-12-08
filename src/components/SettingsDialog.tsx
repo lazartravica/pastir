@@ -399,7 +399,7 @@ function OpenSettingsDialog({ section = null, linkPage = null, linkSection = nul
         machines={machines} pcSettings={pcSettings} pcSettingsError={pcSettingsError} onPcSettings={(patch) => void updatePcSettings(patch)} />;
       case "agent-calls": return <AgentCallsPage watching={auth?.role === "watch"} />;
       // on another device the browsers listed are this PC's, so its name is said; a server that is part of the desktop
-      // app (its update status says so) has that app's built-in browser for its Ovis browser
+      // app (its update status says so) has that app's built-in browser for its Pastir browser
       case "browser": return <BrowserPage pcName={auth === null || ownWindowHere(auth) ? null : machines.find((machine) => machine.id === LOCAL_MACHINE)?.name ?? null}
         appPc={updates.status?.blocked_reason === DESKTOP_APP_UPDATES} />;
       case "permissions": return <PermissionsPage watching={auth?.role === "watch"} />;

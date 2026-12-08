@@ -16,7 +16,7 @@ import { withLiveBrowser } from "./live-browser-harness.ts";
 const results: Array<{ scenario: string; page: string; pass: boolean }> = [];
 
 const selectedPane = (page: Page): Promise<string | null> => page.evaluate(() =>
-  JSON.parse(sessionStorage.getItem("ovis:selection") ?? "null")?.pane_id ?? null);
+  JSON.parse(sessionStorage.getItem("pastir:selection") ?? "null")?.pane_id ?? null);
 
 async function checkFiles(page: Page, shots: string, label: string, phone: boolean, paneA: string, paneB: string, cwdA: string, cwdB: string): Promise<void> {
   assert.equal(await selectedPane(page), paneA);
@@ -29,7 +29,7 @@ async function checkFiles(page: Page, shots: string, label: string, phone: boole
   await page.waitForFunction((folder) => document.querySelector(".files-dialog .dir-browser-path")?.getAttribute("title") === folder, join(cwdA, "sub"));
   await page.screenshot({ path: join(shots, `files-${label}-before-switch.png`) });
   await page.keyboard.press("Control+Shift+ArrowDown");
-  await page.waitForFunction((id) => JSON.parse(sessionStorage.getItem("ovis:selection") ?? "null")?.pane_id === id, paneB);
+  await page.waitForFunction((id) => JSON.parse(sessionStorage.getItem("pastir:selection") ?? "null")?.pane_id === id, paneB);
   const outcome = await page.waitForFunction((folder) => {
     const current = document.querySelector(".files-dialog");
     return current === null ? "closed" : current.querySelector(".dir-browser-path")?.getAttribute("title") === folder ? "followed" : false;
@@ -71,7 +71,7 @@ async function checkFiles(page: Page, shots: string, label: string, phone: boole
           nativeModal: [...document.querySelectorAll("dialog")].some((element) => { try { return element.matches(":modal"); } catch { return false; } }),
           openPickers: [...document.querySelectorAll("select, input")].filter(opens).map(describe),
           filesPath: document.querySelector(".files-dialog .dir-browser-path")?.getAttribute("title") ?? null,
-          selection: sessionStorage.getItem("ovis:selection"),
+          selection: sessionStorage.getItem("pastir:selection"),
         };
       });
       console.log(`Files ${label}: Escape after the pane switch left the dialog open: ${JSON.stringify(why)}`);
@@ -266,11 +266,11 @@ await withLiveBrowser({
     writeFileSync(join(cwdB, "other", "note.txt"), "regression\n");
     // B is a second tab of A's workspace, so Next pane goes from A to B whatever else the session holds: in CI the
     // browser workers share one herdr session, and a workspace of theirs made between two of ours sat between A and B
-    const created = await createWorkspace({ cwd: cwdA, label: "ovis-files-prompt" });
+    const created = await createWorkspace({ cwd: cwdA, label: "pastir-files-prompt" });
     const paneA = created.root_pane.pane_id;
     const paneB = (await tabCreate({ workspaceId: created.workspace.workspace_id, cwd: cwdB })).root_pane.pane_id;
     const panes = [paneA, paneB];
-    const storage = Object.fromEntries(panes.map((id) => [`ovis:view:${id}`, "chat"]));
+    const storage = Object.fromEntries(panes.map((id) => [`pastir:view:${id}`, "chat"]));
     for (const [label, viewport, phone] of [["desktop", { width: 1280, height: 800 }, false], ["phone", { width: 390, height: 844 }, true]] as const) {
       await openPage({
         viewport,
@@ -282,7 +282,7 @@ await withLiveBrowser({
         url: `${origin}/?pane=${encodeURIComponent(paneA)}`,
         waitForLive: true,
       }, async ({ page }) => {
-        await page.waitForFunction((id) => JSON.parse(sessionStorage.getItem("ovis:selection") ?? "null")?.pane_id === id, paneA);
+        await page.waitForFunction((id) => JSON.parse(sessionStorage.getItem("pastir:selection") ?? "null")?.pane_id === id, paneA);
         await checkFiles(page, shots, label, phone, paneA, paneB, cwdA, cwdB);
         await paintStartupMenu(paneB);
         await herdrRpc("pane.report_agent", { pane_id: paneB, source: "manual", agent: "codex", state: "idle" });

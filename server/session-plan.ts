@@ -12,7 +12,7 @@ export interface SessionPlanDeps {
   claudePath: (paneId: string) => string | null;
   omoPath?: (paneId: string) => string | null;
   codexPath: (pane: HerdrPane) => Promise<string | null>;
-  /** What the Codex server Ovis started in a pane says of its thread (approvals/codex.ts servedStatus). */
+  /** What the Codex server Pastir started in a pane says of its thread (approvals/codex.ts servedStatus). */
   codexServed?: (paneId: string) => ServedStatus | null;
   onChange: (paneId: string, summary: PlanSummary | null) => void;
   onContext?: (paneId: string, context: PaneContext | null) => void;

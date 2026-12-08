@@ -25,7 +25,7 @@ describe("a pull request's reach into the server-side jobs", () => {
     ["a dependency", ["bun.lock"], ["package.json"]],
     ["ci.yml and the action its jobs set up with", [".github/workflows/ci.yml"], [".github/actions/setup-ci/action.yml"]],
     ["the client build's config", ["vite.config.ts"]],
-    ["the client's account and relay code, which the ovis command shares", ["src/lib/account/store.ts"], ["src/lib/relay/new.ts"], ["src/lib/nativeApp.ts"], ["src/lib/shellMode.ts"]],
+    ["the client's account and relay code, which the pastir command shares", ["src/lib/account/store.ts"], ["src/lib/relay/new.ts"], ["src/lib/nativeApp.ts"], ["src/lib/shellMode.ts"]],
     ["the client code that code loads", ["src/lib/i18n/language.ts"], ["src/lib/i18n.ko.ts"], ["src/lib/settings.ts"], ["src/lib/themes.generated.ts"]],
     ["the docs", ["docs/development.md"]],
     ["a folder the list does not name", ["plugins/new/index.ts"]],

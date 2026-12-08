@@ -8,10 +8,10 @@ import { evaluateValue, type Contexts, type Value } from "./workflow-expression.
 // in GitHub's hosted queue, but a fork pull request's job must never reach that pool: the guard comes
 // first, so a fork gets ubuntu-24.04 whatever the repository variables say.
 const FORK_GUARD = "github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04'";
-const LIGHT = `\${{ ${FORK_GUARD} || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-ovis"]') }}`;
+const LIGHT = `\${{ ${FORK_GUARD} || fromJSON(github.ref == 'refs/heads/main' && vars.CI_MAIN_SELF_HOSTED_LABELS || vars.CI_LIGHT_LABELS || vars.CI_SELF_HOSTED_LABELS || '["self-hosted","self-hosted-pastir"]') }}`;
 // ci.yml's heavy Linux jobs: scripts/ci-runner-route.sh keeps forks hosted (scripts/ci-runner-route.test.ts)
 const ROUTED = "${{ fromJSON(needs.changes.outputs.linux) }}";
-// Fast checks: the Linux jobs' runner, or CI_FAST_SELF_HOSTED_LABELS only when those name ovis-vm (never a fork's)
+// Fast checks: the Linux jobs' runner, or CI_FAST_SELF_HOSTED_LABELS only when those name pastir-vm (never a fork's)
 const ROUTED_FAST = "${{ fromJSON(needs.changes.outputs.fast) }}";
 // Integration tests: the Linux jobs' runner, or CI_INTEGRATION_SELF_HOSTED_LABELS' while their queue is short (never a fork's)
 const ROUTED_INTEGRATION = "${{ fromJSON(needs.changes.outputs.integration) }}";
@@ -83,14 +83,14 @@ describe("self-hosted runners and fork pull requests", () => {
   });
 
   test("the matrix Mac form sends only a macos-15 entry of a pull request from this repository to CI_MAC_LABELS", () => {
-    const mac = '["self-hosted","self-hosted-ovis-mac"]';
+    const mac = '["self-hosted","self-hosted-pastir-mac"]';
     const run = (os: string, event: string, head: string | null, vars: Record<string, string> = { CI_MAC_LABELS: mac }) =>
-      evaluateValue(MAC_PULL_REQUEST, { github: { event_name: event, repository: "ovis-sh/ovis", event: head === null ? {} : { pull_request: { head: { repo: { full_name: head } } } } }, vars, matrix: { os } } as Contexts);
-    expect(run("macos-15", "pull_request", "ovis-sh/ovis")).toEqual(["self-hosted", "self-hosted-ovis-mac"]);
+      evaluateValue(MAC_PULL_REQUEST, { github: { event_name: event, repository: "lazartravica/pastir", event: head === null ? {} : { pull_request: { head: { repo: { full_name: head } } } } }, vars, matrix: { os } } as Contexts);
+    expect(run("macos-15", "pull_request", "lazartravica/pastir")).toEqual(["self-hosted", "self-hosted-pastir-mac"]);
     expect(run("macos-15", "pull_request", "someone/fork")).toBe("macos-15");
-    expect(run("macos-15", "pull_request", "ovis-sh/ovis", {})).toBe("macos-15");
+    expect(run("macos-15", "pull_request", "lazartravica/pastir", {})).toBe("macos-15");
     for (const event of ["push", "workflow_dispatch", "workflow_run", "pull_request_target"]) expect(run("macos-15", event, null)).toBe("macos-15");
-    for (const os of ["macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"]) expect(run(os, "pull_request", "ovis-sh/ovis")).toBe(os);
+    for (const os of ["macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"]) expect(run(os, "pull_request", "lazartravica/pastir")).toBe(os);
   });
 
   test("ci.yml's macOS session job keeps forks on macos-15 and stays there while CI_MAC_LABELS is unset", () => {
@@ -127,17 +127,17 @@ describe("self-hosted runners and fork pull requests", () => {
   test("herdr-core live contract follows CI_HC_LIVE_LABELS, then the route's hc, else GitHub-hosted, and a fork never reads either", () => {
     expect(HC_LIVE.indexOf(FORK_GUARD)).toBe(4);
     const run = (event: string, head: string | null, vars: Record<string, string>, hc?: string) =>
-      evaluateValue(HC_LIVE, { github: { event_name: event, repository: "ovis-sh/ovis", event: head === null ? {} : { pull_request: { head: { repo: { full_name: head } } } } }, vars, needs: { changes: { outputs: hc === undefined ? {} : { hc } } } } as Contexts);
-    const moved = { CI_HC_LIVE_LABELS: '["self-hosted","self-hosted-ovis"]' };
-    const vm = '["self-hosted","ovis-vm"]';
-    expect(run("pull_request", "ovis-sh/ovis", {})).toBe("ubuntu-24.04");
+      evaluateValue(HC_LIVE, { github: { event_name: event, repository: "lazartravica/pastir", event: head === null ? {} : { pull_request: { head: { repo: { full_name: head } } } } }, vars, needs: { changes: { outputs: hc === undefined ? {} : { hc } } } } as Contexts);
+    const moved = { CI_HC_LIVE_LABELS: '["self-hosted","self-hosted-pastir"]' };
+    const vm = '["self-hosted","pastir-vm"]';
+    expect(run("pull_request", "lazartravica/pastir", {})).toBe("ubuntu-24.04");
     expect(run("push", null, {})).toBe("ubuntu-24.04");
-    expect(run("pull_request", "ovis-sh/ovis", moved)).toEqual(["self-hosted", "self-hosted-ovis"]);
-    expect(run("push", null, moved)).toEqual(["self-hosted", "self-hosted-ovis"]);
+    expect(run("pull_request", "lazartravica/pastir", moved)).toEqual(["self-hosted", "self-hosted-pastir"]);
+    expect(run("push", null, moved)).toEqual(["self-hosted", "self-hosted-pastir"]);
     expect(run("pull_request", "someone/fork", moved)).toBe("ubuntu-24.04");
-    expect(run("pull_request", "ovis-sh/ovis", {}, vm)).toEqual(["self-hosted", "ovis-vm"]);
-    expect(run("pull_request", "ovis-sh/ovis", {}, '"ubuntu-24.04"')).toBe("ubuntu-24.04");
-    expect(run("pull_request", "ovis-sh/ovis", moved, vm)).toEqual(["self-hosted", "self-hosted-ovis"]);
+    expect(run("pull_request", "lazartravica/pastir", {}, vm)).toEqual(["self-hosted", "pastir-vm"]);
+    expect(run("pull_request", "lazartravica/pastir", {}, '"ubuntu-24.04"')).toBe("ubuntu-24.04");
+    expect(run("pull_request", "lazartravica/pastir", moved, vm)).toEqual(["self-hosted", "self-hosted-pastir"]);
     expect(run("pull_request", "someone/fork", {}, vm)).toBe("ubuntu-24.04");
   });
 
@@ -166,19 +166,19 @@ describe("ci.yml's hosted_only input", () => {
   const ci = workflows.find(({ name }) => name === "ci.yml")!.workflow as unknown as { on: Record<string, { inputs?: Record<string, { type?: string; default?: unknown }> } | null>; jobs: Record<string, CiJob> };
   const setupCi = Bun.YAML.parse(readFileSync(join(root, ".github/actions/setup-ci/action.yml"), "utf8")) as { inputs: { cache: { default: string } } };
   const PREFIX = /^inputs\.hosted_only && '([^']+)' \|\| /;
-  const labelSets = ['["self-hosted","self-hosted-ovis"]', '["self-hosted","self-hosted-ovis-main"]', '"ubuntu-24.04"'];
+  const labelSets = ['["self-hosted","self-hosted-pastir"]', '["self-hosted","self-hosted-pastir-main"]', '"ubuntu-24.04"'];
   const variables = (value: string | null): Value => (value === null ? {} : Object.fromEntries(["CI_MAIN_SELF_HOSTED_LABELS", "CI_LIGHT_LABELS", "CI_SELF_HOSTED_LABELS", "CI_MAC_LABELS", "CI_HC_LIVE_LABELS"].map((name) => [name, value])));
   const ownRuns: Contexts[] = [];
   for (const [workflow, event, ref, pullRequest] of [
     ["CI", "push", "refs/heads/main", null], ["CI", "push", "refs/heads/topic", null], ["CI", "workflow_dispatch", "refs/heads/main", null], ["CI", "workflow_dispatch", "refs/heads/topic", null],
-    ["CI", "pull_request", "refs/pull/1/merge", "ovis-sh/ovis"], ["CI", "pull_request", "refs/pull/1/merge", "someone/fork"],
+    ["CI", "pull_request", "refs/pull/1/merge", "lazartravica/pastir"], ["CI", "pull_request", "refs/pull/1/merge", "someone/fork"],
     ["Release", "workflow_dispatch", "refs/heads/main", null], ["Relay deploy", "push", "refs/heads/main", null], ["Website", "workflow_run", "refs/heads/main", null],
   ] as const) {
     for (const vars of [null, ...labelSets]) {
-      for (const [routedTo, windows] of labelSets.flatMap((set) => ['"windows-latest"', '["self-hosted","self-hosted-ovis-win"]'].map((label) => [set, label] as const))) {
+      for (const [routedTo, windows] of labelSets.flatMap((set) => ['"windows-latest"', '["self-hosted","self-hosted-pastir-win"]'].map((label) => [set, label] as const))) {
         for (const inputs of [{}, { hosted_only: false }, { hosted_only: null }, { self_hosted_labels: "" }]) {
           for (const [environment, draft] of [["self-hosted", "false"], ["github-hosted", "false"], ["github-hosted", "true"]]) {
-            const github = { workflow, event_name: event, ref, repository: "ovis-sh/ovis", event: pullRequest === null ? {} : { pull_request: { draft: draft === "true", head: { repo: { full_name: pullRequest } } } } };
+            const github = { workflow, event_name: event, ref, repository: "lazartravica/pastir", event: pullRequest === null ? {} : { pull_request: { draft: draft === "true", head: { repo: { full_name: pullRequest } } } } };
             const needs = { changes: { outputs: { linux: routedTo, fast: routedTo, integration: routedTo, rust: routedTo, hc: routedTo, windows, draft, code: "true" } } };
             ownRuns.push({ github, vars: variables(vars), inputs, needs, runner: { environment, os: "Linux" } } as Contexts);
           }
@@ -189,14 +189,14 @@ describe("ci.yml's hosted_only input", () => {
   const called = (context: Contexts): Contexts => ({ ...context, inputs: { hosted_only: true } });
 
   test("the evaluation reads ci.yml's runner expressions as GitHub does", () => {
-    const push = { github: { workflow: "CI", event_name: "push", ref: "refs/heads/main", repository: "ovis-sh/ovis", event: {} }, vars: { CI_MAIN_SELF_HOSTED_LABELS: '["self-hosted","self-hosted-ovis-main"]' }, inputs: {} };
-    expect(evaluateValue(LIGHT, push)).toEqual(["self-hosted", "self-hosted-ovis-main"]);
-    expect(evaluateValue(LIGHT, { ...push, vars: {} })).toEqual(["self-hosted", "self-hosted-ovis"]);
+    const push = { github: { workflow: "CI", event_name: "push", ref: "refs/heads/main", repository: "lazartravica/pastir", event: {} }, vars: { CI_MAIN_SELF_HOSTED_LABELS: '["self-hosted","self-hosted-pastir-main"]' }, inputs: {} };
+    expect(evaluateValue(LIGHT, push)).toEqual(["self-hosted", "self-hosted-pastir-main"]);
+    expect(evaluateValue(LIGHT, { ...push, vars: {} })).toEqual(["self-hosted", "self-hosted-pastir"]);
     const fork = { ...push, github: { ...push.github, event_name: "pull_request", ref: "refs/pull/1/merge", event: { pull_request: { head: { repo: { full_name: "someone/fork" } } } } } };
     expect(evaluateValue(LIGHT, fork)).toBe("ubuntu-24.04");
-    const topic = { ...push, github: { ...push.github, ref: "refs/heads/topic" }, vars: { CI_MAC_LABELS: '["self-hosted","self-hosted-ovis-mac"]' } };
-    expect(evaluateValue(MAC, topic)).toEqual(["self-hosted", "self-hosted-ovis-mac"]);
-    expect(evaluateValue(MAC, { ...topic, github: { ...topic.github, ref: "refs/heads/main" } })).toEqual(["self-hosted", "self-hosted-ovis-mac"]);
+    const topic = { ...push, github: { ...push.github, ref: "refs/heads/topic" }, vars: { CI_MAC_LABELS: '["self-hosted","self-hosted-pastir-mac"]' } };
+    expect(evaluateValue(MAC, topic)).toEqual(["self-hosted", "self-hosted-pastir-mac"]);
+    expect(evaluateValue(MAC, { ...topic, github: { ...topic.github, ref: "refs/heads/main" } })).toEqual(["self-hosted", "self-hosted-pastir-mac"]);
     expect(evaluateValue(MAC, { ...topic, github: { ...topic.github, workflow: "Release" } })).toBe("macos-15");
     expect(evaluateValue(ROUTED, { ...push, needs: { changes: { outputs: { linux: '"ubuntu-24.04"' } } } })).toBe("ubuntu-24.04");
   });

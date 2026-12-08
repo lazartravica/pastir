@@ -583,15 +583,15 @@ export function createSpawnAttachment({ attachments, retiringAttachments, termin
         else retryLookup();
       };
       // herdr-core shares a terminal among its viewers: `hc attach` has no slot to take over
-      const command = onCore ? hcBin() : process.env["OVIS_HERDR_BIN"] || "herdr";
+      const command = onCore ? hcBin() : process.env["PASTIR_HERDR_BIN"] || "herdr";
       // the PTY host reports a command it cannot exec only as its own exit, which reads as an
       // ended attach (#925): look it up on the PATH and from the home directory the host uses.
       if (!Bun.which(command, { PATH: process.env["PATH"] ?? "", cwd: process.env["HOME"] ?? "/" })) {
         throw new HerdrError("attach_failed", onCore
           ? command === HC_MOVED
-            ? "herdr-core moved (an update?), and Ovis is looking for it again: try again in a moment"
-            : `hc could not be started: ${command} is not an executable on the server's PATH (set OVIS_HC_BIN to hc's full path)`
-          : `herdr could not be started: ${command} is not an executable on the server's PATH (set OVIS_HERDR_BIN to herdr's full path)`);
+            ? "herdr-core moved (an update?), and Pastir is looking for it again: try again in a moment"
+            : `hc could not be started: ${command} is not an executable on the server's PATH (set PASTIR_HC_BIN to hc's full path)`
+          : `herdr could not be started: ${command} is not an executable on the server's PATH (set PASTIR_HERDR_BIN to herdr's full path)`);
       }
       // A resize since this attach started, even one back to its first grid, makes herdr's screens
       // until its redraw for the pty's current grid the wrong size (#2289). Only an update that began

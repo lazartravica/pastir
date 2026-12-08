@@ -269,7 +269,7 @@
   color: var(--text-dim);
 }
 
-.row-sheet-item .ovis-mark {
+.row-sheet-item .pastir-mark {
   flex: 0 0 auto;
   width: var(--icon-size);
   height: var(--icon-size);

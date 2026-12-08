@@ -54,7 +54,7 @@ function portFor(env: Record<string, string | undefined>): string | null {
   const merged = mergeEnvLayers([env, ...["env", ".env"].map((name) => settingsIn(join(dir, name)))]);
   if ((merged["PORT"] ?? "") !== "") return merged["PORT"]!;
   const config = merged["XDG_CONFIG_HOME"] || join(scratch, ".config");
-  const kept = savedPort(join(merged["OVIS_STATE_DIR"] || join(config, "ovis"), "plugin-port")) ?? savedPort(join(config, "herdr-web-ui", "plugin-port"));
+  const kept = savedPort(join(merged["PASTIR_STATE_DIR"] || join(config, "pastir"), "plugin-port")) ?? savedPort(join(config, "herdr-web-ui", "plugin-port"));
   return kept === null ? null : String(kept);
 }
 
@@ -77,22 +77,22 @@ const serveOffRealPorts = ((options: Parameters<typeof Bun.serve>[0]) => offReal
 
 /**
  * The command's environment. PORT is a quiet port unless `extra` names it: with none, the command would ask DEFAULT_PORT
- * (7317), where this PC's own Ovis answers. A test of the port a command finds without PORT passes `PORT: undefined`
+ * (7317), where this PC's own Pastir answers. A test of the port a command finds without PORT passes `PORT: undefined`
  * and keeps a port first (`keep`), which the command then reads. Refused when the port the command would use, after
- * its settings files, is one this PC's own Ovis may be on.
+ * its settings files, is one this PC's own Pastir may be on.
  */
 function launchEnv(extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   const bin = join(scratch, "bin");
   const env: Record<string, string | undefined> = { ...process.env, PATH: `${bin}:${process.env["PATH"] ?? ""}`, HOME: scratch, HERDR_PLUGIN_STATE_DIR: join(scratch, "state") };
-  for (const key of ["HERDR_PLUGIN_CONFIG_DIR", "PORT", "HOST", "OVIS_TOKEN", "OVIS_STATE_DIR", "XDG_CONFIG_HOME", "XDG_STATE_HOME"]) delete env[key];
+  for (const key of ["HERDR_PLUGIN_CONFIG_DIR", "PORT", "HOST", "PASTIR_TOKEN", "PASTIR_STATE_DIR", "XDG_CONFIG_HOME", "XDG_STATE_HOME"]) delete env[key];
   if (!("PORT" in extra)) env["PORT"] = String(quietPort());
   env["BUN_OPTIONS"] = `${process.env["BUN_OPTIONS"] ?? ""} --preload ${GUARD}`.trim();
-  env["OVIS_TEST_REAL_PORTS_LOG"] = join(scratch, "real-ports.log");
+  env["PASTIR_TEST_REAL_PORTS_LOG"] = join(scratch, "real-ports.log");
   Object.assign(env, extra);
   for (const [key, value] of Object.entries(extra)) if (value === undefined) delete env[key];
   const port = portFor(env);
-  if (port === null) throw new Error("a test leaves PORT out with no port kept: the command would ask 7317, where this PC's own Ovis answers");
-  if (REAL_PORTS.includes(Number(port))) throw new Error(`a test hands the command PORT=${port}, a port this PC's own Ovis may be on`);
+  if (port === null) throw new Error("a test leaves PORT out with no port kept: the command would ask 7317, where this PC's own Pastir answers");
+  if (REAL_PORTS.includes(Number(port))) throw new Error(`a test hands the command PORT=${port}, a port this PC's own Pastir may be on`);
   return env;
 }
 
@@ -113,7 +113,7 @@ beforeEach(() => {
 afterEach(() => {
   const reached = existsSync(join(scratch, "real-ports.log")) ? readFileSync(join(scratch, "real-ports.log"), "utf8") : "";
   rmSync(scratch, { recursive: true, force: true });
-  expect(reached, "a command went for a port this PC's own Ovis may be on, and the guard stopped it").toBe("");
+  expect(reached, "a command went for a port this PC's own Pastir may be on, and the guard stopped it").toBe("");
 });
 
 describe("the launch helper", () => {
@@ -127,7 +127,7 @@ describe("the launch helper", () => {
     expect({ port: server.port, stopped, left: handedOut }).toEqual({ port: 40000, stopped: [37317, 47317], left: [] });
   });
 
-  it("names a quiet port, and never one this PC's own Ovis may be on", () => {
+  it("names a quiet port, and never one this PC's own Pastir may be on", () => {
     const port = Number(launchEnv()["PORT"]);
     expect(Number.isInteger(port) && port > 0).toBe(true);
     expect(REAL_PORTS).not.toContain(port);
@@ -139,18 +139,18 @@ describe("the launch helper", () => {
     writeFileSync(join(configDir, ".env"), "PORT=\n");
     expect(() => launchEnv({ PORT: "1" })).toThrow("no port kept");
     rmSync(join(configDir, ".env"));
-    mkdirSync(join(scratch, ".config", "ovis"), { recursive: true });
-    writeFileSync(join(scratch, ".config", "ovis", "plugin-port"), "7317\n");
+    mkdirSync(join(scratch, ".config", "pastir"), { recursive: true });
+    writeFileSync(join(scratch, ".config", "pastir", "plugin-port"), "7317\n");
     expect(() => launchEnv({ PORT: undefined })).toThrow("PORT=7317");
   });
 
-  it("stops a command, and the Bun processes it starts, at a port this PC's own Ovis may be on", () => {
+  it("stops a command, and the Bun processes it starts, at a port this PC's own Pastir may be on", () => {
     const env = launchEnv();
     const script = `const child = Bun.spawnSync([process.execPath, "-e", "Bun.serve({ hostname: '127.0.0.1', port: 7317, fetch: () => new Response() })"]); process.exit(child.exitCode);`;
     const tried = Bun.spawnSync(["bun", "-e", script], { cwd: ROOT, env, stdout: "pipe", stderr: "pipe" });
     expect(tried.exitCode).not.toBe(0);
-    expect(readFileSync(env["OVIS_TEST_REAL_PORTS_LOG"]!, "utf8")).toContain("serving on port 7317");
-    rmSync(env["OVIS_TEST_REAL_PORTS_LOG"]!);
+    expect(readFileSync(env["PASTIR_TEST_REAL_PORTS_LOG"]!, "utf8")).toContain("serving on port 7317");
+    rmSync(env["PASTIR_TEST_REAL_PORTS_LOG"]!);
   });
 });
 
@@ -171,22 +171,22 @@ describe("plugin settings files", () => {
   });
 
   it("lets .env win over env and names the keys they disagree on, not their values", async () => {
-    writeFileSync(join(configDir, "env"), "PORT=2\nOVIS_TOKEN=old-secret\nHOST=127.0.0.1\n");
-    writeFileSync(join(configDir, ".env"), "PORT=1\nOVIS_TOKEN=new-secret\nHOST=127.0.0.1\n");
+    writeFileSync(join(configDir, "env"), "PORT=2\nPASTIR_TOKEN=old-secret\nHOST=127.0.0.1\n");
+    writeFileSync(join(configDir, ".env"), "PORT=1\nPASTIR_TOKEN=new-secret\nHOST=127.0.0.1\n");
     const run = await status();
     expect(run.out).toContain("down http://127.0.0.1:1");
     expect(run.out).toContain(`config: ${join(configDir, "env")}, ${join(configDir, ".env")}`);
-    expect(run.out).toContain("set PORT, OVIS_TOKEN; .env wins");
+    expect(run.out).toContain("set PORT, PASTIR_TOKEN; .env wins");
     expect(run.out).not.toContain("secret");
   });
 
   it("says where settings go when there are none", async () => {
     const run = await status();
-    expect(run.out).toContain(`config: none (settings go in ${join(scratch, ".config", "ovis", "env")})`);
+    expect(run.out).toContain(`config: none (settings go in ${join(scratch, ".config", "pastir", "env")})`);
   });
 });
 
-/** Ovis for Windows reads this line to tell a server older than the app from one that updated itself. */
+/** Pastir for Windows reads this line to tell a server older than the app from one that updated itself. */
 describe("the version status names", () => {
   function checkout(version: string): string {
     const root = join(scratch, "checkout");
@@ -199,7 +199,7 @@ describe("the version status names", () => {
 
   it("is the checkout's while no update is installed", async () => {
     const root = checkout("0.4.1");
-    const result = await run("status", { HERDR_PLUGIN_ROOT: root, OVIS_STATE_DIR: join(scratch, "app-state"), PORT: "1" });
+    const result = await run("status", { HERDR_PLUGIN_ROOT: root, PASTIR_STATE_DIR: join(scratch, "app-state"), PORT: "1" });
     expect(result.exitCode, result.err).toBe(0);
     expect(result.out).toContain("version: 0.4.1\n");
   });
@@ -224,14 +224,14 @@ describe("the version status names", () => {
   it("is the release Settings \u2192 Updates installed, which herdr's plugin list does not name", async () => {
     const root = checkout("0.4.1");
     const state = installed(root, "0.4.9");
-    const result = await run("status", { HERDR_PLUGIN_ROOT: root, OVIS_STATE_DIR: state, PORT: "1" });
+    const result = await run("status", { HERDR_PLUGIN_ROOT: root, PASTIR_STATE_DIR: state, PORT: "1" });
     expect(result.exitCode, result.err).toBe(0);
     expect(result.out).toContain("version: 0.4.9\n");
   });
 
   it("is a beta's own version, which only its build names: a beta tag's package.json names the release before it", async () => {
     const root = checkout("0.4.1");
-    const env = { HERDR_PLUGIN_ROOT: root, OVIS_STATE_DIR: installed(root, "0.4.9", "0.4.10-beta.2"), PORT: "1" };
+    const env = { HERDR_PLUGIN_ROOT: root, PASTIR_STATE_DIR: installed(root, "0.4.9", "0.4.10-beta.2"), PORT: "1" };
     const status = await run("status", env);
     expect(status.exitCode, status.err).toBe(0);
     expect(status.out).toContain("version: 0.4.10-beta.2\n");
@@ -243,7 +243,7 @@ const BRIDGE_HEALTH = { ok: true, auth: { required: false, authenticated: true }
 const APP_HEALTH = { ok: true, herdr: { version: "0.9.3", protocol: 1 }, auth: { required: false, authenticated: true } };
 
 describe("the herdr socket", () => {
-  const cleanSocketEnv = { HERDR_SOCKET: undefined, HERDR_SOCKET_PATH: undefined, OVIS_RUNTIME: undefined } as const;
+  const cleanSocketEnv = { HERDR_SOCKET: undefined, HERDR_SOCKET_PATH: undefined, PASTIR_RUNTIME: undefined } as const;
 
   const socketSeen = async (): Promise<string> => {
     const root = join(scratch, "root");
@@ -253,7 +253,7 @@ describe("the herdr socket", () => {
     return readFileSync(join(scratch, "seen"), "utf8");
   };
 
-  /** A checkout whose managed.ts serves APP_HEALTH on PORT until stopped, like a running Ovis. */
+  /** A checkout whose managed.ts serves APP_HEALTH on PORT until stopped, like a running Pastir. */
   function servingCheckout(health: Record<string, unknown> = APP_HEALTH): string {
     const root = join(scratch, "serving-root");
     mkdirSync(join(root, "server"), { recursive: true });
@@ -280,13 +280,13 @@ describe("the herdr socket", () => {
     const aliceSocket = join(scratch, ".config", "herdr", "sessions", "alice", "herdr.sock");
     const bobSocket = join(scratch, ".config", "herdr", "sessions", "bob", "herdr.sock");
     const defaultSocket = join(scratch, ".config", "herdr", "herdr.sock");
-    const baseEnv = { ...cleanSocketEnv, HERDR_PLUGIN_ROOT: root, OVIS_NATIVE_LAUNCHER: "0", PORT: port };
+    const baseEnv = { ...cleanSocketEnv, HERDR_PLUGIN_ROOT: root, PASTIR_NATIVE_LAUNCHER: "0", PORT: port };
     try {
       const first = await run("start", { ...baseEnv, HERDR_SOCKET_PATH: aliceSocket });
       expect(first.exitCode, first.err).toBe(0);
-      expect(first.out).toContain(`Ovis listening at http://127.0.0.1:${port}`);
+      expect(first.out).toContain(`Pastir listening at http://127.0.0.1:${port}`);
 
-      // Another session's hook (default) must warn clearly instead of printing "Ovis already running".
+      // Another session's hook (default) must warn clearly instead of printing "Pastir already running".
       const conflict = await run("start", { ...baseEnv, HERDR_SOCKET_PATH: defaultSocket });
       expect(conflict.exitCode).toBe(1);
       expect(conflict.out).not.toContain("already running");
@@ -299,14 +299,14 @@ describe("the herdr socket", () => {
       // Same session's hook stays idempotent.
       const same = await run("start", { ...baseEnv, HERDR_SOCKET_PATH: aliceSocket });
       expect(same.exitCode, same.err).toBe(0);
-      expect(same.out).toContain(`Ovis already running at http://127.0.0.1:${port}`);
+      expect(same.out).toContain(`Pastir already running at http://127.0.0.1:${port}`);
       expect(same.err).toBe("");
 
       // Pinning HERDR_SOCKET to alice in plugin config lets another session's hook succeed without conflict.
       writeFileSync(join(configDir, ".env"), `HERDR_SOCKET=${aliceSocket}\n`);
       const pinnedMatch = await run("start", { ...baseEnv, HERDR_SOCKET_PATH: bobSocket });
       expect(pinnedMatch.exitCode, pinnedMatch.err).toBe(0);
-      expect(pinnedMatch.out).toContain(`Ovis already running at http://127.0.0.1:${port}`);
+      expect(pinnedMatch.out).toContain(`Pastir already running at http://127.0.0.1:${port}`);
 
       // Pinning HERDR_SOCKET to default while alice still holds the port warns clearly.
       writeFileSync(join(configDir, ".env"), `HERDR_SOCKET=${defaultSocket}\n`);
@@ -325,7 +325,7 @@ describe("the herdr socket", () => {
     const port = String(quietPort());
     const aliceSocket = join(scratch, ".config", "herdr", "sessions", "alice", "herdr.sock");
     const defaultSocket = join(scratch, ".config", "herdr", "herdr.sock");
-    const baseEnv = { ...cleanSocketEnv, HERDR_PLUGIN_ROOT: root, OVIS_NATIVE_LAUNCHER: "0", PORT: port };
+    const baseEnv = { ...cleanSocketEnv, HERDR_PLUGIN_ROOT: root, PASTIR_NATIVE_LAUNCHER: "0", PORT: port };
 
     // Down with HERDR_SOCKET configured in plugin config: status reports the configured socket.
     writeFileSync(join(configDir, ".env"), `HERDR_SOCKET=${aliceSocket}\n`);
@@ -402,14 +402,14 @@ describe("the herdr socket", () => {
       expect(staleStatus.out).not.toContain("herdr socket:");
       const staleStart = await run("start", { ...cleanSocketEnv, PORT: String(server.port), HERDR_SOCKET_PATH: bobSocket });
       expect(staleStart.exitCode, staleStart.err).toBe(0);
-      expect(staleStart.out).toContain(`Ovis already running at http://127.0.0.1:${server.port}`);
+      expect(staleStart.out).toContain(`Pastir already running at http://127.0.0.1:${server.port}`);
     } finally {
       try { process.kill(sleeper.pid!, "SIGKILL"); } catch {}
       await server.stop(true);
     }
   }, 30_000);
 
-  it("warns at once when another session's Ovis holds the port while its herdr is unreachable", async () => {
+  it("warns at once when another session's Pastir holds the port while its herdr is unreachable", async () => {
     const aliceSocket = join(scratch, ".config", "herdr", "sessions", "alice", "herdr.sock");
     const defaultSocket = join(scratch, ".config", "herdr", "herdr.sock");
     const server = serveOffRealPorts({
@@ -443,7 +443,7 @@ describe("the herdr socket", () => {
     }
   }, 30_000);
 
-  it("does not attribute a server.owner recorded for one port to an Ovis answering on another port", async () => {
+  it("does not attribute a server.owner recorded for one port to an Pastir answering on another port", async () => {
     const aliceSocket = join(scratch, ".config", "herdr", "sessions", "alice", "herdr.sock");
     const otherPort = quietPort();
     const server = serveOffRealPorts({ hostname: "127.0.0.1", port: 0, fetch: () => Response.json(APP_HEALTH) });
@@ -491,13 +491,13 @@ describe("the herdr socket", () => {
     }
   }, 30_000);
 
-  it("does not report a herdr socket or mismatch when Ovis is serving herdr-core", async () => {
+  it("does not report a herdr socket or mismatch when Pastir is serving herdr-core", async () => {
     const aliceSocket = join(scratch, ".config", "herdr", "sessions", "alice", "herdr.sock");
     const defaultSocket = join(scratch, ".config", "herdr", "herdr.sock");
     const coreHealth = { ...APP_HEALTH, herdr: { ...APP_HEALTH.herdr, runtime: "herdr-core" } };
     const root = servingCheckout(coreHealth);
     const port = String(quietPort());
-    const baseEnv = { ...cleanSocketEnv, HERDR_PLUGIN_ROOT: root, OVIS_NATIVE_LAUNCHER: "0", PORT: port };
+    const baseEnv = { ...cleanSocketEnv, HERDR_PLUGIN_ROOT: root, PASTIR_NATIVE_LAUNCHER: "0", PORT: port };
     try {
       const first = await run("start", { ...baseEnv, HERDR_SOCKET_PATH: aliceSocket });
       expect(first.exitCode, first.err).toBe(0);
@@ -508,7 +508,7 @@ describe("the herdr socket", () => {
 
       const again = await run("start", { ...baseEnv, HERDR_SOCKET_PATH: defaultSocket });
       expect(again.exitCode, again.err).toBe(0);
-      expect(again.out).toContain(`Ovis already running at http://127.0.0.1:${port}`);
+      expect(again.out).toContain(`Pastir already running at http://127.0.0.1:${port}`);
     } finally {
       await run("stop", baseEnv);
     }
@@ -516,11 +516,11 @@ describe("the herdr socket", () => {
 });
 
 describe.skipIf(process.platform === "win32")("the Rust launcher", () => {
-  // a stand-in for crates/ovis-launcher: answers the identity probe as it does, and otherwise records how it was
+  // a stand-in for crates/pastir-launcher: answers the identity probe as it does, and otherwise records how it was
   // started, then stops before any server answers
   const fakeLauncher = () => {
-    const launcher = join(scratch, "ovis-launcher");
-    writeFileSync(launcher, `#!/bin/sh\n[ $# -eq 0 ] && { echo "Usage: ovis-launcher PLAN" >&2; exit 2; }\nprintf '%s\\n' "$@" > ${JSON.stringify(join(scratch, "launcher-argv"))}\nexit 1\n`);
+    const launcher = join(scratch, "pastir-launcher");
+    writeFileSync(launcher, `#!/bin/sh\n[ $# -eq 0 ] && { echo "Usage: pastir-launcher PLAN" >&2; exit 2; }\nprintf '%s\\n' "$@" > ${JSON.stringify(join(scratch, "launcher-argv"))}\nexit 1\n`);
     chmodSync(launcher, 0o755);
     return launcher;
   };
@@ -531,28 +531,28 @@ describe.skipIf(process.platform === "win32")("the Rust launcher", () => {
     return root;
   };
 
-  it("runs the launcher on the checkout's launch plan first, and the TypeScript launcher when it stops before Ovis answers", async () => {
+  it("runs the launcher on the checkout's launch plan first, and the TypeScript launcher when it stops before Pastir answers", async () => {
     const root = checkout();
-    const started = await run("start", { HERDR_PLUGIN_ROOT: root, OVIS_LAUNCHER_BIN: fakeLauncher(), PORT: String(quietPort()) });
+    const started = await run("start", { HERDR_PLUGIN_ROOT: root, PASTIR_LAUNCHER_BIN: fakeLauncher(), PORT: String(quietPort()) });
     expect(readFileSync(join(scratch, "launcher-argv"), "utf8").trim().split("\n")).toEqual([process.execPath, join(root, "server", "launch-plan.ts")]);
     expect(existsSync(join(scratch, "managed-ran"))).toBe(true);
-    expect(started.out).toContain("stopped before Ovis answered; starting the TypeScript launcher instead");
+    expect(started.out).toContain("stopped before Pastir answered; starting the TypeScript launcher instead");
     expect(readFileSync(join(scratch, "state", "server.log"), "utf8")).toContain("start: the Rust launcher");
   });
 
-  it("runs only the TypeScript launcher with OVIS_NATIVE_LAUNCHER=0", async () => {
+  it("runs only the TypeScript launcher with PASTIR_NATIVE_LAUNCHER=0", async () => {
     const root = checkout();
-    await run("start", { HERDR_PLUGIN_ROOT: root, OVIS_LAUNCHER_BIN: fakeLauncher(), OVIS_NATIVE_LAUNCHER: "0", PORT: String(quietPort()) });
+    await run("start", { HERDR_PLUGIN_ROOT: root, PASTIR_LAUNCHER_BIN: fakeLauncher(), PASTIR_NATIVE_LAUNCHER: "0", PORT: String(quietPort()) });
     expect(existsSync(join(scratch, "launcher-argv"))).toBe(false);
     expect(existsSync(join(scratch, "managed-ran"))).toBe(true);
   });
 
-  // a stand-in that runs as the launcher does once its server answers: Ovis's health at PORT, its pid where the test reads it
+  // a stand-in that runs as the launcher does once its server answers: Pastir's health at PORT, its pid where the test reads it
   const servingLauncher = () => {
     const server = join(scratch, "serving.ts");
     writeFileSync(server, `require("node:fs").writeFileSync(${JSON.stringify(join(scratch, "launcher-pid"))}, String(process.pid));\nBun.serve({ hostname: "127.0.0.1", port: Number(process.env.PORT), fetch: () => Response.json(${JSON.stringify(APP_HEALTH)}) });\n`);
-    const launcher = join(scratch, "ovis-launcher");
-    writeFileSync(launcher, `#!/bin/sh\n[ $# -eq 0 ] && { echo "Usage: ovis-launcher PLAN" >&2; exit 2; }\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(server)}\n`);
+    const launcher = join(scratch, "pastir-launcher");
+    writeFileSync(launcher, `#!/bin/sh\n[ $# -eq 0 ] && { echo "Usage: pastir-launcher PLAN" >&2; exit 2; }\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(server)}\n`);
     chmodSync(launcher, 0o755);
     return launcher;
   };
@@ -561,38 +561,38 @@ describe.skipIf(process.platform === "win32")("the Rust launcher", () => {
     if (existsSync(file)) { watcher.close(); resolve(); }
   });
 
-  it("takes over from the TypeScript launcher of a checkout from before it once Ovis answers, and that checkout's stop stops it", async () => {
+  it("takes over from the TypeScript launcher of a checkout from before it once Pastir answers, and that checkout's stop stops it", async () => {
     // the old managed.ts, as an update's supervisor under it runs the handover: up until it returns, then gone with it
     const root = join(scratch, "root");
     mkdirSync(join(root, "server"), { recursive: true });
     const handed = join(scratch, "handed");
     writeFileSync(join(root, "server", "managed.ts"), [
-      // the start below ran it with OVIS_NATIVE_LAUNCHER=0, as a start from before the Rust launcher never ran one
-      `const env = { ...process.env, OVIS_LAUNCHER_BIN: ${JSON.stringify(servingLauncher())} };`,
-      `delete env.OVIS_NATIVE_LAUNCHER;`,
+      // the start below ran it with PASTIR_NATIVE_LAUNCHER=0, as a start from before the Rust launcher never ran one
+      `const env = { ...process.env, PASTIR_LAUNCHER_BIN: ${JSON.stringify(servingLauncher())} };`,
+      `delete env.PASTIR_NATIVE_LAUNCHER;`,
       `const handover = Bun.spawn([process.execPath, ${JSON.stringify(join(ROOT, "scripts", "plugin.ts"))}, "launcher-handover", String(process.pid)], { env, stdio: ["ignore", "inherit", "inherit"] });`,
       `const code = await handover.exited;`,
       `require("node:fs").writeFileSync(${JSON.stringify(handed)}, String(code));`,
       `process.exit(code);`,
     ].join("\n"));
     const port = String(quietPort());
-    const started = await run("start", { HERDR_PLUGIN_ROOT: root, OVIS_NATIVE_LAUNCHER: "0", OVIS_LAUNCHER_BIN: undefined, PORT: port });
+    const started = await run("start", { HERDR_PLUGIN_ROOT: root, PASTIR_NATIVE_LAUNCHER: "0", PASTIR_LAUNCHER_BIN: undefined, PORT: port });
     expect(started.exitCode).toBe(0);
     await appeared(handed);
     expect(readFileSync(handed, "utf8")).toBe("0");
     const launcherPid = Number(readFileSync(join(scratch, "launcher-pid"), "utf8"));
     expect(Number(readFileSync(join(scratch, "state", "server.pid"), "utf8"))).toBe(launcherPid);
-    expect(readFileSync(join(scratch, "state", "server.log"), "utf8")).toContain(`The Rust launcher (pid ${launcherPid}) runs Ovis in place of the TypeScript launcher`);
+    expect(readFileSync(join(scratch, "state", "server.log"), "utf8")).toContain(`The Rust launcher (pid ${launcherPid}) runs Pastir in place of the TypeScript launcher`);
     const stopped = await run("stop", { HERDR_PLUGIN_ROOT: root, PORT: port });
-    expect([stopped.exitCode, stopped.out]).toEqual([0, `stopped Ovis (pid ${launcherPid})\n`]);
+    expect([stopped.exitCode, stopped.out]).toEqual([0, `stopped Pastir (pid ${launcherPid})\n`]);
     expect(() => process.kill(launcherPid, 0)).toThrow();
   });
 
   it("leaves no launcher running, and records none, in place of a server the plugin does not record", async () => {
     mkdirSync(join(scratch, "state"));
-    const result = await run("launcher-handover", { OVIS_LAUNCHER_BIN: servingLauncher() }, { args: [String(process.pid)] });
+    const result = await run("launcher-handover", { PASTIR_LAUNCHER_BIN: servingLauncher() }, { args: [String(process.pid)] });
     expect(result.exitCode).toBe(1);
-    expect(result.err).toContain(`pid ${process.pid} is not the Ovis server`);
+    expect(result.err).toContain(`pid ${process.pid} is not the Pastir server`);
     const launcherPid = Number(readFileSync(join(scratch, "launcher-pid"), "utf8"));
     expect(() => process.kill(launcherPid, 0)).toThrow();
     expect(existsSync(join(scratch, "state", "server.pid"))).toBe(false);
@@ -704,7 +704,7 @@ describe("starts at the same moment", () => {
           secondOut += decoder.decode(value, { stream: true });
         }
       };
-      const waits = readSecond("another start or stop of Ovis is running");
+      const waits = readSecond("another start or stop of Pastir is running");
       await within(Promise.race([waits, serversUp(2)]), "the second start to wait or spawn");
       open = true;
       for (const server of servers) server.socket.write("go\n");
@@ -714,11 +714,11 @@ describe("starts at the same moment", () => {
       const pid = servers[0]!.pid;
       expect(firstCode, firstOut).toBe(0);
       expect(secondCode, secondOut).toBe(0);
-      expect(secondOut).toContain(`Ovis already running at http://127.0.0.1:${port}`);
+      expect(secondOut).toContain(`Pastir already running at http://127.0.0.1:${port}`);
       expect(readFileSync(join(scratch, "state", "server.pid"), "utf8")).toBe(`${pid}\n`);
       const stopped = await run("stop", { HERDR_PLUGIN_ROOT: root, PORT: port });
       expect(stopped.exitCode, stopped.err).toBe(0);
-      expect(stopped.out).toContain(`stopped Ovis (pid ${pid})`);
+      expect(stopped.out).toContain(`stopped Pastir (pid ${pid})`);
       // gone, or exited and not yet reaped by whatever adopted it: stop counts a zombie as gone, and
       // signal 0 still reaches one; without /proc (macOS) signal 0 is all there is
       if (existsSync("/proc/self/stat")) {
@@ -749,7 +749,7 @@ describe("starts at the same moment", () => {
       const started = await run("start", { HERDR_PLUGIN_ROOT: root, PORT: await freePortNumber() });
       expect(existsSync(join(scratch, "spawned")), "regression (fails on main): a second server was spawned over the running one's record").toBe(false);
       expect(started.exitCode).toBe(1);
-      expect(started.err).toContain(`Ovis (pid ${server.pid}) is still running but does not answer`);
+      expect(started.err).toContain(`Pastir (pid ${server.pid}) is still running but does not answer`);
       expect(readFileSync(join(scratch, "state", "server.pid"), "utf8")).toBe(`${server.pid}\n`);
     } finally { process.kill(-server.pid!, "SIGKILL"); }
   });
@@ -762,7 +762,7 @@ describe("starts at the same moment", () => {
       const started = Date.now();
       const stopped = await run("stop");
       expect(stopped.exitCode).toBe(1);
-      expect(stopped.err).toContain(`could not stop Ovis: ${join(dir, "lifecycle.lock.guard")} could not be opened`);
+      expect(stopped.err).toContain(`could not stop Pastir: ${join(dir, "lifecycle.lock.guard")} could not be opened`);
       expect(stopped.out, "regression: it waited as if another start held the lock").not.toContain("waiting for it to finish");
       expect(Date.now() - started).toBeLessThan(10_000);
     } finally { chmodSync(dir, 0o700); }
@@ -793,7 +793,7 @@ describe("starts at the same moment", () => {
   it("take turns in the dir herdr hands them, while the record is still under the old id's", async () => {
     const plugins = join(scratch, "plugins");
     const legacy = join(plugins, "devswha.herdr-web-ui");
-    const current = join(plugins, "devswha.ovis");
+    const current = join(plugins, "devswha.pastir");
     mkdirSync(legacy, { recursive: true });
     const server = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
     try {
@@ -814,9 +814,9 @@ describe("starts at the same moment", () => {
     try {
       const started = await run("start", { HERDR_PLUGIN_ROOT: root, PORT: await freePortNumber() });
       expect(existsSync(join(scratch, "spawned")), "regression: a live server with its own birth was taken for one from before this boot").toBe(false);
-      expect(started.err).toContain(`Ovis (pid ${server.pid}) is still running but does not answer`);
+      expect(started.err).toContain(`Pastir (pid ${server.pid}) is still running but does not answer`);
       const stopped = await run("stop", { HERDR_PLUGIN_ROOT: root, PORT: "1" });
-      expect(stopped.out).toContain(`stopped Ovis (pid ${server.pid})`);
+      expect(stopped.out).toContain(`stopped Pastir (pid ${server.pid})`);
       expect(() => process.kill(server.pid!, 0)).toThrow();
     } finally { try { process.kill(-server.pid!, "SIGKILL"); } catch {} }
   }, 30_000);
@@ -827,7 +827,7 @@ describe("starts at the same moment", () => {
     try {
       const started = await run("start", { HERDR_PLUGIN_ROOT: root, PORT: await freePortNumber() });
       expect(existsSync(join(scratch, "spawned")), "regression: a server whose birth could not be read was taken for gone").toBe(false);
-      expect(started.err).toContain(`Ovis (pid ${server.pid}) is still running but does not answer`);
+      expect(started.err).toContain(`Pastir (pid ${server.pid}) is still running but does not answer`);
     } finally { process.kill(-server.pid!, "SIGKILL"); }
   });
 
@@ -886,8 +886,8 @@ describe("starts at the same moment", () => {
   it("follow the port a start they waited for moved to, and find its server there", async () => {
     const portA = await freePortNumber();
     const keepPort = (port: number | string) => {
-      mkdirSync(join(scratch, ".config", "ovis"), { recursive: true });
-      writeFileSync(join(scratch, ".config", "ovis", "plugin-port"), `${port}\n`);
+      mkdirSync(join(scratch, ".config", "pastir"), { recursive: true });
+      writeFileSync(join(scratch, ".config", "pastir", "plugin-port"), `${port}\n`);
     };
     keepPort(portA);
     const holder = await holdLock();
@@ -914,7 +914,7 @@ describe("starts at the same moment", () => {
   }, 30_000);
 
   it("stop --if-down leaves the recorded server alone when it answers once the stop has its turn; plain stop ends it (#4006)", async () => {
-    // a start holds the turn while its server comes up: Ovis for Windows read the status as down meanwhile
+    // a start holds the turn while its server comes up: Pastir for Windows read the status as down meanwhile
     const holder = await holdLock();
     let up = false;
     const ours = serveOffRealPorts({ hostname: "127.0.0.1", port: 0, fetch: () => up ? Response.json(APP_HEALTH) : new Response("starting", { status: 503 }) });
@@ -929,13 +929,13 @@ describe("starts at the same moment", () => {
       const code = await stop.exited;
       for (;;) { const { value, done } = await reader.read(); if (done) break; out += new TextDecoder().decode(value); }
       expect(code, `${out}\n${await new Response(stop.stderr).text()}`).toBe(0);
-      expect(out).toContain(`Ovis already running at http://127.0.0.1:${ours.port}`);
+      expect(out).toContain(`Pastir already running at http://127.0.0.1:${ours.port}`);
       expect(alive(), "regression (fails on main): the server that came up while the stop waited was ended").toBe(true);
       expect(readFileSync(join(scratch, "state", "server.pid"), "utf8")).toBe(`${server.pid}\n`);
 
       const plain = await run("stop", { PORT: String(ours.port) });
       expect(plain.exitCode, plain.err).toBe(0);
-      expect(plain.out, "control: a plain stop still ends a server that answers").toContain(`stopped Ovis (pid ${server.pid})`);
+      expect(plain.out, "control: a plain stop still ends a server that answers").toContain(`stopped Pastir (pid ${server.pid})`);
       expect(alive()).toBe(false);
     } finally {
       holder.kill();
@@ -990,8 +990,8 @@ describe("starts at the same moment", () => {
 
 describe("port", () => {
   const keep = (port: number) => {
-    mkdirSync(join(scratch, ".config", "ovis"), { recursive: true });
-    writeFileSync(join(scratch, ".config", "ovis", "plugin-port"), `${port}\n`);
+    mkdirSync(join(scratch, ".config", "pastir"), { recursive: true });
+    writeFileSync(join(scratch, ".config", "pastir", "plugin-port"), `${port}\n`);
   };
 
   it("reports the port an earlier start fell back to", async () => {
@@ -1015,7 +1015,7 @@ describe("port", () => {
       expect(started.err).toContain(`Set another PORT in ${join(configDir, ".env")}`);
       expect(readFileSync(join(scratch, "state", "server.log"), "utf8")).toContain(`start: port ${holder.port} on 127.0.0.1 cannot be opened`);
       expect(existsSync(join(scratch, "state", "server.pid"))).toBe(false);
-      expect(existsSync(join(scratch, ".config", "ovis", "plugin-port"))).toBe(false);
+      expect(existsSync(join(scratch, ".config", "pastir", "plugin-port"))).toBe(false);
     } finally { await holder.stop(true); }
   });
 
@@ -1042,7 +1042,7 @@ describe("port", () => {
       try {
         writeFileSync(join(configDir, ".env"), `PORT=${stranger.port}\n`);
         const started = await run("start");
-        expect(started.err).not.toContain("Ovis is running");
+        expect(started.err).not.toContain("Pastir is running");
         expect(started.exitCode).toBe(1);
         expect(started.err).toContain(`port ${stranger.port} on 127.0.0.1 cannot be opened`);
       } finally { await stranger.stop(true); }
@@ -1071,7 +1071,7 @@ describe("port", () => {
       expect(started.out).toContain(`already running at http://127.0.0.1:${ours.port}`);
       expect(started.exitCode).toBe(0);
       expect(readFileSync(join(scratch, "state", "server.pid"), "utf8")).toBe(`${process.pid}\n`);
-      expect(readFileSync(join(scratch, ".config", "ovis", "plugin-port"), "utf8")).toBe(`${ours.port}\n`);
+      expect(readFileSync(join(scratch, ".config", "pastir", "plugin-port"), "utf8")).toBe(`${ours.port}\n`);
     } finally { await Promise.all([ours.stop(true), stranger.stop(true)]); }
   });
 
@@ -1091,8 +1091,8 @@ describe("port", () => {
       const started = await run("start", { HERDR_PLUGIN_ROOT: scratch, PORT: undefined });
       expect(started.out).not.toContain("instead");
       expect(started.exitCode).toBe(1);
-      expect(started.err).toContain(`Ovis is running at http://127.0.0.1:${ours.port} (pid ${process.pid}) but cannot reach herdr: herdr socket unreachable`);
-      expect(readFileSync(join(scratch, ".config", "ovis", "plugin-port"), "utf8")).toBe(`${ours.port}\n`);
+      expect(started.err).toContain(`Pastir is running at http://127.0.0.1:${ours.port} (pid ${process.pid}) but cannot reach herdr: herdr socket unreachable`);
+      expect(readFileSync(join(scratch, ".config", "pastir", "plugin-port"), "utf8")).toBe(`${ours.port}\n`);
       expect(readFileSync(join(scratch, "state", "server.pid"), "utf8")).toBe(`${process.pid}\n`);
     } finally { await ours.stop(true); }
   }, 40_000);
@@ -1115,25 +1115,25 @@ describe("port", () => {
       const started = await run("start", { HERDR_PLUGIN_ROOT: scratch, PORT: undefined });
       expect(started.err).not.toContain("cannot reach herdr");
       expect(started.exitCode).toBe(0);
-      expect(started.out).toContain(`Ovis already running at http://127.0.0.1:${ours.port}`);
+      expect(started.out).toContain(`Pastir already running at http://127.0.0.1:${ours.port}`);
     } finally { await ours.stop(true); }
   }, 40_000);
 });
 
 describe("stop", () => {
-  it("leaves the desktop app's server to the app: its ovis command neither starts nor stops one", async () => {
+  it("leaves the desktop app's server to the app: its pastir command neither starts nor stops one", async () => {
     const server = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
     try {
       mkdirSync(join(scratch, "state"));
       writeFileSync(join(scratch, "state", "server.pid"), `${server.pid}\n`);
-      const stopped = await run("stop", { OVIS_DESKTOP_COMMAND: "1", PORT: "1" });
+      const stopped = await run("stop", { PASTIR_DESKTOP_COMMAND: "1", PORT: "1" });
       expect({ code: stopped.exitCode, out: stopped.out }).toEqual({ code: 1, out: "" });
-      expect(stopped.err).toBe("The Ovis app stops its own server: quit the app from its menu or tray.\n");
+      expect(stopped.err).toBe("The Pastir app stops its own server: quit the app from its menu or tray.\n");
       expect(() => process.kill(server.pid!, 0)).not.toThrow();
       expect(readFileSync(join(scratch, "state", "server.pid"), "utf8")).toBe(`${server.pid}\n`);
       rmSync(join(scratch, "state", "server.pid"));
-      const started = await run("start", { OVIS_DESKTOP_COMMAND: "1", PORT: "1" });
-      expect({ code: started.exitCode, err: started.err }).toEqual({ code: 1, err: "The Ovis app starts its own server: open the app.\n" });
+      const started = await run("start", { PASTIR_DESKTOP_COMMAND: "1", PORT: "1" });
+      expect({ code: started.exitCode, err: started.err }).toEqual({ code: 1, err: "The Pastir app starts its own server: open the app.\n" });
       expect(existsSync(join(scratch, "state", "server.pid"))).toBe(false);
     } finally {
       try { process.kill(-server.pid!, "SIGKILL"); } catch {}
@@ -1147,7 +1147,7 @@ describe("stop", () => {
     const server = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
     try {
       recordStarted(legacy, server.pid!);
-      const stopped = await run("stop", { HERDR_PLUGIN_STATE_DIR: join(plugins, "devswha.ovis"), PORT: "1" });
+      const stopped = await run("stop", { HERDR_PLUGIN_STATE_DIR: join(plugins, "devswha.pastir"), PORT: "1" });
       expect(stopped.exitCode, stopped.err).toBe(0);
       expect(existsSync(join(legacy, "server.pid"))).toBe(false);
       expect(() => process.kill(server.pid!, 0)).toThrow();
@@ -1180,7 +1180,7 @@ describe("stop", () => {
       const stopped = await run("stop", { PORT: "1" });
       expect(stopped.exitCode, stopped.err).toBe(0);
       expect(() => process.kill(other.pid!, 0), "regression: stop signalled a process that is not the server").not.toThrow();
-      expect(stopped.out).toContain(`Ovis is not running (pid ${other.pid} now belongs to another process)`);
+      expect(stopped.out).toContain(`Pastir is not running (pid ${other.pid} now belongs to another process)`);
       expect(existsSync(join(scratch, "state", "server.pid"))).toBe(false);
     } finally {
       try { process.kill(-other.pid!, "SIGKILL"); } catch {}
@@ -1194,7 +1194,7 @@ describe("stop", () => {
     const started = Date.now();
     const stopped = await run("stop");
     expect(stopped.exitCode, stopped.err).toBe(0);
-    expect(stopped.out).toContain(`stopped Ovis (pid ${pid})`);
+    expect(stopped.out).toContain(`stopped Pastir (pid ${pid})`);
     expect(Date.now() - started).toBeGreaterThanOrEqual(900);
     expect(() => process.kill(-pid, 0)).toThrow();
     expect(existsSync(join(scratch, "state", "server.pid"))).toBe(false);
@@ -1214,7 +1214,7 @@ describe("stop", () => {
       const started = Date.now();
       const stopped = await run("stop");
       expect(stopped.exitCode, stopped.err).toBe(0);
-      expect(stopped.out).toContain(`stopped Ovis (pid ${pid})`);
+      expect(stopped.out).toContain(`stopped Pastir (pid ${pid})`);
       expect(Date.now() - started).toBeLessThan(5_000);
       expect(existsSync(join(scratch, "state", "server.pid"))).toBe(false);
     } finally { parent.kill("SIGKILL"); }
@@ -1232,7 +1232,7 @@ function recordStarted(dir: string, pid: number): void {
 
 describe("the state dir when run by hand", () => {
   const legacy = () => join(scratch, ".local", "state", "herdr-web-ui");
-  const managed = (base = join(scratch, ".local", "state")) => join(base, "herdr", "plugins", "devswha.ovis");
+  const managed = (base = join(scratch, ".local", "state")) => join(base, "herdr", "plugins", "devswha.pastir");
   const pidFile = (dir: string, pid: number) => { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, "server.pid"), `${pid}\n`); };
   const byHand = (extra: Record<string, string | undefined> = {}) => run("status", { HERDR_PLUGIN_STATE_DIR: undefined, PORT: "1", ...extra });
 
@@ -1269,13 +1269,13 @@ describe("the state dir when run by hand", () => {
   });
 });
 
-describe("ovis join, as the command runs it", () => {
-  const env = () => ({ HOST: "127.0.0.1", PORT: "1", OVIS_STATE_DIR: join(scratch, "app-state") });
+describe("pastir join, as the command runs it", () => {
+  const env = () => ({ HOST: "127.0.0.1", PORT: "1", PASTIR_STATE_DIR: join(scratch, "app-state") });
 
   it("reads the invite from a file or standard input, checks it before anything else, and answers --json with one object and its exit code", async () => {
     // a line for the account service the command uses by default
-    const line = (await newInvite("https://account.ovis.sh", "acct_1", null)).line;
-    const payload = line.slice("ovis-join:1:".length);
+    const line = (await newInvite("https://account.pastir.invalid", "acct_1", null)).line;
+    const payload = line.slice("pastir-join:1:".length);
     const file = join(scratch, "invite");
     writeFileSync(file, `${line}\n`, { mode: 0o600 });
     for (const [args, stdin] of [[["--invite-file", file, "--json"], undefined], [["-", "--json"], ` ${line}\n`]] as const) {
@@ -1283,20 +1283,20 @@ describe("ovis join, as the command runs it", () => {
       // the invite's form is good; nothing answers at this PC's port
       expect([args, result.exitCode]).toEqual([args, 13]);
       expect(JSON.parse(result.out)).toMatchObject({ ok: false, error: "not_running" });
-      expect(result.err).toContain("Ovis is not running on this PC.");
+      expect(result.err).toContain("Pastir is not running on this PC.");
       for (const text of [result.out, result.err]) expect(text).not.toContain(payload.slice(-60));
     }
-    writeFileSync(file, `ovis-invite:1:acct_1:${"Q".repeat(42)}w\n`);
+    writeFileSync(file, `pastir-invite:1:acct_1:${"Q".repeat(42)}w\n`);
     const wrong = await run("join", env(), { args: ["--invite-file", file] });
     expect(wrong.exitCode).toBe(3);
-    expect(wrong.out).toContain("That is not an Ovis invite");
+    expect(wrong.out).toContain("That is not an Pastir invite");
     // a line for another account service than this PC's
     writeFileSync(file, `${(await newInvite("https://account.test", "acct_1", null)).line}\n`);
     const elsewhere = await run("join", env(), { args: ["--invite-file", file, "--json"] });
     expect([elsewhere.exitCode, (JSON.parse(elsewhere.out) as { error: string }).error]).toEqual([3, "invite_invalid"]);
     const none = await run("join", env(), { args: [] });
     expect(none.exitCode).toBe(2);
-    const fromEnv = await run("join", { ...env(), OVIS_INVITE: line }, { args: ["--json"] });
+    const fromEnv = await run("join", { ...env(), PASTIR_INVITE: line }, { args: ["--json"] });
     expect(fromEnv.exitCode).toBe(13);
   });
 });
@@ -1316,7 +1316,7 @@ it("does not send a desktop approval request after the listener was withdrawn du
   } });
   try {
     writeSaved(record, { port: Number(server.port), server: { pid: process.pid, ready: true, bun: process.execPath, started: processStartSync(process.pid) } });
-    const result = await run("approve", { PORT: String(server.port), OVIS_DESKTOP_COMMAND: "1", OVIS_DESKTOP_COMMAND_RECORD: record });
+    const result = await run("approve", { PORT: String(server.port), PASTIR_DESKTOP_COMMAND: "1", PASTIR_DESKTOP_COMMAND_RECORD: record });
     expect(requests).toEqual(["/api/health"]);
     expect(result.exitCode).toBe(1);
   } finally { withdraw(); await server.stop(true); }
@@ -1352,7 +1352,7 @@ it.skipIf(process.platform === "win32").each(["restart", "proxy"] as const)("kee
   const child = Bun.spawn([process.execPath, "scripts/plugin.ts", "approve"], {
     cwd: ROOT,
     env: launchEnv({
-      PORT: String(server.port), OVIS_DESKTOP_COMMAND: "1", OVIS_DESKTOP_COMMAND_RECORD: record,
+      PORT: String(server.port), PASTIR_DESKTOP_COMMAND: "1", PASTIR_DESKTOP_COMMAND_RECORD: record,
       ...(scenario === "proxy" ? { HTTP_PROXY: proxy.url.origin, http_proxy: proxy.url.origin, NO_PROXY: "", no_proxy: "" } : {}),
     }),
     timeout: 6_000, killSignal: "SIGKILL",
@@ -1405,13 +1405,13 @@ for (const encoding of ["ASCII", "Unicode"]) {
         expect(await pc.local("/api/health")).toMatchObject({ status: 200, body: { ok: true, auth: { reason: "token_required" } } });
         expect((await pc.local("/api/account/status")).status).toBe(401);
         const result = await run("logout", {
-          HOST: "127.0.0.1", PORT: String(pc.app.port), OVIS_STATE_DIR: pc.stateDir, OVIS_TOKEN: token,
-          OVIS_PROFILE: undefined, OVIS_PREVIEW: undefined, OVIS_ACCOUNT_OPENS_ALL: "1", BUN_CONFIG_VERBOSE_FETCH: "curl",
+          HOST: "127.0.0.1", PORT: String(pc.app.port), PASTIR_STATE_DIR: pc.stateDir, PASTIR_TOKEN: token,
+          PASTIR_PROFILE: undefined, PASTIR_PREVIEW: undefined, PASTIR_ACCOUNT_OPENS_ALL: "1", BUN_CONFIG_VERBOSE_FETCH: "curl",
         }, { timeout: 5_000 });
         expect(result.out).not.toContain(token);
         expect(result.err).not.toContain(token);
         expect(result.exitCode, result.out + result.err).toBe(0);
-        expect(result.out).toContain("This PC is in no Ovis account.");
+        expect(result.out).toContain("This PC is in no Pastir account.");
       } finally { await pc.close(); }
     } finally {
       herdr.stop(true);
@@ -1423,7 +1423,7 @@ for (const encoding of ["ASCII", "Unicode"]) {
 
 describe("the devices status lists apart", () => {
   const GROUPS = { unlinked: [{ id: "6a1f0c9e2b7d4a10", label: "Old phone" }], own_word: [{ id: "0d4c1b7a9e2f3c58", label: "Tab\u001b]0;let\u0007let" }, { id: "1e5d2c8b0a3f4d69", label: "Laptop" }] };
-  /** An Ovis on a port of its own whose health answer is `answer` for each request, by the request's authorization. */
+  /** An Pastir on a port of its own whose health answer is `answer` for each request, by the request's authorization. */
   function answering(answer: (authorization: string | null) => Record<string, unknown>, account?: Record<string, unknown>) {
     const asked: (string | null)[] = [];
     const server = serveOffRealPorts({ hostname: "127.0.0.1", port: 0, fetch(request) {
@@ -1433,7 +1433,7 @@ describe("the devices status lists apart", () => {
       return Response.json(answer(request.headers.get("authorization")));
     } });
     writeFileSync(join(configDir, ".env"), `PORT=${server.port}\n`);
-    return { server, asked, env: { HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_TOKEN: "" } };
+    return { server, asked, env: { HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: join(scratch, "app-state"), PASTIR_TOKEN: "" } };
   }
   const lines = (out: string) => out.split("\n").filter((line) => /^(relay )?devices /.test(line));
 
@@ -1448,7 +1448,7 @@ describe("the devices status lists apart", () => {
     } });
     writeFileSync(join(configDir, ".env"), `PORT=${server.port}\n`);
     try {
-      const result = await run("status", { HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_TOKEN: "the-token" }, { args: ["--json"] });
+      const result = await run("status", { HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: join(scratch, "app-state"), PASTIR_TOKEN: "the-token" }, { args: ["--json"] });
       expect(result.exitCode, result.err).toBe(0);
       expect(result.out.split("\n")).toHaveLength(2);
       const said = JSON.parse(result.out) as Record<string, unknown>;
@@ -1459,7 +1459,7 @@ describe("the devices status lists apart", () => {
       expect(result.out).not.toContain("the-token");
     } finally { await server.stop(true); }
     // nothing answers: down, and nothing else is known
-    const down = await run("status", { HOST: "127.0.0.1", PORT: "1", OVIS_STATE_DIR: join(scratch, "app-state") }, { args: ["--json"] });
+    const down = await run("status", { HOST: "127.0.0.1", PORT: "1", PASTIR_STATE_DIR: join(scratch, "app-state") }, { args: ["--json"] });
     expect(down.exitCode).toBe(0);
     const said = JSON.parse(down.out) as Record<string, unknown>;
     expect({ ...said, version: typeof said["version"] }).toEqual({ version: "string", running: false, server_id: null, relay: null, account: null, account_known: false, waiting_for_add: null, problem: null });
@@ -1475,7 +1475,7 @@ describe("the devices status lists apart", () => {
       return new Response(null, { status: 404 });
     } });
     writeFileSync(join(configDir, ".env"), `PORT=${server.port}\n`);
-    const env = { HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_TOKEN: "" };
+    const env = { HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: join(scratch, "app-state"), PASTIR_TOKEN: "" };
     try {
       const closed = JSON.parse((await run("status", env, { args: ["--json"] })).out) as Record<string, unknown>;
       expect(closed).toMatchObject({ account: null, account_known: false, problem: WHY });
@@ -1495,7 +1495,7 @@ describe("the devices status lists apart", () => {
     } finally { await pc.server.stop(true); }
   });
 
-  it("come under the account, named in the short form ovis login uses, never its whole id", async () => {
+  it("come under the account, named in the short form pastir login uses, never its whole id", async () => {
     const pc = answering(() => ({ ...APP_HEALTH, account_devices: { unlinked: [], own_word: [] } }), { account: "acct_0123456789abcdef", members: 2 });
     try {
       const result = await run("status", pc.env);
@@ -1511,7 +1511,7 @@ describe("the devices status lists apart", () => {
     const older = answering(() => APP_HEALTH);
     try {
       // it let the command in: nothing is asked again, with the token or without
-      const result = await run("status", { ...older.env, OVIS_TOKEN: "the-token" });
+      const result = await run("status", { ...older.env, PASTIR_TOKEN: "the-token" });
       expect(result.out.split("\n")[0]).toBe(`running http://127.0.0.1:${older.server.port}`);
       expect(lines(result.out)).toEqual([]);
       expect(older.asked).toEqual([null]);
@@ -1536,7 +1536,7 @@ globalThis.fetch = async (input, init) => {
 };
 process.argv = [process.execPath, ${plugin}, "status"];
 const { runPlugin } = await import(${plugin});
-await runPlugin();`], { cwd: ROOT, stdout: "pipe", stderr: "pipe", env: launchEnv({ HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_TOKEN: token }) });
+await runPlugin();`], { cwd: ROOT, stdout: "pipe", stderr: "pipe", env: launchEnv({ HOST: "127.0.0.1", HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: join(scratch, "app-state"), PASTIR_TOKEN: token }) });
     const [out, err, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     expect(exitCode, err).toBe(0);
     expect(out.split("\n")[0]).toBe("running http://127.0.0.1:9");
@@ -1585,7 +1585,7 @@ describe("add and login", () => {
       return new Response(null, { status: 404 });
     } });
     writeFileSync(join(configDir, ".env"), `PORT=${server.port}\n`);
-    return { server, env: { HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_TOKEN: "" } };
+    return { server, env: { HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: join(scratch, "app-state"), PASTIR_TOKEN: "" } };
   }
 
   it("are names of link", async () => {
@@ -1594,7 +1594,7 @@ describe("add and login", () => {
     try {
       for (const name of ["link", "add", "login"]) {
         const result = await run(name, env);
-        expect([name, result.out, result.exitCode], result.err).toEqual([name, "This PC is already in an Ovis account (acct_1).\n", 0]);
+        expect([name, result.out, result.exitCode], result.err).toEqual([name, "This PC is already in an Pastir account (acct_1).\n", 0]);
       }
     } finally { server.stop(true); }
   });
@@ -1640,14 +1640,14 @@ describe("add and login", () => {
       if (path === "/api/relay") return Response.json({ phase: "online", blocked: null });
       const soon = new Date(Date.now() + 1_000).toISOString();
       if (path === "/api/relay/code") return Response.json({ code: `ABCD-EFGH-J${++codes}`, expires_at: soon, server_id: "0123456789abcdef0123456789abcdef" });
-      if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: "0123456789abcdef0123456789abcdef", server_public_key: exportPublicKey(key.publicKey), relay: "wss://relay.ovis.sh", code: "123456" }, "https://app.ovis.sh"), expires_at: soon });
+      if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: "0123456789abcdef0123456789abcdef", server_public_key: exportPublicKey(key.publicKey), relay: "wss://relay.pastir.invalid", code: "123456" }, "https://app.pastir.invalid"), expires_at: soon });
       if (path === "/api/devices/pair/cancel") { cancelled?.(); return Response.json({ ok: true, cancelled: true }); }
       return new Response(null, { status: 404 });
     } });
     writeFileSync(join(configDir, ".env"), `PORT=${server.port}\n`);
     const child = Bun.spawn(["sh", "-c", "bun scripts/plugin.ts link --code | head -n 2"], {
       cwd: ROOT, stdout: "pipe", stderr: "pipe",
-      env: launchEnv({ HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_TOKEN: "" }),
+      env: launchEnv({ HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: join(scratch, "app-state"), PASTIR_TOKEN: "" }),
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
     let result: "taken back" | "left valid";
@@ -1667,19 +1667,19 @@ describe("add and login", () => {
   }, 30_000);
 
   it("are in the help, and an unknown command names itself and the help on stderr", async () => {
-    const result = await run("constructor", { HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_ACCOUNT_OPENS_ALL: "1" });
-    expect([result.exitCode, result.out, result.err]).toEqual([2, "", "ovis: unknown command constructor\nRun ovis --help for the commands.\n"]);
-    const help = await run("--help", { HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_ACCOUNT_OPENS_ALL: "1" });
+    const result = await run("constructor", { HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_ACCOUNT_OPENS_ALL: "1" });
+    expect([result.exitCode, result.out, result.err]).toEqual([2, "", "pastir: unknown command constructor\nRun pastir --help for the commands.\n"]);
+    const help = await run("--help", { HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_ACCOUNT_OPENS_ALL: "1" });
     expect([help.exitCode, help.err]).toEqual([0, ""]);
-    for (const line of ["  login      Add this PC to your Ovis account (also: add)", "  logout     "]) expect(help.out).toContain(line);
+    for (const line of ["  login      Add this PC to your Pastir account (also: add)", "  logout     "]) expect(help.out).toContain(line);
   });
 
   it("--help and an unknown flag come before a command runs: stop --help stops nothing", async () => {
     const env = { HERDR_PLUGIN_CONFIG_DIR: configDir };
     const help = await run("stop", env, { args: ["--help"] });
-    expect([help.exitCode, help.out]).toEqual([0, "Usage: ovis stop\n\nStop Ovis on this PC\n"]);
+    expect([help.exitCode, help.out]).toEqual([0, "Usage: pastir stop\n\nStop Pastir on this PC\n"]);
     const typo = await run("login", env, { args: ["--aprove"] });
-    expect([typo.exitCode, typo.out, typo.err]).toEqual([2, "", "ovis login: unknown flag --aprove\nRun ovis login --help for what it takes.\n"]);
+    expect([typo.exitCode, typo.out, typo.err]).toEqual([2, "", "pastir login: unknown flag --aprove\nRun pastir login --help for what it takes.\n"]);
   });
 
   it("--version is the version on stdout", async () => {
@@ -1687,16 +1687,16 @@ describe("add and login", () => {
     expect([result.exitCode, result.out]).toEqual([0, `${builtVersion(ROOT)}\n`]);
   });
 
-  it("plain ovis in a script is status, as before", async () => {
+  it("plain pastir in a script is status, as before", async () => {
     const child = Bun.spawn(["bun", "scripts/plugin.ts"], { cwd: ROOT, env: launchEnv({ HERDR_PLUGIN_CONFIG_DIR: configDir, PORT: String(quietPort()) }), stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     const [out, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
     expect([code, out.split(" ")[0]]).toEqual([0, "down"]);
   });
 
   it.each(["recover", "confirm"])("%s is not offered, even with the old release flag", async word => {
-    const env = { HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_ACCOUNT_OPENS_ALL: "1" };
+    const env = { HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_ACCOUNT_OPENS_ALL: "1" };
     const result = await run(word, env);
-    expect([result.exitCode, result.err]).toEqual([2, `ovis: unknown command ${word}\nRun ovis --help for the commands.\n`]);
+    expect([result.exitCode, result.err]).toEqual([2, `pastir: unknown command ${word}\nRun pastir --help for the commands.\n`]);
     expect((await run("--help", env)).out).not.toContain(word);
   });
 });
@@ -1705,13 +1705,13 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
   type Call = { door: "socket" | "tcp"; call: string; host: string | null; origin: string | null };
   const walked = (): string => {
     const parent = platform() === "win32" || trustRefusal(realpathSync(tmpdir()), profileGroups(), true) === null ? tmpdir() : "/tmp";
-    const home = mkdtempSync(join(parent, "ovis-plugin-profile-"));
+    const home = mkdtempSync(join(parent, "pastir-plugin-profile-"));
     homes.push(home);
     return home;
   };
   const homes: string[] = [];
   afterEach(() => { for (const home of homes.splice(0)) { chmodSync(home, 0o700); rmSync(home, { recursive: true, force: true }); } });
-  /** OVIS_TOKEN of every run here: the profile ignores it, and no output names it */
+  /** PASTIR_TOKEN of every run here: the profile ignores it, and no output names it */
   const TOKEN = "plugin-profile-test-token";
   function profilePc(record: Record<string, unknown> | string = { door: 1 }, more: { owner?: (path: string) => Response | undefined; at?: string; named?: string; tcp?: true | Record<string, unknown>; linked?: true; folderMode?: number; parentMode?: number } = {}) {
     const calls: Call[] = [];
@@ -1750,7 +1750,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
     if (more.parentMode !== undefined) chmodSync(home, more.parentMode);
     const settings = (lines = ""): void => writeFileSync(join(configDir, ".env"), `PORT=${tcp.port}\n${lines}`);
     settings();
-    const env: Record<string, string | undefined> = { HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: state, OVIS_TOKEN: TOKEN, OVIS_PROFILE: "machine", OVIS_PREVIEW: "fleet" };
+    const env: Record<string, string | undefined> = { HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: state, PASTIR_TOKEN: TOKEN, PASTIR_PROFILE: "machine", PASTIR_PREVIEW: "fleet" };
     return { calls, bearers, port: tcp.port!, socket, state, home, env, settings, stop: async () => { await owner.stop(true); await tcp.stop(true); } };
   }
   /** What a run printed, which names neither the token nor the socket's path */
@@ -1767,7 +1767,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
       const status = await run("status", pc.env);
       expect(status.out.split("\n")[0], status.err).toBe(`running http://127.0.0.1:${pc.port}`);
       const add = await run("add", pc.env);
-      expect([add.out, add.exitCode], add.err).toEqual(["This PC is already in an Ovis account (acct_1).\n", 0]);
+      expect([add.out, add.exitCode], add.err).toEqual(["This PC is already in an Pastir account (acct_1).\n", 0]);
       const approve = await run("pair", pc.env, { args: ["--approve"] });
       expect([approve.out, approve.exitCode], approve.err).toEqual(["No device is waiting to pair.\n", 0]);
       printed(pc, status, add, approve);
@@ -1782,12 +1782,12 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
     ]);
   }, 30_000);
 
-  it("takes OVIS_PREVIEW and OVIS_PROFILE from the plugin's settings file as from its environment, the file after the environment", async () => {
+  it("takes PASTIR_PREVIEW and PASTIR_PROFILE from the plugin's settings file as from its environment, the file after the environment", async () => {
     const ways: [string, Record<string, string | undefined>, string, "socket" | "tcp"][] = [
-      ["both in the file only", { OVIS_PREVIEW: undefined, OVIS_PROFILE: undefined }, "OVIS_PREVIEW=fleet\nOVIS_PROFILE=machine\n", "socket"],
-      ["the preview in the file over another value in the environment", { OVIS_PREVIEW: "other" }, "OVIS_PREVIEW=fleet\n", "socket"],
-      ["the preview turned off in the file over fleet in the environment", {}, "OVIS_PREVIEW=\n", "tcp"],
-      ["another profile in the file over machine in the environment", {}, "OVIS_PROFILE=other\n", "tcp"],
+      ["both in the file only", { PASTIR_PREVIEW: undefined, PASTIR_PROFILE: undefined }, "PASTIR_PREVIEW=fleet\nPASTIR_PROFILE=machine\n", "socket"],
+      ["the preview in the file over another value in the environment", { PASTIR_PREVIEW: "other" }, "PASTIR_PREVIEW=fleet\n", "socket"],
+      ["the preview turned off in the file over fleet in the environment", {}, "PASTIR_PREVIEW=\n", "tcp"],
+      ["another profile in the file over machine in the environment", {}, "PASTIR_PROFILE=other\n", "tcp"],
     ];
     for (const [label, change, lines, door] of ways) {
       const pc = profilePc();
@@ -1801,17 +1801,17 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
     }
   }, 60_000);
 
-  it("is asked on its TCP port when the preview is off or OVIS_PROFILE is not machine; with both, a record that is missing, unreadable, names no door or another socket than its own leaves it not running and asks nothing", async () => {
+  it("is asked on its TCP port when the preview is off or PASTIR_PROFILE is not machine; with both, a record that is missing, unreadable, names no door or another socket than its own leaves it not running and asks nothing", async () => {
     const elsewhere = join(scratch, "elsewhere", "serve.sock");
     const linked = join(scratch, "linked-state");
     const ways: [string, Record<string, string | undefined>, Record<string, unknown> | string | null, { at?: string; named?: string }?][] = [
       ["a live socket outside the state folder", {}, { door: 1 }, { at: elsewhere }],
       ["a relative path to a live socket", {}, { door: 1 }, { at: elsewhere, named: relative(ROOT, elsewhere) }],
       ["its own socket named through a link to the state folder", {}, { door: 1 }, { named: join(linked, "serve.sock") }],
-      ["no preview", { OVIS_PREVIEW: undefined }, { door: 1 }],
-      ["a preview list without fleet", { OVIS_PREVIEW: "fleets" }, { door: 1 }],
-      ["no profile", { OVIS_PROFILE: undefined }, { door: 1 }],
-      ["another profile", { OVIS_PROFILE: "machines" }, { door: 1 }],
+      ["no preview", { PASTIR_PREVIEW: undefined }, { door: 1 }],
+      ["a preview list without fleet", { PASTIR_PREVIEW: "fleets" }, { door: 1 }],
+      ["no profile", { PASTIR_PROFILE: undefined }, { door: 1 }],
+      ["another profile", { PASTIR_PROFILE: "machines" }, { door: 1 }],
       ["no door in its record", {}, {}],
       ["another door", {}, { door: 2 }],
       ["a door with no socket", {}, { door: 1, socket: 7 }],
@@ -1827,11 +1827,11 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
         const env = { ...pc.env, ...change };
         const status = await run("status", env);
         const add = await run("add", env);
-        expect([label, status.out.split("\n")[0], add.err, add.exitCode]).toEqual([label, `down http://127.0.0.1:${pc.port}`, `Ovis is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
+        expect([label, status.out.split("\n")[0], add.err, add.exitCode]).toEqual([label, `down http://127.0.0.1:${pc.port}`, `Pastir is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
         printed(pc, status, add);
       } finally { await pc.stop(); }
       // with both switches the health check goes to the owner socket only: none here, so nothing is asked
-      const both = !("OVIS_PREVIEW" in change) && !("OVIS_PROFILE" in change);
+      const both = !("PASTIR_PREVIEW" in change) && !("PASTIR_PROFILE" in change);
       expect([label, pc.calls]).toEqual([label, !both ? [
         { door: "tcp", call: "GET /api/health", host: `127.0.0.1:${pc.port}`, origin: null },
         { door: "tcp", call: "GET /api/health", host: `127.0.0.1:${pc.port}`, origin: null },
@@ -1844,7 +1844,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
     try {
       const status = await run("status", pc.env);
       const add = await run("add", pc.env);
-      expect([status.out.split("\n")[0], add.err, add.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, `Ovis is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
+      expect([status.out.split("\n")[0], add.err, add.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, `Pastir is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
       printed(pc, status, add);
     } finally { await pc.stop(); }
     expect(pc.calls).toEqual([]);
@@ -1861,7 +1861,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
       pc.settings();
       writeFileSync(join(configDir, ".env"), `PORT=${app.port}\n`);
       const started = await run("start", pc.env);
-      expect([started.exitCode, started.out.includes("already running"), started.err.includes("ovis-server serve")], started.out + started.err).toEqual([1, false, true]);
+      expect([started.exitCode, started.out.includes("already running"), started.err.includes("pastir-server serve")], started.out + started.err).toEqual([1, false, true]);
       expect(existsSync(join(scratch, "state", "server.pid"))).toBe(false);
     } finally { await app.stop(true); await pc.stop(); }
     expect([asked, pc.calls]).toEqual([[], []]);
@@ -1877,7 +1877,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
     try {
       const status = await run("status", pc.env);
       const add = await run("add", pc.env);
-      expect([status.out.split("\n")[0], add.err, add.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, `Ovis is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
+      expect([status.out.split("\n")[0], add.err, add.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, `Pastir is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
       printed(pc, status, add);
     } finally { await pc.stop(); }
     expect(pc.calls).toEqual([]);
@@ -1946,7 +1946,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
       expect(pc.bearers).toContain("socket GET /api/relay/pairings without authorization");
       // control: no profile, so TCP, where the token goes as before
       pc.bearers.length = 0;
-      for (const command of ["add", "pair"]) printed(pc, await run(command, { ...pc.env, OVIS_PROFILE: undefined }));
+      for (const command of ["add", "pair"]) printed(pc, await run(command, { ...pc.env, PASTIR_PROFILE: undefined }));
       expect(pc.bearers).toEqual([
         "tcp GET /api/health without authorization", "tcp GET /api/account/status with authorization",
         "tcp GET /api/health without authorization", "tcp POST /api/devices/pair/start with authorization",
@@ -1954,31 +1954,31 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
     } finally { await pc.stop(); }
   }, 30_000);
 
-  it("finds its own socket when OVIS_STATE_DIR names the state folder through a link", async () => {
+  it("finds its own socket when PASTIR_STATE_DIR names the state folder through a link", async () => {
     const pc = profilePc();
     const linked = join(scratch, "linked-state");
     symlinkSync(pc.state, linked);
     try {
-      const status = await run("status", { ...pc.env, OVIS_STATE_DIR: linked });
+      const status = await run("status", { ...pc.env, PASTIR_STATE_DIR: linked });
       expect(status.out.split("\n")[0], status.err).toBe(`running http://127.0.0.1:${pc.port}`);
     } finally { await pc.stop(); }
     expect(pc.calls.map((call) => `${call.door} ${call.call}`)).toEqual(["socket GET /api/health"]);
   }, 30_000);
 
-  it("names the settings file when its OVIS_STATE_DIR hides the profile named on the command line, and only then", async () => {
+  it("names the settings file when its PASTIR_STATE_DIR hides the profile named on the command line, and only then", async () => {
     const pc = profilePc();
     const other = join(pc.home, "other-state");
     try {
-      pc.settings(`OVIS_STATE_DIR=${other}\n`);
+      pc.settings(`PASTIR_STATE_DIR=${other}\n`);
       const status = await run("status", pc.env);
       const add = await run("add", pc.env);
       const approve = await run("pair", pc.env, { args: ["--approve"] });
-      const wayOut = `${join(configDir, ".env")} sets OVIS_STATE_DIR to ${other}, which wins over ${pc.state}. Run it with that profile's HERDR_PLUGIN_CONFIG_DIR, or set the same OVIS_STATE_DIR in the file.\n`;
-      const stopped = `Ovis is not running at http://127.0.0.1:${pc.port}; start it first\n${wayOut}`;
+      const wayOut = `${join(configDir, ".env")} sets PASTIR_STATE_DIR to ${other}, which wins over ${pc.state}. Run it with that profile's HERDR_PLUGIN_CONFIG_DIR, or set the same PASTIR_STATE_DIR in the file.\n`;
+      const stopped = `Pastir is not running at http://127.0.0.1:${pc.port}; start it first\n${wayOut}`;
       // status's stdout keeps its one line, which install.sh reads
       expect([status.out.split("\n")[0], status.err, add.err, add.exitCode, approve.err, approve.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, wayOut, stopped, 1, stopped, 1]);
       printed(pc, status, add, approve);
-      pc.settings(`OVIS_STATE_DIR=${pc.state}\n`);
+      pc.settings(`PASTIR_STATE_DIR=${pc.state}\n`);
       const same = await run("status", pc.env);
       expect(same.out.split("\n")[0], same.err).toBe(`running http://127.0.0.1:${pc.port}`);
     } finally { await pc.stop(); }
@@ -1993,7 +1993,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
       const status = await run("status", pc.env);
       expect(status.out.split("\n").slice(0, 2), status.err).toEqual([`running http://127.0.0.1:${pc.port}`, "engine: down (herdr is not running for the selected session)"]);
       const add = await run("add", pc.env);
-      expect([add.out, add.exitCode], add.err).toEqual(["This PC is already in an Ovis account (acct_1).\n", 0]);
+      expect([add.out, add.exitCode], add.err).toEqual(["This PC is already in an Pastir account (acct_1).\n", 0]);
       printed(pc, status, add);
     } finally { await pc.stop(); }
     expect(pc.calls.map((call) => `${call.door} ${call.call}`)).toEqual(["socket GET /api/health", "socket GET /api/health", "socket GET /api/account/status"]);
@@ -2002,10 +2002,10 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
   it("does not take that health answer from a TCP port as the app's, with the preview off", async () => {
     const pc = profilePc({ door: 1 }, { tcp: ENGINE_DOWN });
     try {
-      const env = { ...pc.env, OVIS_PREVIEW: undefined };
+      const env = { ...pc.env, PASTIR_PREVIEW: undefined };
       const status = await run("status", env);
       const add = await run("add", env);
-      expect([status.out.split("\n")[0], status.out.includes("engine:"), add.err, add.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, false, `Ovis is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
+      expect([status.out.split("\n")[0], status.out.includes("engine:"), add.err, add.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, false, `Pastir is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
     } finally { await pc.stop(); }
     expect(pc.calls.map((call) => `${call.door} ${call.call}`)).toEqual(["tcp GET /api/health", "tcp GET /api/health"]);
   }, 30_000);
@@ -2017,7 +2017,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
     mkdirSync(join(pc.home, "sub", "deeper"), { recursive: true });
     symlinkSync(join(pc.home, "sub", "deeper"), join(pc.home, "via"));
     try {
-      const status = await run("status", { ...pc.env, OVIS_STATE_DIR: `${join(pc.home, "via")}/../${basename(pc.state)}` });
+      const status = await run("status", { ...pc.env, PASTIR_STATE_DIR: `${join(pc.home, "via")}/../${basename(pc.state)}` });
       expect(status.out.split("\n")[0], status.err).toBe(`running http://127.0.0.1:${pc.port}`);
     } finally { await pc.stop(); }
     expect(pc.calls.map((call) => `${call.door} ${call.call}`)).toEqual(["socket GET /api/health"]);
@@ -2028,7 +2028,7 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
     try {
       const status = await run("status", pc.env);
       const add = await run("add", pc.env);
-      expect([status.out.split("\n")[0], add.err, add.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, `Ovis is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
+      expect([status.out.split("\n")[0], add.err, add.exitCode]).toEqual([`down http://127.0.0.1:${pc.port}`, `Pastir is not running at http://127.0.0.1:${pc.port}; start it first\n`, 1]);
       printed(pc, status, add);
     } finally { await pc.stop(); }
     expect(pc.calls.map((call) => `${call.door} ${call.call}`)).toEqual(["socket GET /api/health", "socket GET /api/health"]);
@@ -2073,13 +2073,13 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
       absent.settings();
       writeFileSync(join(configDir, ".env"), `PORT=${quietPort()}\n`);
       const started = await run("start", { ...absent.env, HERDR_PLUGIN_ROOT: root }, { timeout: 20_000 });
-      expect([started.exitCode, started.err.includes("ovis-server serve"), existsSync(join(scratch, "spawned")), existsSync(join(scratch, "state", "server.pid"))], started.out + started.err).toEqual([1, true, false, false]);
+      expect([started.exitCode, started.err.includes("pastir-server serve"), existsSync(join(scratch, "spawned")), existsSync(join(scratch, "state", "server.pid"))], started.out + started.err).toEqual([1, true, false, false]);
     } finally { await absent.stop(); }
     expect(absent.calls).toEqual([]);
     const running = profilePc();
     try {
       const started = await run("start", { ...running.env, HERDR_PLUGIN_ROOT: root }, { timeout: 20_000 });
-      expect([started.exitCode, started.out.startsWith("Ovis already running at "), existsSync(join(scratch, "spawned"))], started.err).toEqual([0, true, false]);
+      expect([started.exitCode, started.out.startsWith("Pastir already running at "), existsSync(join(scratch, "spawned"))], started.err).toEqual([0, true, false]);
     } finally { await running.stop(); }
   }, 60_000);
 
@@ -2108,12 +2108,12 @@ describe.skipIf(platform() === "win32")("a machine profile, under the fleet prev
       const socket = join(realpathSync(state), "serve.sock");
       mkdirSync(join(state, "serve.lock"));
       writeFileSync(join(state, "serve.lock", "http.json"), JSON.stringify({ port: server.port, hostname: "127.0.0.1", socket, door: 1 }));
-      writeFileSync(join(configDir, ".env"), `PORT=${server.port}\nOVIS_PREVIEW=fleet\nOVIS_PROFILE=machine\n`);
-      const env = { HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: state, OVIS_TOKEN: TOKEN, OVIS_ACCOUNT_SERVICE_URL: "https://account.test" };
+      writeFileSync(join(configDir, ".env"), `PORT=${server.port}\nPASTIR_PREVIEW=fleet\nPASTIR_PROFILE=machine\n`);
+      const env = { HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: state, PASTIR_TOKEN: TOKEN, PASTIR_ACCOUNT_SERVICE_URL: "https://account.test" };
       const status = await run("status", env);
       expect(status.out.split("\n")[0], status.err).toBe(`running http://127.0.0.1:${server.port}`);
       const add = await run("add", env, { args: ["--print"] });
-      expect([add.out, add.exitCode], add.err).toEqual(["Adding this PC needs a terminal: the QR code and the code to type are a key to this PC, so they are never written to a pipe, a file or a log. Run ovis add in a terminal (over ssh, run ssh -t).\n", 1]);
+      expect([add.out, add.exitCode], add.err).toEqual(["Adding this PC needs a terminal: the QR code and the code to type are a key to this PC, so they are never written to a pipe, a file or a log. Run pastir add in a terminal (over ssh, run ssh -t).\n", 1]);
       printed({ socket }, status, add);
       herdr.stop(true);
       rmSync(join(scratch, "herdr.sock"), { force: true });
@@ -2153,7 +2153,7 @@ describe("pair --approve", () => {
     } finally { await server.stop(true); }
   });
 
-  /** `pair --approve` at a real terminal (script), against the Ovis on `port`: what it shows, and what is typed at it. */
+  /** `pair --approve` at a real terminal (script), against the Pastir on `port`: what it shows, and what is typed at it. */
   function atTerminal(port: number, extra: Record<string, string> = {}) {
     const env = launchEnv({ PORT: String(port), ...extra });
     // util-linux takes the command as one string, BSD (macOS) as arguments after the file it records to. Behind cat:
@@ -2297,7 +2297,7 @@ describe("pair --approve", () => {
   }
   const FIRST_ASKED_AT = "2026-11-24T09:41:00.000Z";
   // the command names the time on this PC's clock: UTC here, for the child as for the test
-  const firstAsked = (label: string) => `${label} asks to open this PC (from Ovis account acct_1a2b3c4, asked at 09:41)`;
+  const firstAsked = (label: string) => `${label} asks to open this PC (from Pastir account acct_1a2b3c4, asked at 09:41)`;
 
   it.skipIf(platform() === "win32" || Bun.which("script") === null)("lets a first join in with the six digits its device shows typed at the terminal, naming the device, its account and when it asked, and showing none of the digits", async () => {
     const { server, typed } = firstJoinWaitingPc();
@@ -2331,7 +2331,7 @@ describe("pair --approve", () => {
       // fixed wait: a line counts only a second and a half after its question showed, by the command's own clock
       await Bun.sleep(1_700);
       terminal.type("000000\n");
-      await terminal.shows("That is not the number Pixel shows, so it was not let in. To try again, have Pixel ask again, then run ovis approve again.");
+      await terminal.shows("That is not the number Pixel shows, so it was not let in. To try again, have Pixel ask again, then run pastir approve again.");
       expect(terminal.screen).not.toContain("Pixel is let in");
       expect(typed).toEqual([{ id: "f1", digits: "000000" }]);
     } finally {
@@ -2345,7 +2345,7 @@ describe("pair --approve", () => {
     try {
       const result = await run("pair", { PORT: String(server.port), TZ: "UTC" }, { args: ["--approve"], stdin: "482913\n" });
       expect(result.exitCode, result.err).toBe(1);
-      expect(result.out).toContain(`${firstAsked("Pixel")}. Run ovis approve in a terminal on this PC and type the six digits Pixel shows.\n`);
+      expect(result.out).toContain(`${firstAsked("Pixel")}. Run pastir approve in a terminal on this PC and type the six digits Pixel shows.\n`);
       expect(result.out).toContain("This is not run in a terminal");
       expect(result.out).not.toContain("No device is waiting");
       expect(typed).toEqual([]);
@@ -2411,7 +2411,7 @@ describe("pair's first requests to a server that answered health", () => {
       const result = await run("pair", { PORT: String(pc.server.port) }, { args: ["--approve"], stdin: "", timeout: 10_000, preload: clocked() });
       expect([result.exitCode, result.out], result.err).toEqual([1, ""]);
       expect(pc.limits["/api/relay/pairings"]).toBe("15000");
-      expect(result.err).toBe(`Ovis at http://127.0.0.1:${pc.server.port} did not answer in time; try again\n`);
+      expect(result.err).toBe(`Pastir at http://127.0.0.1:${pc.server.port} did not answer in time; try again\n`);
     } finally { await pc.server.stop(true); }
   }, 20_000);
 
@@ -2419,12 +2419,12 @@ describe("pair's first requests to a server that answered health", () => {
     let made = 0;
     const pc = lateAnswerPc("/api/devices/pair/start", undefined, () => { made++; });
     try {
-      const result = await run("pair", { PORT: String(pc.server.port), OVIS_CLI_NAME: undefined }, { timeout: 10_000, preload: clocked() });
+      const result = await run("pair", { PORT: String(pc.server.port), PASTIR_CLI_NAME: undefined }, { timeout: 10_000, preload: clocked() });
       expect([result.exitCode, result.out], result.err).toEqual([1, ""]);
       expect(pc.limits["/api/devices/pair/start"]).toBe("5000");
       // the PC made a code this never showed: the command says so, and names the run that replaces it
       expect(made).toBe(1);
-      expect(result.err).toContain("run ovis pair again");
+      expect(result.err).toContain("run pastir pair again");
     } finally { await pc.server.stop(true); }
   }, 20_000);
 
@@ -2463,11 +2463,11 @@ describe("pair relay offer", () => {
           expect(request.method).toBe("POST");
           expect(request.headers.get("x-herdr-update")).toBe("1");
           expect(request.headers.get("origin")).toBe(`http://127.0.0.1:${server.port}`);
-          if (phase === "bad-offer") return Response.json({ url: "https://app.ovis.sh/#offer=not-valid" });
+          if (phase === "bad-offer") return Response.json({ url: "https://app.pastir.invalid/#offer=not-valid" });
           validOfferUrl = encodeOffer({
             v: 1, server_id: "0123456789abcdef0123456789abcdef",
-            server_public_key: exportPublicKey(key.publicKey), relay: "wss://relay.ovis.sh", code: "123456",
-          }, "https://app.ovis.sh");
+            server_public_key: exportPublicKey(key.publicKey), relay: "wss://relay.pastir.invalid", code: "123456",
+          }, "https://app.pastir.invalid");
           return Response.json({ url: validOfferUrl, expires_at: "2030-01-01T00:00:00.000Z" });
         }
         return new Response(null, { status: 404 });
@@ -2484,7 +2484,7 @@ describe("pair relay offer", () => {
   it("prints the relay offer URL and QR only while online", async () => {
     const result = await pairWithRelay("online");
     expect(result.exitCode, result.err).toBe(0);
-    expect(result.out).toContain("Ovis relay");
+    expect(result.out).toContain("Pastir relay");
     const printedUrl = result.out.split("\n").find((line) => line.includes("#offer="));
     expect(printedUrl).toBeString();
     const offer = decodeOffer(printedUrl!);
@@ -2499,26 +2499,26 @@ describe("pair relay offer", () => {
     const result = await pairWithRelay("off");
     expect(result.exitCode, result.err).toBe(0);
     expect(result.out).not.toContain("#offer=");
-    expect(result.out.match(/To turn on Ovis relay:/g)).toHaveLength(1);
+    expect(result.out.match(/To turn on Pastir relay:/g)).toHaveLength(1);
     expect(result.offerRequests).toBe(0);
   });
 
   it("prints nothing extra when the relay API is missing", async () => {
     const result = await pairWithRelay("missing");
     expect(result.exitCode, result.err).toBe(0);
-    expect(result.out).not.toContain("Ovis relay");
-    expect(result.out).not.toContain("To turn on Ovis relay:");
+    expect(result.out).not.toContain("Pastir relay");
+    expect(result.out).not.toContain("To turn on Pastir relay:");
     expect(result.offerRequests).toBe(0);
   });
 
   it("reports malformed relay responses without crashing or printing a QR", async () => {
     const status = await pairWithRelay("malformed");
     expect(status.exitCode).toBe(0);
-    expect(status.err).toContain("Could not read Ovis relay pairing:");
+    expect(status.err).toContain("Could not read Pastir relay pairing:");
     expect(status.out).not.toContain("#offer=");
     const offer = await pairWithRelay("bad-offer");
     expect(offer.exitCode).toBe(0);
-    expect(offer.err).toContain("Could not read Ovis relay pairing:");
+    expect(offer.err).toContain("Could not read Pastir relay pairing:");
     expect(offer.out).not.toContain("#offer=");
   });
 });
@@ -2564,7 +2564,7 @@ const spawn = Bun.spawn;
 Bun.spawn = (argv, options) => {
   if (!String(argv[1]).endsWith(${JSON.stringify(releaseScript)})) return spawn(argv, options);
   appendFileSync(${JSON.stringify(notes)}, \`spawn \${process.listenerCount("SIGTERM")} \${process.listenerCount("SIGHUP")}\n\`);
-  appendFileSync(${JSON.stringify(releaseEnv)}, JSON.stringify({ state: options.env.OVIS_STATE_DIR, given: options.env.OVIS_PLUGIN_GIVEN_STATE_DIR }));
+  appendFileSync(${JSON.stringify(releaseEnv)}, JSON.stringify({ state: options.env.PASTIR_STATE_DIR, given: options.env.PASTIR_PLUGIN_GIVEN_STATE_DIR }));
   ${fail ? "throw new Error(\"the release cannot start\");" : "return spawn(argv, options);"}
 };
 process.argv = [process.execPath, ${plugin}, ${JSON.stringify(command)}];
@@ -2573,7 +2573,7 @@ try { await runPlugin(); } catch (error) { appendFileSync(${JSON.stringify(notes
 process.kill(process.pid, "SIGTERM");
 setInterval(() => {}, 1_000);`], {
       cwd: ROOT, stdout: "pipe", stderr: Bun.file(join(scratch, "stderr")), detached: group,
-      env: launchEnv({ HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: given, OVIS_TOKEN: "" }),
+      env: launchEnv({ HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: given, PASTIR_TOKEN: "" }),
     });
     const released = () => existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8")) : 0;
     return {
@@ -2588,8 +2588,8 @@ setInterval(() => {}, 1_000);`], {
     };
   }
 
-  posix("gives the release the environment the settings file made, and the OVIS_STATE_DIR it was run with apart", async () => {
-    using run = handOn("a-later-command", { given: join(scratch, "given-state"), settings: `OVIS_STATE_DIR=${join(scratch, "app-state")}\n` });
+  posix("gives the release the environment the settings file made, and the PASTIR_STATE_DIR it was run with apart", async () => {
+    using run = handOn("a-later-command", { given: join(scratch, "given-state"), settings: `PASTIR_STATE_DIR=${join(scratch, "app-state")}\n` });
     const up = await within(run.child.stdout.getReader().read(), "the release never started");
     expect(new TextDecoder().decode(up.value), run.said()).toBe("up\n");
     expect(run.releaseEnv()).toEqual({ state: join(scratch, "app-state"), given: join(scratch, "given-state") });
@@ -2645,7 +2645,7 @@ describe("a checkout whose packages are not installed", () => {
   async function runIn(copy: string, args: string[], port: number): Promise<{ out: string; err: string; code: number }> {
     const child = Bun.spawn([process.execPath, join("scripts", "plugin.ts"), ...args], {
       cwd: copy, stdin: "ignore", stdout: "pipe", stderr: "pipe",
-      env: launchEnv({ PORT: String(port), HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: copy, HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_TOKEN: "" }),
+      env: launchEnv({ PORT: String(port), HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: copy, HERDR_PLUGIN_CONFIG_DIR: configDir, PASTIR_STATE_DIR: join(scratch, "app-state"), PASTIR_TOKEN: "" }),
     });
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     return { out, err, code };
@@ -2654,7 +2654,7 @@ describe("a checkout whose packages are not installed", () => {
   it("stop and status load and answer", async () => {
     const copy = await withoutPackages();
     const port = quietPort();
-    for (const [command, said] of [["status", `down http://127.0.0.1:${port}\n`], ["stop", "Ovis is not running\n"]] as const) {
+    for (const [command, said] of [["status", `down http://127.0.0.1:${port}\n`], ["stop", "Pastir is not running\n"]] as const) {
       const { out, err, code } = await runIn(copy, [command], port);
       expect({ command, code, first: out.split("\n")[0] + "\n" }, err).toEqual({ command, code: 0, first: said });
     }

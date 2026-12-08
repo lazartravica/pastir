@@ -169,13 +169,13 @@ import { appCounted, closeFromPaneMenu, moreFilesRun, type AppCountingState } fr
 import { useSplitLayout, useSplitRecheck, useSplitState } from "./lib/useSplitView.ts";
 import { linkSelects, useLinkLanding, useMachineGone, useNotificationTargets, useSelectedLayout, useSelectedMachine, useSelectedPane, useSelectionMark, useSelectionState, useSelectPane, useSelectTarget } from "./lib/useSelection.ts";
 import { useAddressBar } from "./lib/useAddressBar.ts";
-import { OvisMark } from "./components/OvisMark.tsx";
+import { PastirMark } from "./components/PastirMark.tsx";
 import { catchTypeAhead } from "./lib/typeAhead.ts";
 import { goalStatusWord, sessionMenuLines, sizeWords, useSessionStats, workedWords } from "./lib/sessionStats.ts";
 import { LazyFilesHost, LazySurface } from "./components/LazySurface.tsx";
 import { FileViewer, FilesDialog, RepoDiffViewer, SettingsDialog, SetupGuide } from "./components/lazySurfaces.ts";
 
-const APP_TITLE = "Ovis";
+const APP_TITLE = "Pastir";
 const KEY_FOCUS_MS = 1000;
 
 function SlotSessions({ slot, machineIds, children }: { slot: SplitSlot; machineIds: readonly string[]; children: ReactNode }) {
@@ -212,7 +212,7 @@ function ConnectionChip({ connected, word, title, quiet }: { connected: boolean;
 function SidebarBrand({ dark }: { dark: boolean }) {
   return (
     <div className="brand sidebar-brand">
-      <img src={dark ? logoDark : logoLight} alt="Ovis" width="68" height="24" />
+      <img src={dark ? logoDark : logoLight} alt="Pastir" width="68" height="24" />
     </div>
   );
 }
@@ -236,7 +236,7 @@ function Brand() {
     <h1 className="brand">
       <img src="/icons/icon-192.png?v=mono1" alt="" width="22" height="22" className="brand-mark" />
       <span className="brand-name">
-        Ovis
+        Pastir
       </span>
     </h1>
   );
@@ -368,7 +368,7 @@ export function App() {
   const setupRow = rowOn && otherDevicePaired !== undefined && rowAlerts !== "wait"
     ? <SetupProgressRow facts={{ workspace: localSnapshot.workspaces.length > 0, phone: otherDevicePaired !== null, alerts: rowAlerts === "done" }} actions={{
       workspace: () => actions.openNewSession(),
-      // Add a connection on the Ovis relay tab, which needs no Tailscale; Tailscale only when picked there
+      // Add a connection on the Pastir relay tab, which needs no Tailscale; Tailscale only when picked there
       phone: () => { askAddConnection("relay"); setSettingsLinkPage("environments"); setSettingsOpen(true); },
       // the guide's alerts step's own call; a browser that refused says why in Settings → Alerts
       alerts: () => { void enableNotifications().then((result) => { if (alertsFailed(result, desktopUpdateBridge() !== null)) { setSettingsLinkPage("alerts"); setSettingsOpen(true); } }); },
@@ -378,7 +378,7 @@ export function App() {
   const pcSettingsShown = settingsOpen && settingsPage === "environments";
   const pcListShown = pcSettingsShown || (wideScreen ? !sidebarCollapsed : drawerOpen);
   const desktopKeyPcs = useDesktopKeyPcs(desktopPcMode, pcListShown, undefined, machines);
-  // a phone's open drawer: the header's toggle is the Ovis mark, and its title the PC and workspace
+  // a phone's open drawer: the header's toggle is the Pastir mark, and its title the PC and workspace
   const drawerHead = !wideScreen && drawerOpen;
 
 
@@ -1007,7 +1007,7 @@ export function App() {
           <main className="terminal-host">
             <div className="terminal-placeholder">
               <div className="terminal-placeholder-inner">
-                <span>{t("Connecting to Ovis…")}</span>
+                <span>{t("Connecting to Pastir…")}</span>
               </div>
             </div>
           </main>
@@ -1088,7 +1088,7 @@ export function App() {
               toggleDrawerByButton(event.timeStamp);
             }}
           >
-            {drawerHead ? <OvisMark width="22" height="22" /> : drawerOpen ? <X /> : <Menu />}
+            {drawerHead ? <PastirMark width="22" height="22" /> : drawerOpen ? <X /> : <Menu />}
           </button>
           {wideScreen && !sidebarCollapsed && settings.sidebarRows !== "two" && <button type="button" className="icon-button new-workspace-button" disabled={viewOnly(selectedMachineId) || selectedMachine?.state !== "connected"} aria-label={t("New workspace")} title={viewOnly(selectedMachineId) ? `${t("New workspace")} · ${t("View only")}` : t("New workspace")} onClick={() => { actions.counted?.("new_workspace", "button"); actions.openNewSession(); }}>
             <Plus aria-hidden="true" />
@@ -1280,7 +1280,7 @@ export function App() {
         {health !== null && <UnconfirmedPcNotices enabled={machineSessions.peek("local")?.socket?.accountOpensAll() === true}
           onSignInAgain={hostedSignIn?.signInAgain} />}
         {/* The PC's pending-redemptions stream owns the list; a decline response can arrive after a newer event. */}
-        <PendingKeys pending={ownWindow ? [] : pendingKeys} onDecline={(id) => { void declinePendingKey(id).catch((error: unknown) => console.warn("Ovis: the device was not declined", error instanceof Error ? error.name : error)); }} />
+        <PendingKeys pending={ownWindow ? [] : pendingKeys} onDecline={(id) => { void declinePendingKey(id).catch((error: unknown) => console.warn("Pastir: the device was not declined", error instanceof Error ? error.name : error)); }} />
         {removedNotices.length > 0 && <DeviceRemovedNotice events={removedNotices} onDismiss={dismissRemovedNotice} />}
         {setupGuide.guide === null && <FirstStartHints active={locked === false} />}
         {setupGuide.guide !== null && <MachineContext.Provider value="local"><LazySurface mode="page" hidden={setupGuide.paused} onClose={setupGuide.close} resetKey={setupGuide.guide.step}><SetupGuide auth={auth} security={security} opensAll={machineSessions.peek("local")?.socket?.accountOpensAll() === true} onEnableAlerts={enableNotifications} settingsOpen={settingsOpen} pushOn={pushOn} sharedSettingsKnown={sharedSettingsKnown} notifications={notifications} hidden={setupGuide.paused} state={setupGuide.guide} dispatch={setupGuide.dispatch} onClose={setupGuide.close} onOpenSettings={(page) => { setSettingsLinkPage(page); setSettingsOpen(true); }}

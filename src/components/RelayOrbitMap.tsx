@@ -75,9 +75,9 @@ export function createDeviceListStore(): DeviceListStore {
 /**
  * Set while the devices last read on this device left the map nothing to draw: a PC that had devices once, or has its
  * relay on, and lists none now. Its place is then not kept before the next read, so it is not shown and taken back on
- * every visit. A key of its own, never in ovis:settings (docs/development.md, Stored-format changes).
+ * every visit. A key of its own, never in pastir:settings (docs/development.md, Stored-format changes).
  */
-export const ORBIT_EMPTY_KEY = "ovis:connection-map-empty";
+export const ORBIT_EMPTY_KEY = "pastir:connection-map-empty";
 
 function lastReadEmpty(): boolean {
   try { return window.localStorage.getItem(ORBIT_EMPTY_KEY) !== null; } catch { return false; }
@@ -215,7 +215,7 @@ function StageFailed() {
   const t = useT();
   return (
     <div className="relay-orbit-stage is-failed" role="alert">
-      <p className="settings-hint">{t("Ovis could not load. Check your connection, then try again.")}</p>
+      <p className="settings-hint">{t("Pastir could not load. Check your connection, then try again.")}</p>
       <button type="button" className="btn" onClick={() => window.location.reload()}>{t("Reload app")}</button>
     </div>
   );
@@ -279,7 +279,7 @@ function OrbitRow({ selectedTarget, onSelectTarget, onShowList, nothingPaired: _
   return (
     <SettingsGroup section="connection-map">
       {/* a chunk that did not come is not asked for again (lazyChunk): the row says so and offers the way out */}
-      <SettingsRow label={t("Connection map")} description={map === "failed" ? t("Ovis could not load. Check your connection, then try again.") : undefined} keywords={t("connection map orbit topology network relay direct")}>
+      <SettingsRow label={t("Connection map")} description={map === "failed" ? t("Pastir could not load. Check your connection, then try again.") : undefined} keywords={t("connection map orbit topology network relay direct")}>
         {map === "failed" ? (
           <button type="button" className="btn" onClick={() => window.location.reload()}>{t("Reload app")}</button>
         ) : (

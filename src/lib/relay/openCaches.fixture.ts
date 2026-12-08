@@ -3,20 +3,20 @@
 export function seedOpenCaches(local: Storage, tab: Storage, account: string, pc: string, endpoint: string): void {
   const now = Date.now();
   for (const [key, value] of Object.entries({
-    "ovis:settings": JSON.stringify({ language: "en" }), [`ovis:pc-collapsed:shell-pc-${pc}`]: "1",
-    "ovis-relay-versions": JSON.stringify([[pc, { version: "0.0.1", outdated: true }]]),
-    "ovis-last-pc": pc, "ovis-account-pcs": JSON.stringify({ account, pcs: [{ server_id: pc, name: "obsolete" }] }),
-    "ovis-removed-pcs": JSON.stringify({ [pc]: "hidden" }), [`ovis-new-pc:${pc}`]: String(now - 1),
-    [`ovis:seen-pcs:${account}`]: JSON.stringify({ v: 1, account, pcs: { [endpoint]: { since: 1, last: 2, how: "none" } } }),
-    [`ovis:declined-pc:${account}::${pc}`]: "", [`ovis-account-pc-retry:${pc}`]: JSON.stringify({ at: now, count: 8, pcs: { [pc]: now + 60000 } }),
-    "ovis-pc-check-at": String(now), "ovis-pc-check-returned": `${now} ${now - 1}`, "ovis-pc-check-cursor": "7",
+    "pastir:settings": JSON.stringify({ language: "en" }), [`pastir:pc-collapsed:shell-pc-${pc}`]: "1",
+    "pastir-relay-versions": JSON.stringify([[pc, { version: "0.0.1", outdated: true }]]),
+    "pastir-last-pc": pc, "pastir-account-pcs": JSON.stringify({ account, pcs: [{ server_id: pc, name: "obsolete" }] }),
+    "pastir-removed-pcs": JSON.stringify({ [pc]: "hidden" }), [`pastir-new-pc:${pc}`]: String(now - 1),
+    [`pastir:seen-pcs:${account}`]: JSON.stringify({ v: 1, account, pcs: { [endpoint]: { since: 1, last: 2, how: "none" } } }),
+    [`pastir:declined-pc:${account}::${pc}`]: "", [`pastir-account-pc-retry:${pc}`]: JSON.stringify({ at: now, count: 8, pcs: { [pc]: now + 60000 } }),
+    "pastir-pc-check-at": String(now), "pastir-pc-check-returned": `${now} ${now - 1}`, "pastir-pc-check-cursor": "7",
   })) local.setItem(key, value);
   for (const [key, value] of Object.entries({
-    "ovis-launched-pc": pc, "ovis-launch-account": "1", "ovis-launch-tried": JSON.stringify([pc]),
-    "ovis-launch-join": pc, "ovis-confirmed-pc": pc, "ovis-typed-join": pc, "ovis-typed-code": pc, "ovis-device-only-pc": pc,
-    "ovis-confirmed-sign-in": JSON.stringify({ server_id: pc, sign_in_id: "obsolete" }), "ovis-add-pc-sheet": JSON.stringify({ server_id: pc, mode: "new" }),
-    "ovis-pairing-return": JSON.stringify({ server_id: pc }), [`ovis-unseen-retry:launch-test:${pc}`]: "1", [`ovis-relay-hint:${pc}`]: "wss://relay-eu.ovis.sh",
-    "ovis-relay-versions": JSON.stringify([[pc, { version: "0.0.1", outdated: true }]]),
-    "ovis:relay-skew-reloads": "[]", "ovis:shell-load-reload": "1",
+    "pastir-launched-pc": pc, "pastir-launch-account": "1", "pastir-launch-tried": JSON.stringify([pc]),
+    "pastir-launch-join": pc, "pastir-confirmed-pc": pc, "pastir-typed-join": pc, "pastir-typed-code": pc, "pastir-device-only-pc": pc,
+    "pastir-confirmed-sign-in": JSON.stringify({ server_id: pc, sign_in_id: "obsolete" }), "pastir-add-pc-sheet": JSON.stringify({ server_id: pc, mode: "new" }),
+    "pastir-pairing-return": JSON.stringify({ server_id: pc }), [`pastir-unseen-retry:launch-test:${pc}`]: "1", [`pastir-relay-hint:${pc}`]: "wss://relay-eu.pastir.invalid",
+    "pastir-relay-versions": JSON.stringify([[pc, { version: "0.0.1", outdated: true }]]),
+    "pastir:relay-skew-reloads": "[]", "pastir:shell-load-reload": "1",
   })) tab.setItem(key, value);
 }

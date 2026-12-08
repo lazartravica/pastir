@@ -36,5 +36,5 @@
   skill:dori-mode[0m[38;2;157;165;169m  [u] Turns a coding agent into a "Dori", an always-on messenger agent that takes requests from its [0m  
   scoped-models[0m[38;2;157;165;169m    Enable/disable models for Ctrl+P cycling[0m                                                            
   import[0m[38;2;157;165;169m           Import and resume a session from a JSONL file[0m                                                       
-[0m[38;2;126;136;142m~/.cache/ovis-tmp/chat-draft-guard/scratch[0m
+[0m[38;2;126;136;142m~/.cache/pastir-tmp/chat-draft-guard/scratch[0m
 [0m[38;2;126;136;142m0.0%/0 (auto)                                                                                                   unknown[0m

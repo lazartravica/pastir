@@ -15,8 +15,8 @@ interface WorkerConfig {
 const config = Bun.TOML.parse(readFileSync(join(import.meta.dir, "wrangler.toml"), "utf8")) as WorkerConfig & { env?: Record<string, WorkerConfig> };
 const staging = config.env?.["staging"] ?? {};
 
-test("the staging Worker gets a workers.dev address only, under a name of its own: never relay.ovis.sh", () => {
-  // an environment inherits `routes` unless it names its own, and the top level's is relay.ovis.sh
+test("the staging Worker gets a workers.dev address only, under a name of its own: never relay.pastir.invalid", () => {
+  // an environment inherits `routes` unless it names its own, and the top level's is relay.pastir.invalid
   expect(staging.routes).toEqual([]);
   expect(staging.workers_dev).toBe(true);
   expect(staging.name).toBeString();

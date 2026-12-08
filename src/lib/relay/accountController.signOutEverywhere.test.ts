@@ -9,7 +9,7 @@ import type { ShellDeviceStore } from "./device.ts";
 import { mountRelayShell, type RelayShellMount } from "./shell.tsx";
 import { shellAccountActions } from "../account/hostedSignIn.ts";
 
-const SERVICE = "https://account.ovis.sh";
+const SERVICE = "https://account.pastir.invalid";
 const ACCOUNT = "acct-test";
 
 async function until(holds: () => boolean, what: string): Promise<void> {
@@ -38,7 +38,7 @@ describe("signing out every device from the hosted shell", () => {
 
   async function shell(fake: FakeAccountService, accountStore: ReturnType<typeof memoryAccountStore>, extra: Partial<RelayShellMount> = {}): Promise<void> {
     await mountRelayShell({
-      container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+      container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
       renderApp: () => { throw new Error("the app is not expected here"); },
       createRoot: () => ({ render(element: ReactElement) { rendered.push(element); }, unmount() {} }),
       open: () => Promise.reject(new Error("no connection is expected here")),
@@ -123,7 +123,7 @@ describe("signing out every device from the hosted shell", () => {
     afterEach(() => { Reflect.deleteProperty(globalThis, "Capacitor"); globalThis.fetch = savedFetch; });
     const nativeSignInTo = (fake: FakeAccountService, to: string): Promise<void> => {
       const tokened = Promise.withResolvers<void>();
-      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
+      Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }], nativePromise: async () => ({ idToken: "apple-id-token" }) } });
       globalThis.fetch = Object.assign(async () => { tokened.resolve(); return Response.json({ access_token: fake.issueToken(to), refresh_token: `refresh-${to}`, expires_in: 3600, account: to, provider: "apple" }); }, { preconnect: savedFetch.preconnect });
       return tokened.promise;
     };

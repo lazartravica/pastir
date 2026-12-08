@@ -1,20 +1,20 @@
 /**
  * Preloaded (BUN_OPTIONS) into every command scripts/plugin.test.ts runs, and the Bun processes those start: serving
- * on, connecting to or fetching from a port this PC's own Ovis may be on (REAL_PORTS) throws instead, before anything
- * reaches it, and is written to OVIS_TEST_REAL_PORTS_LOG, which the test checks. A command that would fall back to
+ * on, connecting to or fetching from a port this PC's own Pastir may be on (REAL_PORTS) throws instead, before anything
+ * reaches it, and is written to PASTIR_TEST_REAL_PORTS_LOG, which the test checks. A command that would fall back to
  * DEFAULT_PORT on a path the test did not foresee is stopped there, even when it catches the error.
  */
 import { appendFileSync } from "node:fs";
 
 import { REAL_PORTS } from "./quiet-port.ts";
 
-const log = process.env["OVIS_TEST_REAL_PORTS_LOG"];
+const log = process.env["PASTIR_TEST_REAL_PORTS_LOG"];
 
 function refuse(port: unknown, what: string): void {
   if (!REAL_PORTS.includes(Number(port))) return;
   const said = `${what} port ${String(port)} (pid ${process.pid}: ${process.argv.slice(1).join(" ")})`;
   if (log) appendFileSync(log, `${said}\n`);
-  throw new Error(`test guard: ${said}, where this PC's own Ovis may be`);
+  throw new Error(`test guard: ${said}, where this PC's own Pastir may be`);
 }
 
 const { serve, listen, connect } = Bun;

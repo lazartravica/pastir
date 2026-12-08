@@ -70,7 +70,7 @@ process.stdin.on("data", data => {
 });
 process.stdout.write(Array.from({ length: 400 }, (_, n) => "history " + n + "\\r\\n").join("") + "\\x1b[?1000h\\x1b[?1002h\\x1b[?1006hFIXTURE_READY\\r\\n");
 `);
-    const made = await workspaceCreate({ cwd, label: "ovis-test-question-wheel" });
+    const made = await workspaceCreate({ cwd, label: "pastir-test-question-wheel" });
     workspaces.push(made.workspace.workspace_id);
     const pane = made.root_pane.pane_id;
     const ready = waitOutput(pane, "FIXTURE_READY");
@@ -86,10 +86,10 @@ process.stdout.write(Array.from({ length: 400 }, (_, n) => "history " + n + "\\r
   // Basic's bar across the screen's width: the phone size below then gives the grid another row count than the
   // desktop's, which is how the resize is seen to reach herdr (the scroll metrics carry rows, not columns)
   await context.addInitScript((items) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({
+    localStorage.setItem("pastir:settings", JSON.stringify({
       language: "en", defaultView: "terminal", terminalInputMode: "direct", terminalWheelSpeed: 2, alertsOn: false,
     }));
-    localStorage.setItem("ovis:key-bar", JSON.stringify({ items, custom: null, history: true, controls: true }));
+    localStorage.setItem("pastir:key-bar", JSON.stringify({ items, custom: null, history: true, controls: true }));
   }, KEY_BAR_FULL_ITEMS);
   const page = await context.newPage();
   page.setDefaultTimeout(10000);

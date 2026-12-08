@@ -115,9 +115,9 @@ describe.skipIf(process.platform === "win32")("SSH without connection sharing", 
     chmodSync(join(bin, "ssh-keygen"), 0o755);
     writeFileSync(join(bin, "sftp"), `#!/bin/sh\nprintf 'sftp %s\\n' "$*" >> "$FAKE_DIR/calls"\ncat > /dev/null\n`);
     chmodSync(join(bin, "sftp"), 0o755);
-    const saved = Object.fromEntries(["PATH", "OVIS_SSH", ...FAKE_KEYS].map((key) => [key, process.env[key]]));
+    const saved = Object.fromEntries(["PATH", "PASTIR_SSH", ...FAKE_KEYS].map((key) => [key, process.env[key]]));
     if (onPath) process.env["PATH"] = `${bin}:${saved["PATH"]}`;
-    else process.env["OVIS_SSH"] = join(bin, "ssh");
+    else process.env["PASTIR_SSH"] = join(bin, "ssh");
     Object.assign(process.env, { FAKE_DIR: root, FAKE_BUN: process.execPath }, env);
     const state = join(root, "state");
     const ssh = new SshConnection({ destination: "pc" }, state, undefined, false, false);
@@ -153,7 +153,7 @@ describe.skipIf(process.platform === "win32")("SSH without connection sharing", 
     expect(ssh.connected()).toBe(true);
   });
 
-  it("runs the ssh OVIS_SSH names instead of the one on PATH", async () => {
+  it("runs the ssh PASTIR_SSH names instead of the one on PATH", async () => {
     const { root, ssh, calls, ask } = fixture({}, { onPath: false });
     await ssh.start(ask("unused"));
     expect(await ssh.run("true")).toBe("ran\n");
@@ -163,7 +163,7 @@ describe.skipIf(process.platform === "win32")("SSH without connection sharing", 
     expect(calls().some((line) => line.startsWith(`sftp -S ${join(root, "bin", "ssh")} `))).toBe(true);
   });
 
-  it("adds nothing to a refusal when OVIS_SSH names the ssh, which may be Windows' own", async () => {
+  it("adds nothing to a refusal when PASTIR_SSH names the ssh, which may be Windows' own", async () => {
     const { ssh } = fixture({ FAKE_PASSPHRASE: "secret" }, { onPath: false });
     await expect(ssh.start()).rejects.toThrow(/^pc@pc\.example: Permission denied \(publickey\)\.$/);
   });
@@ -377,7 +377,7 @@ describe.skipIf(process.platform === "win32")("SSH without connection sharing", 
 });
 
 describe("sweeping connection folders an earlier server left", () => {
-  it("removes only this prefix's empty folders older than the limit", async () => withTempDir("ovis-ssh-sweep-", async (root) => {
+  it("removes only this prefix's empty folders older than the limit", async () => withTempDir("pastir-ssh-sweep-", async (root) => {
     const old = (Date.now() - 2 * 60 * 60_000) / 1000;
     for (const name of ["herdr-ssh-old1", "herdr-ssh-old2", "herdr-ssh-busy", "herdr-ssh-new", "other-old"]) mkdirSync(join(root, name));
     writeFileSync(join(root, "herdr-ssh-busy", "askpass"), "");
@@ -458,19 +458,19 @@ describe("which OpenSSH runs", () => {
     expect(sshClient({ platform: "win32", env: programFiles, which, registry: noRegistry, exists: only(plantedSsh) })).toEqual(plain);
   });
 
-  it("is the one OVIS_SSH names, with the sftp and ssh-keygen beside it where they exist", () => {
-    const env = { ...programFiles, OVIS_SSH: String.raw`D:\OpenSSH\ssh.exe` };
+  it("is the one PASTIR_SSH names, with the sftp and ssh-keygen beside it where they exist", () => {
+    const env = { ...programFiles, PASTIR_SSH: String.raw`D:\OpenSSH\ssh.exe` };
     const exists = only(...Object.values(gitClient), String.raw`D:\OpenSSH\sftp.exe`);
     expect(sshClient({ platform: "win32", env, which: () => null, registry: noRegistry, exists }))
       .toEqual({ ssh: String.raw`D:\OpenSSH\ssh.exe`, sftp: String.raw`D:\OpenSSH\sftp.exe`, keygen: "ssh-keygen" });
   });
 
-  it("takes OVIS_SSH in quotes, or as a name on PATH, with that folder's sftp and ssh-keygen", () => {
+  it("takes PASTIR_SSH in quotes, or as a name on PATH, with that folder's sftp and ssh-keygen", () => {
     const dir = String.raw`D:\OpenSSH`;
     const client = { ssh: String.raw`${dir}\ssh.exe`, sftp: String.raw`${dir}\sftp.exe`, keygen: String.raw`${dir}\ssh-keygen.exe` };
     const exists = only(...Object.values(client));
-    expect(sshClient({ platform: "win32", env: { OVIS_SSH: `"${client.ssh}"` }, which: () => null, registry: noRegistry, exists })).toEqual(client);
-    expect(sshClient({ platform: "win32", env: { OVIS_SSH: "ssh.exe" }, which: (name) => name === "ssh.exe" ? client.ssh : null, registry: noRegistry, exists })).toEqual(client);
+    expect(sshClient({ platform: "win32", env: { PASTIR_SSH: `"${client.ssh}"` }, which: () => null, registry: noRegistry, exists })).toEqual(client);
+    expect(sshClient({ platform: "win32", env: { PASTIR_SSH: "ssh.exe" }, which: (name) => name === "ssh.exe" ? client.ssh : null, registry: noRegistry, exists })).toEqual(client);
   });
 
   it("finds a Scoop Git in the account's own profile", () => {

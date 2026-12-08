@@ -6,7 +6,7 @@ import { fc } from "../shared/property.test-helpers.ts";
 import { claudePlanFile } from "./claude-plan.ts";
 
 test("Claude finds the current plan despite large newer records without a plan slug (#1198)", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-claude-plan-property-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-claude-plan-property-"));
   try {
     const folder = join(root, "projects", "-work");
     mkdirSync(folder, { recursive: true });

@@ -1,7 +1,7 @@
 /** A way of Add a connection (ConnectPhoneDialog's tabs). */
 export type AddConnectionTab = "relay" | "tailscale" | "ssh";
 
-export const ADD_CONNECTION_EVENT = "ovis:add-connection";
+export const ADD_CONNECTION_EVENT = "pastir:add-connection";
 
 let asked: AddConnectionTab | null = null;
 

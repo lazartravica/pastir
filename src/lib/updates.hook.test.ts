@@ -41,7 +41,7 @@ describe("the reload line for a PC that runs another release than this page", ()
     for (const [key, value] of kept) opened.window.localStorage.setItem(key, value);
     if (hosted) {
       const meta = opened.window.document.createElement("meta");
-      meta.setAttribute("name", "ovis-shell");
+      meta.setAttribute("name", "pastir-shell");
       meta.setAttribute("content", "relay");
       opened.window.document.head.appendChild(meta);
     }

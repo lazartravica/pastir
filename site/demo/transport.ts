@@ -31,7 +31,7 @@ import panesFixture from "./fixtures/panes.json";
 import terminalFixture from "./fixtures/terminal.json";
 
 // the client reads this to know it is the demo (src/lib/demo.ts)
-Reflect.set(window, "__ovisDemo", true);
+Reflect.set(window, "__pastirDemo", true);
 
 const STREAM_DEMO = new URLSearchParams(location.search).get("streamDemo") === "1";
 const DEMO_RUNTIME_FACTS = new URLSearchParams(location.search).get("demo_runtime") === "both" ? {
@@ -40,7 +40,7 @@ const DEMO_RUNTIME_FACTS = new URLSearchParams(location.search).get("demo_runtim
 } : {};
 const DEMO_SECURITY_AT_LOAD = new URLSearchParams(location.search).get("demo_security") ?? "known";
 const demoSecurity = (): string => {
-  try { return sessionStorage.getItem("ovis:demo-security") ?? DEMO_SECURITY_AT_LOAD; } catch { return DEMO_SECURITY_AT_LOAD; }
+  try { return sessionStorage.getItem("pastir:demo-security") ?? DEMO_SECURITY_AT_LOAD; } catch { return DEMO_SECURITY_AT_LOAD; }
 };
 const DEMO_SECURITY_FACTS: Record<string, SecuritySummary> = {
   known: { token_configured: true, pairing_gate: "closed", bind_scope: "loopback", observed_ingress: "tailscale", public_exposure: "unknown" },
@@ -1189,9 +1189,9 @@ const demoDevices: PairedDevice[] = DEVICE_STATE === "empty" ? [] : DEVICE_STATE
   { id: "c3d9e1f24a5b6078", label: "Chrome (Windows)", role: "drive", kind: "computer", created_at: ago(3 * 24 * 60), last_seen_at: ago(5), current: false },
 ] : DEVICE_STATE === "account" ? [
   { id: "7b4e1f0a9c2d5836", label: "iPhone · Safari", role: "drive", kind: "phone", created_at: ago(24 * 60), last_seen_at: `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`,
-    current: true, via_relay: true, through_account: true, connection: { route: "relay", relay: "wss://relay.ovis.sh", rtt_ms: 31, since: ago(2) } },
+    current: true, via_relay: true, through_account: true, connection: { route: "relay", relay: "wss://relay.pastir.invalid", rtt_ms: 31, since: ago(2) } },
   { id: "5e2d8c1a7f3b9046", label: "Galaxy S25", role: "drive", kind: "phone", created_at: ago(2 * 24 * 60), last_seen_at: `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`,
-    current: false, via_relay: true, through_account: true, connection: { route: "relay", relay: "wss://relay.ovis.sh", rtt_ms: 48, since: ago(6) } },
+    current: false, via_relay: true, through_account: true, connection: { route: "relay", relay: "wss://relay.pastir.invalid", rtt_ms: 48, since: ago(6) } },
 ] : [
   { id: "6f1c2a9d4b7e8503", label: "Pixel 9", role: "drive", kind: "phone", created_at: ago(41 * 24 * 60), last_seen_at: ago(3), current: DEVICE_STATE === "watch" },
   { id: "0b8e7d6c5a493f21", label: "iPad", role: "drive", kind: "phone", created_at: ago(12 * 24 * 60), last_seen_at: ago(26 * 60), current: false },
@@ -1232,8 +1232,8 @@ const NO_PORTAL: PortalStatus = { supported: false, version: null, min_version: 
 
 
 /** Nothing here opens a socket or holds a credential. */
-const DEMO_RELAY = "wss://relay.ovis.sh";
-const DEMO_RELAY_APP = "https://app.ovis.sh";
+const DEMO_RELAY = "wss://relay.pastir.invalid";
+const DEMO_RELAY_APP = "https://app.pastir.invalid";
 const DEMO_RELAY_PUBLIC_KEY = btoa(String.fromCharCode(...Array.from({ length: 32 }, (_, index) => (index * 37 + 11) & 0xff)));
 const DEMO_RELAY_PARAM = new URLSearchParams(location.search).get("demo_relay");
 const DEMO_RELAY_PASS = new URLSearchParams(location.search).get("demo_relay_pass");
@@ -1258,7 +1258,7 @@ const demoRelayStatus = (): RelayStatus => {
   return {
     phase: !demoRelayOnline ? "off" : refused ? "error" : "online",
     relay: DEMO_RELAY, app: DEMO_RELAY_APP, sessions: 0, blocked: null,
-    error: refused ? "The Ovis relay needs an Ovis account." : demoRelayStartError,
+    error: refused ? "The Pastir relay needs an Pastir account." : demoRelayStartError,
     direct: { on: demoRelayDirect, carriers: demoRelayDirect && demoRelayOnline ? ["ws://192.168.0.10:7319"] : [] },
     ...(pass ? { pass } : {}),
   };
@@ -1271,12 +1271,12 @@ function demoRelayOffer(): Response {
 }
 /**
  * The demo opens no public address, so its Portal section stays hidden. A QA script may stage a
- * fictional status (a recovering Portal, say) as JSON in sessionStorage["ovis:demo-portal"]
+ * fictional status (a recovering Portal, say) as JSON in sessionStorage["pastir:demo-portal"]
  * before the app loads; starting and stopping stay refused either way.
  */
 function demoPortal(): PortalStatus {
   try {
-    const staged = window.sessionStorage.getItem("ovis:demo-portal");
+    const staged = window.sessionStorage.getItem("pastir:demo-portal");
     if (staged !== null) return { ...NO_PORTAL, supported: true, ...(JSON.parse(staged) as Partial<PortalStatus>) };
   } catch { }
   return NO_PORTAL;
@@ -1452,7 +1452,7 @@ async function route(url: URL, method: string, init: RequestInit | undefined, in
     if (path === "/api/relay/start" && new URLSearchParams(location.search).get("demo_relay_hold") === "1") {
       await new Promise<void>((done) => { (globalThis as { releaseDemoRelayStart?: () => void }).releaseDemoRelayStart = done; });
     }
-    if (path === "/api/relay/start") { if (new URLSearchParams(location.search).get("demo_relay_fail") === "1") demoRelayStartError = "Could not reach relay.ovis.sh."; else demoRelayOnline = true; }
+    if (path === "/api/relay/start") { if (new URLSearchParams(location.search).get("demo_relay_fail") === "1") demoRelayStartError = "Could not reach relay.pastir.invalid."; else demoRelayOnline = true; }
     else if (path === "/api/relay/stop") demoRelayOnline = false;
     else demoRelayIdentities += 1;
     return noStore(demoRelayStatus());
@@ -1763,7 +1763,7 @@ async function route(url: URL, method: string, init: RequestInit | undefined, in
     const body = await bodyOf(init, input);
     const rawName = typeof body["name"] === "string" && body["name"].trim() !== "" ? body["name"].trim() : "pasted-file.png";
     const safeName = rawName.replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 80) || "pasted-file.txt";
-    return json({ path: `.ovis/${safeName}` });
+    return json({ path: `.pastir/${safeName}` });
   }
   // the demo's agents are recordings, with no session to take a model change: each pill stays display-only, as for a pane without a data path
   if (path === "/api/pane/model") return error("no_model_control", "This pane's agent takes no model change from here", 404);
@@ -2972,13 +2972,13 @@ function finishOpeningTurn(): void {
   conversationChanged(paneId);
   finishDemoTurn(paneId);
 }
-if (Reflect.get(window, "__ovisDemoHoldTurn") === true) Reflect.set(window, "__ovisDemoFinishTurn", finishOpeningTurn);
+if (Reflect.get(window, "__pastirDemoHoldTurn") === true) Reflect.set(window, "__pastirDemoFinishTurn", finishOpeningTurn);
 else if (!STREAM_DEMO) setTimeout(finishOpeningTurn, 4500);
 
 
 for (const pane of snapshot().panes) {
   if (!pane.agent) continue;
-  const key = `ovis:view:${pane.pane_id}`;
+  const key = `pastir:view:${pane.pane_id}`;
   try { if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, "chat"); } catch { }
 }
 

@@ -6,11 +6,11 @@ export const PC_LIST_URL = "/#my-pcs";
 // This tab marker remembers navigation only. It names no PC, key or launch ticket: the tab's first front page is the one
 // launch of the tab, whichever way (a saved pairing, the account key, a join) would open the PC.
 export function firstTabVisit(): boolean {
-  try { return !shellRoute().visited && sessionStorage.getItem("ovis-launched") === null; } catch { return false; }
+  try { return !shellRoute().visited && sessionStorage.getItem("pastir-launched") === null; } catch { return false; }
 }
 export function markTabVisited(): void {
   if (!shellRoute().visited) setShellRoute({ visited: true });
-  try { sessionStorage.setItem("ovis-launched", "1"); } catch { /* this entry still remembers the visit */ }
+  try { sessionStorage.setItem("pastir-launched", "1"); } catch { /* this entry still remembers the visit */ }
 }
 
 /** The command that brought the browser to this history entry, not a list of PCs or a credential.
@@ -29,12 +29,12 @@ export interface ShellRoute {
 }
 
 export function shellRoute(): ShellRoute {
-  return window.history.state?.ovisRoute ?? {};
+  return window.history.state?.pastirRoute ?? {};
 }
 
 export function setShellRoute(change: Partial<{ [K in keyof ShellRoute]: ShellRoute[K] | undefined }>): void {
   const route = { ...shellRoute(), ...change };
-  window.history.replaceState({ ...window.history.state, ovisRoute: route }, "");
+  window.history.replaceState({ ...window.history.state, pastirRoute: route }, "");
 }
 
 type Launch = { readonly launchedPc: string } | { readonly resume: true };
@@ -74,11 +74,11 @@ export function goToShell(path: string, replace: boolean): void {
   const url = new URL(path, window.location.href);
   const oldURL = window.location.href;
   const sameDocument = url.pathname === window.location.pathname && url.search === window.location.search && url.hash !== "";
-  const next = { ovisRoute: shellRoute() };
+  const next = { pastirRoute: shellRoute() };
   if (replace) window.history.replaceState(next, "", url);
   else {
     const fromFront = window.location.pathname === "/" && !window.location.hash;
-    window.history.replaceState({ ...window.history.state, ovisRoute: { visited: true } }, "", fromFront ? PC_LIST_URL : undefined);
+    window.history.replaceState({ ...window.history.state, pastirRoute: { visited: true } }, "", fromFront ? PC_LIST_URL : undefined);
     window.history.pushState(next, "", url);
   }
   if (sameDocument) window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: url.href }));

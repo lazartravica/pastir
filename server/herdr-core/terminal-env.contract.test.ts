@@ -8,21 +8,21 @@ import { coreDestination } from "../runtime-move-service.ts";
 import { startRuntime } from "./runtime.ts";
 
 /**
- * Terminals Ovis starts on a real hc whose core an agent's shell started first (herdr-core#86):
+ * Terminals Pastir starts on a real hc whose core an agent's shell started first (herdr-core#86):
  * colour off there, and none of the tokens the user's profile exports.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 const TEST_MS = 60_000;
 
-describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on a core an agent's shell started", () => {
+describe.skipIf(!bin || process.platform === "win32")("terminals Pastir starts on a core an agent's shell started", () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "te-")));
   let env: Record<string, string> = {};
   /** the core and holder the agent's `hc run` started, read right after it */
   let pids: number[] = [];
-  const saved = Object.fromEntries(["OVIS_HC_ENV", "OVIS_HC_BIN", "OVIS_RUNTIME", "HERDR_SOCKET"].map((name) => [name, process.env[name]]));
+  const saved = Object.fromEntries(["PASTIR_HC_ENV", "PASTIR_HC_BIN", "PASTIR_RUNTIME", "HERDR_SOCKET"].map((name) => [name, process.env[name]]));
 
   beforeAll(async () => {
-    for (const sub of ["state", "config", "run", "home", "ovis-state"]) mkdirSync(join(root, sub), { mode: 0o700 });
+    for (const sub of ["state", "config", "run", "home", "pastir-state"]) mkdirSync(join(root, sub), { mode: 0o700 });
     writeFileSync(join(root, "home", ".profile"), "export GH_TOKEN=from-profile\n");
     env = isolatedHcEnv(root, { PATH: "/usr/bin:/bin", SHELL: "/bin/sh" });
     const agent = { ...env, TERM: "dumb", COLORTERM: "", NO_COLOR: "1" };
@@ -30,8 +30,8 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
     const started = Bun.spawn([bin!, "run", "--bg", "--json"], { env: agent, stdout: "ignore", stderr: "pipe" });
     expect({ exit: await started.exited, stderr: await new Response(started.stderr).text() }).toMatchObject({ exit: 0 });
     pids = await corePids(bin!, env);
-    process.env["OVIS_HC_ENV"] = JSON.stringify(env);
-    process.env["OVIS_HC_BIN"] = bin!;
+    process.env["PASTIR_HC_ENV"] = JSON.stringify(env);
+    process.env["PASTIR_HC_BIN"] = bin!;
   }, TEST_MS);
 
   afterAll(async () => {
@@ -56,7 +56,7 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
   const expected = { GH_TOKEN: "from-profile", NO_COLOR: "", TERM: "xterm-256color", COLORTERM: "truecolor" };
 
   it("gives the move's panes the user's login environment in colour", async () => {
-    const destination = await coreDestination(join(root, "ovis-state"), "env-move");
+    const destination = await coreDestination(join(root, "pastir-state"), "env-move");
     try {
       const made = await destination.createWorkspace("env-move", join(root, "home"), "moved");
       expect(await paneEnv(made.paneId)).toMatchObject(expected);
@@ -64,8 +64,8 @@ describe.skipIf(!bin || process.platform === "win32")("terminals Ovis starts on 
   }, TEST_MS);
 
   it("gives a workspace a herdr-core server opens the same", async () => {
-    process.env["OVIS_RUNTIME"] = "herdr-core";
-    const adapter = await startRuntime(join(root, "ovis-state"), async () => ({ bin: bin!, version: "0.1.17" }));
+    process.env["PASTIR_RUNTIME"] = "herdr-core";
+    const adapter = await startRuntime(join(root, "pastir-state"), async () => ({ bin: bin!, version: "0.1.17" }));
     if (!adapter) throw new Error("runtime did not start");
     try {
       const made = await workspaceCreate({ cwd: join(root, "home"), label: "served" }, adapter.socketPath);

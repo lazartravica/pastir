@@ -57,7 +57,7 @@ try {
   assert.match((await device.shell("wm size")).toString(), /Physical size: 1080x2400/);
   assert.match((await device.shell("wm density")).toString(), /Physical density: 420/);
   await device.shell("settings put secure show_ime_with_hard_keyboard 1");
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-native-ime" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-native-ime" });
   workspace = created.workspace.workspace_id;
   const pane = created.root_pane.pane_id;
   await paneSendText(pane, `exec ${quote(Bun.which("node")!)} ${quote(script)}\r`);
@@ -67,9 +67,9 @@ try {
   const page = await context.newPage();
   // Lean with the Input line switch the person added, which the run taps to leave the input line
   await page.addInitScript(({ pane, items }) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
-    localStorage.setItem("ovis:key-bar", JSON.stringify({ items, custom: null, history: true, controls: true }));
-    localStorage.setItem(`ovis:view:${pane}`, "terminal");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
+    localStorage.setItem("pastir:key-bar", JSON.stringify({ items, custom: null, history: true, controls: true }));
+    localStorage.setItem(`pastir:view:${pane}`, "terminal");
     (window as any).nativeImeEvents = [];
     for (const type of ["compositionstart", "compositionupdate", "compositionend", "keydown", "input"]) document.addEventListener(type, (event: any) => {
       if (event.target?.tagName === "TEXTAREA") (window as any).nativeImeEvents.push({ type, data: event.data, key: event.key, composing: event.isComposing, value: event.target.value });

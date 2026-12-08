@@ -333,7 +333,7 @@ it("regression: a PC's answer never runs as this app's origin, whatever type and
 
 it("asks a PC for a folder's project icon once, with the bridge's own credential, and only from this app", async () => {
   const search = `?root=${encodeURIComponent("/home/u/my app")}`;
-  const response = await handleMachineRequest(new Request(`http://127.0.0.1/api/machines/pc1/fs/favicon${search}`, { headers: { cookie: "ovis_token=browser-secret" } }), manager);
+  const response = await handleMachineRequest(new Request(`http://127.0.0.1/api/machines/pc1/fs/favicon${search}`, { headers: { cookie: "pastir_token=browser-secret" } }), manager);
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(await response.json()).toEqual({ icon: null });
@@ -359,7 +359,7 @@ it("forwards a repository diff or history read with its query and the bridge's o
   const routes = ["diff/files", "diff/file", "diff/refs", "git/log", "git/branches", "git/show"];
   for (const route of routes) {
     const response = await handleMachineRequest(new Request(`http://127.0.0.1/api/machines/pc1/workspace/${route}${search}`, {
-      headers: { cookie: "ovis_token=browser-secret; ovis_device=device-secret", authorization: "Bearer browser-secret", "x-forwarded-for": "203.0.113.9" },
+      headers: { cookie: "pastir_token=browser-secret; pastir_device=device-secret", authorization: "Bearer browser-secret", "x-forwarded-for": "203.0.113.9" },
     }), manager);
     expect(response.status).toBe(200);
     expect(response.headers.get("set-cookie")).toBeNull();

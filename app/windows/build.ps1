@@ -1,8 +1,8 @@
-# Builds Ovis for Windows into app/windows/build/: Ovis.exe (the direct download) and Ovis.msix (the
+# Builds Pastir for Windows into app/windows/build/: Pastir.exe (the direct download) and Pastir.msix (the
 # Microsoft Store package), on Windows with the .NET SDK and the Windows SDK (a GitHub windows-latest runner
 # has both).
 #
-# The MSIX takes its identity from OVIS_MSIX_NAME, OVIS_MSIX_PUBLISHER and OVIS_MSIX_PUBLISHER_DISPLAY_NAME
+# The MSIX takes its identity from PASTIR_MSIX_NAME, PASTIR_MSIX_PUBLISHER and PASTIR_MSIX_PUBLISHER_DISPLAY_NAME
 # (Partner Center's Product identity page). Without them it gets a local identity, for a test install only.
 param([string]$Version = '0.0.0')
 $ErrorActionPreference = 'Stop'
@@ -51,24 +51,24 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
 }
 foreach ($frame in $frames) { $writer.Write($frame) }
 $writer.Flush()
-[IO.File]::WriteAllBytes((Join-Path $build 'Ovis.ico'), $ico.ToArray())
+[IO.File]::WriteAllBytes((Join-Path $build 'Pastir.ico'), $ico.ToArray())
 
-dotnet build Ovis.csproj -c Release -nologo "-p:Version=$Version"
+dotnet build Pastir.csproj -c Release -nologo "-p:Version=$Version"
 if ($LASTEXITCODE -ne 0) { throw "dotnet build failed (exit $LASTEXITCODE)." }
-Copy-Item 'bin\Release\net48\Ovis.exe' (Join-Path $build 'Ovis.exe')
+Copy-Item 'bin\Release\net48\Pastir.exe' (Join-Path $build 'Pastir.exe')
 
 $layout = Join-Path $build 'msix'
 New-Item -ItemType Directory -Force -Path (Join-Path $layout 'Assets') | Out-Null
-Copy-Item 'bin\Release\net48\Ovis.exe' $layout
+Copy-Item 'bin\Release\net48\Pastir.exe' $layout
 Copy-Item 'NOTICE.txt' $layout
 Save-Png 44 (Join-Path $layout 'Assets\Square44x44Logo.png')
 Save-Png 150 (Join-Path $layout 'Assets\Square150x150Logo.png')
 Save-Png 50 (Join-Path $layout 'Assets\StoreLogo.png')
 $source.Dispose()
 $identity = @{
-    IdentityName = if ($env:OVIS_MSIX_NAME) { $env:OVIS_MSIX_NAME } else { 'Ovis.Local' }
-    Publisher = if ($env:OVIS_MSIX_PUBLISHER) { $env:OVIS_MSIX_PUBLISHER } else { 'CN=Ovis Local' }
-    PublisherDisplayName = if ($env:OVIS_MSIX_PUBLISHER_DISPLAY_NAME) { $env:OVIS_MSIX_PUBLISHER_DISPLAY_NAME } else { 'Ovis' }
+    IdentityName = if ($env:PASTIR_MSIX_NAME) { $env:PASTIR_MSIX_NAME } else { 'Pastir.Local' }
+    Publisher = if ($env:PASTIR_MSIX_PUBLISHER) { $env:PASTIR_MSIX_PUBLISHER } else { 'CN=Pastir Local' }
+    PublisherDisplayName = if ($env:PASTIR_MSIX_PUBLISHER_DISPLAY_NAME) { $env:PASTIR_MSIX_PUBLISHER_DISPLAY_NAME } else { 'Pastir' }
     Version = "$Version.0"
 }
 $manifest = Get-Content -Raw -Encoding UTF8 'AppxManifest.xml'
@@ -79,6 +79,6 @@ if ($manifest -match '\$\w+\$') { throw "AppxManifest.xml still has $($Matches[0
 $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
     Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
 if (-not $makeappx) { throw 'makeappx.exe not found: install the Windows SDK.' }
-& $makeappx.FullName pack /o /d $layout /p (Join-Path $build 'Ovis.msix')
+& $makeappx.FullName pack /o /d $layout /p (Join-Path $build 'Pastir.msix')
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed (exit $LASTEXITCODE)." }
-Write-Host "built $build\Ovis.exe and $build\Ovis.msix ($($identity.IdentityName), $($identity.Publisher), $($identity.Version))"
+Write-Host "built $build\Pastir.exe and $build\Pastir.msix ($($identity.IdentityName), $($identity.Publisher), $($identity.Version))"

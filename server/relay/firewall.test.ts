@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { readFirewall, windowsFirewallScript, type FirewallProbe } from "./firewall.ts";
 
 /** A PC whose commands answer from `answers` (by the command's words) and whose files are `files`; anything else cannot run. */
-function pc(platform: NodeJS.Platform, answers: Record<string, { code: number; stdout: string }>, files: Record<string, string> = {}, program = "/opt/ovis/bun"): FirewallProbe & { ran: string[] } {
+function pc(platform: NodeJS.Platform, answers: Record<string, { code: number; stdout: string }>, files: Record<string, string> = {}, program = "/opt/pastir/bun"): FirewallProbe & { ran: string[] } {
   const ran: string[] = [];
   return {
     platform, program, ran,
@@ -63,7 +63,7 @@ describe("a Mac's firewall", () => {
   });
 
   it("is blocking everything when it blocks all incoming connections, and names the switch that lets them in with this program allowed", async () => {
-    const allow = `sudo ${FW} --add '/opt/ovis/bun' && sudo ${FW} --unblockapp '/opt/ovis/bun'`;
+    const allow = `sudo ${FW} --add '/opt/pastir/bun' && sudo ${FW} --unblockapp '/opt/pastir/bun'`;
     expect(await readFirewall(7319, pc("darwin", { ...on, [`${FW} --getblockall`]: { code: 0, stdout: "Firewall has block all state set to enabled.\n" } })))
       .toEqual({ state: "blocked", port: 7319, command: `sudo ${FW} --setblockall off && ${allow}` });
     expect((await readFirewall(7319, pc("darwin", { [`${FW} --getglobalstate`]: { code: 0, stdout: "Firewall is blocking all non-essential incoming connections. (State = 2)\n" } })))?.command)
@@ -71,24 +71,24 @@ describe("a Mac's firewall", () => {
   });
 
   it("is blocking this program, which it names quoted, and is in no way once it lets the program in", async () => {
-    const program = "/Users/a b/Ovis's/bun";
+    const program = "/Users/a b/Pastir's/bun";
     expect(await readFirewall(7319, pc("darwin", { ...on, [`${FW} --getappblocked ${program}`]: { code: 0, stdout: `Incoming connection to ${program} is blocked.\n` } }, {}, program))).toEqual({
-      state: "blocked", port: 7319, command: `sudo ${FW} --add '/Users/a b/Ovis'\\''s/bun' && sudo ${FW} --unblockapp '/Users/a b/Ovis'\\''s/bun'` });
+      state: "blocked", port: 7319, command: `sudo ${FW} --add '/Users/a b/Pastir'\\''s/bun' && sudo ${FW} --unblockapp '/Users/a b/Pastir'\\''s/bun'` });
     expect(await readFirewall(7319, pc("darwin", { ...on, [`${FW} --getappblocked ${program}`]: { code: 0, stdout: `Incoming connection to ${program} is permitted.\n` } }, {}, program))).toBeNull();
   });
 
   it("may be blocking a program it does not list yet: macOS asks, or lets a signed one in", async () => {
-    expect((await readFirewall(7319, pc("darwin", { ...on, [`${FW} --getappblocked /opt/ovis/bun`]: { code: 0, stdout: "The application is not part of the firewall\n" } })))?.state).toBe("maybe");
+    expect((await readFirewall(7319, pc("darwin", { ...on, [`${FW} --getappblocked /opt/pastir/bun`]: { code: 0, stdout: "The application is not part of the firewall\n" } })))?.state).toBe("maybe");
   });
 });
 
 describe("a Windows PC's firewall", () => {
-  const windows = (stdout: string | null): FirewallProbe => ({ platform: "win32", program: "C:\\Ovis\\bun.exe", run: async () => stdout === null ? null : { code: 0, stdout }, read: () => null, interfaceOf: () => null });
-  const command = "New-NetFirewallRule -DisplayName \"Ovis direct connection\" -Direction Inbound -Protocol TCP -LocalPort 7319 -Action Allow";
+  const windows = (stdout: string | null): FirewallProbe => ({ platform: "win32", program: "C:\\Pastir\\bun.exe", run: async () => stdout === null ? null : { code: 0, stdout }, read: () => null, interfaceOf: () => null });
+  const command = "New-NetFirewallRule -DisplayName \"Pastir direct connection\" -Direction Inbound -Protocol TCP -LocalPort 7319 -Action Allow";
 
   it("says what PowerShell found, with the rule that opens the port, removing this program's block rules first since they win over it", async () => {
     expect(await readFirewall(7319, windows("blocked\r\n"))).toEqual({ state: "blocked", port: 7319,
-      command: `Get-NetFirewallApplicationFilter -Program 'C:\\Ovis\\bun.exe' | Get-NetFirewallRule | Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Block' } | Remove-NetFirewallRule; ${command}` });
+      command: `Get-NetFirewallApplicationFilter -Program 'C:\\Pastir\\bun.exe' | Get-NetFirewallRule | Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Block' } | Remove-NetFirewallRule; ${command}` });
     expect(await readFirewall(7319, windows("maybe\r\n"))).toEqual({ state: "maybe", port: 7319, command });
     expect(await readFirewall(7319, windows("open\r\n"))).toBeNull();
     expect(await readFirewall(7319, windows(null))).toBeNull();

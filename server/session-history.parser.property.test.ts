@@ -6,7 +6,7 @@ import { fc } from "../shared/property.test-helpers.ts";
 import { HEAD_BYTES, listSessions } from "./session-history.ts";
 
 test("Claude tail titles take precedence over the first message independent of hidden history length (#5123)", () => {
-  const home = mkdtempSync(join(tmpdir(), "ovis-claude-title-property-"));
+  const home = mkdtempSync(join(tmpdir(), "pastir-claude-title-property-"));
   try {
     const cwd = "/workspace/project";
     const project = join(home, ".claude", "projects", "-workspace-project");

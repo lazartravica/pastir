@@ -51,7 +51,7 @@ interface RawPickResult {
   rect?: { x?: unknown; y?: unknown; width?: unknown; height?: unknown } | null;
 }
 
-const CLEANUP_KEY = "__ovisBrowserPickCancel";
+const CLEANUP_KEY = "__pastirBrowserPickCancel";
 
 /**
  * Self-contained picker script executed inside PICK_WORLD. Uses inline element styles (no <style>
@@ -69,7 +69,7 @@ export const PICKER_SCRIPT = `(() => {
     // Events inside a child frame never reach this window, so the shield covers them and takes the
     // click; hit-testing looks through it (targetAt) to the element underneath.
     const shield = doc.createElement("div");
-    shield.setAttribute("data-ovis-picker", "shield");
+    shield.setAttribute("data-pastir-picker", "shield");
     shield.style.position = "fixed";
     shield.style.inset = "0";
     shield.style.zIndex = "2147483647";
@@ -79,7 +79,7 @@ export const PICKER_SCRIPT = `(() => {
     shield.style.padding = "0";
 
     const box = doc.createElement("div");
-    box.setAttribute("data-ovis-picker", "box");
+    box.setAttribute("data-pastir-picker", "box");
     box.style.position = "fixed";
     box.style.pointerEvents = "none";
     box.style.zIndex = "2147483647";
@@ -92,7 +92,7 @@ export const PICKER_SCRIPT = `(() => {
     box.style.display = "none";
 
     const pill = doc.createElement("div");
-    pill.setAttribute("data-ovis-picker", "pill");
+    pill.setAttribute("data-pastir-picker", "pill");
     pill.style.position = "fixed";
     pill.style.pointerEvents = "none";
     pill.style.zIndex = "2147483647";
@@ -138,7 +138,7 @@ export const PICKER_SCRIPT = `(() => {
       const el = node;
       if (SKIP_TAGS.has(el.tagName)) return "";
       if (el.isContentEditable || el.getAttribute("aria-hidden") === "true") return "";
-      if (el.hasAttribute("data-ovis-picker")) return "";
+      if (el.hasAttribute("data-pastir-picker")) return "";
       if (rendered && (el.hidden === true || (typeof el.checkVisibility === "function" && !el.checkVisibility()))) return "";
       let out = "";
       for (const child of el.childNodes) {
@@ -179,7 +179,7 @@ export const PICKER_SCRIPT = `(() => {
     }
 
     function pageElement(list) {
-      for (const el of list) if (!el.hasAttribute("data-ovis-picker")) return el;
+      for (const el of list) if (!el.hasAttribute("data-pastir-picker")) return el;
       return null;
     }
 

@@ -22,8 +22,8 @@ afterEach(async () => {
 it("closes a diff's file docked over a file that holds the page count onto that file, not past it (#3095)", async () => {
   const entries: Array<{ key: string; state: unknown }> = [
     { key: "pane", state: null },
-    { key: "page", state: { "ovis:web-panel": { url: "http://localhost:3000/a" } } },
-    { key: "a", state: { "ovis:file-preview": { path: "/r/a.md", machineId: "local", paneId: "p1", presentation: "panel" }, "ovis:web-panel-below": 1 } },
+    { key: "page", state: { "pastir:web-panel": { url: "http://localhost:3000/a" } } },
+    { key: "a", state: { "pastir:file-preview": { path: "/r/a.md", machineId: "local", paneId: "p1", presentation: "panel" }, "pastir:web-panel-below": 1 } },
   ];
   let index = 2;
   const traverseTo = mock((_key: string) => ({ committed: Promise.resolve(undefined) }));
@@ -60,8 +60,8 @@ it("closes a diff over a copy of its entry (a sheet's, after a reload) back past
   };
   const entries: Array<{ key: string; state: unknown }> = [
     { key: "pane", state: null },
-    { key: "diff", state: { "ovis:repo-diff": diff } },
-    { key: "copy", state: { "ovis:repo-diff": diff, "ovis:web-panel-below": 1 } },
+    { key: "diff", state: { "pastir:repo-diff": diff } },
+    { key: "copy", state: { "pastir:repo-diff": diff, "pastir:web-panel-below": 1 } },
   ];
   const traverseTo = mock((_key: string) => ({ committed: Promise.resolve(undefined) }));
   Object.defineProperties(page.window.history, Object.getOwnPropertyDescriptors({ get state() { return entries[2]!.state; }, replaceState: () => {}, pushState: () => {}, back: () => { traverseTo(entries[1]!.key); } }));
@@ -78,7 +78,7 @@ it("closes a diff over a copy of its entry (a sheet's, after a reload) back past
 });
 
 it("keeps Files and the diff open without replacing history when the traversal rejects", async () => {
-  let state: unknown = { "ovis:web-panel": { url: "http://localhost:3000/report" } };
+  let state: unknown = { "pastir:web-panel": { url: "http://localhost:3000/report" } };
   const replaceState = mock((next: unknown) => { state = next; });
   const pushState = mock((next: unknown) => { state = next; });
   const traversal = Promise.withResolvers<unknown>();

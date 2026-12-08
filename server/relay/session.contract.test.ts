@@ -43,7 +43,7 @@ it.each([false, true])("serves health through real protected channels and record
 it("names its relays in AUTH_OK to a phone that offered relay hints", async () => {
   const f = fixture();
   const device = await relayDevice(f);
-  const relays = ["wss://relay-ap.ovis.sh", "wss://relay.ovis.sh"];
+  const relays = ["wss://relay-ap.pastir.invalid", "wss://relay.pastir.invalid"];
   const link = await relayConnection(f, { relayHints: () => relays });
   expect((await link.auth(device, ["relay-hints"])).relays).toEqual(relays);
   expect((await link.welcome).payload.features).toEqual([]);
@@ -52,18 +52,18 @@ it("names its relays in AUTH_OK to a phone that offered relay hints", async () =
 it("admits a phone that requires relay hints from a PC that has them, and refuses it otherwise", async () => {
   const f = fixture();
   const device = await relayDevice(f);
-  const hinting = await relayConnection(f, { relayHints: () => ["wss://relay.ovis.sh"] });
-  expect((await hinting.auth(device, ["relay-hints"], ["relay-hints"])).relays).toEqual(["wss://relay.ovis.sh"]);
+  const hinting = await relayConnection(f, { relayHints: () => ["wss://relay.pastir.invalid"] });
+  expect((await hinting.auth(device, ["relay-hints"], ["relay-hints"])).relays).toEqual(["wss://relay.pastir.invalid"]);
   const plain = await relayConnection(f);
   plain.mux.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0,
-    payload: { protocol: "ovis-mux", versions: [1], features: ["relay-hints"], required_features: ["relay-hints"] } });
+    payload: { protocol: "pastir-mux", versions: [1], features: ["relay-hints"], required_features: ["relay-hints"] } });
   expect(await plain.serverError).toBe("unsupported_extension");
 });
 
 it("names no relays to a phone that did not offer relay hints", async () => {
   const f = fixture();
   const device = await relayDevice(f);
-  const link = await relayConnection(f, { relayHints: () => ["wss://relay-ap.ovis.sh", "wss://relay.ovis.sh"] });
+  const link = await relayConnection(f, { relayHints: () => ["wss://relay-ap.pastir.invalid", "wss://relay.pastir.invalid"] });
   const auth = await link.auth(device);
   expect(auth).not.toHaveProperty("relays");
 });
@@ -319,7 +319,7 @@ it("rejects OPEN before AUTH_OK without invoking the dispatcher", async () => {
 
 it("drops all forged identity headers at the Request boundary", async () => {
   const forged = [
-    ["cookie", "ovis_device=forged"], ["authorization", "Bearer forged"], ["host", "evil.example"],
+    ["cookie", "pastir_device=forged"], ["authorization", "Bearer forged"], ["host", "evil.example"],
     ["origin", "https://evil.example"], ["x-forwarded-host", "evil.example"], ["x-forwarded-for", "127.0.0.1"],
     ["tailscale-user-login", "owner@example.com"], ["accept", "application/json"],
   ] as const;
@@ -334,7 +334,7 @@ it("drops all forged identity headers at the Request boundary", async () => {
 });
 
 it("gives every page the same origin through the relay: the hosted shell's, the iOS app's own copy's or any other", () => {
-  for (const origin of ["https://app.ovis.sh", "capacitor://app.ovis.sh", "capacitor://localhost"]) {
+  for (const origin of ["https://app.pastir.invalid", "capacitor://app.pastir.invalid", "capacitor://localhost"]) {
     const seen = new Request(RELAY_ORIGIN + "/api/health", { headers: relayHeaders([["origin", origin]]) });
     expect([seen.headers.get("origin"), seen.headers.get("sec-fetch-site")]).toEqual([RELAY_ORIGIN, "same-origin"]);
   }
@@ -602,7 +602,7 @@ it("sends WELCOME behind the protected handshake, before HELLO, and still requir
 
   const twice = await relayConnection(f);
   await twice.hello();
-  twice.mux.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0, payload: { protocol: "ovis-mux", versions: [1], features: [], required_features: [] } });
+  twice.mux.sendSession({ type: FrameType.HELLO, flags: 0, stream_id: 0, payload: { protocol: "pastir-mux", versions: [1], features: [], required_features: [] } });
   expect(await bounded(twice.serverError)).toBe("protocol_error");
 });
 

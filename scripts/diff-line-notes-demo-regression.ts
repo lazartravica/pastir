@@ -106,15 +106,15 @@ function noteParts(quote: string): { path: string; machine: string; repository: 
 const pick = ({ path, side, line, kind, text }: ReturnType<typeof noteParts>) => ({ path, side, line, kind, text });
 
 const ringed = (page: Page): Promise<string[]> => page.evaluate(() => [...(document.querySelector(".repo-diff diffs-container")?.shadowRoot?.querySelectorAll<HTMLElement>("[data-line][data-find-active]") ?? [])].map((row) => `${row.dataset["lineType"]} ${row.dataset["line"]}`));
-const stored = (page: Page): Promise<{ quote: string; comment: string; source?: string }[]> => page.evaluate((id) => JSON.parse(localStorage.getItem(`ovis:reply-comments:${id}`) ?? "[]"), PANE);
+const stored = (page: Page): Promise<{ quote: string; comment: string; source?: string }[]> => page.evaluate((id) => JSON.parse(localStorage.getItem(`pastir:reply-comments:${id}`) ?? "[]"), PANE);
 const place = (page: Page): Promise<string> => page.locator(".repo-diff-line-place").innerText();
 const submits = (page: Page): Promise<Submit[]> => page.evaluate(() => (window as unknown as { noteLab: { submits: Submit[] } }).noteLab.submits);
 
 async function setup(browser: Browser, origin: string, phone: boolean, theme: "dark" | "light", language: Language, pane = PANE) {
   const context = await appContext(browser, { viewport: { width: phone ? 390 : 1280, height: phone ? 844 : 800 }, deviceScaleFactor: evidence ? 2 : 1, isMobile: phone, hasTouch: phone, colorScheme: theme, locale: language === "ko" ? "ko-KR" : "en-US" });
   await context.addInitScript(([id, scheme, language]) => {
-    if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language, theme: scheme, palette: "codex" }));
-    localStorage.setItem(`ovis:view:${id}`, "chat");
+    if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language, theme: scheme, palette: "codex" }));
+    localStorage.setItem(`pastir:view:${id}`, "chat");
   }, [pane, theme, language] as const);
   const page = await context.newPage();
   page.setDefaultTimeout(WAIT.timeout);

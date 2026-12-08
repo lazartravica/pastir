@@ -3,7 +3,7 @@ import { createSocket } from "node:dgram";
 import { bounded, deferred } from "./test-helpers.ts";
 import {
   decodeMdnsAnnouncements, decodeMdnsQuestions, DirectMdnsAdvertiser, discoverDirectMdns,
-  encodeMdnsAnnouncement, encodeMdnsQuery, instanceName, isMdnsLanIpv4, mdnsCarriersFor, OVIS_MDNS_SERVICE,
+  encodeMdnsAnnouncement, encodeMdnsQuery, instanceName, isMdnsLanIpv4, mdnsCarriersFor, PASTIR_MDNS_SERVICE,
 } from "./mdns.ts";
 
 const SERVER_ID = "0123456789abcdef0123456789abcdef";
@@ -39,7 +39,7 @@ describe("LAN mDNS direct carrier discovery", () => {
     expect(decodeMdnsAnnouncements(goodbye)).toEqual([]);
 
     const serviceQuery = encodeMdnsQuery();
-    expect(decodeMdnsQuestions(serviceQuery).map((q) => q.name)).toEqual([OVIS_MDNS_SERVICE]);
+    expect(decodeMdnsQuestions(serviceQuery).map((q) => q.name)).toEqual([PASTIR_MDNS_SERVICE]);
     const instanceQuery = encodeMdnsQuery(SERVER_ID);
     expect(decodeMdnsQuestions(instanceQuery).map((q) => q.name)).toEqual([instanceName(SERVER_ID)]);
   });

@@ -2,57 +2,57 @@ import type { LogoutWarning, PaneInfo, SessionSnapshot } from "../../shared/prot
 import { type HcConnection, HcError, type HelloInfo } from "./connection.ts";
 import type { Terminal } from "./hc-api.generated.ts";
 import { AdapterError } from "./errors.ts";
-import { foreignLayout, leaves, neighbour, OVIS_LAYOUT_DOC, type OvisLayout, type PaneDirection, resizeLeaf, setRatio, type SplitDirection, splitLeaf, swapLeaves, type TabLayout } from "./layout-doc.ts";
+import { foreignLayout, leaves, neighbour, PASTIR_LAYOUT_DOC, type PastirLayout, type PaneDirection, resizeLeaf, setRatio, type SplitDirection, splitLeaf, swapLeaves, type TabLayout } from "./layout-doc.ts";
 import { buildSnapshot, type CoreHost, type FirstTurn, type HcTerminal, keptLayout, LAYOUT_DOC, OTHER_WORKSPACE_ID, PANE_NAME_LABEL, SEEN_LABEL, type SessionOf, SPACE_LABEL, statusTimeSupported, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "./snapshot.ts";
 import { labeledWorktree, WORKTREE_LABEL } from "./worktrees.ts";
 import { logoutWarning } from "../../shared/logout-warning.ts";
 
 /**
- * Whether Ovis keeps this core's workspace and tab names and places in labels: only where no Herdr app
+ * Whether Pastir keeps this core's workspace and tab names and places in labels: only where no Herdr app
  * arranges them, its `herdr-app` document never written (or deleted: hc keeps a null value).
  */
 export function ownsLayout(doc: unknown): boolean {
   return doc === null || doc === undefined;
 }
 
-/** What every terminal Ovis starts gets over its environment outside Windows: Ovis's terminal views draw 24-bit colour. */
+/** What every terminal Pastir starts gets over its environment outside Windows: Pastir's terminal views draw 24-bit colour. */
 export const TERMINAL_COLOUR: Readonly<Record<string, string>> = Object.freeze({ TERM: "xterm-256color", COLORTERM: "truecolor" });
 
 /** How far a resize moves a pane's border when the call names no amount: this share of its split. */
 export const RESIZE_STEP = 0.05;
 
-/** A new workspace's or tab's id: `ovis-` and a random UUID, so no two clients make the same one. */
-export const newLayoutId = (): string => `ovis-${crypto.randomUUID()}`;
+/** A new workspace's or tab's id: `pastir-` and a random UUID, so no two clients make the same one. */
+export const newLayoutId = (): string => `pastir-${crypto.randomUUID()}`;
 
-/** Whether this core writes documents, by what its hello names (never its version): Ovis's layout needs `doc.set`. */
+/** Whether this core writes documents, by what its hello names (never its version): Pastir's layout needs `doc.set`. */
 export function layoutCalls(hello: { methods: readonly string[] }): boolean {
   return hello.methods.includes("doc.set");
 }
 
-/** What an edit makes of Ovis's layout: the layout to write, or null and why nothing changes (null where no answer says why). */
-export interface Edited { layout: OvisLayout | null; reason: string | null }
+/** What an edit makes of Pastir's layout: the layout to write, or null and why nothing changes (null where no answer says why). */
+export interface Edited { layout: PastirLayout | null; reason: string | null }
 
 /**
- * One change to Ovis's layout document: read, edit what the snapshot shows (layout-doc.ts
+ * One change to Pastir's layout document: read, edit what the snapshot shows (layout-doc.ts
  * `reconcile`), write back at the version read, read again and redo the edit once if another
  * writer came first. An edit that answers no layout writes nothing. Refused where the Herdr app
  * arranges the core, where hc cannot write a document (its hello names no `doc.set`), and where a
- * newer Ovis wrote it in a schema this one does not know. Answers whether it wrote, with what the
+ * newer Pastir wrote it in a schema this one does not know. Answers whether it wrote, with what the
  * last edit made said besides. It needs only the core's line: a caller that edits the document and
  * starts no shell needs no store.
  */
-export async function editLayout<T extends Edited>(hc: Pick<HcConnection, "call" | "hello">, change: (layout: OvisLayout) => T): Promise<Omit<T, "layout"> & { changed: boolean }> {
-  if (!layoutCalls(await hc.hello())) throw new AdapterError("unsupported", "this herdr-core keeps no documents Ovis can write");
+export async function editLayout<T extends Edited>(hc: Pick<HcConnection, "call" | "hello">, change: (layout: PastirLayout) => T): Promise<Omit<T, "layout"> & { changed: boolean }> {
+  if (!layoutCalls(await hc.hello())) throw new AdapterError("unsupported", "this herdr-core keeps no documents Pastir can write");
   for (let attempt = 0; ; attempt++) {
     // the document before the terminals: a list read after it holds every terminal a writer of that version had
-    const doc = await hc.call("doc.get", { name: OVIS_LAYOUT_DOC });
+    const doc = await hc.call("doc.get", { name: PASTIR_LAYOUT_DOC });
     const [list, app] = await Promise.all([hc.call("terminal.list", {}), hc.call("doc.get", { name: LAYOUT_DOC })]);
     if (!ownsLayout(app.value)) throw new AdapterError("unsupported", "the Herdr app arranges this core's workspaces, tabs and panes");
-    if (foreignLayout(doc.value)) throw new AdapterError("unsupported", "a newer Ovis keeps this core's layout");
+    if (foreignLayout(doc.value)) throw new AdapterError("unsupported", "a newer Pastir keeps this core's layout");
     const { layout, ...made } = change(keptLayout(list.terminals, doc.value));
     if (!layout) return { ...made, changed: false };
     try {
-      await hc.call("doc.set", { name: OVIS_LAYOUT_DOC, value: layout, version: doc.version });
+      await hc.call("doc.set", { name: PASTIR_LAYOUT_DOC, value: layout, version: doc.version });
       return { ...made, changed: true };
     } catch (error) {
       if (error instanceof HcError && error.kind === "conflict" && attempt === 0) continue;
@@ -61,14 +61,14 @@ export async function editLayout<T extends Edited>(hc: Pick<HcConnection, "call"
   }
 }
 
-/** The kept tab holding the pane, in a layout being edited; refused for a pane in a tab Ovis does not lay out (Other terminals, a helper's). */
-function tabHolding(layout: OvisLayout, paneId: string): TabLayout {
+/** The kept tab holding the pane, in a layout being edited; refused for a pane in a tab Pastir does not lay out (Other terminals, a helper's). */
+function tabHolding(layout: PastirLayout, paneId: string): TabLayout {
   for (const workspace of layout.workspaces) for (const tab of workspace.tabs) if (leaves(tab.root).includes(paneId)) return tab;
   throw new AdapterError("unsupported", `pane ${paneId} is in a tab of its own terminal: it has no splits`);
 }
 
 /** A layout with one tab's tree or zoom changed. */
-const withTab = (layout: OvisLayout, tabId: string, change: Partial<TabLayout>): OvisLayout => ({
+const withTab = (layout: PastirLayout, tabId: string, change: Partial<TabLayout>): PastirLayout => ({
   ...layout,
   workspaces: layout.workspaces.map((workspace) => ({ ...workspace, tabs: workspace.tabs.map((tab) => (tab.id === tabId ? { ...tab, ...change } : tab)) })),
 });
@@ -93,7 +93,7 @@ function moveBefore<T extends { id: string }>(items: readonly T[], id: string, a
 }
 
 /** The pane's leaf turned into a split holding it and the new terminal `made`; a zoomed tab shows every pane again, so the new one is in view. */
-export const splitEdit = (paneId: string, made: string, direction: SplitDirection) => (layout: OvisLayout): Edited => {
+export const splitEdit = (paneId: string, made: string, direction: SplitDirection) => (layout: PastirLayout): Edited => {
   const tab = tabHolding(layout, paneId);
   const root = splitLeaf(tab.root, paneId, made, direction);
   return { layout: root && withTab(layout, tab.id, { root, zoomed: null }), reason: null };
@@ -105,7 +105,7 @@ export const splitEdit = (paneId: string, made: string, direction: SplitDirectio
  * (LayoutStore `moveIntoTab`): until then the edit answers `cross_tab` and writes nothing. A zoomed tab
  * shows every pane again, so the moved one is in view.
  */
-export const moveBesideEdit = (paneId: string, tabId: string, targetId: string, split: SplitDirection) => (layout: OvisLayout): Edited => {
+export const moveBesideEdit = (paneId: string, tabId: string, targetId: string, split: SplitDirection) => (layout: PastirLayout): Edited => {
   const tab = layout.workspaces.flatMap((workspace) => workspace.tabs).find((candidate) => candidate.id === tabId);
   if (!tab) throw new AdapterError("unsupported", `tab ${tabId} is a tab of its own terminal: it has no splits`);
   if (!leaves(tab.root).includes(targetId)) throw new AdapterError("pane_not_found", `pane ${targetId} not found in tab ${tab.id}`);
@@ -116,7 +116,7 @@ export const moveBesideEdit = (paneId: string, tabId: string, targetId: string, 
 };
 
 /** Two panes of one tab trading places: `target`, or the pane's neighbour toward `direction`, which the answer names. */
-export const swapEdit = (source: string, target: string | null, direction: PaneDirection | null) => (layout: OvisLayout): Edited & { target: string | null } => {
+export const swapEdit = (source: string, target: string | null, direction: PaneDirection | null) => (layout: PastirLayout): Edited & { target: string | null } => {
   const tab = tabHolding(layout, source);
   const other = direction ? neighbour(tab.root, source, direction) : target;
   if (other === null) return { layout: null, reason: "no_neighbor", target: other };
@@ -126,21 +126,21 @@ export const swapEdit = (source: string, target: string | null, direction: PaneD
 };
 
 /** The ratio of the tab's split at `path` (layout-doc.ts `setRatio`). */
-export const ratioEdit = (tabId: string, path: readonly boolean[], ratio: number) => (layout: OvisLayout): Edited => {
+export const ratioEdit = (tabId: string, path: readonly boolean[], ratio: number) => (layout: PastirLayout): Edited => {
   const tab = layout.workspaces.flatMap((workspace) => workspace.tabs).find((candidate) => candidate.id === tabId);
   const root = tab && setRatio(tab.root, path, ratio);
   return root ? { layout: withTab(layout, tabId, { root }), reason: null } : { layout: null, reason: "split_not_found" };
 };
 
 /** The pane's border toward `direction` moved by `amount` of its split (layout-doc.ts `resizeLeaf`). */
-export const resizeEdit = (paneId: string, direction: PaneDirection, amount: number) => (layout: OvisLayout): Edited => {
+export const resizeEdit = (paneId: string, direction: PaneDirection, amount: number) => (layout: PastirLayout): Edited => {
   const tab = tabHolding(layout, paneId);
   const root = resizeLeaf(tab.root, paneId, direction, amount);
   return root ? { layout: withTab(layout, tab.id, { root }), reason: null } : { layout: null, reason: "unchanged" };
 };
 
 /** The tab shows the pane alone, or every pane again. */
-export const zoomEdit = (paneId: string, mode: "toggle" | "on" | "off") => (layout: OvisLayout): Edited => {
+export const zoomEdit = (paneId: string, mode: "toggle" | "on" | "off") => (layout: PastirLayout): Edited => {
   const tab = tabHolding(layout, paneId);
   if (leaves(tab.root).length < 2) return { layout: null, reason: "single_pane" };
   const on = mode === "toggle" ? tab.zoomed === null : mode === "on";
@@ -150,7 +150,7 @@ export const zoomEdit = (paneId: string, mode: "toggle" | "on" | "off") => (layo
 };
 
 /** The pane's right press goes to its program (the terminal screen's passthrough), or opens the screen's menu again. */
-export const passthroughEdit = (paneId: string, on: boolean) => (layout: OvisLayout): Edited => {
+export const passthroughEdit = (paneId: string, on: boolean) => (layout: PastirLayout): Edited => {
   const tab = tabHolding(layout, paneId);
   const now = tab.passthrough ?? [];
   if (now.includes(paneId) === on) return { layout: null, reason: on ? "already_on" : "already_off" };
@@ -159,7 +159,7 @@ export const passthroughEdit = (paneId: string, on: boolean) => (layout: OvisLay
 };
 
 /** A repository's workspace folds its worktree workspaces in the terminal screen's sidebar, or unfolds them. */
-export const collapseEdit = (workspaceId: string, on: boolean) => (layout: OvisLayout): Edited => {
+export const collapseEdit = (workspaceId: string, on: boolean) => (layout: PastirLayout): Edited => {
   const workspace = layout.workspaces.find((candidate) => candidate.id === workspaceId);
   if (!workspace) return { layout: null, reason: "workspace_not_found" };
   if (Boolean(workspace.collapsed) === on) return { layout: null, reason: on ? "already_collapsed" : "already_expanded" };
@@ -168,7 +168,7 @@ export const collapseEdit = (workspaceId: string, on: boolean) => (layout: OvisL
 };
 
 /** A tab moved to herdr's `insertIndex` in `siblings`, its workspace's tabs as shown; a helper's tab follows its parent's and has no place of its own. */
-export const tabOrderEdit = (workspaceId: string, tabId: string, siblings: readonly string[], insertIndex: unknown) => (layout: OvisLayout): Edited => {
+export const tabOrderEdit = (workspaceId: string, tabId: string, siblings: readonly string[], insertIndex: unknown) => (layout: PastirLayout): Edited => {
   const workspace = layout.workspaces.find((candidate) => candidate.id === workspaceId);
   if (!workspace?.tabs.some((candidate) => candidate.id === tabId)) throw new AdapterError("unsupported", `tab ${tabId} follows the terminal that started it: it has no place of its own`);
   const anchor = anchorOf(siblings, tabId, insertIndex, new Set(workspace.tabs.map((candidate) => candidate.id)));
@@ -176,8 +176,8 @@ export const tabOrderEdit = (workspaceId: string, tabId: string, siblings: reado
 };
 
 /** A workspace moved to herdr's `insertIndex` in `listed`, the workspaces as shown; Other terminals stays last. */
-export const workspaceOrderEdit = (workspaceId: string, listed: readonly string[], insertIndex: unknown) => (layout: OvisLayout): Edited => {
-  if (!layout.workspaces.some((candidate) => candidate.id === workspaceId)) throw new AdapterError("unsupported", `workspace ${workspaceId} holds no tab Ovis places`);
+export const workspaceOrderEdit = (workspaceId: string, listed: readonly string[], insertIndex: unknown) => (layout: PastirLayout): Edited => {
+  if (!layout.workspaces.some((candidate) => candidate.id === workspaceId)) throw new AdapterError("unsupported", `workspace ${workspaceId} holds no tab Pastir places`);
   const anchor = anchorOf(listed, workspaceId, insertIndex, new Set(layout.workspaces.map((candidate) => candidate.id)));
   return { layout: { ...layout, workspaces: moveBefore(layout.workspaces, workspaceId, anchor) }, reason: null };
 };
@@ -200,8 +200,8 @@ export function newShellLabels(place: ShellPlace): Record<string, string> {
     case "other": return place.name ? { [TAB_NAME_LABEL]: place.name } : {};
   }
 }
-/** Who opened a terminal: `user` for one a person opened in Ovis, `agent` for a FAP child. */
-export const OWNER_LABEL = "ovis.owner";
+/** Who opened a terminal: `user` for one a person opened in Pastir, `agent` for a FAP child. */
+export const OWNER_LABEL = "pastir.owner";
 
 /** What a close ends: a pane, a tab's panes, or a workspace's (with the rest of its repository's group when `group`). */
 export type CloseTarget = { pane: string } | { tab: string } | { workspace: string; group: boolean };
@@ -267,7 +267,7 @@ export function moveLabels(place: NewTab | null, tabName: string): Record<string
   return { ...at, [TAB_NAME_LABEL]: tabName };
 }
 
-/** The core as a caller shows it, and whether Ovis keeps its layout (ownsLayout), from one read of the app's document. */
+/** The core as a caller shows it, and whether Pastir keeps its layout (ownsLayout), from one read of the app's document. */
 export interface LayoutView { shown: SessionSnapshot; own: boolean }
 
 /** How a caller reads the core into a snapshot. */
@@ -285,7 +285,7 @@ export interface ReadOptions {
 const lastLogoutWarning = new WeakMap<HelloInfo, LogoutWarning | null>();
 
 /**
- * The core read once into the snapshot a caller shows, with whether Ovis keeps its layout (ownsLayout) from the
+ * The core read once into the snapshot a caller shows, with whether Pastir keeps its layout (ownsLayout) from the
  * same read of the app's document, and the terminals as hc listed them.
  */
 export async function readCore(hc: Pick<HcConnection, "call" | "hello">, read: ReadOptions): Promise<LayoutView & { terminals: Terminal[] }> {
@@ -307,17 +307,17 @@ export async function readCore(hc: Pick<HcConnection, "call" | "hello">, read: R
       return last === undefined ? hello.logoutWarning : last ?? undefined;
     });
   };
-  const [list, app, ovis, hello, warning] = await Promise.all([
+  const [list, app, pastir, hello, warning] = await Promise.all([
     hc.call("terminal.list", read.all ? { all: true } : {}),
     hc.call("doc.get", { name: LAYOUT_DOC }),
-    hc.call("doc.get", { name: OVIS_LAYOUT_DOC }),
+    hc.call("doc.get", { name: PASTIR_LAYOUT_DOC }),
     helloAnswer,
     protection(),
   ]);
   const terminals = read.shown ? read.shown(list.terminals) : list.terminals;
   // MachineScopedConnection also removes times when the remote core is too old.
   const timed = statusTimeSupported(hello.version);
-  const shown = buildSnapshot(timed ? terminals : terminals.map(({ status_ms: _time, ...terminal }) => terminal), app.value, hello.version, read.firstTurn, ovis.value, read.sessionOf, read.host);
+  const shown = buildSnapshot(timed ? terminals : terminals.map(({ status_ms: _time, ...terminal }) => terminal), app.value, hello.version, read.firstTurn, pastir.value, read.sessionOf, read.host);
   return { shown: warning ? { ...shown, logout_warning: warning } : shown, own: ownsLayout(app.value), terminals: list.terminals };
 }
 
@@ -341,15 +341,15 @@ export interface NewShell { cwd?: string; env?: Record<string, string>; labels?:
 type EndResult = { terminal: string; step: "removed" } | { terminal: string; step: "kill" | "rm"; error: unknown };
 
 /**
- * The one writer of Ovis's layout on a core: workspaces and tabs are shells hc starts and labels, names
+ * The one writer of Pastir's layout on a core: workspaces and tabs are shells hc starts and labels, names
  * are labels, and order, splits and zoom are one document (docs/herdr-core-layout.md). Each operation
- * reads the core afresh, so whether Ovis keeps the layout is decided on every call, and throws an
+ * reads the core afresh, so whether Pastir keeps the layout is decided on every call, and throws an
  * AdapterError, in herdr's codes, for what it refuses.
  */
 export class LayoutStore {
   constructor(private readonly hc: Pick<HcConnection, "call" | "hello">, private readonly options: LayoutStoreOptions) {}
 
-  /** The snapshot, for a call that changes the layout Ovis keeps in labels: refused where the Herdr app arranges this core. */
+  /** The snapshot, for a call that changes the layout Pastir keeps in labels: refused where the Herdr app arranges this core. */
   async ownLayout(): Promise<SessionSnapshot> {
     const { shown, own } = await this.options.snapshot();
     if (!own) throw new AdapterError("unsupported", "the Herdr app arranges this core's workspaces, tabs and panes");
@@ -390,7 +390,7 @@ export class LayoutStore {
     const given = { ...await this.options.terminalEnv?.(), ...env };
     const used = Object.keys(given).length > 0 ? given : undefined;
     // a terminal a client starts has had nothing finish yet (herdr-app docs/labels.md); every shell a person opens in
-    // Ovis (a workspace, a tab, a split, a worktree) is theirs (FAP design 5.2, L1): an agent's send there is not_owner
+    // Pastir (a workspace, a tab, a split, a worktree) is theirs (FAP design 5.2, L1): an agent's send there is not_owner
     return (await this.hc.call("terminal.run", { keep: true, labels: { [SEEN_LABEL]: "0", ...labels, [OWNER_LABEL]: "user" }, ...(cwd !== undefined ? { cwd } : {}), ...(used ? { env: used } : {}) })).address;
   }
 
@@ -418,8 +418,8 @@ export class LayoutStore {
     return {};
   }
 
-  /** One change to Ovis's layout document (`editLayout`). */
-  edit<T extends Edited>(change: (layout: OvisLayout) => T): Promise<Omit<T, "layout"> & { changed: boolean }> {
+  /** One change to Pastir's layout document (`editLayout`). */
+  edit<T extends Edited>(change: (layout: PastirLayout) => T): Promise<Omit<T, "layout"> & { changed: boolean }> {
     return editLayout(this.hc, change);
   }
 
@@ -427,7 +427,7 @@ export class LayoutStore {
    * A new workspace: a shell hc starts, labeled with its space and tab as the Herdr app labels its own.
    * The app adopts it there (herdr-app src/window.rs `reconcile`), and until then, or without the app,
    * the snapshot groups it by those labels (snapshot.ts `groups`). Names live in the app's document,
-   * which Ovis never writes: a name given here is a label.
+   * which Pastir never writes: a name given here is a label.
    */
   async createWorkspace({ name, cwd, env, labels }: NewShell & { name?: string }) {
     return this.startShell({ ...newShellLabels({ kind: "workspace", space: this.options.newId(), tab: this.options.newId(), name }), ...labels }, { cwd, env });
@@ -479,7 +479,7 @@ export class LayoutStore {
 
   /**
    * A split: one more shell labeled with the pane's workspace and tab (in `cwd`, else the pane's folder),
-   * then the pane's leaf in Ovis's document turned into a split holding both. hc has no focus to move.
+   * then the pane's leaf in Pastir's document turned into a split holding both. hc has no focus to move.
    * Answers the new pane as the snapshot right after its start showed it.
    */
   async split(paneId: string, direction: SplitDirection, { cwd, labels }: Pick<NewShell, "cwd" | "labels"> = {}): Promise<PaneInfo> {
@@ -489,9 +489,9 @@ export class LayoutStore {
     const held = (await this.options.terminal(paneId)).labels ?? {};
     // only a tab its labels make takes another pane: one in Other terminals, or a helper's under its parent's tab, is one terminal's own
     if (held[SPACE_LABEL] !== pane.workspace_id || held[TAB_LABEL] !== pane.tab_id) throw new AdapterError("unsupported", `pane ${paneId} is in a tab of its own terminal: it does not split`);
-    if (!layoutCalls(await this.hc.hello())) throw new AdapterError("unsupported", "this herdr-core keeps no documents Ovis can write");
+    if (!layoutCalls(await this.hc.hello())) throw new AdapterError("unsupported", "this herdr-core keeps no documents Pastir can write");
     // no shell for a split the document cannot hold
-    if (foreignLayout((await this.hc.call("doc.get", { name: OVIS_LAYOUT_DOC })).value)) throw new AdapterError("unsupported", "a newer Ovis keeps this core's layout");
+    if (foreignLayout((await this.hc.call("doc.get", { name: PASTIR_LAYOUT_DOC })).value)) throw new AdapterError("unsupported", "a newer Pastir keeps this core's layout");
     // the workspace's name as shown, and the tab's own where it has one, stay when the split pane closes
     const workspaceName = shown.workspaces.find((candidate) => candidate.workspace_id === pane.workspace_id)?.label;
     const names = { ...(workspaceName ? { [WORKSPACE_NAME_LABEL]: workspaceName } : {}), ...(held[TAB_NAME_LABEL] ? { [TAB_NAME_LABEL]: held[TAB_NAME_LABEL] } : {}), ...(held[WORKTREE_LABEL] ? { [WORKTREE_LABEL]: held[WORKTREE_LABEL] } : {}) };

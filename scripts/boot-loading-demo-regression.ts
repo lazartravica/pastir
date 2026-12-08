@@ -43,7 +43,7 @@ await withDemoBrowser({ tempPrefix: "herdr-boot-loading-", serve }, async ({ new
     const context = await newContext({ ...item.context, reducedMotion: item.reducedMotion ? "reduce" : "no-preference" });
     try {
       await context.addInitScript((settings) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", ...settings }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", ...settings }));
         const seen = { violations: [] as string[] };
         (window as unknown as { __seen: typeof seen }).__seen = seen;
         document.addEventListener("securitypolicyviolation", (event) => seen.violations.push(`${event.violatedDirective} ${event.blockedURI}`));
@@ -69,7 +69,7 @@ await withDemoBrowser({ tempPrefix: "herdr-boot-loading-", serve }, async ({ new
         const box = node.getBoundingClientRect();
         return getComputedStyle(node).opacity === "1" && box.width > 0 && box.height > 0;
       }, undefined, { timeout: 10_000 });
-      assert.equal((await status.textContent())?.trim(), "Loading Ovis", `${item.name}: the status says what is loading`);
+      assert.equal((await status.textContent())?.trim(), "Loading Pastir", `${item.name}: the status says what is loading`);
       assert.equal(await status.locator(".boot-spinner").getAttribute("aria-hidden"), "true", `${item.name}: the ring is hidden from screen readers`);
       const shown = await page.evaluate(() => {
         const node = document.querySelector("#root > [role='status']")!;

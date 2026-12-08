@@ -56,8 +56,8 @@ export const cmdApprovals: ApprovalAdapter = {
     const write = (name: string, source: string) => writeFileSync(join(mod, name), source, { flag: "wx", mode: 0o600 });
     write("session.ts", `${sessionSource}`);
     write("chat.ts", `${chatSource}`);
-    write("ovis-chat-bridge.ts", `import session from "./session.ts";\nimport chatMod from "./chat.ts";\nexport default cmd => session(cmd, chatMod(cmd, ${JSON.stringify({ ...hook, timeout: CHAT_WAIT_MS })}));\n`);
-    return ["--mod", join(mod, "ovis-chat-bridge.ts"), ...args ?? []];
+    write("pastir-chat-bridge.ts", `import session from "./session.ts";\nimport chatMod from "./chat.ts";\nexport default cmd => session(cmd, chatMod(cmd, ${JSON.stringify({ ...hook, timeout: CHAT_WAIT_MS })}));\n`);
+    return ["--mod", join(mod, "pastir-chat-bridge.ts"), ...args ?? []];
   },
   toCard,
   turn: runTurn,

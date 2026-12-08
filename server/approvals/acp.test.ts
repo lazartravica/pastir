@@ -76,12 +76,12 @@ describe.skipIf(!keeperBuilt)("the prompt routes for an ACP child", () => {
   }
 
   const read = async (acp: AcpCards, paneId: string, readOnly = false) => {
-    const url = new URL(`http://ovis/api/pane/prompt?pane_id=${paneId}`);
+    const url = new URL(`http://pastir/api/pane/prompt?pane_id=${paneId}`);
     const response = await handlePromptRequest(new Request(url), url, { acp, readOnly });
     return (await response!.json()) as PanePromptResponse;
   };
   const answer = async (acp: AcpCards, body: Record<string, unknown>) => {
-    const url = new URL("http://ovis/api/pane/prompt/answer");
+    const url = new URL("http://pastir/api/pane/prompt/answer");
     const response = await handlePromptRequest(new Request(url, { method: "POST", body: JSON.stringify(body) }), url, { acp });
     return { status: response!.status, body: await response!.json() as { error?: { code: string } } };
   };

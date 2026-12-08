@@ -1,5 +1,5 @@
 /**
- * The push relay of the Ovis phone app (docs/native-app.md, "Notifications"). The app's web view
+ * The push relay of the Pastir phone app (docs/native-app.md, "Notifications"). The app's web view
  * gets no Web Push, so this Cloudflare Worker looks to the PC's server/push.ts like one more Web
  * Push service and hands each push to Apple's push service (APNs) or, for Android, to Firebase
  * Cloud Messaging (FCM):
@@ -275,7 +275,7 @@ async function push(request: Request, env: Env, id: string, nowSeconds: number, 
   if (body === null) return status(413);
   if (body.byteLength === 0) return status(400);
   const ciphertext = encodeBase64(body);
-  const payload = JSON.stringify({ aps: { alert: { body: FALLBACK_BODY }, "mutable-content": 1 }, ovis: ciphertext });
+  const payload = JSON.stringify({ aps: { alert: { body: FALLBACK_BODY }, "mutable-content": 1 }, pastir: ciphertext });
   if (new TextEncoder().encode(payload).byteLength > MAX_APNS_BYTES) return status(413);
 
   const endpoint = await env.DB.prepare("SELECT token, vapid_key FROM endpoints WHERE id = ?").bind(id).first<{ token: string; vapid_key: string }>();
@@ -392,7 +392,7 @@ async function fcmTokenGone(response: Response): Promise<boolean> {
 }
 
 /**
- * Sends a push to an FCM token as a data message (FCM HTTP v1) whose "ovis" field is the
+ * Sends a push to an FCM token as a data message (FCM HTTP v1) whose "pastir" field is the
  * ciphertext, standard base64: no notification part, so Android hands it to the app, which
  * decrypts it and shows it. Urgency high is FCM's high priority (it may wake the phone), else
  * normal. A refused access token is fetched again once, as APNs' provider token is signed again.
@@ -405,7 +405,7 @@ async function sendFcm(env: Env, token: string, ciphertext: string, delivery: { 
     return send(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(access.projectId)}/messages:send`, {
       method: "POST",
       headers: { authorization: `Bearer ${access.token}`, "content-type": "application/json" },
-      body: JSON.stringify({ message: { token, data: { ovis: ciphertext }, android } }),
+      body: JSON.stringify({ message: { token, data: { pastir: ciphertext }, android } }),
       signal: AbortSignal.timeout(FCM_TIMEOUT_MS),
     });
   };

@@ -10,7 +10,7 @@ export function agentTabRoom(place: { cardsShown: boolean; webPage: boolean; fil
 
 /**
  * Shows the tab the selected pane's agent just opened in the right panel's place, as T3 Code's browser panel shows the
- * page its agent opens: an agent with no Ovis tools (one typed in a terminal, `ovis browser`) left the person a small
+ * page its agent opens: an agent with no Pastir tools (one typed in a terminal, `pastir browser`) left the person a small
  * card to find. `tabs` is one browser's list (the desktop app's own, or the selected PC's server browser), `pane` the
  * selected pane on that browser's PC, `room` whether that place shows only the cards now. A tab is shown once, when it
  * first appears there: the tabs listed when the list first comes, another pane's, and one that came while a file, a

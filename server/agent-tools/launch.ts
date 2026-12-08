@@ -11,10 +11,10 @@ import { lockSessionResume, resumeSessionId, type ResumeLock } from "../session-
 import type { PaneInfo } from "../../shared/herdr-api.generated.ts";
 
 /**
- * Agents that take the relay from an extension Ovis writes for the launch and adds with `-e <file>`, which loads it for
+ * Agents that take the relay from an extension Pastir writes for the launch and adds with `-e <file>`, which loads it for
  * that run only (as the approval hooks do, server/approvals/extension.ts): it registers the relay as an MCP server of
  * the session (`pi.registerMcpServer`; measured on OmO 5.1.81 / senpi 2026.11.19-5 and pi 1.6.0). Nothing the user
- * set is edited. An agent without the call loads the extension and gets no tool; the shell's `ovis agent` still has
+ * set is edited. An agent without the call loads the extension and gets no tool; the shell's `pastir agent` still has
  * the run's token. The tools are few, so they are declared to the model (`direct`), and `agent_read` with `wait_s` holds a call up
  * to 95 s (server/agent-tools/mcp.ts), longer than either agent's default request timeout; each names it its own way
  * and senpi refuses a field it does not know.
@@ -24,9 +24,9 @@ const EXTENSION_AGENTS: Record<string, object> = {
   pi: { timeout: 100 },
 };
 const extensionSource = (servers: readonly { name: string; command: string; args: readonly string[] }[], fields: object) => [
-  "// Ovis's agent tools for one launch of this agent (server/agent-tools/launch.ts). Written by Ovis; pi reads it again on /new and /reload, so it stays until the run ends.",
+  "// Pastir's agent tools for one launch of this agent (server/agent-tools/launch.ts). Written by Pastir; pi reads it again on /new and /reload, so it stays until the run ends.",
   `const SERVERS = ${JSON.stringify(Object.fromEntries(servers.map(({ name, command, args }) => [name, { type: "stdio", command, args, exposure: "direct", ...fields }])))};`,
-  "export default function ovisAgentTool(pi) {",
+  "export default function pastirAgentTool(pi) {",
   "  if (typeof pi.registerMcpServer !== \"function\") return;",
   "  for (const [name, server] of Object.entries(SERVERS)) pi.registerMcpServer(name, server);",
   "}",
@@ -34,7 +34,7 @@ const extensionSource = (servers: readonly { name: string; command: string; args
 ].join("\n");
 
 let hub: AgentToolHub | null = null;
-export const OVIS_AGENT_LAUNCH_LABEL = "ovis.agent-launch";
+export const PASTIR_AGENT_LAUNCH_LABEL = "pastir.agent-launch";
 export function useAgentToolHub(current: AgentToolHub | null): void { hub = current; }
 /** Whether this PC runs agent tools: only then has it FAP for a device (`/api/fap`, the `fap-events` feature). */
 export function fapRunning(): boolean { return hub !== null; }
@@ -94,9 +94,9 @@ export function personHeldReceipt(pane: string, who: string): object | null {
 export function typeAgentCommand(pane: string, harness: string, text: string, runs: () => Promise<boolean>): Promise<ReturnType<typeof refuse> | null> | null {
   return hub?.typeCommand(pane, harness, text, runs) ?? null;
 }
-/** A person typed into `pane` through Ovis: a FAP terminal child there becomes theirs (G9). Returns what hands it back when nothing they sent reached it. */
+/** A person typed into `pane` through Pastir: a FAP terminal child there becomes theirs (G9). Returns what hands it back when nothing they sent reached it. */
 export function personTypedInto(pane: string): () => void { return hub?.personTyped(pane) ?? (() => {}); }
-/** A person closed `pane` in Ovis: an agent's child there is written as their close (AgentToolHub.personClosed). */
+/** A person closed `pane` in Pastir: an agent's child there is written as their close (AgentToolHub.personClosed). */
 export function personClosedPane(pane: string, who: string): void {
   // the pane is closed already: a record that cannot be written costs the record, never the close's answer
   try { hub?.personClosed(pane, who); }
@@ -106,7 +106,7 @@ export function forgetLocalRun(pane: string, keep?: string): void { if (hcMachin
 export async function markLocalAgentLaunch(pane: string, platform: string): Promise<void> {
   if (platform !== "linux" || pane.includes("/") || hcMachine() !== null || capabilities().attach !== "hc") return;
   // The new process may call before launch is confirmed, even for harnesses that never get a token.
-  await coreConnection().call("terminal.label", { terminal: pane, labels: { [OVIS_AGENT_LAUNCH_LABEL]: "1" } });
+  await coreConnection().call("terminal.label", { terminal: pane, labels: { [PASTIR_AGENT_LAUNCH_LABEL]: "1" } });
   hub?.runs.forgetPaneRun(pane);
 }
 /** `builtIn` issues the desktop app's built-in browser launch (server/agent-launch.ts), asked only when it is the agent's choice; null leaves the tool out. */
@@ -164,7 +164,7 @@ export function npxFound(): boolean {
 }
 
 /**
- * The `ovis-agent` door with the browser calls alone (mcp.ts PaneDoor), for an agent this PC starts with the built-in
+ * The `pastir-agent` door with the browser calls alone (mcp.ts PaneDoor), for an agent this PC starts with the built-in
  * browser while its agent tools give it no door (they are off): its calls are made as the pane it runs in. Null where
  * this PC has no agent tool socket (Windows, a server on another machine of the core).
  */
@@ -172,7 +172,7 @@ export function browserPaneDoor(platform: string): { name: string; command: stri
   // a door whose pane cannot be proved here (Windows, Linux before 6.5) would list calls it can never make
   if (!hub || hcMachine() !== null || !paneProofOffered(platform)) return null;
   const [command, ...args] = projectSafeCommand("agent-mcp");
-  return command ? { name: "ovis-agent", command, args: [...args, "--socket", hub.address, "--pane"] } : null;
+  return command ? { name: "pastir-agent", command, args: [...args, "--socket", hub.address, "--pane"] } : null;
 }
 
 /**

@@ -14,7 +14,7 @@ export const moveLockPath = (herdrSocket: string): string => join(dirname(herdrS
 
 /** The lock cannot be taken safely here: its folder is not this user's own, anybody may write in it, or something else sits at its name. */
 export class MoveLockUnsafe extends Error {}
-export const MOVE_LOCK_UNSAFE = "The folder of this herdr session's socket is not yours, anybody may write in it, or something Ovis did not make sits at runtime-move.sock or runtime-move.lock there, so Ovis cannot lock a move. Fix that on this PC, then try again.";
+export const MOVE_LOCK_UNSAFE = "The folder of this herdr session's socket is not yours, anybody may write in it, or something Pastir did not make sits at runtime-move.sock or runtime-move.lock there, so Pastir cannot lock a move. Fix that on this PC, then try again.";
 
 export type MoveLockStep = "stale" | "bound";
 
@@ -73,7 +73,7 @@ interface KernelLock { held(): boolean; release(): void }
 function takeKernelLock(path: string): KernelLock | null {
   // the calls first, so a library that cannot be loaded leaves no descriptor open
   const calls = flockBinding();
-  if (!calls) throw new MoveLockUnsafe("This PC's C library cannot be loaded to lock a move, so Ovis cannot move this herdr session here.");
+  if (!calls) throw new MoveLockUnsafe("This PC's C library cannot be loaded to lock a move, so Pastir cannot move this herdr session here.");
   // only this user's own regular file, never through a link: anything else there is refused, not an internal error
   let fd: number;
   try { fd = openSync(join(dirname(path), "runtime-move.lock"), constants.O_RDWR | constants.O_CREAT | constants.O_NOFOLLOW | CLOEXEC, 0o600); }
@@ -88,7 +88,7 @@ function takeKernelLock(path: string): KernelLock | null {
   if (!locked) {
     closeSync(fd);
     if (errno === WOULD_BLOCK) return null;
-    throw new MoveLockUnsafe(`This PC could not lock a move on the folder of this herdr session's socket (error ${errno}): its filesystem may not support locks. Ovis cannot move this session here.`);
+    throw new MoveLockUnsafe(`This PC could not lock a move on the folder of this herdr session's socket (error ${errno}): its filesystem may not support locks. Pastir cannot move this session here.`);
   }
   let open = true;
   return { held: () => open, release: () => { if (open) { open = false; closeSync(fd); } } };

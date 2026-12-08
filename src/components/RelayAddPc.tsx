@@ -10,11 +10,11 @@ import { isLoopbackHost, tailnetHost } from "../lib/phone.ts";
 import { serverIdOfPath, serverScopePath } from "../lib/shellMode.ts";
 import { confirmOffline, navigatorOffline } from "../lib/useOffline.ts";
 
-/** The phone app's QR scanner (@capacitor/barcode-scanner, app/package.json) and its SSH screen (Android's OvisSsh). */
+/** The phone app's QR scanner (@capacitor/barcode-scanner, app/package.json) and its SSH screen (Android's PastirSsh). */
 const SCANNER = "CapacitorBarcodeScanner";
 /** The phone app's shell plugin (app/android HerdrShellPlugin): it opens a PC's address, and says whether Tailscale is on. */
 const SHELL = "HerdrShell";
-const SSH = "OvisSsh";
+const SSH = "PastirSsh";
 
 const SSH_TARGET = /^(?:ssh:\/\/)?([^\s@/:]+)@([^\s@/:[\]]+|\[[0-9a-f:.]+\])(?::(\d{1,5}))?\/?$/i;
 
@@ -32,7 +32,7 @@ export function sshTarget(text: string): string | null {
 
 /**
  * Whether this page can hand SSH to the phone app: a PC page (the hosted app's included) never adds an SSH PC itself
- * (OvisSsh answers only the app's own pages), so it asks the app to open its own connect screen with the login filled
+ * (PastirSsh answers only the app's own pages), so it asks the app to open its own connect screen with the login filled
  * in (HerdrShell openSshSetup), where the person adds it. An app without that, and a browser, have no SSH here.
  */
 export function sshHandoff(): boolean {
@@ -46,7 +46,7 @@ export function openSshSetup(target: string): Promise<unknown> {
 
 /**
  * An address typed as people write it: `my-pc.tailnet.ts.net`, `192.168.0.12:7421` or a whole URL. A bare IPv4
- * address gets http (a home network's Ovis has no certificate), any other name https; null for anything else.
+ * address gets http (a home network's Pastir has no certificate), any other name https; null for anything else.
  */
 export function addressOf(text: string): URL | null {
   let value = text.trim();
@@ -84,13 +84,13 @@ export function publicHttp(url: URL): boolean {
   return url.protocol === "http:" && !homeHost(url.hostname);
 }
 
-/** how long the Android app asks an address whether it is Ovis before it gives up (PCStore.ANSWER_SECONDS) */
+/** how long the Android app asks an address whether it is Pastir before it gives up (PCStore.ANSWER_SECONDS) */
 const ANSWER_SECONDS = 20;
 
 /**
  * Why the phone app could not open `url`, from the reason its check gave (`code`, Android's PCStore.check; app/web/shell.js
  * `openFailure` says the same): nothing for a Cancel, otherwise what went wrong and what to do, with Tailscale's own hint
- * for an address that opens only while Tailscale is on. `message`: the app's own words, read only for a not-Ovis answer's
+ * for an address that opens only while Tailscale is on. `message`: the app's own words, read only for a not-Pastir answer's
  * HTTP status, never shown.
  */
 export function openFailureText(t: Translate, url: URL, code: string | undefined, message: string): string {
@@ -98,19 +98,19 @@ export function openFailureText(t: Translate, url: URL, code: string | undefined
   const tailscale = tailnetHost(url.hostname.replace(/^\[|\]$/g, "")) ? ` ${t("This is a Tailscale address, and Tailscale may be off on this phone: turn it on in the Tailscale app.")}` : "";
   switch (code) {
     case "cancelled": return "";
-    case "not-ovis": return t("{host} answered{status}, but it is not Ovis: another web server, or herdr itself, which the app cannot open. Open the address Ovis shows under Settings → PCs & devices on the PC.", { host, status: /^HTTP \d{3}$/.test(message) ? ` (${message})` : "" });
+    case "not-pastir": return t("{host} answered{status}, but it is not Pastir: another web server, or herdr itself, which the app cannot open. Open the address Pastir shows under Settings → PCs & devices on the PC.", { host, status: /^HTTP \d{3}$/.test(message) ? ` (${message})` : "" });
     case "refused": {
-      const said = t("{host} refused the connection: nothing listens there. Ovis has to run on the PC (herdr alone is not enough), and by default it listens only on the PC itself (127.0.0.1). Open the address Ovis shows under Settings → PCs & devices on the PC.", { host });
+      const said = t("{host} refused the connection: nothing listens there. Pastir has to run on the PC (herdr alone is not enough), and by default it listens only on the PC itself (127.0.0.1). Open the address Pastir shows under Settings → PCs & devices on the PC.", { host });
       return isLoopbackHost(url.hostname) ? `${said} ${t("On a phone, localhost and 127.0.0.1 are the phone itself, not your PC.")}` : said;
     }
     case "timeout": return (homeHost(url.hostname)
       ? t("{host} did not answer within {seconds} seconds. The PC may be off, or out of this phone's reach: a home network address does not open over mobile data or another Wi-Fi, and a firewall on the PC can block the port.", { host, seconds: ANSWER_SECONDS })
       : t("Nothing came back from {host} within {seconds} seconds. The server may be down, or this phone's connection (or a VPN on it) may not reach it.", { host, seconds: ANSWER_SECONDS })) + tailscale;
-    case "unknown-host": return t("{name} was not found. Check the name, or open the address Ovis shows under Settings → PCs & devices on the PC.", { name: url.hostname }) + tailscale;
+    case "unknown-host": return t("{name} was not found. Check the name, or open the address Pastir shows under Settings → PCs & devices on the PC.", { name: url.hostname }) + tailscale;
     // Android: no route to the host, or a network that cannot reach it (PCStore.failureKind)
     case "no-answer": return t("This phone has no way to {host} right now: the PC may be off, or this phone's network (mobile data, another Wi-Fi, or a VPN) does not reach it.", { host }) + tailscale;
     // a reason this page does not know, or none: the app's own words are not the person's language, so none of them
-    default: return t("{host} could not be opened. Check the address, and that Ovis runs on that PC.", { host }) + tailscale;
+    default: return t("{host} could not be opened. Check the address, and that Pastir runs on that PC.", { host }) + tailscale;
   }
 }
 
@@ -154,7 +154,7 @@ export function Way({ icon: Icon, title, sub, onClick, action, disabled = false 
   );
 }
 
-/** A PC this device paired, and whether its saved version of Ovis is too old. */
+/** A PC this device paired, and whether its saved version of Pastir is too old. */
 export type SavedPc = { readonly server_id: string; readonly name?: string | undefined; readonly outdated: boolean };
 
 /** Whether the phone app around this page can scan a PC's QR code itself (a browser cannot). */
@@ -170,7 +170,7 @@ export function scanQr(t: Translate, take: (url: URL | null) => void, failed: (c
   // the Android app asks for the camera itself first (HerdrShell camera): the scanner's own refusal is in English alone
   const camera = hasNativeMethod("HerdrShell", "camera") ? callNative<{ granted?: boolean }>("HerdrShell", "camera") : Promise.resolve({ granted: true });
   camera.then((answer) => {
-    if (answer.granted !== true) { failed(new Error(t("Ovis cannot use the camera. Allow it in the phone's Settings, under Apps, Ovis, Permissions."))); return; }
+    if (answer.granted !== true) { failed(new Error(t("Pastir cannot use the camera. Allow it in the phone's Settings, under Apps, Pastir, Permissions."))); return; }
     scan(t, take, failed);
   }, failed);
 }
@@ -185,7 +185,7 @@ export type AddressOpen = ReturnType<typeof useAddressOpen>;
 
 /**
  * The PC the phone app is asked to open, one at a time for the whole connect screen, which owns it (useConnectScreen):
- * `asking` while the app says whether Tailscale is on, `opening` once its open runs (Android checks the address is Ovis
+ * `asking` while the app says whether Tailscale is on, `opening` once its open runs (Android checks the address is Pastir
  * for up to 20 s; iOS opens at once). `view`: the pane it was started from, where a wide screen shows it; a phone shows it
  * in whichever pane is on screen, so it follows the person. A newer attempt, Cancel, its deadline or the connect screen
  * going away replaces it, so what an earlier one answers late opens nothing; a tab or a pane giving way does not.
@@ -290,7 +290,7 @@ export function useAddressOpen(view = "page") {
   /** The app's open of `url`, as attempt `id`, where the app has it, until its deadline; what it ends on is said only while `id` is still the screen's. */
   const openNow = (url: URL, id: number, other: OtherWay | undefined): void => {
     const more = other === undefined ? {} : { other };
-    if (!hasNativeMethod(SHELL, "open")) { setAttempt(null); setOutcome({ view, kind: "error", text: t("This app cannot open a PC by its address. Update the Ovis app.") }); return; }
+    if (!hasNativeMethod(SHELL, "open")) { setAttempt(null); setOutcome({ view, kind: "error", text: t("This app cannot open a PC by its address. Update the Pastir app.") }); return; }
     // fixed wait: an open the app never answers (no cancelOpen to stop it) holds the screen no longer than the app's own check would
     const deadline = setTimeout(() => {
       if (attempt?.id !== id) return;
@@ -313,7 +313,7 @@ export function useAddressOpen(view = "page") {
    * What a scanned or typed address does: a pairing link of this app opens at its PC's page, where the pairing asks
    * first, and so does an account PC's standing QR (its page, with the sign-in fragment or none: signInLink); a pairing
    * link of another origin is refused; a PC's own address opens (a public http one only after a warning): the phone app
-   * checks it is Ovis first (HerdrShell.open, app/web/connect.js), a browser goes there; anything else says so. In the app
+   * checks it is Pastir first (HerdrShell.open, app/web/connect.js), a browser goes there; anything else says so. In the app
    * one opens at a time: while one opens, another tap waits; one still asking about Tailscale gives way to the new one.
    * `askTailscale`: a saved Tailscale PC, which asks the app first whether Tailscale is on. With no network on this
    * device nothing opens, and it says so (offlineOpenText), never why the address did not answer: while the device says
@@ -323,7 +323,7 @@ export function useAddressOpen(view = "page") {
   const take = (url: URL | null, options: { readonly askTailscale?: boolean; readonly other?: OtherWay } = {}): void => {
     if (url === null) { setError(t("That is not an http or https address.")); return; }
     // known without the network: said before an offline device is told to connect
-    if (signInCode(url)) { clearOutcome(); setError(t("That QR code signs a PC in to an Ovis account, and adds no PC here. To finish that sign-in, scan it with the phone's camera app.")); return; }
+    if (signInCode(url)) { clearOutcome(); setError(t("That QR code signs a PC in to an Pastir account, and adds no PC here. To finish that sign-in, scan it with the phone's camera app.")); return; }
     if (navigatorOffline()) {
       void confirmOffline().then((offline) => {
         if (!live.current) return;

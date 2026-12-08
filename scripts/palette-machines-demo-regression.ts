@@ -88,8 +88,8 @@ await withDemoBrowser({ tempPrefix: "herdr-palette-machines-", prefix: "/", afte
       : { viewport: { width: 1280, height: 900 } });
     try {
       await creationContext.addInitScript((paneId) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-        sessionStorage.setItem("ovis:selection", JSON.stringify({ machine_id: "local", pane_id: paneId }));
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+        sessionStorage.setItem("pastir:selection", JSON.stringify({ machine_id: "local", pane_id: paneId }));
       }, panes.api);
       const page = await creationContext.newPage();
       await page.goto(`${baseUrl}?machine=remote&new=workspace&agent=codex&view=chat`);
@@ -166,10 +166,10 @@ await withDemoBrowser({ tempPrefix: "herdr-palette-machines-", prefix: "/", afte
   const context = await newContext({ viewport: { width: 1280, height: 900 } });
   try {
     await context.addInitScript((paneId) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-      localStorage.setItem("ovis:recent-directories:local", JSON.stringify(["/fixture/project"]));
-      for (const id of ["local", "remote", "offline"]) localStorage.setItem(`ovis:pc-collapsed:${id}`, "1");
-      localStorage.setItem("ovis:recent-panes:remote", JSON.stringify([paneId]));
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+      localStorage.setItem("pastir:recent-directories:local", JSON.stringify(["/fixture/project"]));
+      for (const id of ["local", "remote", "offline"]) localStorage.setItem(`pastir:pc-collapsed:${id}`, "1");
+      localStorage.setItem("pastir:recent-panes:remote", JSON.stringify([paneId]));
     }, panes.api);
     const page = await context.newPage(); const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -235,7 +235,7 @@ await withDemoBrowser({ tempPrefix: "herdr-palette-machines-", prefix: "/", afte
     assert.equal(await selectedTab.getAttribute("data-tab-id"), localTabId, "the remote PC deliberately has the same tab ID");
     assert.deepEqual(await page.evaluate(() => (window as any).paletteMachineCalls.closes), [], "a PC switch neither preserves nor submits the previous PC's close confirmation");
     console.log("PASS switching PCs through the palette dismisses an old close confirmation even when tab IDs match");
-    await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("ovis:selection") ?? "{}").machine_id === "remote");
+    await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("pastir:selection") ?? "{}").machine_id === "remote");
     const calls = await page.evaluate(() => (window as any).paletteMachineCalls);
     assert.deepEqual(calls.focus.filter((call: { machine: string }) => call.machine === "remote"), [], "selection leaves the remote PC's herdr focus alone");
     await open();

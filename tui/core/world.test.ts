@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type LayoutNode, OVIS_LAYOUT_DOC, type PaneDirection, place } from "../../server/herdr-core/layout-doc.ts";
+import { type LayoutNode, PASTIR_LAYOUT_DOC, type PaneDirection, place } from "../../server/herdr-core/layout-doc.ts";
 import { coreModel, type HcEvent } from "../../server/herdr-core/core-model.ts";
 import { LAYOUT_DOC, PANE_NAME_LABEL, SPACE_LABEL, TAB_LABEL, TAB_NAME_LABEL, WORKSPACE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import { WORKTREE_LABEL } from "../../server/herdr-core/worktrees.ts";
@@ -241,10 +241,10 @@ describe("the world's reads of the core", () => {
 });
 
 describe("the core's layout documents", () => {
-  it("takes the tree and the zoom from Ovis's own document", () => {
+  it("takes the tree and the zoom from Pastir's own document", () => {
     const { world } = linked([record("t1", "w1", "a"), record("t2", "w1", "a")]);
     const root = down(0.25, leaf("t2"), leaf("t1"));
-    world.notice({ type: "doc", epoch: 1, name: OVIS_LAYOUT_DOC, doc: { value: { schema: 1, workspaces: [{ id: "w1", tabs: [{ id: "a", root, zoomed: "t1" }] }] }, version: 1 } });
+    world.notice({ type: "doc", epoch: 1, name: PASTIR_LAYOUT_DOC, doc: { value: { schema: 1, workspaces: [{ id: "w1", tabs: [{ id: "a", root, zoomed: "t1" }] }] }, version: 1 } });
     expect(world.view().tabs.get("a")).toEqual({ root, zoomed: "t1" });
     expect(world.view().world.workspaces[0]!.tabs[0]!.panes.map((pane) => pane.id)).toEqual(["t2", "t1"]);
   });

@@ -6,7 +6,7 @@ import { withBrowser, withBrowserPage } from "./browser-page.ts";
 import { sheetsSettled } from "./sheets-settled.ts";
 
 async function checkLayout(): Promise<void> {
-  const fixture = mkdtempSync(join(tmpdir(), "ovis-viewer-layout-"));
+  const fixture = mkdtempSync(join(tmpdir(), "pastir-viewer-layout-"));
   const repo = join(import.meta.dir, "..");
   const sharedCss = readFileSync(join(repo, "src/styles.css"), "utf8");
   const viewerCss = readFileSync(process.env["FILE_VIEWER_CSS"] ?? join(repo, "src/components/FileViewer.css"), "utf8");

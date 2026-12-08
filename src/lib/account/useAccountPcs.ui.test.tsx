@@ -84,7 +84,7 @@ afterEach(async () => {
 it("recovers an account PC across offline -> unreachable -> ready on cooled-down refreshes", async () => {
   const source: AccountPcsSource = {
     account: async () => "acct",
-    list: async () => ({ account: "acct", pcs: [{ server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "Desk" }] }),
+    list: async () => ({ account: "acct", pcs: [{ server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "Desk" }] }),
     admit: async () => {},
   };
 
@@ -119,7 +119,7 @@ it("bounds concurrency, coalesces rapid focus refreshes, and rotates excess offl
   const pcs = Array.from({ length: 11 }, (_, index) => ({
     server_id: index.toString(16).padStart(32, "0"),
     server_public_key: "key",
-    relay: "wss://relay-ap.ovis.sh",
+    relay: "wss://relay-ap.pastir.invalid",
     name: `PC ${index}`,
   }));
   const source: AccountPcsSource = {
@@ -170,7 +170,7 @@ it("shares one automatic retry budget across multiple tabs viewing the same PC a
   const pcs = Array.from({ length: 10 }, (_, index) => ({
     server_id: (index + 1).toString(16).padStart(32, "0"),
     server_public_key: "key",
-    relay: "wss://relay-ap.ovis.sh",
+    relay: "wss://relay-ap.pastir.invalid",
     name: `Tab PC ${index}`,
   }));
   const source: AccountPcsSource = {
@@ -205,10 +205,10 @@ it("shares one automatic retry budget across multiple tabs viewing the same PC a
 });
 
 it("reconciles removed PCs out of the queue, discards late results, and checks re-added PCs fresh", async () => {
-  const pc1 = { server_id: "1".repeat(32), server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "PC 1" };
-  const pc2 = { server_id: "2".repeat(32), server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "PC 2" };
-  const pc3 = { server_id: "3".repeat(32), server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "PC 3" };
-  const pc4 = { server_id: "4".repeat(32), server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "PC 4" };
+  const pc1 = { server_id: "1".repeat(32), server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "PC 1" };
+  const pc2 = { server_id: "2".repeat(32), server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "PC 2" };
+  const pc3 = { server_id: "3".repeat(32), server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "PC 3" };
+  const pc4 = { server_id: "4".repeat(32), server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "PC 4" };
   let listed = [pc1, pc2, pc3];
   const source: AccountPcsSource = {
     account: async () => "acct",
@@ -253,7 +253,7 @@ it("reconciles removed PCs out of the queue, discards late results, and checks r
 });
 
 it("rejects delayed or mismatched shared tab updates after a PC is removed and re-added", async () => {
-  const pc = { server_id: OTHER_ID, server_public_key: "key-v1", relay: "wss://relay-ap.ovis.sh", name: "Desk" };
+  const pc = { server_id: OTHER_ID, server_public_key: "key-v1", relay: "wss://relay-ap.pastir.invalid", name: "Desk" };
   let listed = [pc];
   const source: AccountPcsSource = {
     account: async () => "acct",
@@ -282,11 +282,11 @@ it("rejects delayed or mismatched shared tab updates after a PC is removed and r
   // Deliver a delayed older "outdated" result (started before removal/re-add) AND one with a mismatched relay
   const scope = `${OWN_ID}\nacct`;
   await act(async () => {
-    page.window.dispatchEvent(new page.window.CustomEvent("ovis:account-pc-state", {
+    page.window.dispatchEvent(new page.window.CustomEvent("pastir:account-pc-state", {
       detail: { scope, server_id: OTHER_ID, server_public_key: pc.server_public_key, relay: pc.relay, state: "outdated", startedAt: oldStartedAt, at: Date.now() },
     }));
-    page.window.dispatchEvent(new page.window.CustomEvent("ovis:account-pc-state", {
-      detail: { scope, server_id: OTHER_ID, server_public_key: pc.server_public_key, relay: "wss://relay.ovis.sh", state: "outdated", startedAt: Date.now() + 1_000, at: Date.now() + 1_000 },
+    page.window.dispatchEvent(new page.window.CustomEvent("pastir:account-pc-state", {
+      detail: { scope, server_id: OTHER_ID, server_public_key: pc.server_public_key, relay: "wss://relay.pastir.invalid", state: "outdated", startedAt: Date.now() + 1_000, at: Date.now() + 1_000 },
     }));
   });
   await flush();
@@ -298,7 +298,7 @@ it("automatically re-checks deferred PCs once server retry_after_ms elapses with
   const pcs = Array.from({ length: 9 }, (_, index) => ({
     server_id: (index + 1).toString(16).padStart(32, "0"),
     server_public_key: "key",
-    relay: "wss://relay-ap.ovis.sh",
+    relay: "wss://relay-ap.pastir.invalid",
     name: `Online ${index + 1}`,
   }));
   const ninthId = pcs[8]!.server_id;
@@ -340,7 +340,7 @@ it("re-checks outdated PCs after the cooldown so an upgraded PC recovers", async
   const pc = {
     server_id: OTHER_ID,
     server_public_key: "key",
-    relay: "wss://relay-ap.ovis.sh",
+    relay: "wss://relay-ap.pastir.invalid",
     name: "Upgraded PC",
   };
   nextState = "outdated";
@@ -365,7 +365,7 @@ it("re-arms remaining deferred PCs on foreground return when the deferred timer 
   const pcs = Array.from({ length: 17 }, (_, index) => ({
     server_id: (index + 1).toString(16).padStart(32, "0"),
     server_public_key: "key",
-    relay: "wss://relay-ap.ovis.sh",
+    relay: "wss://relay-ap.pastir.invalid",
     name: `Online ${index + 1}`,
   }));
   let budgetCount = 0;
@@ -424,7 +424,7 @@ it("defers Add cleanly when startAccountPc is throttled instead of reporting an 
   const pc = {
     server_id: OTHER_ID,
     server_public_key: "key",
-    relay: "wss://relay-ap.ovis.sh",
+    relay: "wss://relay-ap.pastir.invalid",
     name: "Online PC",
   };
   nextState = "ready";
@@ -459,7 +459,7 @@ it("defers Add cleanly when startAccountPc is throttled instead of reporting an 
 });
 
 it("starts no sidebar PC link until a press, which starts and completes exactly one link", async () => {
-  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "Online PC" };
+  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "Online PC" };
   nextState = "ready";
   const starts: string[] = [];
   const pairs: string[] = [];
@@ -506,7 +506,7 @@ it("starts no sidebar PC link until a press, which starts and completes exactly 
 }, 2000);
 
 it("keeps manual Add but never auto-links another PC with unreadable denials", async () => {
-  const rows = [OTHER_ID, "c".repeat(32)].map((server_id) => ({ server_id, server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: server_id }));
+  const rows = [OTHER_ID, "c".repeat(32)].map((server_id) => ({ server_id, server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: server_id }));
   const db = memoryAccountStore();
   const reading = Promise.withResolvers<never>(), refresh = Promise.withResolvers<never>();
   let reads = 0;
@@ -538,7 +538,7 @@ it("keeps manual Add but never auto-links another PC with unreadable denials", a
 }, 5000);
 
 it("clearing every cache never asks again for a declined sidebar link", async () => {
-  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "Desk" };
+  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "Desk" };
   const source = { store: memoryAccountStore(), account: async () => "acct", list: async () => ({ account: "acct", pcs: [pc] }), admit: async () => {} };
   const starts: string[] = [];
   autoLink = true;
@@ -563,11 +563,11 @@ it("clearing every cache never asks again for a declined sidebar link", async ()
 }, 5000);
 
 it("imports a second sidebar decline before auto-link even with existing decisions", async () => {
-  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "Desk" };
+  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "Desk" };
   const source = { store: memoryAccountStore(), account: async () => "acct", list: async () => ({ account: "acct", pcs: [pc] }), admit: async () => {} };
   // One PC was denied by this version, another by an earlier version in the same browser.
   await source.store.set("declined_links", { [`acct:${OWN_ID}:older`]: "" });
-  page.window.localStorage.setItem(`ovis:declined-pc:acct:${OWN_ID}:${OTHER_ID}`, "");
+  page.window.localStorage.setItem(`pastir:declined-pc:acct:${OWN_ID}:${OTHER_ID}`, "");
   const starts: string[] = [];
   autoLink = true;
   nextState = "ready";
@@ -594,7 +594,7 @@ it("keeps a throttled automatic SidebarAccountPcs Add retry alive even when a de
   const pc = {
     server_id: OTHER_ID,
     server_public_key: "key",
-    relay: "wss://relay-ap.ovis.sh",
+    relay: "wss://relay-ap.pastir.invalid",
     name: "Online PC",
   };
   nextState = "ready";
@@ -635,7 +635,7 @@ it("keeps a throttled automatic SidebarAccountPcs Add retry alive even when a de
     // Deliver a delayed shared tab update from BEFORE Add started during Retry-After: it MUST be ignored
     const scope = `${OWN_ID}\nacct`;
     await act(async () => {
-      page.window.dispatchEvent(new page.window.CustomEvent("ovis:account-pc-state", {
+      page.window.dispatchEvent(new page.window.CustomEvent("pastir:account-pc-state", {
         detail: {
           scope,
           server_id: OTHER_ID,
@@ -664,8 +664,8 @@ it("keeps a throttled automatic SidebarAccountPcs Add retry alive even when a de
 });
 
 it("retries automatic SidebarAccountPcs Add on a moved relay after a stale Add on the old relay settles", async () => {
-  const relayA = "wss://relay.ovis.sh";
-  const relayB = "wss://relay-ap.ovis.sh";
+  const relayA = "wss://relay.pastir.invalid";
+  const relayB = "wss://relay-ap.pastir.invalid";
   let listed = [{ server_id: OTHER_ID, server_public_key: "key", relay: relayA, name: "Moved Box" }];
   nextState = "ready";
   autoLink = true;
@@ -699,7 +699,7 @@ it("retries automatic SidebarAccountPcs Add on a moved relay after a stale Add o
     expect(startedRelays).toEqual([relayA]);
 
     listed = [{ server_id: OTHER_ID, server_public_key: "key", relay: relayB, name: "Moved Box" }];
-    await act(async () => { page.window.dispatchEvent(new page.window.Event("ovis:account-pcs-changed")); });
+    await act(async () => { page.window.dispatchEvent(new page.window.Event("pastir:account-pcs-changed")); });
     await flush();
 
     holdFirstAdd.reject(new Api.ApiError("/api/machines/relay/account/start", 429, "Too many checks right now.", "account_pc_throttled", ACCOUNT_PC_RETRY_GAP_MS));
@@ -716,7 +716,7 @@ it("retries automatic SidebarAccountPcs Add on a moved relay after a stale Add o
 });
 
 it("discards a late Add account_pc_outdated error when the PC was removed and re-added with the same tuple while Add was pending", async () => {
-  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "Re-added Box" };
+  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "Re-added Box" };
   let listed = [pc];
   nextState = "ready";
   const holdAdd = Promise.withResolvers<never>();
@@ -745,7 +745,7 @@ it("discards a late Add account_pc_outdated error when the PC was removed and re
     expect(latest?.stateOf(OTHER_ID)).toBe("ready");
 
     // Now the stale original Add rejects with account_pc_outdated: it MUST NOT overwrite the re-added row's ready state or failure!
-    holdAdd.reject(new Api.ApiError("/api/machines/relay/account/start", 409, "Update Ovis on that PC first.", "account_pc_outdated"));
+    holdAdd.reject(new Api.ApiError("/api/machines/relay/account/start", 409, "Update Pastir on that PC first.", "account_pc_outdated"));
     await act(async () => { await pendingAdd; });
     await flush();
     expect(latest?.stateOf(OTHER_ID)).toBe("ready");
@@ -756,7 +756,7 @@ it("discards a late Add account_pc_outdated error when the PC was removed and re
 });
 
 it("retries automatic SidebarAccountPcs Add when the only PC is removed and re-added with the same tuple while Add is pending", async () => {
-  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.ovis.sh", name: "Only Box" };
+  const pc = { server_id: OTHER_ID, server_public_key: "key", relay: "wss://relay-ap.pastir.invalid", name: "Only Box" };
   let listed = [pc];
   nextState = "ready";
   autoLink = true;
@@ -790,14 +790,14 @@ it("retries automatic SidebarAccountPcs Add when the only PC is removed and re-a
 
     // Remove the ONLY PC (listing becomes empty []), then re-add the exact same tuple
     listed = [];
-    await act(async () => { page.window.dispatchEvent(new page.window.Event("ovis:account-pcs-changed")); });
+    await act(async () => { page.window.dispatchEvent(new page.window.Event("pastir:account-pcs-changed")); });
     await flush();
     listed = [pc];
-    await act(async () => { page.window.dispatchEvent(new page.window.Event("ovis:account-pcs-changed")); });
+    await act(async () => { page.window.dispatchEvent(new page.window.Event("pastir:account-pcs-changed")); });
     await flush();
 
     // Old Add fails after the re-add: sidebar MUST NOT stay stuck on Connecting…; it retries Add on the re-added PC!
-    holdFirstAdd.reject(new Api.ApiError("/api/machines/relay/account/start", 409, "Update Ovis on that PC first.", "account_pc_outdated"));
+    holdFirstAdd.reject(new Api.ApiError("/api/machines/relay/account/start", 409, "Update Pastir on that PC first.", "account_pc_outdated"));
     await flush();
     expect(startCalls).toBe(2);
     expect(addedMachines[0]?.server_id).toBe(OTHER_ID);

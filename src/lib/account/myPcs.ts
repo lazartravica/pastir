@@ -21,7 +21,7 @@ function joinRoute(pc: DirectoryPc): MyPc["join"] {
   return keyIdOf(server_public_key) === pc.server_id ? { server_public_key, relay: pc.relay } : undefined;
 }
 
-/** Verified joined PCs from the account directory for live relay probing and Ovis relay hints. */
+/** Verified joined PCs from the account directory for live relay probing and Pastir relay hints. */
 export function directoryProbeTargets(directory: readonly DirectoryPc[]): ProbeTarget[] {
   return directory.flatMap((pc) => {
     if (pc.completed_at == null && pc.last_seen_at === null) return [];
@@ -38,7 +38,7 @@ export function matchesDirectoryTarget(pc: DirectoryPc, target: Pick<ProbeTarget
 }
 
 export const NEW_PC_MS = 10 * 60_000;
-export const ACCOUNT_PCS_CHANGED_EVENT = "ovis:account-pcs-changed";
+export const ACCOUNT_PCS_CHANGED_EVENT = "pastir:account-pcs-changed";
 
 export function invitationEndsAt(pc: Pick<MyPc, "invited_at" | "added_at">): number | null {
   const invited = Date.parse(pc.invited_at ?? pc.added_at ?? "");

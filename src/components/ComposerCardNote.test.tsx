@@ -10,7 +10,7 @@ import * as facesModule from "../lib/fontFaces.ts";
 import { composerDrafts } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
-const pane = "card-note-pane", draftKey = `ovis:composer-draft:${pane}`;
+const pane = "card-note-pane", draftKey = `pastir:composer-draft:${pane}`;
 const globals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"];
 const saved = new Map<string, PropertyDescriptor | undefined>();
 const CARD = "Type 1–2 to choose…";
@@ -18,7 +18,7 @@ const REFUSAL = "Choose one of the options above: type 1–2.";
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const key of globals) saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
   Object.defineProperty(globalThis, "requestAnimationFrame", { configurable: true, value: () => 1 });
   Object.defineProperty(globalThis, "cancelAnimationFrame", { configurable: true, value: () => {} });

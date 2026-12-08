@@ -269,7 +269,7 @@ export function readInstalledNotes(value: unknown): InstalledNotes {
   };
 }
 
-export const DESKTOP_APP_UPDATES = "This server is part of the Ovis app, which updates them together: updates come with the app, not from here.";
+export const DESKTOP_APP_UPDATES = "This server is part of the Pastir app, which updates them together: updates come with the app, not from here.";
 
 export function unmanagedUpdateStatus(desktopApp = false): UpdateStatus {
   return {

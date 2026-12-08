@@ -20,7 +20,7 @@ const saved = new Map<string, PropertyDescriptor | undefined>();
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const key of frameGlobals) saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
   Object.defineProperty(globalThis, "requestAnimationFrame", { configurable: true, value: () => 1 });
   Object.defineProperty(globalThis, "cancelAnimationFrame", { configurable: true, value: () => {} });

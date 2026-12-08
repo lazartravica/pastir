@@ -55,8 +55,8 @@ async function check(browser: Browser, origin: string, width: number, theme: "da
   try {
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
     await context.addInitScript(([settings, pane]) => {
-      localStorage.setItem("ovis:settings", settings!);
-      localStorage.setItem(`ovis:view:${pane}`, "chat");
+      localStorage.setItem("pastir:settings", settings!);
+      localStorage.setItem(`pastir:view:${pane}`, "chat");
     }, [JSON.stringify({ language: "en", alertsOn: false, theme, palette: "codex", darkTheme: "codex", lightTheme: "codex" }), PANE]);
     const page = await context.newPage();
     const errors: string[] = [];

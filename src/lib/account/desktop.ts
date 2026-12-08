@@ -17,7 +17,7 @@ export interface DesktopAccountBridge {
 }
 
 export function desktopAccount(): DesktopAccountBridge | null {
-  const bridge = typeof window === "undefined" ? undefined : (window as Window & { ovisAccount?: Partial<DesktopAccountBridge> }).ovisAccount;
+  const bridge = typeof window === "undefined" ? undefined : (window as Window & { pastirAccount?: Partial<DesktopAccountBridge> }).pastirAccount;
   return bridge && typeof bridge.service === "string" && typeof bridge.start === "function" && typeof bridge.open === "function"
     ? bridge as DesktopAccountBridge : null;
 }

@@ -10,9 +10,9 @@ import { compareVersions, parseVersion } from "../lib/relay/skew.ts";
 
 declare const __APP_VERSION__: string;
 
-const KEY = "ovis:desktop-app-hint-dismissed";
+const KEY = "pastir:desktop-app-hint-dismissed";
 /** The home page offers the Apple silicon and the Intel build: the Mac app's web view cannot tell which this Mac needs. */
-const DOWNLOAD = "https://ovis.sh/";
+const DOWNLOAD = "https://pastir.invalid/";
 
 /**
  * The first stable release whose desktop app signs in to an account. This page ships with its server's release,
@@ -33,7 +33,7 @@ function readDismissed(): boolean {
  * One line in the older Mac app (app/mac, which has no updater of its own, so only the page it shows can say
  * anything): the desktop app is out, and its account sign-in reaches the other PCs. Nobody is moved; the second
  * line says why one might stay, since the desktop app runs its own herdr-core and this Mac's herdr terminals do
- * not show there, and how to keep both: both apps are named Ovis.app, so Finder offers to replace this one.
+ * not show there, and how to keep both: both apps are named Pastir.app, so Finder offers to replace this one.
  * Like InstallHint it never comes back once closed.
  */
 export function DesktopAppHint() {

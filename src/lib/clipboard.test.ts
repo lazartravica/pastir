@@ -48,7 +48,7 @@ function installNativeClipboard(
   stand("Capacitor", {
     isNativePlatform: () => true,
     getPlatform: () => platform,
-    PluginHeaders: [{ name: "OvisClipboard", methods: methods.map((name) => ({ name })) }],
+    PluginHeaders: [{ name: "PastirClipboard", methods: methods.map((name) => ({ name })) }],
     nativePromise: handler,
   });
 }
@@ -143,7 +143,7 @@ describe("copyText", () => {
     expect(dom.fields.map((field) => field.attached)).toEqual([false]);
   });
 
-  it("writes directly through OvisClipboard in the native iOS/Android apps without touching DOM focus", async () => {
+  it("writes directly through PastirClipboard in the native iOS/Android apps without touching DOM focus", async () => {
     clipboardApi(undefined);
     const calls: Array<{ plugin: string; method: string; options?: Record<string, unknown> }> = [];
     installNativeClipboard("ios", async (plugin, method, options) => {
@@ -151,7 +151,7 @@ describe("copyText", () => {
       return {};
     });
     expect(await copyText("native ios copy")).toBe(true);
-    expect(calls).toEqual([{ plugin: "OvisClipboard", method: "writeText", options: { text: "native ios copy" } }]);
+    expect(calls).toEqual([{ plugin: "PastirClipboard", method: "writeText", options: { text: "native ios copy" } }]);
     expect(dom.fields).toEqual([]);
   });
 
@@ -173,7 +173,7 @@ describe("native clipboard reads and OSC 52", () => {
     expect(calls).toEqual([]);
   });
 
-  it("reads text and base64 images via OvisClipboard on native apps", async () => {
+  it("reads text and base64 images via PastirClipboard on native apps", async () => {
     Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive: true } });
     clipboardApi(undefined);
     const pngBase64 = btoa("\x89PNG");

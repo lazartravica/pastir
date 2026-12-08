@@ -54,7 +54,7 @@ export interface AddPcSheetProps {
   onRetry?: () => void; onOpenPc?: () => void; onCancel: () => void; onClose: () => void;
 }
 
-const APPROVE_COMMAND = "ovis pair --approve";
+const APPROVE_COMMAND = "pastir pair --approve";
 
 /** A sentence with a command in it, the command kept on one line as code. */
 function withCommand(sentence: string, command: string): ReactNode {
@@ -230,7 +230,7 @@ export function AddPcSheet({ mode, pc, state, onJoin, onPair, onMatch, onRetry, 
           {state.kind === "compare" && state.approveOn === undefined && (
             <details className="add-pc-other">
               <summary>{t("Another way")}</summary>
-              <p className="relay-shell-detail">{withCommand(t("In the PC's terminal: ovis pair --approve"), APPROVE_COMMAND)}</p>
+              <p className="relay-shell-detail">{withCommand(t("In the PC's terminal: pastir pair --approve"), APPROVE_COMMAND)}</p>
             </details>
           )}
         </div>

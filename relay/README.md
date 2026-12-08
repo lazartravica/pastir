@@ -1,12 +1,12 @@
-# Ovis relay
+# Pastir relay
 
-The meeting point for a PC running Ovis and a phone or browser that cannot reach it directly, at
-`relay.ovis.sh`. Both sides dial out to the relay, which pairs their WebSockets by the PC's
+The meeting point for a PC running Pastir and a phone or browser that cannot reach it directly, at
+`relay.pastir.invalid`. Both sides dial out to the relay, which pairs their WebSockets by the PC's
 `server_id` and passes frames between them as they came. The frames are end-to-end encrypted
 between the device and the PC, so the relay carries ciphertext it has no key for.
 
 One routing core (`core.ts`) runs in two places: a Cloudflare Worker with one Durable Object per
-`server_id` (`worker.ts`, deployed as `relay.ovis.sh`), and a plain Bun server (`bun.ts`) for the
+`server_id` (`worker.ts`, deployed as `relay.pastir.invalid`), and a plain Bun server (`bun.ts`) for the
 tests and for anyone running their own.
 
 ## What it answers
@@ -41,12 +41,12 @@ the PC relies on.
 
 The PC proves every socket it opens (control and data): its query also carries
 `proof=1&public_key=<64 lowercase hex>`, its static X25519 public key, and its `server_id` must be
-the first 16 bytes of `SHA256(UTF8("ovis-relay-server-id-v1") || public_key)` as 32 lowercase hex
+the first 16 bytes of `SHA256(UTF8("pastir-relay-server-id-v1") || public_key)` as 32 lowercase hex
 digits. The relay's first frame is then
 `{"type":"server_challenge","public_key":"<ephemeral X25519 hex>","nonce":"<32 random bytes hex>"}`,
 and the PC's first frame must be `{"type":"server_proof","answer":"<HMAC-SHA256 hex>"}`, keyed with
 the X25519 shared secret over `nonce || UTF8(server_id + NUL + role + NUL + connection_id + NUL +
-"ovis-relay-server-proof-v1")` (role `control`, `data` or `warm`; the connection id is empty for
+"pastir-relay-server-proof-v1")` (role `control`, `data` or `warm`; the connection id is empty for
 control and the generation for warm);
 `shared/relay-server-proof.ts` has both sides. The relay compares the answer in constant time and
 refuses an all-zero shared secret. Until it answers, the socket is no part of the room: it hears no
@@ -102,26 +102,26 @@ the PC with `4000` and retried. Refusing a data socket does not stop the control
 ## Relay pass
 
 A relay may let in only PCs that hold a relay pass (`relay/pass.ts`, `shared/relay-pass.ts`): a
-short-lived token the Ovis account service signs for a PC that proved its relay key to it and that a
+short-lived token the Pastir account service signs for a PC that proved its relay key to it and that a
 signed-in account lists. Phones and browsers never need one, and the frames stay end-to-end encrypted
 whatever the pass says. The setting is off unless the relay's operator turns it on; a relay you run
 yourself stays open.
 
-**Ovis's own relays run with passes off** (`wrangler.toml` sets no `RELAY_PASS_MODE`; its staging copy
-enforces). An Ovis PC asks the account service for a pass, keeps and renews it (`server/relay/pass.ts`, since
+**Pastir's own relays run with passes off** (`wrangler.toml` sets no `RELAY_PASS_MODE`; its staging copy
+enforces). An Pastir PC asks the account service for a pass, keeps and renews it (`server/relay/pass.ts`, since
 0.5.1), and sends it on every PC socket (`server/relay/link.ts`) and, since 0.5.2, with its typed-code pairing hosts
 (`server/relay/pair-code.ts`). Only a PC in an account gets one (`no_account` otherwise), so
 `enforce` would refuse every PC outside an account and every PC on an older release; `grace` only adds a notice.
-Turning passes on for Ovis's relays is the maintainer's call.
+Turning passes on for Pastir's relays is the maintainer's call.
 
 - **The pass.** `ovp1.<payload>.<signature>`, base64url. The payload is JSON with exactly `v` (1),
-  `kid`, `aud` (`ovis-relay`), `sid` (the PC's `server_id`), `iat` and `exp` (seconds; 48 hours
-  apart, and a relay refuses one good for longer); the signature is Ed25519 over `ovis-relay-pass/1.` followed by the payload's text. It names
+  `kid`, `aud` (`pastir-relay`), `sid` (the PC's `server_id`), `iat` and `exp` (seconds; 48 hours
+  apart, and a relay refuses one good for longer); the signature is Ed25519 over `pastir-relay-pass/1.` followed by the payload's text. It names
   no account. A v2 payload has the same fields with `v` 2 and one more, `new`: 1 when new client
   sessions to the PC are allowed, 0 when they are not for the pass's lifetime; a v1 pass allows
   them. The prefix stays `ovp1.`: the signature covers the payload, `v` and `new` included. The
   relay accepts both forms; what `new` does is under "New sessions" below.
-- **Sending it.** The PC puts it in the `x-ovis-relay-pass` header of every PC socket's upgrade
+- **Sending it.** The PC puts it in the `x-pastir-relay-pass` header of every PC socket's upgrade
   (control, data, warm), never in the URL. A pass alone opens nothing: the socket still answers the
   server challenge for that `server_id`'s key, so a copied pass is no use without the PC's secret key.
 - **Checking it.** Once per socket, before any room: its shape, a known `kid`, `sid` equal to the
@@ -153,7 +153,7 @@ Turning passes on for Ovis's relays is the maintainer's call.
   `new` 0, the relay then closes that client `4403` (`no new sessions for this server`), whether it
   arrived before or after the PC; otherwise it drops the frame. The PC's own devices, reconnecting
   or not, its other clients and its own sockets stay, and a client the PC has not identified hears
-  nothing of the pass. `off` and `grace` let every client in whatever the pass says. An Ovis PC
+  nothing of the pass. `off` and `grace` let every client in whatever the pass says. An Pastir PC
   names a client once a pairing on its session would make a device new to it (a code that holds, or
   a comparison both people confirmed, with a key none of its devices holds), and only while `sync`
   says passes are enforced ([docs/relay.md](../docs/relay.md#relay-pass)). The relay refuses only
@@ -213,7 +213,7 @@ and `relay/worker.test.ts` exercise them. Change a table with its constant.
 
 | Limit | Value | Past it |
 |---|---|---|
-| frame size | 64 KiB (Ovis frames stay under about 22 KiB) | that socket closes `1009` |
+| frame size | 64 KiB (Pastir frames stay under about 22 KiB) | that socket closes `1009` |
 | clients the PC has answered, per `server_id` | 8 | the new client closes `1013` |
 | clients the PC has not answered yet, per `server_id` | 4 | the oldest of them closes `1013` |
 | a client the PC has not answered, with the PC connected | 15 s | the client closes `1013` |
@@ -249,7 +249,7 @@ A socket that closes itself has its close answered at once, with its own code wh
 or `3000`-`4999` (`1000` otherwise, such as for `1001` or `1005`), and its partner is closed as above. On Cloudflare the
 runtime does not answer the close of a socket taken with `acceptWebSocket` (hibernation) by itself,
 whatever `web_socket_auto_reply_to_close` says for other sockets. Measured with the compatibility
-date in `wrangler.toml`, on relay.ovis.sh and on workerd 2026-10-23, a relay that left it to the
+date in `wrangler.toml`, on relay.pastir.invalid and on workerd 2026-10-23, a relay that left it to the
 runtime sent no Close frame, and the connection dropped about 10 s later. So the room answers it.
 
 The newest proven control socket wins rather than the first, because an older one may be half-open after
@@ -280,11 +280,11 @@ announces itself again, and clients reconnect.
 
 For capacity planning, the Cloudflare relay counts how much each PC uses it. When a PC's control
 socket or a phone's socket closes, and every 5 minutes while it stays open, it writes one data
-point to the `ovis_relay_usage` Workers Analytics Engine dataset (`USAGE` in `wrangler.toml`):
+point to the `pastir_relay_usage` Workers Analytics Engine dataset (`USAGE` in `wrangler.toml`):
 
 | Field | Holds |
 |---|---|
-| `index1` | the PC's usage key: the first 32 hex digits of `SHA256(UTF8("ovis-relay-usage-v1:" + server_id))`, not the `server_id` itself |
+| `index1` | the PC's usage key: the first 32 hex digits of `SHA256(UTF8("pastir-relay-usage-v1:" + server_id))`, not the `server_id` itself |
 | `blob1` | `pc` (the PC's control socket) or `device` (a phone or browser, both directions of its pair) |
 | `double1`, `double2` | bytes from the device to the PC, and from the PC to the device (frames passed on; keepalives not counted) |
 | `double3` | seconds connected |
@@ -307,20 +307,20 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/an
     SELECT toStartOfDay(timestamp) AS day, index1 AS pc, blob1 AS side,
       SUM(_sample_interval * double1) AS bytes_up, SUM(_sample_interval * double2) AS bytes_down,
       SUM(_sample_interval * double3) / 60 AS minutes, SUM(_sample_interval * double4) AS sessions
-    FROM ovis_relay_usage WHERE timestamp > NOW() - INTERVAL '30' DAY
+    FROM pastir_relay_usage WHERE timestamp > NOW() - INTERVAL '30' DAY
     GROUP BY day, pc, side ORDER BY day, pc, side FORMAT JSON"
 ```
 
 ## Deploy
 
-`relay.ovis.sh` is deployed from CI only, never from a laptop: the Relay deploy workflow
+`relay.pastir.invalid` is deployed from CI only, never from a laptop: the Relay deploy workflow
 (`.github/workflows/relay-deploy.yml`) runs on a push to main that touches `relay/` (or `shared/relay-server-proof.ts` or `shared/relay-pass.ts`, which the Worker imports) once CI passes,
 and by hand from main. It runs `bun test ./relay`, then `bunx wrangler@4.156.0 deploy` in `relay/` with
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then asks `https://relay.ovis.sh/health` up to
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then asks `https://relay.pastir.invalid/health` up to
 5 times, 5 s apart (20 s each), and fails only when none of the answers is a 2xx.
 A deploy drops every socket; the PC and clients reconnect. Without the two secrets the job passes
-with a notice naming the missing one and deploys nothing. It needs the `ovis.sh` zone on the deploying
-account: the route in `wrangler.toml` makes `relay.ovis.sh` a custom domain of the Worker, and
+with a notice naming the missing one and deploys nothing. It needs the `pastir.invalid` zone on the deploying
+account: the route in `wrangler.toml` makes `relay.pastir.invalid` a custom domain of the Worker, and
 `workers_dev = false` leaves no second address. The deploy creates the Durable Object class
 (`[[migrations]]`) and the rate limiters (`[[ratelimits]]`, whose `namespace_id` only has to
 be unique among the account's limiters). The Worker itself has no secrets.
@@ -329,7 +329,7 @@ One-time setup by the owner:
 
 1. Put the account on the Workers Paid plan (Durable Objects need it) and set a billing alert at
    $20 a month.
-2. Add the `ovis.sh` zone to that account; the first deploy attaches `relay.ovis.sh` to it as the
+2. Add the `pastir.invalid` zone to that account; the first deploy attaches `relay.pastir.invalid` to it as the
    Worker's custom domain.
 3. Create an API token that can edit Workers (Workers Scripts: Edit, plus the zone's Workers
    Routes and DNS for the custom domain) and note the account ID.
@@ -348,10 +348,10 @@ bunx wrangler@4.156.0 deploy --dry-run --outdir /tmp/relay-dist
 ### Staging
 
 `[env.staging]` in `wrangler.toml` is a copy of the relay for end-to-end checks of passes and pairing
-before a change reaches `relay.ovis.sh`: the Worker `ovis-relay-staging`, at its workers.dev address
+before a change reaches `relay.pastir.invalid`: the Worker `pastir-relay-staging`, at its workers.dev address
 only (`routes = []`: an environment inherits the routes above otherwise), with Durable Objects,
-limiters and a usage dataset (`ovis_relay_usage_staging`) of its own, and passes enforced. CI never deploys it; it is deployed by
-hand, and that deploy never touches `relay.ovis.sh`:
+limiters and a usage dataset (`pastir_relay_usage_staging`) of its own, and passes enforced. CI never deploys it; it is deployed by
+hand, and that deploy never touches `relay.pastir.invalid`:
 
 ```sh
 cd relay
@@ -360,12 +360,12 @@ bunx wrangler@4.156.0 deploy --env staging
 
 Put the staging account service's public key in `RELAY_PASS_KEYS` under `[env.staging.vars]` first:
 without one the Worker logs `relay.pass.settings_invalid` and lets every PC in. A test PC reaches it
-with `OVIS_RELAY_URL=wss://ovis-relay-staging.<workers.dev subdomain>.workers.dev`,
-`OVIS_ACCOUNT_SERVICE_URL=https://account-staging.devswha.workers.dev` (Ovis's staging account
-service) and `OVIS_RELAY_STAGING=1`: the PC then uses that relay alone (no regional one beside it),
+with `PASTIR_RELAY_URL=wss://pastir-relay-staging.<workers.dev subdomain>.workers.dev`,
+`PASTIR_ACCOUNT_SERVICE_URL=https://pastir.invalid` (Pastir's staging account
+service) and `PASTIR_RELAY_STAGING=1`: the PC then uses that relay alone (no regional one beside it),
 asks the staging service for its pass and sends it there and nowhere else. With any other account
 service the setting does nothing but log `relay.staging.ignored`, and a pass only ever goes to the
-relays of the service that signed it (the production one's to Ovis's production relays).
+relays of the service that signed it (the production one's to Pastir's production relays).
 
 ## Running your own
 
@@ -432,13 +432,13 @@ All per-room and per-frame limits apply on both adapters.
 
 ## A regional copy of the app
 
-A relay box can also serve a copy of the hosted app for its region, as `app-ap.ovis.sh` does
-beside `relay-ap.ovis.sh` (`REGIONAL_APPS` in `shared/relay-regions.ts`):
+A relay box can also serve a copy of the hosted app for its region, as `app-ap.pastir.invalid` does
+beside `relay-ap.pastir.invalid` (`REGIONAL_APPS` in `shared/relay-regions.ts`):
 
 1. A DNS record for the copy's address that points at the box directly (not through a CDN that
    routes the region elsewhere).
 2. The Caddy site, printed from the same rules the Pages build writes (`_redirects`, `_headers`):
-   `bun scripts/shell-caddy.ts app-ap.ovis.sh >> /etc/caddy/Caddyfile`. It holds no policy of its
+   `bun scripts/shell-caddy.ts app-ap.pastir.invalid >> /etc/caddy/Caddyfile`. It holds no policy of its
    own: it sends the ones the copy's `_headers` gives Pages, which the mirror writes beside the copy
    (`.policy-page`, `.policy-render`), read on every answer, so a release that changes them changes
    them here too. A copy without them (or with one unreadable or empty) is answered 503, never served
@@ -446,15 +446,15 @@ beside `relay-ap.ovis.sh` (`REGIONAL_APPS` in `shared/relay-regions.ts`):
    `shared/web-policy.ts` and `shared/render-host.ts` in the mirror's folder (step 3) and run it once
    (it installs the copy it serves again, with them), then put the new site in place of the old one
    (replace its block: Caddy refuses the same address twice) and reload Caddy.
-3. `bun relay/shell-mirror.ts --dir /opt/ovis-shell`, from a folder that holds `relay/shell-mirror.ts`,
+3. `bun relay/shell-mirror.ts --dir /opt/pastir-shell`, from a folder that holds `relay/shell-mirror.ts`,
    `shared/web-policy.ts` and `shared/render-host.ts`, run every few minutes (a systemd timer) as a user
-   that owns only that folder. Each run reads the commit `app.ovis.sh` serves from its
+   that owns only that folder. Each run reads the commit `app.pastir.invalid` serves from its
    `build.json`, finds the GitHub release built from it, checks its `dist-shell.tar.gz` against the
    SHA-256 published with it and its `build.json` against the commit, compares every file with
-   the same file fetched from `app.ovis.sh`, and swaps `current` to it only if `app.ovis.sh` still
+   the same file fetched from `app.pastir.invalid`, and swaps `current` to it only if `app.pastir.invalid` still
    serves that commit. It refuses a tarball with links, special files or paths outside it. A box
    that serves the app delivers code that holds phones' keys, so keep it to that and the relay,
-   and keep `/opt/ovis-shell` writable by the mirror's user alone.
+   and keep `/opt/pastir-shell` writable by the mirror's user alone.
 
 ## Tests
 

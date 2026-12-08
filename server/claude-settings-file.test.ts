@@ -59,8 +59,8 @@ describe("claudeSettingsDir", () => {
   it("is a folder of this Windows user's %LOCALAPPDATA%, not of a %TEMP% other accounts may share", () => {
     const home = "C:\\Users\\a b";
     const local = `${home}\\AppData\\Local`;
-    expect(claudeSettingsDir({ LOCALAPPDATA: local, TEMP: "C:\\Temp", TMP: "C:\\Temp" }, home)).toBe(join(local, "ovis", "claude settings"));
-    for (const env of [{}, { LOCALAPPDATA: "" }]) expect(claudeSettingsDir(env, home)).toBe(join(home, "AppData", "Local", "ovis", "claude settings"));
+    expect(claudeSettingsDir({ LOCALAPPDATA: local, TEMP: "C:\\Temp", TMP: "C:\\Temp" }, home)).toBe(join(local, "pastir", "claude settings"));
+    for (const env of [{}, { LOCALAPPDATA: "" }]) expect(claudeSettingsDir(env, home)).toBe(join(home, "AppData", "Local", "pastir", "claude settings"));
   });
 
   it("gives a path herdr-core's PowerShell start takes from a profile folder cmd would read part of (#3084)", () => {
@@ -159,14 +159,14 @@ describe("settingsFile", () => {
 describe("agentStartArgs", () => {
   const args = ["--effort", "medium", "--settings", ULTRACODE];
 
-  for (const component of ["claude-settings", "ovis"]) {
+  for (const component of ["claude-settings", "pastir"]) {
     it(`keeps inline JSON and writes nothing outside a redirected ${component} directory`, () => {
       const root = tempRoot();
       const outside = join(root, "outside");
       mkdirSync(outside);
-      const dir = join(root, "ovis", "claude-settings");
+      const dir = join(root, "pastir", "claude-settings");
       if (component === "claude-settings") mkdirSync(dirname(dir));
-      symlinkSync(outside, component === "ovis" ? dirname(dir) : dir, "junction");
+      symlinkSync(outside, component === "pastir" ? dirname(dir) : dir, "junction");
       const logged = spyOn(console, "error").mockImplementation(() => {});
       try {
         expect(agentStartArgs("claude", args, { platform: "win32", dir })).toBe(args);

@@ -1087,7 +1087,7 @@ const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
  * permission mode, the `--settings` its launch gave it), without the ones that picked its session, then `--resume
  * <session>` (https://code.claude.com/docs/en/cli-reference). A prompt after `--` was its first message, sent once. Its
  * program by name where it runs as a file whose path could change (a versioned native build, its "Claude" title), as
- * Ovis starts it. A `--settings` or `--mcp-config` file gone since (one an earlier run of Ovis wrote) goes too: Claude
+ * Pastir starts it. A `--settings` or `--mcp-config` file gone since (one an earlier run of Pastir wrote) goes too: Claude
  * would not start without it. Null for a Claude that runs a subcommand, prints, works in the background or keeps no
  * session, and for arguments read any other way.
  */

@@ -40,7 +40,7 @@ async function serve(stateDir: string): Promise<void> {
 }
 
 async function bench(): Promise<void> {
-  // the isolated herdr of a check run (or the `ovis-test` session): never the user's own
+  // the isolated herdr of a check run (or the `pastir-test` session): never the user's own
   const { testSocketPath } = await import("./test-herdr.ts");
   // test-herdr.ts leaves the inherited socket in place in live mode or with no herdr binary: refuse both
   if (process.env["HERDR_TEST_LIVE"] === "1" || process.env["HERDR_SOCKET"] !== testSocketPath()) {
@@ -59,7 +59,7 @@ async function bench(): Promise<void> {
   const warmups = Number(option("--warmups", "1"));
   const out = option("--out", "");
   const label = option("--label", "");
-  const root = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "ovis-roster-bench-"));
+  const root = mkdtempSync(join(process.env["TMPDIR"] ?? tmpdir(), "pastir-roster-bench-"));
 
   const pool = async <T>(items: readonly T[], width: number, work: (item: T) => Promise<unknown>): Promise<void> => {
     let next = 0, failed = false;

@@ -48,7 +48,7 @@ export function serverBrowserTabs(value: unknown): ServerBrowserTab[] | null {
 
 /**
  * The person's own browser the tabs are in, as the PC names it in the same answer, while its agents use that one
- * (shared/browser-own.ts); null for the Ovis browser, and from a server that names none.
+ * (shared/browser-own.ts); null for the Pastir browser, and from a server that names none.
  */
 export function serverBrowserName(value: unknown): string | null {
   const name = typeof value === "object" && value !== null ? text((value as { browser?: unknown }).browser) : null;

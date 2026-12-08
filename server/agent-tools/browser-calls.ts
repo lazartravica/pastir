@@ -1,7 +1,7 @@
 /**
- * The browser calls (`ovis_browser_*`, docs/fap.md): Ovis drives the Ovis browser for an agent itself, over its own CDP
+ * The browser calls (`pastir_browser_*`, docs/fap.md): Pastir drives the Pastir browser for an agent itself, over its own CDP
  * connection to the browser's endpoint (cdp-client.ts), with the grant of the pane the agent runs in. No browser tool
- * runs in the agent: it calls these through its `ovis-agent` MCP server or `ovis browser` in its shell, and the hub
+ * runs in the agent: it calls these through its `pastir-agent` MCP server or `pastir browser` in its shell, and the hub
  * (hub.ts) says which pane is calling, from the run's token or the pane's proof, never from what the caller sends.
  *
  * A page is told as an outline of its accessibility tree, each element with a ref (`e12`) the acting calls take: the
@@ -138,7 +138,7 @@ export function outline(nodes: readonly AxNode[], first = 1): { text: string; re
     return true;
   };
   if (root) walk(root, 0, []);
-  if (truncated) lines.push("- (the page is longer than one outline: read a part of it with ovis_browser_evaluate)");
+  if (truncated) lines.push("- (the page is longer than one outline: read a part of it with pastir_browser_evaluate)");
   return { text: lines.join("\n"), refs, names, truncated };
 }
 
@@ -275,19 +275,19 @@ function before(kept: Kept, name: string, params: Json): Before | null {
   const title = told?.title ?? null;
   const on = (call: BrowserStepCall): Before => ({ call, target: told?.names.get(String(params["ref"])) ?? null, title });
   switch (name) {
-    case "ovis_browser_click": return on("click");
-    case "ovis_browser_hover": return on("hover");
+    case "pastir_browser_click": return on("click");
+    case "pastir_browser_hover": return on("hover");
     // never the text typed or the values chosen: a field's name only
-    case "ovis_browser_type": return on("type");
-    case "ovis_browser_select": return on("select");
-    case "ovis_browser_press": return { call: "press", target: namedKey(String(params["key"])), title };
-    case "ovis_browser_wait": return { call: "wait", target: null, title };
-    case "ovis_browser_open": return { call: "open", target: null, title: null };
-    case "ovis_browser_back": return { call: "back", target: null, title: null };
-    case "ovis_browser_snapshot": return { call: "snapshot", target: null, title: null };
-    case "ovis_browser_evaluate": return { call: "evaluate", target: null, title: null };
-    case "ovis_browser_screenshot": return { call: "screenshot", target: null, title: null };
-    case "ovis_browser_tabs": {
+    case "pastir_browser_type": return on("type");
+    case "pastir_browser_select": return on("select");
+    case "pastir_browser_press": return { call: "press", target: namedKey(String(params["key"])), title };
+    case "pastir_browser_wait": return { call: "wait", target: null, title };
+    case "pastir_browser_open": return { call: "open", target: null, title: null };
+    case "pastir_browser_back": return { call: "back", target: null, title: null };
+    case "pastir_browser_snapshot": return { call: "snapshot", target: null, title: null };
+    case "pastir_browser_evaluate": return { call: "evaluate", target: null, title: null };
+    case "pastir_browser_screenshot": return { call: "screenshot", target: null, title: null };
+    case "pastir_browser_tabs": {
       const call = TAB_STEPS[String(params["action"] ?? "list")];
       return call === undefined ? null : { call, target: null, title: null };
     }
@@ -304,12 +304,12 @@ class Driver {
   constructor(readonly client: CdpClient, readonly token: string, readonly kept: Kept, readonly url: string) {}
 }
 
-const failure = (code: string, message: string, next: string, ovis: string, extra: Json = {}): Failure => fail(code, message, next, { ovis_code: ovis, ...extra });
+const failure = (code: string, message: string, next: string, pastir: string, extra: Json = {}): Failure => fail(code, message, next, { pastir_code: pastir, ...extra });
 const isFailure = (value: unknown): value is Failure => typeof value === "object" && value !== null && (value as Json)["kind"] === "error";
 const REFUSED: Record<BrowserRefusal, Failure> = {
-  off: failure("scope_denied", "The Ovis browser is off.", "Do not retry: a person turns the Built-in browser on in Ovis's Settings.", "browser_off"),
-  not_chosen: failure("scope_denied", "The person chose no browser tool for this agent in Ovis.", "Do not retry: a person picks this agent's browser tool in Ovis's Settings.", "not_granted"),
-  unreachable: failure("unsupported", "The Ovis browser is not open on this PC.", "Do not retry: open the Ovis desktop app, or turn the Built-in browser on in Ovis.", "browser_unreachable"),
+  off: failure("scope_denied", "The Pastir browser is off.", "Do not retry: a person turns the Built-in browser on in Pastir's Settings.", "browser_off"),
+  not_chosen: failure("scope_denied", "The person chose no browser tool for this agent in Pastir.", "Do not retry: a person picks this agent's browser tool in Pastir's Settings.", "not_granted"),
+  unreachable: failure("unsupported", "The Pastir browser is not open on this PC.", "Do not retry: open the Pastir desktop app, or turn the Built-in browser on in Pastir.", "browser_unreachable"),
 };
 
 /** a connection that finished opening for an endpoint its grant no longer names: the one that does name it stays */
@@ -428,7 +428,7 @@ export class BrowserCalls {
     const client = await CdpClient.connect(grant.url, grant.token);
     if (this.closed) {
       client.close();
-      throw new CdpClosed("Ovis is stopping.");
+      throw new CdpClosed("Pastir is stopping.");
     }
     // one opened for an endpoint the grant no longer names (another browser chosen while it opened) is not kept
     if (this.asked.get(grant.key) !== grant.url) {
@@ -489,36 +489,36 @@ export class BrowserCalls {
         this.drop(key, driver);
         this.forget(key);
       }
-      return failure("device_unavailable", `The Ovis browser is not answering: ${error.message}`, "Call again; if it keeps failing, the person checks the Built-in browser in Ovis's Settings.", "browser_unreachable", { reason: "delivery_unknown" });
+      return failure("device_unavailable", `The Pastir browser is not answering: ${error.message}`, "Call again; if it keeps failing, the person checks the Built-in browser in Pastir's Settings.", "browser_unreachable", { reason: "delivery_unknown" });
     }
     if (error instanceof CdpTimeout) {
-      return failure("device_unavailable", `${error.message} A person may have taken control of this tab in Ovis.`, "Take a snapshot before acting again.", "browser_timeout", { reason: "delivery_unknown" });
+      return failure("device_unavailable", `${error.message} A person may have taken control of this tab in Pastir.`, "Take a snapshot before acting again.", "browser_timeout", { reason: "delivery_unknown" });
     }
     const message = error instanceof Error ? error.message : String(error);
-    // the person's own browser still asks them to let Ovis in (server/browser-host/host.ts ownAsking): the asking goes on
-    if (/is asking the person to allow Ovis/.test(message)) return failure("device_unavailable", message, "Tell the person to press Allow in their browser, then call again.", "browser_unreachable");
+    // the person's own browser still asks them to let Pastir in (server/browser-host/host.ts ownAsking): the asking goes on
+    if (/is asking the person to allow Pastir/.test(message)) return failure("device_unavailable", message, "Tell the person to press Allow in their browser, then call again.", "browser_unreachable");
     if (/Another browser was chosen for agents/.test(message)) return failure("device_unavailable", message, "Call again: it goes to the browser chosen now.", "browser_unreachable");
-    if (/let Ovis in but has not answered yet/.test(message)) return failure("device_unavailable", message, "Call again in a moment.", "browser_unreachable");
-    // the person's own browser, chosen for agents, is closed or did not let Ovis in (server/browser-host/host.ts ownUnreachable)
-    if (/is not open to Ovis/.test(message)) return failure("unsupported", message, "Do not retry now: tell the person what the message says; call again once they did.", "browser_unreachable");
+    if (/let Pastir in but has not answered yet/.test(message)) return failure("device_unavailable", message, "Call again in a moment.", "browser_unreachable");
+    // the person's own browser, chosen for agents, is closed or did not let Pastir in (server/browser-host/host.ts ownUnreachable)
+    if (/is not open to Pastir/.test(message)) return failure("unsupported", message, "Do not retry now: tell the person what the message says; call again once they did.", "browser_unreachable");
     // the desktop app's one refusal of a new tab names both reasons
-    if (/blocked/i.test(message) && /most tabs/i.test(message)) return failure("scope_denied", message, "Close a tab you no longer need (ovis_browser_tabs) and open it once more; if it is refused again, the person blocked this site in Ovis.", "not_opened");
-    if (/blocked/i.test(message)) return failure("scope_denied", message, "Do not retry: the person blocked this site in Ovis.", "blocked");
-    if (/most tabs/i.test(message)) return failure("scope_denied", message, "Close a tab you no longer need (ovis_browser_tabs).", "tab_limit");
+    if (/blocked/i.test(message) && /most tabs/i.test(message)) return failure("scope_denied", message, "Close a tab you no longer need (pastir_browser_tabs) and open it once more; if it is refused again, the person blocked this site in Pastir.", "not_opened");
+    if (/blocked/i.test(message)) return failure("scope_denied", message, "Do not retry: the person blocked this site in Pastir.", "blocked");
+    if (/most tabs/i.test(message)) return failure("scope_denied", message, "Close a tab you no longer need (pastir_browser_tabs).", "tab_limit");
     if (/taken control/i.test(message)) return failure("scope_denied", message, "A person holds this tab: leave it to them.", "taken_over");
     if (/No such target|No session/i.test(message)) {
       const driver = by ?? this.drivers.get(key);
       if (driver) { driver.tabs.clear(); driver.kept.current = null; }
-      return failure("not_found", "That tab is no longer open.", "List your tabs with ovis_browser_tabs.", "tab_gone");
+      return failure("not_found", "That tab is no longer open.", "List your tabs with pastir_browser_tabs.", "tab_gone");
     }
     return failure("unsupported", message, "Take a snapshot and try another way.", "browser_refused");
   }
 
   private async act(driver: Driver, name: string, params: Json): Promise<Json | Failure> {
     switch (name) {
-      case "ovis_browser_open": return this.open(driver, webAddress(String(params["url"])), params["new_tab"] === true);
-      case "ovis_browser_tabs": return this.tabsCall(driver, params);
-      case "ovis_browser_snapshot": {
+      case "pastir_browser_open": return this.open(driver, webAddress(String(params["url"])), params["new_tab"] === true);
+      case "pastir_browser_tabs": return this.tabsCall(driver, params);
+      case "pastir_browser_snapshot": {
         const tab = await this.tab(driver);
         return isFailure(tab) ? tab : this.state(driver, tab, true);
       }
@@ -526,18 +526,18 @@ export class BrowserCalls {
     const tab = await this.tab(driver);
     if (isFailure(tab)) return tab;
     const [id, at] = tab;
-    const node = (ref: unknown): number | Failure => driver.kept.refs.get(id)?.nodes.get(String(ref)) ?? failure("not_found", `No element ${String(ref)} in your last snapshot of this page.`, "Take a new snapshot (ovis_browser_snapshot) and use its refs.", "stale_ref");
+    const node = (ref: unknown): number | Failure => driver.kept.refs.get(id)?.nodes.get(String(ref)) ?? failure("not_found", `No element ${String(ref)} in your last snapshot of this page.`, "Take a new snapshot (pastir_browser_snapshot) and use its refs.", "stale_ref");
     const send = (method: string, args: Json = {}) => driver.client.send(method, args, at.sessionId);
     switch (name) {
-      case "ovis_browser_back": {
+      case "pastir_browser_back": {
         const history = await send("Page.getNavigationHistory") as { currentIndex?: number; entries?: { id: number }[] };
         const before = history.entries?.[(history.currentIndex ?? 0) - 1];
         if (!before) return failure("not_found", "There is no earlier page in this tab.", "Open an address instead.", "no_history");
         await this.settle(driver, at, () => send("Page.navigateToHistoryEntry", { entryId: before.id }));
         break;
       }
-      case "ovis_browser_click":
-      case "ovis_browser_hover": {
+      case "pastir_browser_click":
+      case "pastir_browser_hover": {
         const backendNodeId = node(params["ref"]);
         if (isFailure(backendNodeId)) return backendNodeId;
         const point = await this.centre(driver, at, backendNodeId);
@@ -547,7 +547,7 @@ export class BrowserCalls {
         const { result: onTop } = await send("Runtime.callFunctionOn", { objectId: target?.objectId, functionDeclaration: ON_TOP, arguments: [{ value: point.x }, { value: point.y }], returnByValue: true }) as { result?: { value?: unknown } };
         if (onTop?.value !== true) return failure("not_found", `Another element covers ${String(params["ref"])} where it would be clicked.`, "Close what covers it (a banner, a dialog), or scroll, then take a new snapshot.", "covered");
         await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
-        if (name === "ovis_browser_hover") break;
+        if (name === "pastir_browser_hover") break;
         const button = typeof params["button"] === "string" ? params["button"] : "left";
         const clicks = params["double"] === true ? 2 : 1;
         await this.settle(driver, at, async () => {
@@ -558,7 +558,7 @@ export class BrowserCalls {
         });
         break;
       }
-      case "ovis_browser_type": {
+      case "pastir_browser_type": {
         const backendNodeId = node(params["ref"]);
         if (isFailure(backendNodeId)) return backendNodeId;
         await send("DOM.scrollIntoViewIfNeeded", { backendNodeId }).catch(() => undefined);
@@ -571,13 +571,13 @@ export class BrowserCalls {
         if (params["submit"] === true) await this.settle(driver, at, () => this.press(send, "Enter"));
         break;
       }
-      case "ovis_browser_press": {
+      case "pastir_browser_press": {
         const chord = String(params["key"]);
-        if (keyEvents(chord) === null) return failure("invalid_arguments", `${chord} is not a key Ovis knows.`, "Name a key such as Enter, Tab, Escape, ArrowDown, a single character, or a chord such as Control+a.", "unknown_key");
+        if (keyEvents(chord) === null) return failure("invalid_arguments", `${chord} is not a key Pastir knows.`, "Name a key such as Enter, Tab, Escape, ArrowDown, a single character, or a chord such as Control+a.", "unknown_key");
         await this.settle(driver, at, () => this.press(send, chord));
         break;
       }
-      case "ovis_browser_select": {
+      case "pastir_browser_select": {
         const backendNodeId = node(params["ref"]);
         if (isFailure(backendNodeId)) return backendNodeId;
         const { object } = await send("DOM.resolveNode", { backendNodeId }) as { object?: { objectId?: string } };
@@ -588,13 +588,13 @@ export class BrowserCalls {
         if (result.value === 0) return failure("not_found", "None of those options is in the list.", "Take a snapshot to see its options.", "no_option");
         break;
       }
-      case "ovis_browser_wait": {
+      case "pastir_browser_wait": {
         const done = await this.wait(driver, at, params);
         if (isFailure(done)) return done;
         break;
       }
-      case "ovis_browser_screenshot": return this.screenshot(driver, id, at, params["full_page"] === true);
-      case "ovis_browser_evaluate": {
+      case "pastir_browser_screenshot": return this.screenshot(driver, id, at, params["full_page"] === true);
+      case "pastir_browser_evaluate": {
         const answer = await send("Runtime.evaluate", { expression: String(params["expression"]), returnByValue: true, awaitPromise: true, userGesture: true, timeout: 10_000 }) as { result?: { value?: unknown; description?: string }; exceptionDetails?: { exception?: { description?: string }; text?: string } };
         const page = await this.state(driver, [id, at], false);
         if (answer.exceptionDetails) return { kind: "ok", ...page, error: untrusted("page", text(answer.exceptionDetails.exception?.description ?? answer.exceptionDetails.text, 2000)) };
@@ -602,7 +602,7 @@ export class BrowserCalls {
         const cut = Buffer.byteLength(json) > RESULT_BYTES;
         return { kind: "ok", ...page, result: untrusted("page", cut ? Buffer.from(json).subarray(0, RESULT_BYTES).toString("utf8") : json), ...(cut ? { truncated: true } : {}) };
       }
-      default: return failure("unsupported", `Ovis does not offer ${name}.`, "Call one of the calls scope lists.", "unknown_call", { op: name });
+      default: return failure("unsupported", `Pastir does not offer ${name}.`, "Call one of the calls scope lists.", "unknown_call", { op: name });
     }
     return this.state(driver, [id, at], true);
   }
@@ -618,7 +618,7 @@ export class BrowserCalls {
     for (const id of [...driver.tabs.keys()]) if (!open.includes(id)) driver.tabs.delete(id);
     for (const id of [...driver.kept.refs.keys()]) if (!open.includes(id)) driver.kept.refs.delete(id);
     const id = driver.kept.current !== null && open.includes(driver.kept.current) ? driver.kept.current : open.at(-1) ?? null;
-    if (id === null) return failure("not_found", "You have no tab open in the Ovis browser.", "Open one with ovis_browser_open.", "no_tab");
+    if (id === null) return failure("not_found", "You have no tab open in the Pastir browser.", "Open one with pastir_browser_open.", "no_tab");
     driver.kept.current = id;
     return [id, await this.attach(driver, id)];
   }
@@ -649,7 +649,7 @@ export class BrowserCalls {
       const answer = await driver.client.send("Page.navigate", { url }, tab.sessionId) as { errorText?: string };
       if (answer.errorText) loadError = answer.errorText;
     });
-    if (loadError === "net::ERR_BLOCKED_BY_CLIENT") return failure("scope_denied", "That address is blocked in Ovis.", "Do not retry: the person blocked this site in Ovis.", "blocked");
+    if (loadError === "net::ERR_BLOCKED_BY_CLIENT") return failure("scope_denied", "That address is blocked in Pastir.", "Do not retry: the person blocked this site in Pastir.", "blocked");
     const state = await this.state(driver, [id, tab], true);
     return loadError ? { ...state, load_error: loadError } : state;
   }
@@ -664,9 +664,9 @@ export class BrowserCalls {
     if (action === "list") return list();
     if (action === "new") return this.open(driver, params["url"] === undefined ? "about:blank" : webAddress(String(params["url"])), true);
     const wanted = typeof params["tab"] === "string" ? params["tab"] : action === "close" ? driver.kept.current : null;
-    if (wanted === null) return failure("invalid_arguments", "Name the tab.", "Pass tab, from ovis_browser_tabs with action list.", "no_tab");
+    if (wanted === null) return failure("invalid_arguments", "Name the tab.", "Pass tab, from pastir_browser_tabs with action list.", "no_tab");
     const { targetInfos } = await driver.client.send("Target.getTargets") as { targetInfos?: { targetId: string; type: string }[] };
-    if (!(targetInfos ?? []).some((info) => info.targetId === wanted && info.type === "page")) return failure("not_found", "That tab is not one of yours.", "List your tabs with ovis_browser_tabs.", "tab_gone");
+    if (!(targetInfos ?? []).some((info) => info.targetId === wanted && info.type === "page")) return failure("not_found", "That tab is not one of yours.", "List your tabs with pastir_browser_tabs.", "tab_gone");
     if (action === "select") {
       driver.kept.current = wanted;
       const tab = await this.attach(driver, wanted);
@@ -676,7 +676,7 @@ export class BrowserCalls {
     driver.tabs.delete(wanted);
     driver.kept.refs.delete(wanted);
     if (driver.kept.current === wanted) driver.kept.current = null;
-    return success === false ? failure("not_found", "That tab is not one of yours.", "List your tabs with ovis_browser_tabs.", "tab_gone") : list();
+    return success === false ? failure("not_found", "That tab is not one of yours.", "List your tabs with pastir_browser_tabs.", "tab_gone") : list();
   }
 
   /** the page's address and title, and with `outlined` its outline (whose refs the next acts take) */
@@ -703,7 +703,7 @@ export class BrowserCalls {
       const top = Math.max(0, Math.min(...ys)), bottom = Math.min(view?.clientHeight ?? Infinity, Math.max(...ys));
       if (right > left && bottom > top) return { x: (left + right) / 2, y: (top + bottom) / 2 };
     }
-    return failure("not_found", "That element is not on screen (hidden, or gone from the page).", "Take a new snapshot (ovis_browser_snapshot).", "not_visible");
+    return failure("not_found", "That element is not on screen (hidden, or gone from the page).", "Take a new snapshot (pastir_browser_snapshot).", "not_visible");
   }
 
   /** runs an act, then, when it started a page load in the tab, waits for that load (at most loadMs) */

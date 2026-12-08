@@ -1,9 +1,9 @@
 /**
  * omp's adapter to the approval hub (server/approvals/hub.ts). omp asks its own tool approvals (its approval mode and
- * `tools.approval` rules, the user's) in a dialog of its own, opened through its UI context's `approve`; Ovis makes no
+ * `tools.approval` rules, the user's) in a dialog of its own, opened through its UI context's `approve`; Pastir makes no
  * policy of its own here. Its extension (server/approvals/extension.ts) wraps that `approve` in omp's terminal UI and,
- * for a shell command, runs omp's own dialog alongside the hub, for Ovis's card. Whichever answers first wins and
- * closes the other; the dialog stays as omp draws it, every option of it, and stays on its own when Ovis can no longer
+ * for a shell command, runs omp's own dialog alongside the hub, for Pastir's card. Whichever answers first wins and
+ * closes the other; the dialog stays as omp draws it, every option of it, and stays on its own when Pastir can no longer
  * answer (stopped, or restarted with other keys).
  *
  * `approve` is given only the prompt's text (`Allow tool: bash`, an optional `Reason:` line, `Command: <command>`), so
@@ -15,10 +15,10 @@
  * omp shows one dialog at a time and queues the rest in the order they were asked; so the extension asks the hub for
  * one approval at a time, in that order, each once the one before it is answered: what the hub holds is the dialog on
  * the screen, never one still queued behind it. (A dialog of another kind ahead of it in omp's queue is not seen: the
- * hub then releases the request, and omp's dialog is answered alone, as one Ovis did not start.)
+ * hub then releases the request, and omp's dialog is answered alone, as one Pastir did not start.)
  *
  * Chosen over omp's Collab (a second client of the session, answering its dialogs the same way): Collab needs a relay
- * the session's host connects to, which Ovis would have to run (omp's own is a hosted service) and speak omp's guest
+ * the session's host connects to, which Pastir would have to run (omp's own is a hosted service) and speak omp's guest
  * protocol to, for what one extension file does here. Measured on omp 18.14.0 and 19.2.1 (19.2.0 moved the extensions'
  * rendering to its own UI library; `ui.approve`, its prompt and the events this uses stayed as they were).
  */
@@ -50,7 +50,7 @@ function heldRequest(prompt, calls) {
   return null;
 }
 
-export default function ovisApprovals(pi) {
+export default function pastirApprovals(pi) {
   const on = createListener(pi);
   const calls = new Map();
   const wrapped = new WeakSet();

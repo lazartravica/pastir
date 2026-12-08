@@ -85,12 +85,12 @@ await withDemoBrowser({ tempPrefix: "herdr-working-line-demo-", afterTransport: 
   const url = (pane: string): string => `${baseUrl}?pane=${encodeURIComponent(pane)}&view=chat`;
   const context = await newContext({ viewport: { width: 1280, height: 800 } });
   await context.addInitScript((ids) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-    for (const id of ids) localStorage.setItem(`ovis:view:${id}`, "chat");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+    for (const id of ids) localStorage.setItem(`pastir:view:${id}`, "chat");
   }, [panes.api, panes.flaky, panes.omp]);
   // the first check reads the Claude pane's running turn: it stays at work, or on a slow runner the
   // demo ends it (4.5s in) before the check comes
-  await context.addInitScript(() => Reflect.set(window, "__ovisDemoHoldTurn", true));
+  await context.addInitScript(() => Reflect.set(window, "__pastirDemoHoldTurn", true));
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -363,10 +363,10 @@ await withDemoBrowser({ tempPrefix: "herdr-working-line-demo-", afterTransport: 
     const device = await newContext({ viewport: { width: 1280, height: 800 } });
     try {
       await device.addInitScript(([id, chosen]) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-        localStorage.setItem("ovis:working-style", JSON.stringify(chosen));
-        localStorage.setItem(`ovis:view:${id}`, "chat");
-        Reflect.set(window, "__ovisDemoHoldTurn", true);
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+        localStorage.setItem("pastir:working-style", JSON.stringify(chosen));
+        localStorage.setItem(`pastir:view:${id}`, "chat");
+        Reflect.set(window, "__pastirDemoHoldTurn", true);
       }, [panes.api, style] as const);
       const tab = await device.newPage();
       await tab.goto(url(panes.api));

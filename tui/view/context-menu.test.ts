@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { defaultCheckoutPath } from "../../server/herdr-core/worktrees.ts";
-import { ovisServer, type OvisServer } from "../core/ovis-server.ts";
+import { pastirServer, type PastirServer } from "../core/pastir-server.ts";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { leaves, OVIS_LAYOUT_DOC, parseOvisLayout } from "../../server/herdr-core/layout-doc.ts";
+import { leaves, PASTIR_LAYOUT_DOC, parsePastirLayout } from "../../server/herdr-core/layout-doc.ts";
 import { editLayout, passthroughEdit } from "../../server/herdr-core/layout-ops.ts";
 import { PANE_NAME_LABEL } from "../../server/herdr-core/snapshot.ts";
 import { WORKTREE_LABEL } from "../../server/herdr-core/worktrees.ts";
@@ -26,7 +26,7 @@ afterEach(async () => {
  * herdr's right-click world (docs/tui/visual-parity.md R1-R8): a tab split in LEFT and RIGHT and a second tab, a second
  * workspace; with `git`, a repository and a linked worktree of it on disk, each shown by a workspace of its own.
  */
-async function start(options: { git?: boolean; mouse?: boolean; nested?: boolean; server?: OvisServer } = {}): Promise<Run> {
+async function start(options: { git?: boolean; mouse?: boolean; nested?: boolean; server?: PastirServer } = {}): Promise<Run> {
   const core = new FakeHcCore();
   const where = (space: string, tab: string, pane: string, cwd?: string) => ({ space: `w-${space}`, spaceName: space, tab: `t-${space}-${tab}`, tabName: tab, pane, ...(cwd ? { cwd } : {}) });
   place(core, where("work", "one", "LEFT"), "LEFT-READY\r\n");
@@ -78,7 +78,7 @@ const focusOf = (run: Run) => JSON.stringify(run.loop.model().focus);
 const paneId = (run: Run, name: string) => run.loop.model().world.workspaces.flatMap((w) => w.tabs.flatMap((t) => t.panes)).find((pane) => pane.name === name)!.id;
 const tabId = (run: Run, name: string) => run.loop.model().world.workspaces.flatMap((w) => w.tabs).find((tab) => tab.name === name)!.id;
 const spaceId = (run: Run, name: string) => run.loop.model().world.workspaces.find((workspace) => workspace.name === name)!.id;
-const layoutDoc = (run: Run) => parseOvisLayout(run.core.docs.get(OVIS_LAYOUT_DOC)?.value);
+const layoutDoc = (run: Run) => parsePastirLayout(run.core.docs.get(PASTIR_LAYOUT_DOC)?.value);
 
 /** Escape: a lone one is told from a key's first byte after the screen's wait (about 300 ms with no reply). */
 async function escape(run: Run): Promise<void> {
@@ -367,7 +367,7 @@ describe("a git workspace's entries (R7)", () => {
     const world = run.loop.model().world;
     expect([world.workspaces.find((one) => one.id === repo)?.group, world.workspaces.find((one) => one.id === feat)?.parent]).toEqual([{ collapsed: false }, repo]);
     expect(run.grid()[cellOf(run, "repo").y]!.slice(0, 26)).toBe(" · repo                 ▾│");
-    // a grouped worktree's own menu, as herdr's: Delete worktree checkout... (done by the Ovis server)
+    // a grouped worktree's own menu, as herdr's: Delete worktree checkout... (done by the Pastir server)
     await rclick(run, cellOf(run, "└─"));
     expect(menu(run)?.entries).toEqual(["rename_workspace", "close_workspace", "delete_checkout"]);
     await escape(run);
@@ -385,11 +385,11 @@ describe("a git workspace's entries (R7)", () => {
   }, TEST_MS);
 });
 
-describe("New worktree and Delete worktree checkout... through the Ovis server (row 83)", () => {
+describe("New worktree and Delete worktree checkout... through the Pastir server (row 83)", () => {
   /** a stand-in for the server's two routes: what was asked, and the answer the server gives (its shape and status) */
   const standIn = (answers: Record<string, (body: Record<string, unknown>) => Response>) => {
     const asked: { url: string; body: unknown }[] = [];
-    const server = ovisServer("http://127.0.0.1:9", async (url, init) => {
+    const server = pastirServer("http://127.0.0.1:9", async (url, init) => {
       const body = JSON.parse(String(init.body)) as Record<string, unknown>;
       asked.push({ url, body });
       const answer = answers[url.slice(url.lastIndexOf("/") + 1).replace(/-checked$/, "")];
@@ -424,7 +424,7 @@ describe("New worktree and Delete worktree checkout... through the Ovis server (
     expect(run.loop.model().focus.workspace).toBe(spaceId(run, "feat"));
   }, TEST_MS);
 
-  it("Delete worktree checkout... asks first with the checkout's folder; Enter asks the server to remove it; with no server the notice names `ovis`", async () => {
+  it("Delete worktree checkout... asks first with the checkout's folder; Enter asks the server to remove it; with no server the notice names `pastir`", async () => {
     const { asked, server } = standIn({});
     const run = await start({ git: true, server });
     await choose(run, cellOf(run, " repo"), "Open worktree...");
@@ -442,7 +442,7 @@ describe("New worktree and Delete worktree checkout... through the Ovis server (
       expected_repo: join(folders.at(-1)!, "repo", ".git"), expected_checkout: join(folders.at(-1)!, "repo-wt"),
       expected_git_id: expect.any(String),
     } }]);
-    expect(run.loop.model().notices.some((notice) => notice.code === "ovis_server_none")).toBe(true);
+    expect(run.loop.model().notices.some((notice) => notice.code === "pastir_server_none")).toBe(true);
   }, TEST_MS);
 
   it.each(["before selection", "after drawing"])("requires a taken delete question after resize %s", async (when) => {

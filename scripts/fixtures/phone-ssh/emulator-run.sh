@@ -5,7 +5,7 @@
 # connectedDebugAndroidTest). With --bare, the bare fixture too (up-bare.sh) and the first install
 # from the phone, whose time and installer lines land in $work/emulator-run.log.
 #
-#   AVD=ovis_phone_ssh scripts/fixtures/phone-ssh/emulator-run.sh [--bare]
+#   AVD=pastir_phone_ssh scripts/fixtures/phone-ssh/emulator-run.sh [--bare]
 #
 # KEEP_FIXTURE=1 leaves the fixture containers up afterwards (to try the app by hand); down.sh stops
 # them.
@@ -13,12 +13,12 @@
 # Needs: Docker, the Android SDK (ANDROID_HOME, an AVD of an image with Google APIs), JDK 21
 # (JAVA_HOME), and a build of the app's pages (docs/native-app.md, Build and install). The emulator
 # reaches the fixture on this PC as 10.0.2.2. On a PC that others share, run it in a heavy slot
-# (OVIS_HEAVY_CPUS is passed to Docker) and take turns for the emulator.
+# (PASTIR_HEAVY_CPUS is passed to Docker) and take turns for the emulator.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
-work=${PHONE_SSH_WORK:-$HOME/.cache/ovis-tmp/phone-ssh}
-avd=${AVD:-ovis_phone_ssh}
+work=${PHONE_SSH_WORK:-$HOME/.cache/pastir-tmp/phone-ssh}
+avd=${AVD:-pastir_phone_ssh}
 keys=$repo/app/android/app/src/test/resources/ssh-test-keys
 sdk=${ANDROID_HOME:?ANDROID_HOME names the Android SDK}
 adb=$sdk/platform-tools/adb
@@ -38,9 +38,9 @@ trap cleanup EXIT
 
 bash "$here/up.sh"
 # every test key but rsa-pem, which SshFixtureTest expects refused
-bash "$here/authorize.sh" ovis-phone-ssh-fixture "$keys"/{ed25519,ed25519-pass,rsa-pass,rsa-pem-pass,ecdsa}.pub
+bash "$here/authorize.sh" pastir-phone-ssh-fixture "$keys"/{ed25519,ed25519-pass,rsa-pass,rsa-pem-pass,ecdsa}.pub
 args=(
-  -Pandroid.testInstrumentationRunnerArguments.class=sh.ovis.app.SshFixtureTest,sh.ovis.app.SshSetupFlowTest
+  -Pandroid.testInstrumentationRunnerArguments.class=sh.pastir.app.SshFixtureTest,sh.pastir.app.SshSetupFlowTest
   -Pandroid.testInstrumentationRunnerArguments.sshHost=10.0.2.2
   -Pandroid.testInstrumentationRunnerArguments.sshPort=2290
 )
@@ -71,7 +71,7 @@ for scale in window_animation_scale transition_animation_scale animator_duration
 "$adb" logcat -c
 status=0
 (cd "$repo/app/android" && ./gradlew --no-daemon :app:connectedDebugAndroidTest "${args[@]}") || status=$?
-"$adb" logcat -d -s OvisSshTest:I >"$work/emulator-run.log" || true
+"$adb" logcat -d -s PastirSshTest:I >"$work/emulator-run.log" || true
 echo "emulator-run: tests exit $status; the test log is $work/emulator-run.log"
 grep -E 'host key|signed in|installed in' "$work/emulator-run.log" || true
 exit "$status"

@@ -21,7 +21,7 @@ const CODEX_ARGS: Record<Exclude<CodexLaunchMode, "default">, string[]> = {
  * 2026-11-29 (the version beside each). `switch`: one setting that skips asking; `modes`: the values of one flag, with
  * the one that skips asking (Settings → Permissions' "Skip confirmations for every agent"). Kiro takes its flag on
  * `chat` only (the top level refuses it), and herdr types `kiro-cli` for the kind kiro (server/herdr-core/adapter.ts),
- * so its words lead the launch. Ovis only adds these to the command line; no agent's own settings file is written.
+ * so its words lead the launch. Pastir only adds these to the command line; no agent's own settings file is written.
  */
 export type AgentPermission =
   | { readonly kind: "switch"; readonly args: readonly string[] }
@@ -115,7 +115,7 @@ const CAPABILITIES: Readonly<Record<string, LaunchCapabilities>> = {
   // at any effort level. Session-scoped — typically provided via --settings or the apply_flag_settings
   // control request; interactive toggles never persist it." `--settings <file-or-json>` reads a value that
   // starts with `{` and ends with `}` as JSON, adds it over the settings files for this session only, and
-  // keeps only the last of two; nothing in Ovis or herdr passes another. Verified on 2.1.311 on 2026-10-28:
+  // keeps only the last of two; nothing in Pastir or herdr passes another. Verified on 2.1.311 on 2026-10-28:
   // `claude --effort medium --settings '{"ultracode":true}'` started at medium with Ultracode on, and a
   // model or a configuration without Ultracode ignores the key without an error. On a Windows PC the bridge
   // passes the same object as a settings file's path (server/claude-settings-file.ts).

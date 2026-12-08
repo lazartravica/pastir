@@ -59,7 +59,7 @@ it("gives a native program its arguments through Windows PowerShell 5.1 as they 
     for (const arg of ['fix "a&echo ran&b" now', "a&b", "x|y", "a<b", "a>b", "^caret", "%PATH%", "a b %OS%", "a & !OS!", "up ^ caret"]) expect(() => powershellNativeArgs(program, [arg])).toThrow();
     // unless PowerShell puts it in quotes, for a space, where cmd reads & | < > as text
     // (live-verified, 5.1.26100 and 7.6 to an npm-style .cmd shim): a profile folder named R&D (#3084)
-    const settings = "C:\\Users\\R&D\\AppData\\Local\\ovis\\claude settings\\a.json";
+    const settings = "C:\\Users\\R&D\\AppData\\Local\\pastir\\claude settings\\a.json";
     const quoted = [settings, "fix A & B", "x | y", "a < b > c"];
     expect(powershellNativeArgs(program, quoted)).toEqual(quoted);
     // but a `"` in any argument of the line toggles cmd's quotes, which run across arguments, and so
@@ -122,7 +122,7 @@ const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
 function fixture(profile = "echo 'Welcome to the fixture shell'") {
-  const root = mkdtempSync(join(tmpdir(), "ovis-shell-agent-path-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-shell-agent-path-"));
   roots.push(root);
   const home = join(root, "home"), serviceBin = join(root, "service bin"), loginBin = join(root, "login bin");
   for (const dir of [home, serviceBin, loginBin]) mkdirSync(dir);
@@ -187,10 +187,10 @@ function within<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
 }
 
 it("reads the login PATH between its markers, whatever the profile prints around them", () => {
-  expect(parseLoginPath("motd\n__OVIS_LOGIN_PATH__\n/a:/b\n__OVIS_LOGIN_PATH_END__\nbye\n")).toBe("/a:/b");
+  expect(parseLoginPath("motd\n__PASTIR_LOGIN_PATH__\n/a:/b\n__PASTIR_LOGIN_PATH_END__\nbye\n")).toBe("/a:/b");
   expect(parseLoginPath("/a:/b\n")).toBeNull();
-  expect(parseLoginPath("__OVIS_LOGIN_PATH__\n/a\nno end\n")).toBeNull();
-  expect(parseLoginPath("__OVIS_LOGIN_PATH__\n\n__OVIS_LOGIN_PATH_END__\n")).toBeNull();
+  expect(parseLoginPath("__PASTIR_LOGIN_PATH__\n/a\nno end\n")).toBeNull();
+  expect(parseLoginPath("__PASTIR_LOGIN_PATH__\n\n__PASTIR_LOGIN_PATH_END__\n")).toBeNull();
 });
 
 /**
@@ -232,7 +232,7 @@ it("finds an agent a pane's interactive shell puts on PATH (zsh's .zshrc), and k
 });
 
 it("runs the interactive shell once until asked to read it again, with the marker a profile can skip on", async () => {
-  const f = rcFixture('echo "x$OVIS_PATH_PROBE" >> "$HOME/rc-runs"');
+  const f = rcFixture('echo "x$PASTIR_PATH_PROBE" >> "$HOME/rc-runs"');
   const runs = () => existsSync(join(f.home, "rc-runs")) ? readFileSync(join(f.home, "rc-runs"), "utf8").split("\n").filter(Boolean) : [];
   const probe = agentPathProbe({ shell: f.shell, env: f.env, rereadGapMs: 0 });
   await Promise.all([once(probe), once(probe)]);
@@ -498,24 +498,24 @@ it("never takes a relative PATH entry a .zshrc adds, which would make the server
 });
 
 it("reads an alias zsh or bash printed as its path, and none that is more than one plain path", () => {
-  const printed = (lines: string[]) => ["__OVIS_ALIASES__", ...lines, "__OVIS_ALIASES_END__"].join("\n");
+  const printed = (lines: string[]) => ["__PASTIR_ALIASES__", ...lines, "__PASTIR_ALIASES_END__"].join("\n");
   expect(parseLoginAliases(printed([
-    "__OVIS_ALIAS__ claude", "claude=/Users/me/.claude/local/claude",
-    "__OVIS_ALIAS__ codex", "alias codex='~/bin/codex'",
-    "__OVIS_ALIAS__ gemini", "gemini='gemini --yolo'",
-    "__OVIS_ALIAS__ amp", "alias amp='$HOME/bin/amp'",
-    "__OVIS_ALIAS__ kimi", "bash: alias: kimi: not found",
-    "__OVIS_ALIAS__ qwen", "other=/bin/qwen",
-    "__OVIS_ALIAS__ pi", "pi=relative/pi",
+    "__PASTIR_ALIAS__ claude", "claude=/Users/me/.claude/local/claude",
+    "__PASTIR_ALIAS__ codex", "alias codex='~/bin/codex'",
+    "__PASTIR_ALIAS__ gemini", "gemini='gemini --yolo'",
+    "__PASTIR_ALIAS__ amp", "alias amp='$HOME/bin/amp'",
+    "__PASTIR_ALIAS__ kimi", "bash: alias: kimi: not found",
+    "__PASTIR_ALIAS__ qwen", "other=/bin/qwen",
+    "__PASTIR_ALIAS__ pi", "pi=relative/pi",
   ]), "/Users/me")).toEqual({ claude: "/Users/me/.claude/local/claude", codex: "/Users/me/bin/codex" });
-  expect(parseLoginAliases(printed(["__OVIS_ALIAS__ codex", "codex='~/bin/codex'"]), "")).toEqual({});
-  expect(parseLoginAliases("__OVIS_ALIAS__ claude\nclaude=/bin/claude\n", "/home/me")).toEqual({});
+  expect(parseLoginAliases(printed(["__PASTIR_ALIAS__ codex", "codex='~/bin/codex'"]), "")).toEqual({});
+  expect(parseLoginAliases("__PASTIR_ALIAS__ claude\nclaude=/bin/claude\n", "/home/me")).toEqual({});
 });
 
 for (const name of ["bash", "zsh"]) {
   const shell = Bun.which(name) ?? "";
   it.skipIf(shell === "" || process.platform === "win32")(`finds an agent ${name} reaches only through an alias as the file it names, never running it (#3727)`, async () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-alias-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-alias-"));
     try {
       const ran = join(home, "ran");
       for (const file of [".claude/local/claude", "bin/codex", "bin/gemini", "bin/amp"]) {
@@ -785,7 +785,7 @@ it("hung or oversized login probe is killed and reaped, and each miss says why",
   expect(mixedPid).toBeGreaterThan(0);
   expect(await running(mixedPid)).toBe(false);
 
-  const chatty = fixture("echo 'PATH=/not/this'; echo __OVIS_LOGIN_PATH_END__");
+  const chatty = fixture("echo 'PATH=/not/this'; echo __PASTIR_LOGIN_PATH_END__");
   expect(await once(loginPathProbe({ shell: chatty.shell, env: chatty.env }))).toEqual({ path: `${chatty.loginBin}:/usr/bin:/bin` });
   const missing = await once(loginPathProbe({ shell: join(chatty.root, "no-such-shell"), env: chatty.env }));
   expect(missing.path).toBeNull();

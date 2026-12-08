@@ -14,7 +14,7 @@ const TIMEOUT_MS = 2500;
 /** the macOS App Store build puts no `tailscale` on the PATH; its CLI lives in the app bundle */
 const MAC_APP_CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 export const HTTPS_PORTS: readonly number[] = [443, 8443, 7317, 17317];
-export const HTTPS_PORT_VARIABLE = "OVIS_TAILSCALE_HTTPS_PORT";
+export const HTTPS_PORT_VARIABLE = "PASTIR_TAILSCALE_HTTPS_PORT";
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
 export interface TailscaleOutput {

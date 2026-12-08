@@ -30,7 +30,7 @@ async function connection(base: string, open?: (url: string) => WebSocket) {
 const pairings = (frames: ServerMessage[]) => frames.filter((frame) => frame.type === "machine-event" && frame.event.type === "device-paired");
 
 it("negotiates compact agents over HTTP, SSE and WS without changing legacy responses or restored rows", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-compact-agents-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-compact-agents-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   const pane = { pane_id: "w1:p1", terminal_id: "terminal", workspace_id: "w1", tab_id: "w1:t1", focused: true, revision: 1, agent_status: "working" as const, cwd: "/fixture/project" };
@@ -82,7 +82,7 @@ it("negotiates compact agents over HTTP, SSE and WS without changing legacy resp
 });
 
 it("multiplexes initial documents and live updates onto the existing authenticated socket", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   const client = await connection(base);
@@ -115,7 +115,7 @@ it("multiplexes initial documents and live updates onto the existing authenticat
 });
 
 it("tells a client that asks for notice the roster's revision in place of the roster, which its roster read answers", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-notify-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-notify-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   let client: Awaited<ReturnType<typeof connection>> | undefined;
@@ -137,9 +137,9 @@ it("tells a client that asks for notice the roster's revision in place of the ro
 });
 
 it("pushes the roster whole, and offers no notice, while the notice switch is off", async () => {
-  const before = process.env["OVIS_MACHINE_EVENTS_NOTIFY"];
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-notify-off-"));
-  process.env["OVIS_MACHINE_EVENTS_NOTIFY"] = "0";
+  const before = process.env["PASTIR_MACHINE_EVENTS_NOTIFY"];
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-notify-off-"));
+  process.env["PASTIR_MACHINE_EVENTS_NOTIFY"] = "0";
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   let client: Awaited<ReturnType<typeof connection>> | undefined;
@@ -154,14 +154,14 @@ it("pushes the roster whole, and offers no notice, while the notice switch is of
     expect(client.frames.some((frame) => frame.type === "machines-changed")).toBe(false);
   } finally {
     client?.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true });
-    if (before === undefined) delete process.env["OVIS_MACHINE_EVENTS_NOTIFY"]; else process.env["OVIS_MACHINE_EVENTS_NOTIFY"] = before;
+    if (before === undefined) delete process.env["PASTIR_MACHINE_EVENTS_NOTIFY"]; else process.env["PASTIR_MACHINE_EVENTS_NOTIFY"] = before;
   }
 });
 
 it("keeps SSE available when the server's transport rollback switch disables the capability", async () => {
-  const before = process.env["OVIS_MACHINE_EVENTS_WS"];
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-rollback-"));
-  process.env["OVIS_MACHINE_EVENTS_WS"] = "0";
+  const before = process.env["PASTIR_MACHINE_EVENTS_WS"];
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-rollback-"));
+  process.env["PASTIR_MACHINE_EVENTS_WS"] = "0";
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   let client: Awaited<ReturnType<typeof connection>> | undefined;
@@ -176,12 +176,12 @@ it("keeps SSE available when the server's transport rollback switch disables the
     } finally { abort.abort(); }
   } finally {
     client?.socket.close(); server.stop(); rmSync(stateDir, { recursive: true, force: true });
-    if (before === undefined) delete process.env["OVIS_MACHINE_EVENTS_WS"]; else process.env["OVIS_MACHINE_EVENTS_WS"] = before;
+    if (before === undefined) delete process.env["PASTIR_MACHINE_EVENTS_WS"]; else process.env["PASTIR_MACHINE_EVENTS_WS"] = before;
   }
 });
 
 it("keeps watch-device authority and closes its machine document when the device is revoked", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-watch-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-watch-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   const devices = server.context.services.devices;
@@ -201,7 +201,7 @@ it("keeps watch-device authority and closes its machine document when the device
 });
 
 it("gives another server's bridge no machine document, even when it asks for one", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-bridge-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-bridge-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", bridgeToken: "test-bridge", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   let client: Awaited<ReturnType<typeof connection>> | undefined;
@@ -215,7 +215,7 @@ it("gives another server's bridge no machine document, even when it asks for one
 });
 
 it("tells a pairing to every machine-event socket but the asking browser's and one that came in through the open LAN, as SSE does", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-pairing-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-pairing-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null });
   const base = `http://127.0.0.1:${server.port}`;
   const guard = { "x-herdr-machine": "1", "content-type": "application/json" };
@@ -245,7 +245,7 @@ it("tells a pairing to every machine-event socket but the asking browser's and o
 });
 
 it("tells relay pairings waiting for approval to a driving machine-event socket, as SSE does", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-relay-pairings-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-relay-pairings-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null });
   const client = await connection(`http://127.0.0.1:${server.port}`);
   const waiting = (count: number) => (frame: ServerMessage) => frame.type === "machine-event" && frame.event.type === "relay-pairings" && frame.event.pairings.length === count;
@@ -266,7 +266,7 @@ it("tells relay pairings waiting for approval to a driving machine-event socket,
 });
 
 it("tells a watch device's machine-event socket that no relay pairing waits for it, so a window that lost drive drops its prompts", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-machine-events-relay-watch-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-machine-events-relay-watch-"));
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null });
   const devices = server.context.services.devices;
   const paired = devices.pair(devices.startPairing().code, "Observer", "watch")!;

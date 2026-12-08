@@ -6,7 +6,7 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 type SupervisorRelease = { readonly root: string; readonly port: number; readonly directory: string };
 
 export function defaultStateDir(env: Record<string, string | undefined> = process.env, supervisor?: SupervisorRelease): string {
-  const override = env["OVIS_STATE_DIR"];
+  const override = env["PASTIR_STATE_DIR"];
   if (override) return override;
   if (supervisor) {
     const directory = resolve(supervisor.directory);
@@ -41,7 +41,7 @@ export function releaseIn(stateDir: string, directory: string): string | null {
 
 export function stateDirNames(env: Record<string, string | undefined>): { legacy: string; next: string } {
   const config = env["XDG_CONFIG_HOME"] || join(homedir(), ".config");
-  return { legacy: join(config, "herdr-web-ui"), next: join(config, "ovis") };
+  return { legacy: join(config, "herdr-web-ui"), next: join(config, "pastir") };
 }
 
 const isDir = (path: string): boolean => {
@@ -226,7 +226,7 @@ let moved = false;
 export function moveLegacyStateDir(env: Record<string, string | undefined> = process.env, supervisor?: SupervisorRelease): void {
   if (moved) return;
   const { legacy, next } = stateDirNames(env);
-  const told = env["OVIS_STATE_DIR"];
+  const told = env["PASTIR_STATE_DIR"];
   if (!told || [legacy, next].some((dir) => sameDir(told, dir))) linkLegacyRegistry(legacy, next);
   if (told) return;
   if (supervisor && defaultStateDir(env, supervisor) !== defaultStateDir(env)) return;

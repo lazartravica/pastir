@@ -9,7 +9,7 @@ import * as herdr from "./herdr/client.ts";
 import * as claudeStore from "./claude-store.ts";
 import { PtySession } from "./pty/session.ts";
 
-const root = mkdtempSync(join(tmpdir(), "ovis-submit-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-submit-"));
 let server: { port: number; stop: () => void };
 const workspaces: string[] = [];
 
@@ -48,7 +48,7 @@ async function received(recorder: Recorder, from: number, count: number): Promis
 
 async function recorder(label: string, program: string, screen = "", env = ""): Promise<Recorder> {
   const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-    "workspace.create", { label: `ovis-test-submit-${label}`, cwd: root, focus: false },
+    "workspace.create", { label: `pastir-test-submit-${label}`, cwd: root, focus: false },
   );
   workspaces.push(created.workspace.workspace_id);
   const log = join(root, `${label}.jsonl`);
@@ -1884,7 +1884,7 @@ describe("a herdr without terminal attach (Windows)", () => {
 
   it("mirrors the pane's screen: the pane's own grid first, then each changed screen, until the pane ends", async () => {
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-      "workspace.create", { label: "ovis-test-submit-mirror", cwd: root, focus: false },
+      "workspace.create", { label: "pastir-test-submit-mirror", cwd: root, focus: false },
     );
     workspaces.push(created.workspace.workspace_id);
     const pane = created.root_pane.pane_id;
@@ -1919,7 +1919,7 @@ describe("a herdr without terminal attach (Windows)", () => {
 
   it("hands several lines for an agent on a mirrored pane over as one paste, typed or sent, and bare where no agent is", async () => {
     const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-      "workspace.create", { label: "ovis-test-submit-mirror-paste", cwd: root, focus: false },
+      "workspace.create", { label: "pastir-test-submit-mirror-paste", cwd: root, focus: false },
     );
     workspaces.push(created.workspace.workspace_id);
     const pane = created.root_pane.pane_id;
@@ -2144,7 +2144,7 @@ describe("typing without terminal attach, at the edges", () => {
       const script = join(root, `${label}.sh`);
       writeFileSync(script, `printf 'Password:'; read -s p; printf '%s' "$p" | od -An -tx1 | tr -d '[:space:]' > '${output}'\n`);
       const created = await herdrRpc<{ workspace: { workspace_id: string }; root_pane: { pane_id: string } }>(
-        "workspace.create", { label: `ovis-test-${label}`, cwd: root, focus: false },
+        "workspace.create", { label: `pastir-test-${label}`, cwd: root, focus: false },
       );
       workspaces.push(created.workspace.workspace_id);
       const pane = created.root_pane.pane_id;

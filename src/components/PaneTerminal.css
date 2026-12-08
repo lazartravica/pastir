@@ -15,16 +15,16 @@
    icon font: past a swap face's short block period WebKit reports it failed while it still loads,
    and the terminal could not tell when to measure again */
 @font-face {
-  font-family: "Ovis Hangul Mono";
-  src: url("../fonts/OvisHangulMono-Regular.woff2") format("woff2");
+  font-family: "Pastir Hangul Mono";
+  src: url("../fonts/PastirHangulMono-Regular.woff2") format("woff2");
   font-weight: 400;
   font-display: block;
   unicode-range: U+3131-318E, U+AC00-D7A3;
 }
 
 @font-face {
-  font-family: "Ovis Hangul Mono";
-  src: url("../fonts/OvisHangulMono-Bold.woff2") format("woff2");
+  font-family: "Pastir Hangul Mono";
+  src: url("../fonts/PastirHangulMono-Bold.woff2") format("woff2");
   font-weight: 700;
   font-display: block;
   unicode-range: U+3131-318E, U+AC00-D7A3;

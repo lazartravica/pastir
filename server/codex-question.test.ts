@@ -12,7 +12,7 @@ import { handlePromptRequest } from "./prompt.ts";
 
 /**
  * Codex 0.171.0 asking one question with request_user_input, recorded in an isolated CODEX_HOME and herdr-core: the
- * request its server sent Ovis, and the TUI's screen for it (`hc read`).
+ * request its server sent Pastir, and the TUI's screen for it (`hc read`).
  */
 const REQUEST = JSON.parse(readFileSync(join(import.meta.dir, "fixtures", "codex-question-0.171.0.json"), "utf8")) as { id: number; method: string; params: { threadId: string } };
 const SCREEN = readFileSync(join(import.meta.dir, "fixtures", "codex-question-0.171.0.txt"), "utf8");
@@ -71,7 +71,7 @@ async function herdr(onInput: (input: string, screen: string) => string = (_, sc
   return pane;
 }
 
-/** The Codex server Ovis started in the pane, waiting on the recorded question: what Ovis sends it is kept. */
+/** The Codex server Pastir started in the pane, waiting on the recorded question: what Pastir sends it is kept. */
 async function codex() {
   const hub = new ApprovalHub(join(root(), "h"), [], {});
   const servers = new CodexServers(hub, { tmp: root() });
@@ -91,7 +91,7 @@ async function codex() {
         received.push(message);
         for (const wait of [...waiting]) if (wait.match(message)) { waiting.splice(waiting.indexOf(wait), 1); wait.resolve(); }
         const reply = (result: unknown) => socket.send(JSON.stringify({ id: message["id"], result }));
-        if (message["method"] === "initialize") reply({ userAgent: "ovis/0.171.0 (Ubuntu; x86_64) xterm (ovis; 0)" });
+        if (message["method"] === "initialize") reply({ userAgent: "pastir/0.171.0 (Ubuntu; x86_64) xterm (pastir; 0)" });
         if (message["method"] === "thread/loaded/list") reply({ data: [], nextCursor: null });
         if (message["method"] === "thread/resume") reply({});
       },
@@ -104,7 +104,7 @@ async function codex() {
   });
   const send = (message: Message) => client!.send(JSON.stringify(message));
   let barriers = 0;
-  /** Resolves once Ovis has read all sent before: it subscribes to a subagent's thread only after reading it. */
+  /** Resolves once Pastir has read all sent before: it subscribes to a subagent's thread only after reading it. */
   const read = async () => {
     const id = `b${++barriers}`;
     send({ method: "thread/started", params: { thread: { id, parentThreadId: "x", ephemeral: false } } });
@@ -169,7 +169,7 @@ test("answers a card only for the request it was read for, not another asked ali
   expect(await answer((await card()).id, { option_index: 0 })).toBe(200);
 });
 
-test("takes no key for a question Ovis answered before its connection to the server was lost", async () => {
+test("takes no key for a question Pastir answered before its connection to the server was lost", async () => {
   const pane = await herdr();
   const server = await codex();
   const prompt = await card();

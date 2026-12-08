@@ -92,7 +92,7 @@ export const kimiUsage: UsageProvider = {
   },
   async read(ctx, signIn, knownAccount = null) {
     const baseUrl = signIn.baseUrl ?? DEFAULT_BASE_URL;
-    const headers = { authorization: `Bearer ${signIn.token}`, accept: "application/json", "user-agent": "ovis" };
+    const headers = { authorization: `Bearer ${signIn.token}`, accept: "application/json", "user-agent": "pastir" };
     const body = await requestJson(ctx, `${baseUrl}/usages`, { headers });
     // an answer without `usages` (an error envelope sent as 200) is not a reading: the last one stays
     if (body["usages"] === null || typeof body["usages"] !== "object" || Array.isArray(body["usages"])) throw new UsageFailed("bad_response", `${new URL(baseUrl).host} answered without usages`);

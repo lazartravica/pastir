@@ -207,8 +207,8 @@ let url = "";
 async function newContext(browser: Browser, phone: boolean, settings: Record<string, unknown>): Promise<BrowserContext> {
   const context = await appContext(browser, phone ? { ...devices["iPhone 14"], locale: settings["language"] === "ko" ? "ko-KR" : "en-US" } : { viewport: { width: 1440, height: 900 } });
   await context.addInitScript((stored) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "chat", alertsOn: true, alertInput: true, alertDone: "always", alertSound: true, ...stored }));
-    localStorage.setItem("ovis:agents-resting-open", "1");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "chat", alertsOn: true, alertInput: true, alertDone: "always", alertSound: true, ...stored }));
+    localStorage.setItem("pastir:agents-resting-open", "1");
   }, settings);
   return context;
 }

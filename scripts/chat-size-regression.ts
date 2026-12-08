@@ -114,7 +114,7 @@ async function openRecording(browser: Browser, contexts: BrowserContext[], origi
   const context = await browser.newContext({ locale: "en-US", ...options });
   contexts.push(context);
   await context.addInitScript((stored) => {
-    localStorage.setItem("ovis:settings", JSON.stringify(stored));
+    localStorage.setItem("pastir:settings", JSON.stringify(stored));
     const frames: { dir: "in" | "out"; type: string; keep_size?: boolean; pane_id?: string; cols?: number; rows?: number; text?: string }[] = [];
     (window as unknown as { frames_: typeof frames }).frames_ = frames;
     const Native = window.WebSocket;
@@ -160,8 +160,8 @@ const attached = (page: Page, nth = 1) => page.waitForFunction((count) => (windo
  * The size is the one the pane's own shell reports (`stty size`), not what either browser thinks.
  */
 export async function checkChatKeepsTerminalSize(browser: Browser, origin: string): Promise<void> {
-  await withSizeScope("ovis-chat-size-", async ({ root, contexts, createPaneWorkspace }) => {
-    const created = await createPaneWorkspace("pane", "ovis-test-chat-size");
+  await withSizeScope("pastir-chat-size-", async ({ root, contexts, createPaneWorkspace }) => {
+    const created = await createPaneWorkspace("pane", "pastir-test-chat-size");
     const paneId = created.root_pane.pane_id;
     const cwd = join(root, "pane");
     await herdrRpc("pane.report_agent", { pane_id: paneId, source: "manual", agent: "claude", state: "idle" });
@@ -255,9 +255,9 @@ export async function checkChatKeepsTerminalSize(browser: Browser, origin: strin
 }
 
 export async function checkPaneSwitchKeepsTerminalSize(browser: Browser, origin: string): Promise<void> {
-  await withSizeScope("ovis-chat-switch-", async ({ contexts, createPaneWorkspace }) => {
-    const agentPane = (await createPaneWorkspace("agent", "ovis-test-chat-switch-agent")).root_pane.pane_id;
-    const shellPane = (await createPaneWorkspace("shell", "ovis-test-chat-switch-shell")).root_pane.pane_id;
+  await withSizeScope("pastir-chat-switch-", async ({ contexts, createPaneWorkspace }) => {
+    const agentPane = (await createPaneWorkspace("agent", "pastir-test-chat-switch-agent")).root_pane.pane_id;
+    const shellPane = (await createPaneWorkspace("shell", "pastir-test-chat-switch-shell")).root_pane.pane_id;
     await herdrRpc("pane.report_agent", { pane_id: agentPane, source: "manual", agent: "claude", state: "idle" });
     await agentListed(origin, agentPane);
     const size = shellSize(agentPane);
@@ -300,11 +300,11 @@ function attachRunning(terminalId: string): boolean {
  */
 export async function checkBackgroundTabKeepsTerminalSize(browser: Browser, origin: string): Promise<void> {
   await checkInactiveAttachLifecycle(browser, origin);
-  await withSizeScope("ovis-background-size-", async ({ contexts, createPaneWorkspace }) => {
-    const created = await createPaneWorkspace("pane", "ovis-test-background-size");
+  await withSizeScope("pastir-background-size-", async ({ contexts, createPaneWorkspace }) => {
+    const created = await createPaneWorkspace("pane", "pastir-test-background-size");
     const paneId = created.root_pane.pane_id;
     const terminalId = created.root_pane.terminal_id;
-    const next = await createPaneWorkspace("next", "ovis-test-background-size-next", { focus: true });
+    const next = await createPaneWorkspace("next", "pastir-test-background-size-next", { focus: true });
     const nextPane = next.root_pane.pane_id;
     const size = shellSize(paneId);
     const nextSize = shellSize(nextPane);
@@ -376,7 +376,7 @@ export async function checkBackgroundTabKeepsTerminalSize(browser: Browser, orig
 
     // a font the user chose loads after every attach and refits the grid: one no device has falls
     // back to the built-in fonts, so the grid keeps its size
-    const desktop = await open({ viewport: { width: 1280, height: 800 } }, { terminalFontFamily: "ovis-test-no-such-font" });
+    const desktop = await open({ viewport: { width: 1280, height: 800 } }, { terminalFontFamily: "pastir-test-no-such-font" });
     await attached(desktop);
     const desktopSize = await size();
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -467,14 +467,14 @@ export async function checkBackgroundTabKeepsTerminalSize(browser: Browser, orig
 }
 
 export async function checkInactiveAttachLifecycle(browser: Browser, origin: string): Promise<void> {
-  await withSizeScope("ovis-inactive-", async ({ root, contexts, workspaces, createPaneWorkspace }) => {
+  await withSizeScope("pastir-inactive-", async ({ root, contexts, workspaces, createPaneWorkspace }) => {
     const failures: string[] = [];
     const panes: string[] = [];
     const tabs = new Map<string, string>();
     const terminals = new Map<string, string>();
     let heldTerminal: string | null = null;
     for (const name of ["first", "next", "held"]) {
-      const created = await createPaneWorkspace(name, `ovis-test-inactive-${name}`);
+      const created = await createPaneWorkspace(name, `pastir-test-inactive-${name}`);
       panes.push(created.root_pane.pane_id);
       terminals.set(created.root_pane.pane_id, created.root_pane.terminal_id);
       tabs.set(created.root_pane.pane_id, created.root_pane.tab_id);
@@ -637,7 +637,7 @@ export async function checkInactiveAttachLifecycle(browser: Browser, origin: str
           const ready = Promise.withResolvers<void>();
           const deadline = setTimeout(() => ready.reject(new Error("holder produced no attach stream")), 15_000);
           holder = new PtySession({
-            command: process.env.OVIS_HERDR_BIN ?? "herdr", args: ["terminal", "attach", heldTerminal],
+            command: process.env.PASTIR_HERDR_BIN ?? "herdr", args: ["terminal", "attach", heldTerminal],
             cols: 80, rows: 24, env: { HERDR_SOCKET_PATH: herdrSocketPath() },
             onData: () => ready.resolve(), onExit: () => ready.reject(new Error("holder ended before the test")),
           });
@@ -686,7 +686,7 @@ export async function checkInactiveAttachLifecycle(browser: Browser, origin: str
           // nor is it held: no draft keeps it on disk, and none is drawn once the connection is back and the pane takes
           // input again (a draft is drawn only while connected)
           await attached(page, 2);
-          assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("ovis:terminal-draft:"))
+          assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("pastir:terminal-draft:"))
             .some((key) => { try { return (JSON.parse(localStorage.getItem(key) ?? "{}") as { text?: string }).text?.includes("z") === true; } catch { return false; } })), false,
           "a key typed before the taken-back pane's screen is read is kept in no draft");
           assert.equal(await page.locator(".draft-text").count(), 0, "a key typed before the taken-back pane's screen is read is never held in a draft");
@@ -1130,7 +1130,7 @@ export async function checkInactiveAttachLifecycle(browser: Browser, origin: str
 // This file is also the focused manual-QA entry point; imports from ui-regression do not run it.
 if (import.meta.main) {
   await withLiveBrowser({
-    tempPrefix: "ovis-chat-size-run-",
+    tempPrefix: "pastir-chat-size-run-",
     args: ["--no-sandbox", "--accept-lang=en-US"],
   }, async ({ browser, origin }) => {
     if (process.env.CHAT_SIZE_CASE === "reclaim") await checkFocusedWindowReclaimsTerminalSize(browser, origin);
@@ -1149,8 +1149,8 @@ if (import.meta.main) {
  * (a phone used beside a PC left in front): a click or a key in its terminal takes the pane back.
  */
 export async function checkFocusedWindowReclaimsTerminalSize(browser: Browser, origin: string): Promise<void> {
-  await withSizeScope("ovis-reclaim-size-", async ({ root, contexts, createPaneWorkspace }) => {
-    const created = await createPaneWorkspace("pane", "ovis-test-reclaim-size");
+  await withSizeScope("pastir-reclaim-size-", async ({ root, contexts, createPaneWorkspace }) => {
+    const created = await createPaneWorkspace("pane", "pastir-test-reclaim-size");
     const paneId = created.root_pane.pane_id;
     const cwd = join(root, "pane");
     const size = shellSize(paneId, cwd);

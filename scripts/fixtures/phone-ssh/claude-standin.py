@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 # Stand-in for Claude Code in the phone-ssh fixture (no network, no credentials, no real model).
-# Installed as /usr/local/bin/claude, so the kernel names the process `claude` and herdr and Ovis
-# take it for Claude. It keeps what Ovis reads from a real Claude:
+# Installed as /usr/local/bin/claude, so the kernel names the process `claude` and herdr and Pastir
+# take it for Claude. It keeps what Pastir reads from a real Claude:
 #   - the PID record ~/.claude/sessions/<pid>.json naming its session (procStart = /proc start ticks),
 #   - the transcript ~/.claude/projects/<cwd slug>/<session>.jsonl in Claude's record format,
 #   - Claude 2.1.311's AskUserQuestion menu on the terminal (hint "Enter to select · ↑/↓ to navigate · Esc to cancel"),
@@ -194,7 +194,7 @@ def keys(data: str) -> list[str]:
 
 
 def main() -> None:
-    # probes (Ovis asks `claude --version`) and non-interactive runs leave no session behind
+    # probes (Pastir asks `claude --version`) and non-interactive runs leave no session behind
     if sys.argv[1:] in (["--version"], ["-v"]):
         print(f"{VERSION} (Claude Code)")
         return

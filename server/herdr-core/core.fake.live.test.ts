@@ -15,10 +15,10 @@ import { connectCoreSocket } from "./socket-transport.ts";
  * saw; k2 compares the order in which one line hears its attach's reply, its stream's first bytes
  * and the `size` events; k3 holds the order a line hears beside another viewer's attach written in the
  * same turn, and reports how often the real core sent the form the fake sends only with its `late`
- * option (the line's reply ahead of the other attach's event). Runs only where OVIS_TEST_HC_BIN names
+ * option (the line's reply ahead of the other attach's event). Runs only where PASTIR_TEST_HC_BIN names
  * an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 
 const WAIT_MS = 5000;
 const TEST_MS = 60_000;
@@ -223,7 +223,7 @@ describe.skipIf(!bin)("the fake herdr-core against a real hc", () => {
       program.onInput = (bytes) => { if (Buffer.from(bytes).toString("latin1") === "q") program.exit(3); };
       program.output(`${program.argv.includes("--no1004") ? "" : "\x1b[?1004h"}READY\r\n`);
     };
-    fakeDir = mkdtempSync(join(process.env["TMPDIR"] || tmpdir(), "ovis-fk-"));
+    fakeDir = mkdtempSync(join(process.env["TMPDIR"] || tmpdir(), "pastir-fk-"));
     fakeServer = await fake.listen(join(fakeDir, "hc.sock"));
     faked = {
       socket: join(fakeDir, "hc.sock"),

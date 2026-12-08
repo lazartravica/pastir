@@ -1,9 +1,9 @@
 /**
- * Web Push: pane alerts that reach a device even when Ovis is closed there.
+ * Web Push: pane alerts that reach a device even when Pastir is closed there.
  *
  * The browser hands us a subscription (an endpoint on its vendor's push service plus
  * the keys to encrypt for it); we POST encrypted payloads there, signed with our VAPID
- * key. Both halves persist in the state dir (default ~/.config/ovis):
+ * key. Both halves persist in the state dir (default ~/.config/pastir):
  * - vapid.json: every subscription is bound to this key pair. Regenerating it silently
  *   orphans every subscribed device, so a malformed file is an error, never a rotation.
  * - push-subscriptions.json: survives restarts, so a reboot does not unsubscribe phones.
@@ -109,10 +109,10 @@ export interface SeedOptions {
 /** The most of a prompt an alert with buttons shows whole: the lines of its body, and its length in all. A longer one gets no buttons. */
 const PROMPT_SUMMARY_LINES = 4;
 const PROMPT_SUMMARY_MAX = 300;
-const DEFAULT_SUBJECT = "https://github.com/ovis-sh/ovis";
+const DEFAULT_SUBJECT = "https://github.com/lazartravica/pastir";
 /**
  * The largest encrypted body the phone app's push relay passes on (push-relay/worker.ts `push`): it
- * base64s the body into `{"aps":{"alert":{"body":FALLBACK_BODY},"mutable-content":1},"ovis":"…"}`,
+ * base64s the body into `{"aps":{"alert":{"body":FALLBACK_BODY},"mutable-content":1},"pastir":"…"}`,
  * 74 bytes besides the base64, and answers 413 when that is over MAX_APNS_BYTES, 4,096 (FCM's
  * limit too). floor((4096 - 74) / 4) * 3 = 3,015.
  */
@@ -409,7 +409,7 @@ interface Scheduled {
 export function createPushService(options: PushServiceOptions): PushService {
   const vapidPath = join(options.stateDir, "vapid.json");
   const subscriptionsPath = join(options.stateDir, "push-subscriptions.json");
-  const subject = options.subject ?? process.env["OVIS_PUSH_SUBJECT"] ?? DEFAULT_SUBJECT;
+  const subject = options.subject ?? process.env["PASTIR_PUSH_SUBJECT"] ?? DEFAULT_SUBJECT;
 
   let vapid: { publicKey: string; privateKey: string } | null = null;
   let subscriptions: Map<string, PushSubscriptionRecord> | null = null;
@@ -1098,14 +1098,14 @@ export function createPushService(options: PushServiceOptions): PushService {
     async sendTest(endpoint) {
       const subscription = store().get(endpoint);
       if (!subscription) return null;
-      return deliver(subscription, { pane_id: null, title: "Ovis", body: "Alerts are on for this device", tag: "herdr-test" }, "normal");
+      return deliver(subscription, { pane_id: null, title: "Pastir", body: "Alerts are on for this device", tag: "herdr-test" }, "normal");
     },
 
     async devicePaired(event, origin = []) {
       // its own tag per enrollment: a second delivery of the same event replaces the first instead of adding to it
       const others = [...store().values()].filter((subscription) => subscription.device_id !== event.device_id
         && !(subscription.browser_keys ?? []).some((key) => origin.includes(key)));
-      await broadcast({ pane_id: null, title: "Ovis", body: `New device paired: ${event.label}`, tag: `herdr-device-paired-${event.event_id}` }, "high", others);
+      await broadcast({ pane_id: null, title: "Pastir", body: `New device paired: ${event.label}`, tag: `herdr-device-paired-${event.event_id}` }, "high", others);
     },
 
     seed(panes, machineId = "local", machineName, serverId, seedOptions) {

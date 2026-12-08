@@ -10,7 +10,7 @@ import { PULL_REQUEST_LOG_LINES } from "../shared/pull-request.ts";
 
 type Answer = { stdout?: string; stderr?: string; code?: number; hold?: boolean };
 
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "ovis-pull-request-")));
+const scratch = realpathSync(mkdtempSync(join(tmpdir(), "pastir-pull-request-")));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 function fakeGh(scenario: Record<string, Answer>): { gh: string[]; calls: () => string[][] } {
@@ -186,13 +186,13 @@ describe("the /api/workspace/pr routes", () => {
   let server: ReturnType<typeof createServer>;
   let base: string;
   let watchCookie: string;
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-pull-request-state-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-pull-request-state-"));
   const owner = { authorization: "Bearer test-pull-request" };
   beforeAll(() => {
     const store = new DeviceStore(stateDir);
     const watchToken = store.pair(store.startPairing().code, "Watch", "watch")!.token;
     expect(store.match(watchToken)).not.toBeNull();
-    watchCookie = `ovis_device=${watchToken}`;
+    watchCookie = `pastir_device=${watchToken}`;
     server = createServer({ port: 0, stateDir, token: "test-pull-request", tailscaleOwner: null, machines: false });
     base = `http://127.0.0.1:${server.port}`;
   });

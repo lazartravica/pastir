@@ -18,7 +18,7 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (value: unknown): string | null => typeof value === "string" && value !== "" ? value : null;
 
-/** Ovis's own words for pi's refusals: the extension's message is not shown. */
+/** Pastir's own words for pi's refusals: the extension's message is not shown. */
 const REFUSALS: Record<PiBridgeModelError, string> = {
   invalid_request: "pi refused the change",
   wrong_process: "Another pi answers in this pane now; try again",

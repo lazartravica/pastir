@@ -60,12 +60,12 @@ export async function startMachineBridge(machine: Pick<HcMachine, "id" | "name">
     ...pick(PROGRAM_ENV),
     HOME: home,
     ...(process.platform === "win32" ? { USERPROFILE: home } : {}),
-    OVIS_RUNTIME: "herdr-core",
-    OVIS_HC_MACHINE: machine.name,
-    OVIS_HC_MACHINE_ID: machine.id,
-    OVIS_HC_MACHINE_STATE: dir,
-    OVIS_HC_BIN: hcBin(),
-    OVIS_HC_ENV: JSON.stringify(pick(CORE_ENV)),
+    PASTIR_RUNTIME: "herdr-core",
+    PASTIR_HC_MACHINE: machine.name,
+    PASTIR_HC_MACHINE_ID: machine.id,
+    PASTIR_HC_MACHINE_STATE: dir,
+    PASTIR_HC_BIN: hcBin(),
+    PASTIR_HC_ENV: JSON.stringify(pick(CORE_ENV)),
   };
   const ready = Promise.withResolvers<{ port: number; token: string }>();
   const child = Bun.spawn(entryCommand("machine"), {

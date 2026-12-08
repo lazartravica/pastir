@@ -6,7 +6,7 @@ import { setupLeft, type SetupFacts } from "../lib/setupGuideFlow.ts";
 import { RowMenu, type RowMenuItem } from "./RowMenu.tsx";
 import "./SetupProgressRow.css";
 
-/** What each part left opens on its own: a new workspace, Add a connection on the Ovis relay tab, alerts turned on. */
+/** What each part left opens on its own: a new workspace, Add a connection on the Pastir relay tab, alerts turned on. */
 export interface SetupActions {
   readonly workspace: () => void;
   readonly phone: () => void;

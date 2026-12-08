@@ -9,7 +9,7 @@ function fixture() {
 
 it("keeps a draft Edit put back from an agent-only message agent-only until the box is emptied", () => {
   const { store } = fixture();
-  const key = "ovis:composer-draft:p1";
+  const key = "pastir:composer-draft:p1";
   store.restorePending(key, "> quote\ncomment");
   expect(store.isAgentOnly(key)).toBe(false);
   store.set(key, "", "replace");
@@ -25,11 +25,11 @@ it("keeps the draft agent-only in this page when storage refuses the mark", () =
   const data = new Map<string, string>();
   const storage = {
     getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => { if (key.startsWith("ovis:composer-agent-only:")) throw new DOMException("full", "QuotaExceededError"); data.set(key, value); },
+    setItem: (key: string, value: string) => { if (key.startsWith("pastir:composer-agent-only:")) throw new DOMException("full", "QuotaExceededError"); data.set(key, value); },
     removeItem: (key: string) => { data.delete(key); },
   };
   const store = new ComposerDraftStore(() => storage);
-  const key = "ovis:composer-draft:p1";
+  const key = "pastir:composer-draft:p1";
   data.set(key, "existing draft");
   store.restorePending(key, "> quote\ncomment", true);
   expect(store.read(key).text).toBe("existing draft\n\n> quote\ncomment");
@@ -48,7 +48,7 @@ it("keeps the mark of a marked draft another tab shows, if this one cleared it m
   const data = new Map<string, string>();
   const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } };
   const a = new ComposerDraftStore(() => storage), b = new ComposerDraftStore(() => storage);
-  const key = "ovis:composer-draft:p1";
+  const key = "pastir:composer-draft:p1";
   a.restorePending(key, "> backup.txt\ncomment", true);
   expect(b.read(key).text).toBe("> backup.txt\ncomment");
   a.set(key, "", "replace");
@@ -59,8 +59,8 @@ it("keeps the mark of a marked draft another tab shows, if this one cleared it m
 
 it("moves the agent-only mark with its draft when herdr gives the pane a new ID", () => {
   const { store } = fixture();
-  store.restorePending("ovis:composer-draft:old", "> quote\ncomment", true);
-  store.move("ovis:composer-draft:old", "ovis:composer-draft:new");
-  expect(store.isAgentOnly("ovis:composer-draft:new")).toBe(true);
-  expect(store.isAgentOnly("ovis:composer-draft:old")).toBe(false);
+  store.restorePending("pastir:composer-draft:old", "> quote\ncomment", true);
+  store.move("pastir:composer-draft:old", "pastir:composer-draft:new");
+  expect(store.isAgentOnly("pastir:composer-draft:new")).toBe(true);
+  expect(store.isAgentOnly("pastir:composer-draft:old")).toBe(false);
 });

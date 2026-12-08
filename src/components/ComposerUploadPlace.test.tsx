@@ -11,13 +11,13 @@ import { composerDrafts, onDraftStorage } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
 // #3216: a pasted or picked file's path goes where the paste or pick was made, however the text changes while it uploads
-const pane = "upload-place-pane", draftKey = `ovis:composer-draft:${pane}`;
+const pane = "upload-place-pane", draftKey = `pastir:composer-draft:${pane}`;
 const globals = ["requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"] as const;
 const saved = new Map<string, PropertyDescriptor | undefined>();
 let page: Page;
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const [key, value] of Object.entries({ languages: ["en"], userAgent: "test", maxTouchPoints: 0 })) {
     Object.defineProperty(page.window.navigator, key, { configurable: true, value });
   }
@@ -54,7 +54,7 @@ afterEach(async () => {
 });
 
 const uploads = new Map<string, { resolve: (path: string) => void; reject: (error: unknown) => void }>();
-const path = (name: string) => `/tmp/proj/.ovis/${name}-20261116-101010-0123abcd.png`;
+const path = (name: string) => `/tmp/proj/.pastir/${name}-20261116-101010-0123abcd.png`;
 
 let props: ComposerProps;
 /** `restored`: a cancelled send the agent put back in its box, which fills the empty composer; `onSend`: how a send is answered */
@@ -944,7 +944,7 @@ it("numbers images picked together in their order, however their uploads finish"
 
 it("puts a file that is no image in as its path, and takes the whole path out with its tile", async () => {
   const sent: string[] = [];
-  const pdf = "/tmp/proj/.ovis/doc-20261116-101010-0123abcd.pdf";
+  const pdf = "/tmp/proj/.pastir/doc-20261116-101010-0123abcd.pdf";
   await open(null, (message) => { sent.push(message); return true; });
   await type("read");
   await paste(4, "doc", "shot");

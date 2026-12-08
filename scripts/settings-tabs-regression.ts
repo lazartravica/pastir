@@ -22,8 +22,8 @@ export async function checkSettingsAcrossTabs(browser: Browser, origin: string):
     };
     const settingsOf = (page: Page) => page.evaluate(() => ({
       chatWidth: document.documentElement.dataset["chatWidth"],
-      foldWork: localStorage.getItem("ovis:fold-work"),
-      terminalFontSize: (JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as { terminalFontSize?: number }).terminalFontSize,
+      foldWork: localStorage.getItem("pastir:fold-work"),
+      terminalFontSize: (JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as { terminalFontSize?: number }).terminalFontSize,
     }));
     const tabB = await open();
 
@@ -32,7 +32,7 @@ export async function checkSettingsAcrossTabs(browser: Browser, origin: string):
     await openSettingsPage(tabA, "Chat");
     await tabA.getByRole("group", { name: "Chat width", exact: true }).getByRole("button", { name: "Wide", exact: true }).click();
     await tabA.getByRole("switch", { name: "Collapse work", exact: true }).click();
-    await tabA.waitForFunction(() => document.documentElement.dataset["chatWidth"] === "wide" && localStorage.getItem("ovis:fold-work") === "false");
+    await tabA.waitForFunction(() => document.documentElement.dataset["chatWidth"] === "wide" && localStorage.getItem("pastir:fold-work") === "false");
     const fontBefore = (await settingsOf(tabB)).terminalFontSize;
     assert.equal(typeof fontBefore, "number", "tab A's save stored a font size");
 
@@ -41,7 +41,7 @@ export async function checkSettingsAcrossTabs(browser: Browser, origin: string):
     await openSettingsPage(tabB, "Appearance");
     await tabB.getByRole("button", { name: "Increase terminal font size", exact: true }).click();
     await tabB.waitForFunction((before) => {
-      const size = (JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as { terminalFontSize?: number }).terminalFontSize;
+      const size = (JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as { terminalFontSize?: number }).terminalFontSize;
       return size === before! + 1;
     }, fontBefore);
     const font = (await settingsOf(tabB)).terminalFontSize;
@@ -58,5 +58,5 @@ export async function checkSettingsAcrossTabs(browser: Browser, origin: string):
 
 // Also runnable on its own through `bun run check run --build bun scripts/settings-tabs-regression.ts`.
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-settings-tabs-", args: ["--no-sandbox", "--accept-lang=en-US"] }, ({ browser, origin }) => checkSettingsAcrossTabs(browser, origin));
+  await withLiveBrowser({ tempPrefix: "pastir-settings-tabs-", args: ["--no-sandbox", "--accept-lang=en-US"] }, ({ browser, origin }) => checkSettingsAcrossTabs(browser, origin));
 }

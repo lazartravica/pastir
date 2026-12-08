@@ -121,7 +121,7 @@ export function useShellPcs(on: boolean, shown: boolean, load: () => Promise<She
         return true;
       };
       setReady(true);
-    }).catch((error: unknown) => { console.warn("Ovis: this device's other PCs could not be read", error); });
+    }).catch((error: unknown) => { console.warn("Pastir: this device's other PCs could not be read", error); });
     return () => { gone = true; sweep.current?.stop(); sweep.current = null; setReady(false); };
   }, [on, load, here]);
   // shown, read, and the account's word in: a sweep, or the next one where this minute's is taken (a PC the account

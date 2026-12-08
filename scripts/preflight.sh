@@ -15,7 +15,7 @@ if command -v bun >/dev/null 2>&1; then
       # link (plain readlink, or ls where there is none) and look at each path on the way
       update="bun upgrade"
       # Homebrew's default prefixes; tests point this at prefixes under a temporary root
-      brew_prefixes=${OVIS_TEST_BREW_PREFIXES:-/opt/homebrew /home/linuxbrew/.linuxbrew}
+      brew_prefixes=${PASTIR_TEST_BREW_PREFIXES:-/opt/homebrew /home/linuxbrew/.linuxbrew}
       bun_path=$(command -v bun)
       case "$bun_path" in */*) ;; *) bun_path=./$bun_path ;; esac
       hops=0
@@ -33,10 +33,10 @@ if command -v bun >/dev/null 2>&1; then
         case "$target" in /*) bun_path=$target ;; *) bun_path=${bun_path%/*}/$target ;; esac
         hops=$((hops + 1))
       done
-      echo "Ovis needs Bun 1.4 or newer; this is Bun $version. Update it with: $update"; fail=1 ;;
+      echo "Pastir needs Bun 1.4 or newer; this is Bun $version. Update it with: $update"; fail=1 ;;
   esac
 else
-  echo "Ovis needs Bun, and 'bun' is not on the PATH of the shell that started herdr."
+  echo "Pastir needs Bun, and 'bun' is not on the PATH of the shell that started herdr."
   echo "Install it (https://bun.sh), start herdr from a shell where 'bun --version' works, then install again."
   fail=1
 fi

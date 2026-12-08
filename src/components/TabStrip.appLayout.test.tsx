@@ -12,7 +12,7 @@ import { paneDrag } from "../lib/paneDrag.ts";
 
 const TUI = appLayoutOf({ version: "0.9.5", protocol: 22 });
 const APP_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core" });
-const OVIS_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core", layout: { rename: true, split: true, move: true, arrange: true, worktrees: true } });
+const PASTIR_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core", layout: { rename: true, split: true, move: true, arrange: true, worktrees: true } });
 
 const workspace = (id: string, tabs: number): WorkspaceInfo =>
   ({ workspace_id: id, label: id, active_tab_id: `${id}:t1`, number: 1, tab_count: tabs, pane_count: tabs, focused: false, agent_status: "idle", worktree: null });
@@ -140,7 +140,7 @@ describe("the tab strip on a PC the Herdr app lays out", () => {
   });
 
   it("offers no Close tab for a tab holding a locked pinned agent, and its Delete and middle click close nothing (#2432)", async () => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:w1:t1:p"] }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:w1:t1:p"] }));
     setSidebarPins(["local:w1:t1:p"]);
     try {
       await withFetch(async () => {
@@ -158,7 +158,7 @@ describe("the tab strip on a PC the Herdr app lays out", () => {
   it("offers no Close tab for a tab whose locked pane the strip leaves out of its list, as a DAG viewer's (#2432)", async () => {
     const viewer = { pane_id: "w1:t1:dag", workspace_id: "w1", tab_id: "w1:t1", terminal_id: "w1:t1:dag:term", revision: 1, focused: false, agent_status: "idle", label: "DAG · s" } as PaneInfo;
     snapshot.panes.push(viewer);
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:w1:t1:dag"] }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:w1:t1:dag"] }));
     setSidebarPins(["local:w1:t1:dag"]);
     try {
       await withFetch(async () => {
@@ -173,9 +173,9 @@ describe("the tab strip on a PC the Herdr app lays out", () => {
     }
   });
 
-  it("renames, reorders and moves a core PC's tab to another workspace where Ovis keeps its layout", async () => {
+  it("renames, reorders and moves a core PC's tab to another workspace where Pastir keeps its layout", async () => {
     await withFetch(async () => {
-      await draw(OVIS_CORE);
+      await draw(PASTIR_CORE);
       expect(await menuOf()).toEqual(["move-right", "move-workspace", "new-agent-tab", "rename-tab", "close-tab"]);
       await keyDown("F2");
       expect(renameFields()).toBe(1);
@@ -402,7 +402,7 @@ describe("the tab strip on a PC the Herdr app lays out", () => {
     expect(moved).toEqual([{ tabId: "w1:t1", workspaceId: "w2" }]);
 
     moved.length = 0;
-    await drawForDrag(OVIS_CORE);
+    await drawForDrag(PASTIR_CORE);
     expect((await dragTabOver("w2", "drop"))?.workspaceTarget).toEqual({ machineId: "local", workspaceId: "w2" });
     expect(moved).toEqual([{ tabId: "w1:t1", workspaceId: "w2" }]);
 

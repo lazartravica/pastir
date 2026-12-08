@@ -9,7 +9,7 @@ import { useT } from "../lib/i18n.ts";
 import { inNativeApp } from "../lib/nativeApp.ts";
 
 /**
- * One line on a phone's browser tab: add Ovis to the home screen, where alerts reach it (rules in
+ * One line on a phone's browser tab: add Pastir to the home screen, where alerts reach it (rules in
  * lib/installHint.ts). iPhone has no install prompt, so it names the steps with Safari's share
  * glyph; Android installs in one tap when Chrome offers its prompt, and names the menu item when
  * not. Like the Claude and ChatGPT web apps' install banners it is a single dismissible line,

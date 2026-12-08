@@ -6,7 +6,7 @@ import { fromBase64Url, toBase64Url } from "./relay-pair-sas.ts";
 
 const P256 = { name: "ECDSA", namedCurve: "P-256" } as const;
 const SIGN = { name: "ECDSA", hash: "SHA-256" } as const;
-const SERVICE = "https://accounts.ovis.test";
+const SERVICE = "https://accounts.pastir.test";
 const ACCOUNT = "TEST-ONLY-account";
 const LIST = "0f484e9226ad290aaac6dea9244aced4e2b7b97297ecd8d52d437a57c33e5383";
 const DIR = join(import.meta.dir, "pc-invite-vectors", "join");
@@ -30,7 +30,7 @@ const vectors = readdirSync(DIR).filter((file) => file.endsWith(".json")).sort()
   .map((file) => JSON.parse(readFileSync(join(DIR, file), "utf8")) as JoinVector);
 const good = vectors.find((vector) => vector.name === "join-line-no-list");
 if (!good) throw new Error("join/join-line-no-list.json is missing");
-/** The same invite's line as an Ovis that followed its account's signed list wrote it: every reader refuses it now. */
+/** The same invite's line as an Pastir that followed its account's signed list wrote it: every reader refuses it now. */
 const listed = vectors.find((vector) => vector.name === "join-line");
 if (!listed) throw new Error("join/join-line.json is missing");
 const inviteKeys = good.keys["TEST-ONLY-invite"];
@@ -141,7 +141,7 @@ describe("the vectors of join/", () => {
       "secret-scalar-n", "service-default-port", "service-http", "service-path", "service-trailing-slash", "service-uppercase-host", "v-1-0", "v-2", "v-string"]);
     expect(vectors.filter((vector) => !("stops" in vector.expect) && vector.expect.list === null).map((vector) => vector.name))
       .toEqual(["join-line-no-list", "reader-no-lists-no-list"]);
-    // The good lines that name a list, as Ovis 0.5.10 to 0.5.13 wrote them: every reader refuses them now (`needs_lists`)
+    // The good lines that name a list, as Pastir 0.5.10 to 0.5.13 wrote them: every reader refuses them now (`needs_lists`)
     expect(vectors.filter((vector) => !("stops" in vector.expect) && vector.expect.list !== null).map((vector) => vector.name))
       .toEqual(["account-64", "join-line", "reader-service-with-path"]);
     // Every reason a reader gives has a vector; `not_extractable` is the writer's alone.
@@ -230,12 +230,12 @@ describe("writing a line", () => {
     // The writer's "none" is null: an empty text is no list id.
     for (const list of ["", LIST.toUpperCase(), `${LIST}0`]) expect({ list, reason: await writerReason(SERVICE, list, key) }).toEqual({ list, reason: "list" });
     // The account is judged first: nothing of a line is built for an account that no line names.
-    expect(await writerReason("http://accounts.ovis.test", "", key, undefined, "")).toBe("account");
+    expect(await writerReason("http://accounts.pastir.test", "", key, undefined, "")).toBe("account");
   });
 
   test("the writer refuses what no line may hold", async () => {
     const key = await importInvite(true);
-    expect(await writerReason("http://accounts.ovis.test", LIST, key)).toBe("service");
+    expect(await writerReason("http://accounts.pastir.test", LIST, key)).toBe("service");
     expect(await writerReason(`${SERVICE}/`, LIST, key)).toBe("service");
     expect(await writerReason(SERVICE, LIST.slice(1), key)).toBe("list");
     const sealed = await importInvite(false);
@@ -301,20 +301,20 @@ describe("reading a line: each way it can be wrong, with the smallest input", ()
 
   test("an https origin in its one serialization", () => {
     expect(isServiceOrigin(SERVICE)).toBe(true);
-    expect(isServiceOrigin("https://accounts.ovis.test:8443")).toBe(true);
-    for (const text of ["", "accounts.ovis.test", "http://accounts.ovis.test", `${SERVICE}/`, `${SERVICE}:443`, "https://Accounts.ovis.test",
-      `${SERVICE}/v2`, `${SERVICE}?a`, `${SERVICE}#a`, "https://user@accounts.ovis.test", " https://accounts.ovis.test"]) expect(isServiceOrigin(text)).toBe(false);
+    expect(isServiceOrigin("https://accounts.pastir.test:8443")).toBe(true);
+    for (const text of ["", "accounts.pastir.test", "http://accounts.pastir.test", `${SERVICE}/`, `${SERVICE}:443`, "https://Accounts.pastir.test",
+      `${SERVICE}/v2`, `${SERVICE}?a`, `${SERVICE}#a`, "https://user@accounts.pastir.test", " https://accounts.pastir.test"]) expect(isServiceOrigin(text)).toBe(false);
   });
 });
 
 describe("what the reader's caller may act on", () => {
   test("a line for another account service is refused, whatever else it holds: the origin is compared as text", async () => {
-    for (const service of ["https://other.ovis.test", "https://accounts.ovis.test:8443", "https://accounts.ovis.test.evil.example", "https://account.ovis.test", "http://accounts.ovis.test",
-      "accounts.ovis.test", "", "off"]) {
+    for (const service of ["https://other.pastir.test", "https://accounts.pastir.test:8443", "https://accounts.pastir.test.evil.example", "https://account.pastir.test", "http://accounts.pastir.test",
+      "accounts.pastir.test", "", "off"]) {
       expect({ service, reason: (await refusal(good.line, good.keys, { service }))?.reason }).toEqual({ service, reason: "other_service" });
     }
     // What a caller gives is read as a URL, and its origin counts: a path, a default port or an upper-case host is the same service.
-    for (const service of [SERVICE, `${SERVICE}/`, `${SERVICE}/v1?x#y`, `${SERVICE}:443`, "https://Accounts.Ovis.Test"]) {
+    for (const service of [SERVICE, `${SERVICE}/`, `${SERVICE}/v1?x#y`, `${SERVICE}:443`, "https://Accounts.Pastir.Test"]) {
       expect({ service, read: (await readJoinLine(good.line, { service })).service }).toEqual({ service, read: SERVICE });
     }
     // A caller's own mistake is no way in either.
@@ -325,14 +325,14 @@ describe("what the reader's caller may act on", () => {
     expect((await refusal(listed.line, listed.keys))?.reason).toBe("needs_lists");
     expect((await readJoinLine(good.line, READER)).key).toBe(inviteKeys.spki);
     // The service is asked first: a caller is told that a line is not for it before anything of what the line is for.
-    expect((await refusal(listed.line, listed.keys, { service: "https://other.ovis.test" }))?.reason).toBe("other_service");
+    expect((await refusal(listed.line, listed.keys, { service: "https://other.pastir.test" }))?.reason).toBe("other_service");
   });
 
   test("the line's form is judged first, and both refusals come before the secret is given to the runtime", async () => {
-    expect((await refusal(`${listed.line}=`, listed.keys, { service: "https://other.ovis.test" }))?.reason).toBe("base64url");
+    expect((await refusal(`${listed.line}=`, listed.keys, { service: "https://other.pastir.test" }))?.reason).toBe("base64url");
     const importKey = spyOn(crypto.subtle, "importKey");
     try {
-      expect((await refusal(good.line, good.keys, { service: "https://other.ovis.test" }))?.reason).toBe("other_service");
+      expect((await refusal(good.line, good.keys, { service: "https://other.pastir.test" }))?.reason).toBe("other_service");
       expect((await refusal(listed.line, listed.keys))?.reason).toBe("needs_lists");
       expect(importKey).not.toHaveBeenCalled();
     } finally {
@@ -359,7 +359,7 @@ describe("making an invite", () => {
     const read = await readJoinLine(invite.line, READER);
     expect({ service: read.service, account: read.account, key: read.key }).toEqual({ service: SERVICE, account: ACCOUNT, key: invite.key });
     expect(await signsForItsKey(read)).toBe(true);
-    // one made as an Ovis that followed a signed list made it is refused by every reader
+    // one made as an Pastir that followed a signed list made it is refused by every reader
     expect((await refusal((await newInvite(SERVICE, ACCOUNT, LIST)).line, {}))?.reason).toBe("needs_lists");
   });
 
@@ -376,7 +376,7 @@ describe("making an invite", () => {
       }
       return "none";
     };
-    expect([await reason("http://accounts.ovis.test", ACCOUNT, null), await reason(SERVICE, "", null), await reason(SERVICE, ACCOUNT, "")]).toEqual(["service", "account", "list"]);
+    expect([await reason("http://accounts.pastir.test", ACCOUNT, null), await reason(SERVICE, "", null), await reason(SERVICE, ACCOUNT, "")]).toEqual(["service", "account", "list"]);
   });
 });
 

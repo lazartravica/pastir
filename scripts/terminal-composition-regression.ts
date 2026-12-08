@@ -33,8 +33,8 @@ function compositionGlyphs(): { left: number; right: number; first: { left: numb
 
 export async function checkTerminalComposition(browser: Browser, origin: string): Promise<void> {
   const out = ensureEvidenceDir();
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-composition-")));
-  const ws = await workspaceCreate({ cwd: root, label: "ovis-test-composition" });
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-composition-")));
+  const ws = await workspaceCreate({ cwd: root, label: "pastir-test-composition" });
   try {
     await herdrRpc("pane.send_text", { pane_id: ws.root_pane.pane_id, text: "seq -s ' ' 1 400\r" });
     for (const w of [412, 720]) for (const mode of ["line", "direct"]) for (const font of ["", "JetBrains Mono Web"]) {
@@ -126,5 +126,5 @@ export async function checkTerminalComposition(browser: Browser, origin: string)
 }
 
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-composition-state-" }, ({ browser, origin }) => checkTerminalComposition(browser, origin));
+  await withLiveBrowser({ tempPrefix: "pastir-composition-state-" }, ({ browser, origin }) => checkTerminalComposition(browser, origin));
 }

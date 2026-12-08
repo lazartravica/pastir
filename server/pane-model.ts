@@ -1,5 +1,5 @@
 /**
- * GET and POST /api/pane/model (shared/pane-model.ts): the composer's model switch, for the panes whose agent Ovis can
+ * GET and POST /api/pane/model (shared/pane-model.ts): the composer's model switch, for the panes whose agent Pastir can
  * ask and tell as data. The FAP session drivers own how each wire asks and tells (agent-tools/drivers: ModelControl);
  * which wire a pane has is decided here, once: an ACP child this server drives, else the TUI in its terminal. A change
  * names one of the choices the agent listed just before, and the answer is what the agent reports right after: nothing

@@ -22,7 +22,7 @@ import { makeLineReader } from "./line-reader.ts";
 import type { WorktreeInfo } from "./worktree-info.ts";
 import { liveSessionsRefused, sameSocket } from "./test-session.ts";
 
-const DEFAULT_TIMEOUT_MS = process.env["OVIS_HC_MACHINE"] ? 30_000 : 10_000;
+const DEFAULT_TIMEOUT_MS = process.env["PASTIR_HC_MACHINE"] ? 30_000 : 10_000;
 /**
  * agent.prompt's answer: past the herdr-core adapter's own 30 s for hc's send (which waits for a person's
  * typing and for the turn it starts), so that the adapter's answer, not a timeout here, is what the caller hears.
@@ -44,20 +44,20 @@ export function herdrSocketPath(): string {
  * type into and close panes there. Both homes count (HOME may be changed for a fixture after the
  * socket was chosen), and every spelling of the same socket.
  * The XDG_CONFIG_HOME that counts is the one the test run started with (scripts/test-herdr.ts records
- * it in OVIS_TEST_USER_XDG_CONFIG_HOME, and children inherit it), not one a test gave a child of its
+ * it in PASTIR_TEST_USER_XDG_CONFIG_HOME, and children inherit it), not one a test gave a child of its
  * own: refusing that would refuse the test's own herdr. Without the record, this process's own counts.
  */
 function refuseLiveHerdr(socketPath: string, env: Record<string, string | undefined> = process.env): void {
   if (!liveSessionsRefused(env)) return;
   const homes = [...new Set([env["HOME"], homedir()].filter((home): home is string => Boolean(home)))];
-  const config = env["OVIS_TEST_USER_XDG_CONFIG_HOME"] ?? env["XDG_CONFIG_HOME"];
+  const config = env["PASTIR_TEST_USER_XDG_CONFIG_HOME"] ?? env["XDG_CONFIG_HOME"];
   const defaults = [
     ...homes.map((home) => join(home, ".config", "herdr", "herdr.sock")),
     ...(config ? [join(config, "herdr", "herdr.sock")] : []),
     ...(process.platform === "win32" && env["APPDATA"] ? [`${env["APPDATA"]}\\herdr\\herdr.sock`] : []),
   ].map(sameSocket);
   if (defaults.includes(sameSocket(socketPath))) {
-    throw new HerdrError("live_herdr_refused", `HERDR_TEST_SESSION=${env["HERDR_TEST_SESSION"]} is set, but this call would reach the user's own herdr at ${socketPath}: import scripts/test-herdr.ts for its effect (import "./test-herdr.ts"), or set OVIS_ALLOW_LIVE_HERDR=1`);
+    throw new HerdrError("live_herdr_refused", `HERDR_TEST_SESSION=${env["HERDR_TEST_SESSION"]} is set, but this call would reach the user's own herdr at ${socketPath}: import scripts/test-herdr.ts for its effect (import "./test-herdr.ts"), or set PASTIR_ALLOW_LIVE_HERDR=1`);
   }
 }
 
@@ -576,7 +576,7 @@ export async function tabClose(tabId: string, socketPath?: string): Promise<void
 
 /**
  * `program`: what the pane's shell runs in place of the agent's command name, the herdr-core adapter's only
- * (the Command Code executable or a Codex launcher Ovis wrote); herdr itself takes none. `agentProgram`: the agent's own
+ * (the Command Code executable or a Codex launcher Pastir wrote); herdr itself takes none. `agentProgram`: the agent's own
  * file, run with its args, the adapter's only too (one only an alias of the user's shell names, agent-launch.ts).
  */
 export async function agentStart(
@@ -594,8 +594,8 @@ export async function agentStart(
       // a field of the herdr-core adapter's own, outside herdr's schema
       ...(options.program === undefined ? {} : { program: options.program } as unknown as Partial<AgentStartParams>),
       ...(options.agentProgram === undefined ? {} : { agent_program: options.agentProgram } as unknown as Partial<AgentStartParams>),
-      ...(options.toolDoor ? { ovis_agent_socket: options.toolDoor.socket, ovis_agent_token_file: options.toolDoor.tokenFile } : {}),
-      ...(options.browserDoor ? { ovis_browser_url: options.browserDoor.url, ovis_browser_token_file: options.browserDoor.tokenFile } : {}),
+      ...(options.toolDoor ? { pastir_agent_socket: options.toolDoor.socket, pastir_agent_token_file: options.toolDoor.tokenFile } : {}),
+      ...(options.browserDoor ? { pastir_browser_url: options.browserDoor.url, pastir_browser_token_file: options.browserDoor.tokenFile } : {}),
     } satisfies AgentStartParams,
     socketPath,
     options.timeoutMs,
@@ -827,7 +827,7 @@ export async function agentGet(paneId: string, socketPath?: string): Promise<Age
 }
 
 /**
- * Types `text` into the pane. `automatic`: Ovis types it for a card the person answered, so herdr-core takes it as no
+ * Types `text` into the pane. `automatic`: Pastir types it for a card the person answered, so herdr-core takes it as no
  * person's draft (hc holds a send while a typed line waits for its Enter, and a menu takes a row's number without one,
  * #5518); herdr ignores it.
  */

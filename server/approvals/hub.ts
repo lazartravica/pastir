@@ -1,10 +1,10 @@
 /**
- * The approvals an agent Ovis starts on this PC asks through its own hook, held open while a card shows them: one hub
+ * The approvals an agent Pastir starts on this PC asks through its own hook, held open while a card shows them: one hub
  * for every agent, with a small adapter per agent (ApprovalAdapter) for what differs.
  *
  * The hub owns the channel and everything about a request once it arrives: the listener (a unix socket in a 0700
  * folder of this server's state, a named pipe on Windows), a key per launch that names the pane the agent was started
- * in, the held requests and their ids, releasing them, and answering them. The hook runs `ovis-server approval-hook`
+ * in, the held requests and their ids, releasing them, and answering them. The hook runs `pastir-server approval-hook`
  * (server/approvals/relay.ts), which seals its request with the launch's key and takes only an answer sealed with it.
  * A loopback port would not do: once this server stopped, another account could take the port and answer for it; a
  * named pipe's name can be taken the same way, which the sealing covers. The unix socket's path stays the same
@@ -16,14 +16,14 @@
  *
  * A held request is kept apart from any screen: `held` lists a pane's requests and `settle` answers one by its id. A
  * card is built from the request alone (`shown`, `holds`, `answer`); the agent's dialog on the screen (Claude's
- * permission dialog, dialogs/claude.ts; OmO's permission dialog and the one Ovis's pi extension draws like it, dialogs/pi.ts)
+ * permission dialog, dialogs/claude.ts; OmO's permission dialog and the one Pastir's pi extension draws like it, dialogs/pi.ts)
  * only says whether the request is still open: one the screen shows no dialog for, or a dialog showing another request's
  * subject whole, was answered in the terminal. An adapter may also read the turns its agent's hook tells of
  * (`onTurn`), the commands it says the agent ran (`onCommand`) and the session it says the agent runs (`toldSession`,
  * kept with the process that ran the hook), which ask nothing and get no answer. The adapters: Claude Code (claude.ts),
  * pi (pi.ts), OmO (omo.ts) and GitHub Copilot CLI (copilot.ts).
  *
- * Codex asks no hook: Ovis is a client of its own app server (codex.ts), whose requests are held with `hold` and
+ * Codex asks no hook: Pastir is a client of its own app server (codex.ts), whose requests are held with `hold` and
  * released when Codex says they were answered, never by a read of the screen.
  */
 import { createHash, randomBytes } from "node:crypto";
@@ -280,13 +280,13 @@ const subjectOf = (entry: Pending): string => entry.subject ?? entry.command;
  * name no other hub has. That name is new each run, so a restarted server is never at an earlier run's.
  */
 export function hubAddress(dir: string, platform: string = process.platform): string {
-  return platform === "win32" ? `\\\\.\\pipe\\ovis-approvals-${randomBytes(16).toString("hex")}` : join(dir, SOCKET_NAME);
+  return platform === "win32" ? `\\\\.\\pipe\\pastir-approvals-${randomBytes(16).toString("hex")}` : join(dir, SOCKET_NAME);
 }
 
 /**
  * What the hook runs. The agent runs it in its working folder, the project, where a model may write files, and a Bun
  * there reads that folder's bunfig.toml (whose preload could print an allow) and .env. The compiled binary is built to
- * read neither (scripts/server-artifact.ts); from source, Bun gets Ovis's own config and no env file.
+ * read neither (scripts/server-artifact.ts); from source, Bun gets Pastir's own config and no env file.
  */
 export function relayCommand(root = ROOT, compiled = COMPILED): string[] {
   return projectSafeCommand("approval-hook", root, compiled);
@@ -777,7 +777,7 @@ export class ApprovalHub {
     const turn = launch.adapter.turn?.(parsed) ?? null;
     // a prompt told in another mode than its launch pinned never runs: the agent may have started narrower, or moved
     if (turn?.turn === "began" && launch.pinned !== undefined && mode?.mode !== launch.pinned && launch.adapter.refusePrompt) {
-      const said = launch.adapter.refusePrompt(`Ovis started this agent in its ${launch.pinned} mode, and it reports ${mode?.mode ?? "no mode"}: this prompt was not run.`);
+      const said = launch.adapter.refusePrompt(`Pastir started this agent in its ${launch.pinned} mode, and it reports ${mode?.mode ?? "no mode"}: this prompt was not run.`);
       socket.end(`${JSON.stringify({ sealed: seal(launch.key, "answer", nonce, said) })}\n`);
       return null;
     }
@@ -845,7 +845,7 @@ export class ApprovalHub {
   }
 
   /**
-   * Holds a request an agent asks Ovis directly, rather than through a hook (server/approvals/codex.ts): its card's
+   * Holds a request an agent asks Pastir directly, rather than through a hook (server/approvals/codex.ts): its card's
    * Yes or No goes to `answer`, and so does no decision (null) when the pane is forgotten or the hub stops. The screen
    * does not release it: the returned function does, once the agent says the request was answered elsewhere. Null when
    * the card could not show it whole or as it is: the agent's own dialog is then the only way to answer it.

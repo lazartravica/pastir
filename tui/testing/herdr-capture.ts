@@ -148,7 +148,7 @@ const mouse = {
 /** herdr's own server in a scratch folder, driven through its command line. */
 async function herdrServer(herdr: string, config: string) {
   const base = process.env["TMPDIR"];
-  if (!base || !base.includes("/.cache/ovis-tmp/")) throw new Error("TMPDIR must be a scratch folder under ~/.cache/ovis-tmp");
+  if (!base || !base.includes("/.cache/pastir-tmp/")) throw new Error("TMPDIR must be a scratch folder under ~/.cache/pastir-tmp");
   const root = mkdtempSync(join(base, "h-"));
   const shell = join(root, "fixture-shell");
   writeFileSync(shell, FIXTURE, { mode: 0o700 });

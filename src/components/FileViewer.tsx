@@ -414,7 +414,7 @@ export function FileViewer({ path: asked, paneId, onClose, onOpen, keyboardActiv
   const shownSaveNote = saveNote !== null && saveNote.path === savePath ? saveNote.state : null;
   const saveNoteLine = shownSaveNote === null ? null : shownSaveNote === "saved"
     ? <p className="file-viewer-note is-done" role="status">{t("Saved to Downloads.")}</p>
-    : <p className="file-viewer-note" role="alert">{shownSaveNote === "update" ? t("Update the Ovis app to download files.")
+    : <p className="file-viewer-note" role="alert">{shownSaveNote === "update" ? t("Update the Pastir app to download files.")
       : shownSaveNote === "too-large" ? t("Too large to save on the phone - download on the PC") : t("Couldn't save the file.")}</p>;
   const modes = <div className="segmented file-viewer-modes" role="group" aria-label={t("Show the HTML file as")}>
     <button type="button" aria-pressed={!source} onClick={() => setSource(false)}>{t("Page")}</button>
@@ -591,8 +591,8 @@ export function FileViewer({ path: asked, paneId, onClose, onOpen, keyboardActiv
       {docked ? <Maximize2 aria-hidden="true" /> : <PanelRight aria-hidden="true" />}
     </button>}
     {/* in the installed app's window a new tab would be another app window: Copy link takes their place */}
-    {!page && !appWindow && <ExternalLink kind="ovis" referrer className="icon-button file-viewer-action file-viewer-wide" href={newTabSrc ?? undefined} aria-label={t("Open in a new tab")} title={t("Open in a new tab")}><ExternalLinkIcon aria-hidden="true" /></ExternalLink>}
-    {(page || markdown) && !appWindow && <ExternalLink kind="ovis" referrer className="icon-button file-viewer-action file-viewer-wide" href={rawSrc ?? undefined} aria-label={t("Open raw file")} title={t("Open raw file")}><Code aria-hidden="true" /></ExternalLink>}
+    {!page && !appWindow && <ExternalLink kind="pastir" referrer className="icon-button file-viewer-action file-viewer-wide" href={newTabSrc ?? undefined} aria-label={t("Open in a new tab")} title={t("Open in a new tab")}><ExternalLinkIcon aria-hidden="true" /></ExternalLink>}
+    {(page || markdown) && !appWindow && <ExternalLink kind="pastir" referrer className="icon-button file-viewer-action file-viewer-wide" href={rawSrc ?? undefined} aria-label={t("Open raw file")} title={t("Open raw file")}><Code aria-hidden="true" /></ExternalLink>}
     {!page && appWindow && <CopyLinkButton href={newTabHref} />}
     {savedHere
       ? <button type="button" className="icon-button file-viewer-action file-viewer-wide" onClick={saveHere} disabled={info === null || saveWaits} aria-label={t("Download")} title={t("Download")}><Download aria-hidden="true" /></button>
@@ -603,8 +603,8 @@ export function FileViewer({ path: asked, paneId, onClose, onOpen, keyboardActiv
       <button type="button" className="icon-button file-viewer-action" aria-label={t("More")} title={t("More")} aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}><Ellipsis aria-hidden="true" /></button>
       {moreOpen && <div className="file-viewer-more-menu" role="menu" aria-label={t("More")} onKeyDown={moveInMore}>
         <p className="file-viewer-more-path" title={locationTitle}><span dir="ltr">{locationTitle}</span></p>
-        {!page && !appWindow && <ExternalLink kind="ovis" referrer role="menuitem" className="file-viewer-more-item" href={newTabSrc ?? undefined} onClick={() => closeMore(true)}><ExternalLinkIcon aria-hidden="true" />{t("Open in a new tab")}</ExternalLink>}
-        {(page || markdown) && !appWindow && <ExternalLink kind="ovis" referrer role="menuitem" className="file-viewer-more-item" href={rawSrc ?? undefined} onClick={() => closeMore(true)}><Code aria-hidden="true" />{t("Open raw file")}</ExternalLink>}
+        {!page && !appWindow && <ExternalLink kind="pastir" referrer role="menuitem" className="file-viewer-more-item" href={newTabSrc ?? undefined} onClick={() => closeMore(true)}><ExternalLinkIcon aria-hidden="true" />{t("Open in a new tab")}</ExternalLink>}
+        {(page || markdown) && !appWindow && <ExternalLink kind="pastir" referrer role="menuitem" className="file-viewer-more-item" href={rawSrc ?? undefined} onClick={() => closeMore(true)}><Code aria-hidden="true" />{t("Open raw file")}</ExternalLink>}
         {!page && appWindow && <CopyLinkButton href={newTabHref} menuItem onDone={() => closeMore(true)} />}
         {savedHere
           ? <button type="button" role="menuitem" className="file-viewer-more-item" disabled={info === null || saveWaits} onClick={() => { saveHere(); closeMore(true); }}><Download aria-hidden="true" />{t("Download")}</button>

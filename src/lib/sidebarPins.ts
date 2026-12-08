@@ -8,7 +8,7 @@ import { sidebarPinKey } from "../../shared/attention.ts";
 
 export { sidebarPinKey } from "../../shared/attention.ts";
 
-const STORAGE_KEY = "ovis:sidebar-agent-pins";
+const STORAGE_KEY = "pastir:sidebar-agent-pins";
 
 /**
  * The pins after herdr moved a pane under a new ID (#1503): its pin keeps its place under the new ID. The
@@ -66,7 +66,7 @@ export function loadSidebarPins(): string[] {
   } catch { return []; }
 }
 
-const SHARED_KEY = "ovis:sidebar-pins-shared";
+const SHARED_KEY = "pastir:sidebar-pins-shared";
 
 /**
  * The pins this browser last knew the server to hold (lib/preferencesSync.ts), with the revision of

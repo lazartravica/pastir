@@ -1,6 +1,6 @@
 # Relay mux flight and memory limits
 
-Ovis Mux v1 has two independent limits: DATA credit, returned when the consumer
+Pastir Mux v1 has two independent limits: DATA credit, returned when the consumer
 reads a body or accepts a complete WS message, and protected-wire flight,
 released only by an authenticated cumulative RECEIVED. A successful local send
 does not release either limit.

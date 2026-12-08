@@ -8,7 +8,7 @@
 set -euo pipefail
 
 hosted='"ubuntu-24.04"'
-default_labels='["self-hosted","self-hosted-ovis"]'
+default_labels='["self-hosted","self-hosted-pastir"]'
 event="${EVENT_NAME:-}"
 # A merge queue's run (merge_group) tests a pull request a maintainer queued, on top of main and the ones ahead of it:
 # this repository's code by the runner's own rule (scripts/self-hosted-runner/job-started.sh). Its Linux jobs stay
@@ -38,7 +38,7 @@ live_job=3600
 # repository variable CI_RUST_RUNNER_SEEN: the epoch seconds at which scripts/self-hosted-runner/rust-heartbeat.sh,
 # run every minute with an admin token, last saw one online. Unset, not a number or older than rust_seen_limit sends
 # the job hosted before it queues, so a run never waits for runners that are all gone.
-rust_label=self-hosted-ovis-rust
+rust_label=self-hosted-pastir-rust
 rust_labels="[\"self-hosted\",\"$rust_label\"]"
 rust_queue_limit=60
 rust_seen_limit=300
@@ -93,7 +93,7 @@ choose_labels() {
 
 # the labels of the pull requests' runners (run.sh registers them with self-hosted, Linux and X64):
 # a job that asks only for labels among these can take one of them
-pool_labels='["self-hosted","linux","x64","self-hosted-ovis"]'
+pool_labels='["self-hosted","linux","x64","self-hosted-pastir"]'
 
 # Only a whole answer is printed: pages a failed attempt got before failing would be counted twice.
 # A refusal (HTTP 4xx: the token or the path) would answer the same again, so only a server error or
@@ -158,11 +158,11 @@ pool_jobs() {
       [.[].jobs[]] as $all
       | [$all[] | select([.labels[] | ascii_downcase] | length > 0 and all(.[]; . as $x | $pool | index($x) != null))] as $ours
       | ([$ours[] | select(.status == "queued") | age(.created_at) | select(. < 86400)] | max // 0 | floor) as $wait
-      | ([$ours[] | select(.status == "in_progress" and ([.labels[] | ascii_downcase] | index("self-hosted-ovis") != null)
+      | ([$ours[] | select(.status == "in_progress" and ([.labels[] | ascii_downcase] | index("self-hosted-pastir") != null)
           and age(.started_at) < $live)] | length) as $running
       | ([$all[] | select(.status == "queued" and ([.labels[] | ascii_downcase] | index($rust) != null))
           | age(.created_at) | select(. < 86400)] | max // 0 | floor) as $rust_wait
-      | ([$all[] | select([.labels[] | ascii_downcase] | index("self-hosted-ovis-win") != null)
+      | ([$all[] | select([.labels[] | ascii_downcase] | index("self-hosted-pastir-win") != null)
           | select(.status == "queued" or (.status == "in_progress" and age(.started_at) < $live))] | length) as $win
       | "\($wait) \($running) \($rust_wait) \($win) \(preferred($all; $fast)) \(preferred($all; $integration)) \(preferred($all; $vm)) \(queued($all; $vm))"' <<<"$jobs") || return 1
     read -r wait live rust win fw fl iw il vw vl vq <<<"$counts"
@@ -367,7 +367,7 @@ route_rust() {
 # when the launcher stops after the first) or a jobs list the API does not give. winvm_why is decided before the
 # routes read the jobs, so their one read knows whether winvm's jobs matter: empty while they do.
 windows_hosted='"windows-latest"'
-windows_labels='["self-hosted","self-hosted-ovis-win"]'
+windows_labels='["self-hosted","self-hosted-pastir-win"]'
 ready="${WINVM_READY:-}"
 now=$(date +%s)
 winvm_why=""
@@ -428,13 +428,13 @@ prefer() {
   fi
 }
 
-# The cloud VM runners (label ovis-vm) keep Fast checks' own rule: CI_FAST_SELF_HOSTED_LABELS applies as it is, without
+# The cloud VM runners (label pastir-vm) keep Fast checks' own rule: CI_FAST_SELF_HOSTED_LABELS applies as it is, without
 # the queue check, so a fork's Fast checks always follow its hosted Linux jobs.
 linux=${line#linux=}
 # the browser jobs alone took the VM runners: the rest follow the pool's own route
 if [[ -n "$pool_line" ]]; then linux=$pool_line; fi
 fast_labels="${FAST_LABELS:-}"
-if [[ ("$event" == pull_request || "$event" == push) && -z "$pool_line" && "$linux" == *'"ovis-vm"'* && -n "${fast_labels//[[:space:]]/}" ]]; then
+if [[ ("$event" == pull_request || "$event" == push) && -z "$pool_line" && "$linux" == *'"pastir-vm"'* && -n "${fast_labels//[[:space:]]/}" ]]; then
   fast=$linux
   if chosen=$(label_list "$fast_labels"); then
     echo "Fast checks: self-hosted $chosen (from repository variable CI_FAST_SELF_HOSTED_LABELS)" >&2

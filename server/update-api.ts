@@ -30,10 +30,10 @@ export interface SupervisorChannel {
 }
 
 export function connectUpdater(channel?: SupervisorChannel): UpdateService {
-  let status = unmanagedUpdateStatus(process.env["OVIS_DESKTOP_APP"] === "1");
+  let status = unmanagedUpdateStatus(process.env["PASTIR_DESKTOP_APP"] === "1");
   let notes = noUpdateNotes();
   let installed = noInstalledNotes();
-  const managed = Boolean(process.send) && process.env["OVIS_MANAGED"] === "1";
+  const managed = Boolean(process.send) && process.env["PASTIR_MANAGED"] === "1";
   const supervisor = channel ?? (managed ? { send: (message: unknown) => process.send?.(message), onMessage: (listener: (message: unknown) => void) => process.on("message", listener) } : null);
   if (supervisor) {
     supervisor.onMessage((message: unknown) => {

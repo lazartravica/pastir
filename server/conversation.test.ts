@@ -3438,7 +3438,7 @@ describe("a page read that settles its transcript's revision off the event loop"
     await expect(read).rejects.toMatchObject({ name: "ConversationUnavailable", message: "no_session_id" });
   });
 
-  it("answers nothing from a pane rebound while its transcript settled, though nothing in Ovis looked at the pane meanwhile", async () => {
+  it("answers nothing from a pane rebound while its transcript settled, though nothing in Pastir looked at the pane meanwhile", async () => {
     const other = join(root, "other.jsonl");
     writeFileSync(other, JSON.stringify({ type: "session", id: "cmd-other", version: 3 }) + "\n" + message("o1", null, "elsewhere"));
     const stat = holdFirstStat();
@@ -3862,7 +3862,7 @@ describe("a page read that settles its transcript's revision off the event loop"
     expect(await output).toBeNull();
   });
 
-  it("answers no tool output for an OmO pane rebound while its transcript settled, though nothing in Ovis looked at the pane meanwhile", async () => {
+  it("answers no tool output for an OmO pane rebound while its transcript settled, though nothing in Pastir looked at the pane meanwhile", async () => {
     const omoPane = { pane_id: "omo-unseen", agent: "pi", agent_status: "idle", cwd: root } as HerdrPane;
     const other = join(root, "other.jsonl");
     writeFileSync(path, JSON.stringify({ type: "message", message: { role: "toolResult", toolCallId: "call_1", content: [{ type: "text", text: "old session" }] } }) + "\n");

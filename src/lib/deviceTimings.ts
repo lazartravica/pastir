@@ -1,7 +1,7 @@
 declare const __APP_REVISION__: string | null;
 declare const __APP_VERSION__: string;
 
-const KEY = "ovis:device-timings";
+const KEY = "pastir:device-timings";
 const BUILDS = 2;
 const SAMPLES = 40;
 const KINDS = ["first screen", "pane open", "send"] as const;

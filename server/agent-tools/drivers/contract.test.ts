@@ -11,7 +11,7 @@ import { AGENT_DESCRIPTIONS, modeHeld, terminalWire } from "../../../shared/agen
 
 /**
  * One contract script against the terminal wire, per recorded agent version (fixtures/terminal, FAP design 8): the
- * driver gets what it saw in the recording (TraceEntry, recorded with OVIS_FAP_TRACE) on a clock of the recording's
+ * driver gets what it saw in the recording (TraceEntry, recorded with PASTIR_FAP_TRACE) on a clock of the recording's
  * own, and must give the recorded tier, receipts, turn ids, ends and answers. The ACP wire runs the same script over
  * its recorded adapters in child.contract.test.ts.
  */

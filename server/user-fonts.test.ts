@@ -16,7 +16,7 @@ describe("GET /api/fonts", () => {
   const signedIn = (path: string, init: RequestInit = {}) => fetch(url(path), { ...init, headers: { authorization: `Bearer ${TOKEN}` } });
 
   beforeAll(() => {
-    root = mkdtempSync(join(tmpdir(), "ovis-user-fonts-"));
+    root = mkdtempSync(join(tmpdir(), "pastir-user-fonts-"));
     const state = join(root, "state");
     const fonts = join(state, "fonts");
     mkdirSync(fonts, { recursive: true });
@@ -75,7 +75,7 @@ describe("GET /api/fonts", () => {
   });
 
   it("lists nothing while the folder does not exist", async () => {
-    const state = mkdtempSync(join(tmpdir(), "ovis-user-fonts-none-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-user-fonts-none-"));
     const bare = createServer({ port: 0, hostname: "127.0.0.1", stateDir: state, token: TOKEN, machines: false, sidecar: false, tailscaleOwner: null });
     try {
       const response = await fetch(`http://127.0.0.1:${bare.port}/api/fonts`, { headers: { authorization: `Bearer ${TOKEN}` } });

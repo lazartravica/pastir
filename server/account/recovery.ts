@@ -1,4 +1,4 @@
-/** The existing owner-only local socket carries ovis logout and SSH account-add. No recovery action can grant a device. */
+/** The existing owner-only local socket carries pastir logout and SSH account-add. No recovery action can grant a device. */
 import { chmodSync, lstatSync, mkdirSync, rmSync, type Stats } from "node:fs";
 import { join } from "node:path";
 import type { Socket } from "bun";
@@ -112,7 +112,7 @@ export function openRecoverySocket(options: {
   };
 }
 
-/** One request to the recovery socket of `stateDir`, as `ovis recover` sends it. */
+/** One request to the recovery socket of `stateDir`, as `pastir recover` sends it. */
 export function askRecovery(stateDir: string, request: unknown, timeoutSeconds?: number): Promise<unknown> {
   return askRecoverySocket(join(stateDir, RECOVER_DIR, RECOVER_SOCKET), request, timeoutSeconds);
 }

@@ -29,7 +29,7 @@ export interface PortalStatus {
   readonly auth: PortalAuth;
   /** the sign-ins the `portal` on this PC offers, read from the flags its `expose --help` lists; none when it is too old or missing */
   readonly auth_methods: readonly PortalSignIn[];
-  /** OVIS_PORTAL_OIDC_CLIENT_SECRET is set on this PC; its value never leaves it */
+  /** PASTIR_PORTAL_OIDC_CLIENT_SECRET is set on this PC; its value never leaves it */
   readonly oidc_secret: boolean;
 }
 
@@ -51,14 +51,14 @@ export interface PortalAuth {
   readonly allow: readonly string[];
   /** oidc only: the identity provider's https address */
   readonly issuer: string | null;
-  /** oidc only: the client ID registered at the provider; its secret is OVIS_PORTAL_OIDC_CLIENT_SECRET, never here */
+  /** oidc only: the client ID registered at the provider; its secret is PASTIR_PORTAL_OIDC_CLIENT_SECRET, never here */
   readonly client_id: string | null;
 }
 
 export const NO_PORTAL_AUTH: PortalAuth = { method: "none", allow: [], issuer: null, client_id: null };
 
 /** The environment variable of the server's PC that holds the OIDC client secret, which no request, file or answer carries. */
-export const PORTAL_OIDC_SECRET_VARIABLE = "OVIS_PORTAL_OIDC_CLIENT_SECRET";
+export const PORTAL_OIDC_SECRET_VARIABLE = "PASTIR_PORTAL_OIDC_CLIENT_SECRET";
 
 export type PortalAuthProblem = "invalid" | "name" | "wallet" | "principal" | "duplicate" | "no_wallet" | "no_principal" | "issuer" | "client_id";
 

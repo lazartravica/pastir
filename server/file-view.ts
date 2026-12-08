@@ -653,7 +653,7 @@ export function ownedFolders(root: string, file: string, uid: number | undefined
 
 /**
  * The folders besides a page's own that a video it plays may lie in (a network share where
- * recordings are kept), from OVIS_MEDIA_ROOTS: absolute paths joined by the path delimiter.
+ * recordings are kept), from PASTIR_MEDIA_ROOTS: absolute paths joined by the path delimiter.
  * None by default: a page that came with its own symlinks (an unpacked archive, a cloned
  * repository) could otherwise name any of this PC's videos, and whether one plays would tell it
  * that the file exists; in a folder named here, any page may learn that. Read on every render, so
@@ -662,7 +662,7 @@ export function ownedFolders(root: string, file: string, uid: number | undefined
  */
 function mediaRoots(): string[] {
   const roots: string[] = [];
-  for (const entry of (process.env["OVIS_MEDIA_ROOTS"] ?? "").split(delimiter)) {
+  for (const entry of (process.env["PASTIR_MEDIA_ROOTS"] ?? "").split(delimiter)) {
     const path = entry.trim();
     if (!path || !isAbsolute(path)) continue;
     try { roots.push(realpathSync(path)); } catch { }

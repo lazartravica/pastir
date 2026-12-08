@@ -11,7 +11,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function dir(): string {
-  const made = mkdtempSync(join(tmpdir(), "ovis-redeem-"));
+  const made = mkdtempSync(join(tmpdir(), "pastir-redeem-"));
   dirs.push(made);
   return made;
 }

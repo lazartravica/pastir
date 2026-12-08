@@ -5,12 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BrowserTabs, MAX_BROWSER_TABS, type BrowserProfile } from "./browserTabs.ts";
 
-const port = Number(process.env["OVIS_TEST_PORT"]);
-const ovisPort = Number(process.env["OVIS_TEST_OVIS_PORT"]);
-const ownPort = Number(process.env["OVIS_TEST_OWN_PORT"]);
-const namedPort = Number(process.env["OVIS_TEST_NAMED_PORT"]);
+const port = Number(process.env["PASTIR_TEST_PORT"]);
+const pastirPort = Number(process.env["PASTIR_TEST_PASTIR_PORT"]);
+const ownPort = Number(process.env["PASTIR_TEST_OWN_PORT"]);
+const namedPort = Number(process.env["PASTIR_TEST_NAMED_PORT"]);
 const A = `http://a.localhost:${port}`, B = `http://b.localhost:${port}`;
-app.setPath("userData", mkdtempSync(join(tmpdir(), "ovis-browser-tabs-")));
+app.setPath("userData", mkdtempSync(join(tmpdir(), "pastir-browser-tabs-")));
 
 function settled(contents: WebContents): Promise<void> {
   return new Promise((done) => contents.once("did-stop-loading", () => done()));
@@ -20,7 +20,7 @@ void app.whenReady().then(async () => {
   const window = new BrowserWindow({ show: false, width: 900, height: 700 });
   // 127.0.0.2 stands in for one of this PC's own addresses outside loopback (a LAN or tailnet one)
   const heard: ((url: string) => void)[] = [];
-  const tabs = new BrowserTabs(() => window, { blocked: ["b.localhost"], ovis: [{ host: "localhost", port: ovisPort }] }, join(app.getPath("userData"), "downloads"), () => {}, () => ["127.0.0.2"], (url) => { for (const listener of heard) listener(url); }, 1024);
+  const tabs = new BrowserTabs(() => window, { blocked: ["b.localhost"], pastir: [{ host: "localhost", port: pastirPort }] }, join(app.getPath("userData"), "downloads"), () => {}, () => ["127.0.0.2"], (url) => { for (const listener of heard) listener(url); }, 1024);
   const reached = (url: string) => new Promise<void>((done) => heard.push((seen) => { if (seen === url) done(); }));
   const opened: WebContents[] = [];
   // a tab's page only: windows (the stage that draws a tab nobody looks at among them) use the default session
@@ -35,7 +35,7 @@ void app.whenReady().then(async () => {
   };
   const result: Record<string, unknown> = {
     blockedTab: tabs.open(`${B}/tab`, "agent"),
-    ovisTab: tabs.open(`http://127.0.0.1:${ovisPort}/`, "mine"),
+    pastirTab: tabs.open(`http://127.0.0.1:${pastirPort}/`, "mine"),
   };
   const unlisted = tabs.open(`${A}/slow`, "agent");
   result["listedBeforeCommit"] = tabs.list().length;
@@ -55,7 +55,7 @@ void app.whenReady().then(async () => {
   result["redirect"] = await loads(`${A}/redirect?to=${encodeURIComponent(`${B}/redirected`)}`);
   // a link the page follows: refused, the tab stays on its page; then one of its own site goes
   const clicked = await tab(`${A}/blank`, "mine");
-  const failed = new Promise<string>((done) => session.fromPartition("persist:ovis-browser-mine").webRequest.onErrorOccurred({ urls: [`${B}/link`] }, (details) => done(details.error)));
+  const failed = new Promise<string>((done) => session.fromPartition("persist:pastir-browser-mine").webRequest.onErrorOccurred({ urls: [`${B}/link`] }, (details) => done(details.error)));
   await clicked.contents.executeJavaScript(`location.href = ${JSON.stringify(`${B}/link`)}; true`);
   result["link"] = { error: await failed, url: clicked.contents.getURL() };
   const after = new Promise<void>((done) => clicked.contents.on("did-navigate", (_event, url) => { if (url.endsWith("/after")) done(); }));
@@ -73,8 +73,8 @@ void app.whenReady().then(async () => {
   result["afterEmpty"] = { opened: emptyIds.every((id) => id !== null), listed: tabs.list().length - listedBefore };
   result["ownIp"] = await loads(`http://127.0.0.2:${ownPort}/own-ip`);
   result["ownName"] = await loads(`http://own.test:${ownPort}/own-name`);
-  // another PC's Ovis saved by its name (namedpc.test, at 127.0.0.3): refused at its address and under another name too
-  tabs.setPolicy({ blocked: ["b.localhost"], ovis: [{ host: "localhost", port: ovisPort }, { host: "namedpc.test", port: namedPort }] });
+  // another PC's Pastir saved by its name (namedpc.test, at 127.0.0.3): refused at its address and under another name too
+  tabs.setPolicy({ blocked: ["b.localhost"], pastir: [{ host: "localhost", port: pastirPort }, { host: "namedpc.test", port: namedPort }] });
   result["named"] = {
     address: await loads(`http://127.0.0.3:${namedPort}/named-address`),
     mapped: await loads(`http://[::ffff:7f00:3]:${namedPort}/named-mapped`),
@@ -82,13 +82,13 @@ void app.whenReady().then(async () => {
   };
   // one saved by a name with a public address (a CDN or a shared proxy in front of it, publicpc.test at 203.0.113.5): the
   // other sites on that address are not refused. Asked of the guard's check itself: a load would wait on an unroutable address
-  tabs.setPolicy({ blocked: ["b.localhost"], ovis: [{ host: "localhost", port: ovisPort }, { host: "publicpc.test", port: 443 }] });
-  const mine = session.fromPartition("persist:ovis-browser-mine");
-  result["sharedPublic"] = { name: await tabs["reachesOvis"](mine, "https://shared.test/"), address: await tabs["reachesOvis"](mine, "https://203.0.113.5/") };
-  tabs.setPolicy({ blocked: ["b.localhost"], ovis: [{ host: "localhost", port: ovisPort }] });
+  tabs.setPolicy({ blocked: ["b.localhost"], pastir: [{ host: "localhost", port: pastirPort }, { host: "publicpc.test", port: 443 }] });
+  const mine = session.fromPartition("persist:pastir-browser-mine");
+  result["sharedPublic"] = { name: await tabs["reachesPastir"](mine, "https://shared.test/"), address: await tabs["reachesPastir"](mine, "https://203.0.113.5/") };
+  tabs.setPolicy({ blocked: ["b.localhost"], pastir: [{ host: "localhost", port: pastirPort }] });
   // a download past the size cap is cancelled, one below it is kept
   const downloadState = (url: string) => new Promise<string>((done) => {
-    session.fromPartition("persist:ovis-browser-mine").once("will-download", (_event, item) => {
+    session.fromPartition("persist:pastir-browser-mine").once("will-download", (_event, item) => {
       // the guard's listener runs first, and may have cancelled the item already
       if (item.getState() !== "progressing") done(item.getState());
       else item.once("done", (_done, state) => done(state));
@@ -152,17 +152,17 @@ void app.whenReady().then(async () => {
   const started = reached(`http://late.test:${port}/late`);
   const late = waiting.contents.loadURL(`http://late.test:${port}/late`).then(() => waiting.contents.getURL(), (error: Error) => error.message.split(" ")[0]);
   await started;
-  tabs.setPolicy({ blocked: ["b.localhost", "late.test"], ovis: [{ host: "localhost", port: ovisPort }] });
+  tabs.setPolicy({ blocked: ["b.localhost", "late.test"], pastir: [{ host: "localhost", port: pastirPort }] });
   result["late"] = await late;
-  tabs.setPolicy({ blocked: ["b.localhost"], ovis: [{ host: "localhost", port: ovisPort }] });
+  tabs.setPolicy({ blocked: ["b.localhost"], pastir: [{ host: "localhost", port: pastirPort }] });
   tabs.closeAll();
   // a block that now refuses a tab's page closes that tab, and no more tabs than the limit open
   const kept = await tab(`${A}/kept`, "mine");
-  tabs.setPolicy({ blocked: ["b.localhost", "a.localhost"], ovis: [{ host: "localhost", port: ovisPort }] });
+  tabs.setPolicy({ blocked: ["b.localhost", "a.localhost"], pastir: [{ host: "localhost", port: pastirPort }] });
   const listed = tabs.list().length;
   await new Promise<void>((done) => kept.contents.isDestroyed() ? done() : kept.contents.once("destroyed", () => done()));
   result["afterBlock"] = { listed, destroyed: kept.contents.isDestroyed() };
-  tabs.setPolicy({ blocked: ["b.localhost"], ovis: [{ host: "localhost", port: ovisPort }] });
+  tabs.setPolicy({ blocked: ["b.localhost"], pastir: [{ host: "localhost", port: pastirPort }] });
   const ids: (number | null)[] = [];
   for (let n = 0; n < MAX_BROWSER_TABS + 1; n++) ids.push(tabs.open(`${A}/many`, "mine"));
   result["overLimit"] = ids.at(-1);
@@ -175,7 +175,7 @@ void app.whenReady().then(async () => {
   tabs.closeAll();
   result["afterClose"] = tabs.list().length;
   // the setting turned off and on: a new BrowserTabs over the same sessions, whose policy is the one requests meet
-  const again = new BrowserTabs(() => window, { blocked: ["b.localhost", "c.localhost"], ovis: [{ host: "localhost", port: ovisPort }] }, join(app.getPath("userData"), "downloads"), () => {});
+  const again = new BrowserTabs(() => window, { blocked: ["b.localhost", "c.localhost"], pastir: [{ host: "localhost", port: pastirPort }] }, join(app.getPath("userData"), "downloads"), () => {});
   const againId = again.open(`${A}/blank`, "mine");
   const againContents = opened.at(-1)!;
   if (againId === null) throw new Error("the tab after turning on again did not open");

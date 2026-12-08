@@ -12,8 +12,8 @@ import type { RelayDevice, ShellDeviceStore } from "./device.ts";
 import { mountRelayShell } from "./shell.tsx";
 import { createShellTestPage } from "./shell.test.tsx";
 
-const SERVICE = "https://account.ovis.sh";
-const ORIGIN = "https://app.ovis.sh";
+const SERVICE = "https://account.pastir.invalid";
+const ORIGIN = "https://app.pastir.invalid";
 
 let waiting: (() => void)[] = [];
 const changed = (): void => { for (const wake of waiting.splice(0)) wake(); };
@@ -44,11 +44,11 @@ describe("signing in from a marked pairing's failure screen", () => {
     const auth: NativeAuth = { asked: [], release: () => {} };
     const gate = new Promise<void>((resolve) => { auth.release = resolve; });
     Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
-      isNativePlatform: () => true, PluginHeaders: [{ name: "OvisAuth" }],
+      isNativePlatform: () => true, PluginHeaders: [{ name: "PastirAuth" }],
       nativePromise: async (_plugin: string, _method: string, options: { url: string }) => {
         auth.asked.push(options.url); changed();
         await gate;
-        if (refuse) return { url: `ovis://account/callback?error=access_denied&state=${new URL(options.url).searchParams.get("state")}` };
+        if (refuse) return { url: `pastir://account/callback?error=access_denied&state=${new URL(options.url).searchParams.get("state")}` };
         return { url: (await fake.fetch(options.url)).headers.get("location") };
       },
     } });
@@ -80,7 +80,7 @@ describe("signing in from a marked pairing's failure screen", () => {
 
   async function stoppedForSignIn(options: { native?: boolean; refuse?: boolean; beforeSignIn?: () => void } = {}) {
     const identity = generateKeyPair();
-    const scannedOffer: RelayOffer = { v: 1, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.ovis.sh", name: "Desk", code: "123456", admission: 1 };
+    const scannedOffer: RelayOffer = { v: 1, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.pastir.invalid", name: "Desk", code: "123456", admission: 1 };
     const fake = new FakeAccountService();
     fake.offerSignIns(["github", "google"], ["github", "google"]);
     fake.signInAs("google", "acct_1");
@@ -134,7 +134,7 @@ describe("signing in from a marked pairing's failure screen", () => {
     expect(first.current().state).toMatchObject({ kind: "failed", failure: "sign-in-first", account: { kind: "signing-in", provider: "google" } });
     expect((await accountStore.get("pending"))?.[state]?.pairing?.offer).toEqual(offer);
     // the pairing waits in the account store, never in this tab's session storage
-    expect([...browser.sessionStore]).toEqual([["ovis-launched", "1"]]);
+    expect([...browser.sessionStore]).toEqual([["pastir-launched", "1"]]);
     const { front, pcPage } = await comeBack(await returnUrl());
     // the front page, where the service sends a browser back, only hands the pairing on
     expect(front.current().state.kind).not.toBe("confirm");
@@ -218,7 +218,7 @@ describe("signing in from a marked pairing's failure screen", () => {
     await handOnly(`${ORIGIN}/#error=access_denied&state=${state}`);
     expect((shellRoute().handoff !== undefined)).toBe(true);
     const otherKey = generateKeyPair().publicKey;
-    const other: RelayOffer = { v: 1, server_id: deriveServerId(otherKey), server_public_key: exportPublicKey(otherKey), relay: "wss://relay.ovis.sh", name: "Lab", code: "654321", admission: 1 };
+    const other: RelayOffer = { v: 1, server_id: deriveServerId(otherKey), server_public_key: exportPublicKey(otherKey), relay: "wss://relay.pastir.invalid", name: "Lab", code: "654321", admission: 1 };
     const otherPage = await scanAgain(other);
     await until(() => otherPage.current().state.kind === "confirm");
     expect(otherPage.current().state).toMatchObject({ kind: "confirm", offer: other });
@@ -308,7 +308,7 @@ describe("signing in from a marked pairing's failure screen", () => {
     fake.offerSignIns(["github", "google"], ["github", "google"]);
     const accountStore = memoryAccountStore();
     const identity = generateKeyPair();
-    const offer: RelayOffer = { v: 1, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.ovis.sh", name: "Desk", code: "123456", admission: 1 };
+    const offer: RelayOffer = { v: 1, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.pastir.invalid", name: "Desk", code: "123456", admission: 1 };
     const signIns: string[] = [];
     const scan = page(encodeOffer(offer, ORIGIN), accountStore, fake, [], signIns);
     await scan.mounted;
@@ -331,7 +331,7 @@ describe("signing in from a marked pairing's failure screen", () => {
     const fake = new FakeAccountService();
     const accountStore = memoryAccountStore();
     const identity = generateKeyPair();
-    const fresh: RelayOffer = { v: 1, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.ovis.sh", name: "Desk", code: "123456" };
+    const fresh: RelayOffer = { v: 1, server_id: deriveServerId(identity.publicKey), server_public_key: exportPublicKey(identity.publicKey), relay: "wss://relay.pastir.invalid", name: "Desk", code: "123456" };
     const scan = page(encodeOffer(fresh, ORIGIN), accountStore, fake, [], []);
     await scan.mounted;
     await until(() => scan.current().state.kind === "confirm" && !("account" in scan.current().state));
@@ -404,7 +404,7 @@ describe("signing in from a marked pairing's failure screen", () => {
     const front = page(await returnUrl(), accountStore, fake, opened, [], [], [], holdsToken);
     await until(() => trading);
     const otherKey = generateKeyPair().publicKey;
-    const other: RelayOffer = { v: 1, server_id: deriveServerId(otherKey), server_public_key: exportPublicKey(otherKey), relay: "wss://relay.ovis.sh", name: "Lab", code: "654321" };
+    const other: RelayOffer = { v: 1, server_id: deriveServerId(otherKey), server_public_key: exportPublicKey(otherKey), relay: "wss://relay.pastir.invalid", name: "Lab", code: "654321" };
     const link = new URL(encodeOffer(other, ORIGIN));
     Object.assign(window.location, { href: link.href, hash: link.hash });
     window.dispatchEvent(new Event("hashchange"));

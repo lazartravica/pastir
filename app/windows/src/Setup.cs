@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web.Script.Serialization;
 
-namespace Ovis
+namespace Pastir
 {
     internal enum Phase
     {
@@ -42,7 +42,7 @@ namespace Ovis
         public string MinHerdr;
         /// <summary>
         /// Not this project's GitHub install: a linked checkout (herdr refuses a reinstall over it) or a fork, which a
-        /// reinstall from ovis-sh/ovis would replace. The app offers neither the move nor the reinstall for it.
+        /// reinstall from lazartravica/pastir would replace. The app offers neither the move nor the reinstall for it.
         /// </summary>
         public bool NotOurs;
     }
@@ -128,10 +128,10 @@ namespace Ovis
                     var kind = source == null ? null : Text(source, "kind");
                     var owner = source == null ? null : Text(source, "owner");
                     var repo = source == null ? null : Text(source, "repo");
-                    // herdr 0.9.x names a GitHub install's owner and repo; one that does not is taken as ours. Ours: devswha/ovis
-                    // (herdr-web-ui before its rename), and ovis-sh/ovis, the organisation the repository moves to
-                    var ours = (string.Equals(owner, "devswha", StringComparison.OrdinalIgnoreCase) && (string.Equals(repo, "ovis", StringComparison.OrdinalIgnoreCase) || string.Equals(repo, "herdr-web-ui", StringComparison.OrdinalIgnoreCase))) ||
-                               (string.Equals(owner, "ovis-sh", StringComparison.OrdinalIgnoreCase) && string.Equals(repo, "ovis", StringComparison.OrdinalIgnoreCase));
+                    // herdr 0.9.x names a GitHub install's owner and repo; one that does not is taken as ours. Ours: devswha/pastir
+                    // (herdr-web-ui before its rename), and lazartravica/pastir, the organisation the repository moves to
+                    var ours = (string.Equals(owner, "devswha", StringComparison.OrdinalIgnoreCase) && (string.Equals(repo, "pastir", StringComparison.OrdinalIgnoreCase) || string.Equals(repo, "herdr-web-ui", StringComparison.OrdinalIgnoreCase))) ||
+                               (string.Equals(owner, "pastir-sh", StringComparison.OrdinalIgnoreCase) && string.Equals(repo, "pastir", StringComparison.OrdinalIgnoreCase));
                     var fork = kind == "github" && owner != null && repo != null && !ours;
                     return new Plugin
                     {
@@ -152,7 +152,7 @@ namespace Ovis
 
         /// <summary>
         /// How the app runs one of the plugin's commands, as herdr's actions run it. install.ps1's install of the release's
-        /// compiled server (0.5.4 and newer) links a plugin of a run.ps1 alone, which hands the command to bin\ovis-server.exe
+        /// compiled server (0.5.4 and newer) links a plugin of a run.ps1 alone, which hands the command to bin\pastir-server.exe
         /// and needs no Bun; a checkout (herdr's GitHub install, a linked one) runs its scripts\plugin.ts with Bun, whatever
         /// else its root holds. Asked through plugin.ts alone, the compiled server's status could not run, and one that
         /// answered showed as not running.
@@ -190,7 +190,7 @@ namespace Ovis
                     vars[line.Substring(0, eq).Trim()] = line.Substring(eq + 1).Trim().Trim('"', '\'');
                 }
                 string value;
-                if ((vars.TryGetValue("OVIS_TOKEN", out value) || vars.TryGetValue("HERDR_WEB_TOKEN", out value)) && value.Length > 0) token = value;
+                if ((vars.TryGetValue("PASTIR_TOKEN", out value) || vars.TryGetValue("HERDR_WEB_TOKEN", out value)) && value.Length > 0) token = value;
             }
             return token;
         }
@@ -201,7 +201,7 @@ namespace Ovis
         /// </summary>
         public static string EnvironmentLayer(Func<string, string> variable)
         {
-            return string.Join("\n", new[] { "OVIS_TOKEN", "HERDR_WEB_TOKEN" }.Select(name => new { name, value = variable(name) }).Where(set => set.value != null).Select(set => set.name + "=" + set.value));
+            return string.Join("\n", new[] { "PASTIR_TOKEN", "HERDR_WEB_TOKEN" }.Select(name => new { name, value = variable(name) }).Where(set => set.value != null).Select(set => set.name + "=" + set.value));
         }
 
         public static bool UpdatesUnmanaged(string json)
@@ -259,7 +259,7 @@ namespace Ovis
         }
 
         /// <summary>
-        /// `plugin.ts stop` ended a server: "stopped Ovis (pid N)", or "stopped herdr web ui (pid N)" before the rename. It
+        /// `plugin.ts stop` ended a server: "stopped Pastir (pid N)", or "stopped herdr web ui (pid N)" before the rename. It
         /// prints that only after it verified the process as the plugin's own and saw it exit; "… is not running" otherwise.
         /// </summary>
         public static bool StoppedServer(string output)
@@ -269,13 +269,13 @@ namespace Ovis
 
         /// <summary>
         /// A `plugin.ts stop` that failed, which Start reports. A plugin from before `stop --if-down` (`older`) also says
-        /// "could not verify the recorded Ovis process" for a pid another program reused, which the start then passes
+        /// "could not verify the recorded Pastir process" for a pid another program reused, which the start then passes
         /// over: for one, as before, that line is no failure. A newer plugin says a reused pid is another process's and
         /// exits 0, and keeps that line for a pid it could not tell.
         /// </summary>
         public static bool StopFailed(int status, string output, bool older)
         {
-            return status != 0 && !(older && (output ?? "").IndexOf("could not verify the recorded Ovis process", StringComparison.Ordinal) >= 0);
+            return status != 0 && !(older && (output ?? "").IndexOf("could not verify the recorded Pastir process", StringComparison.Ordinal) >= 0);
         }
 
         public static bool BridgeHealth(string json)
@@ -343,17 +343,17 @@ namespace Ovis
             {
                 case UpdateReason.LegacyId:
                     return (server == null
-                        ? Lang.L("This PC has an old Ovis server, from before its new name. Update it to " + target + " or newer.", "이 PC에 예전 이름으로 설치된 옛 Ovis 서버가 있습니다. " + target + " 이상으로 업데이트하세요.")
-                        : Lang.L("This PC has an old Ovis server (" + Short(server) + "), from before its new name. Update it to " + target + " or newer.", "이 PC에 예전 이름으로 설치된 옛 Ovis 서버(" + Short(server) + ")가 있습니다. " + target + " 이상으로 업데이트하세요.")) + keeps;
+                        ? Lang.L("This PC has an old Pastir server, from before its new name. Update it to " + target + " or newer.", "이 PC에 예전 이름으로 설치된 옛 Pastir 서버가 있습니다. " + target + " 이상으로 업데이트하세요.")
+                        : Lang.L("This PC has an old Pastir server (" + Short(server) + "), from before its new name. Update it to " + target + " or newer.", "이 PC에 예전 이름으로 설치된 옛 Pastir 서버(" + Short(server) + ")가 있습니다. " + target + " 이상으로 업데이트하세요.")) + keeps;
                 case UpdateReason.Older:
                     return (exact
-                        ? Lang.L("This PC has Ovis server " + Short(server) + ", older than this app (" + target + "). Update it to " + target + " or newer.",
-                                 "이 PC의 Ovis 서버(" + Short(server) + ")가 이 앱(" + target + ")보다 오래됐습니다. " + target + " 이상으로 업데이트하세요.")
-                        : Lang.L("This PC's Ovis server was installed at " + Short(server) + ", older than this app (" + target + "). Update it to " + target + " or newer so they match.",
-                                 "이 PC의 Ovis 서버는 " + Short(server) + "로 설치됐고, 이 앱(" + target + ")보다 오래됐습니다. 서로 맞도록 " + target + " 이상으로 업데이트하세요.")) + keeps;
+                        ? Lang.L("This PC has Pastir server " + Short(server) + ", older than this app (" + target + "). Update it to " + target + " or newer.",
+                                 "이 PC의 Pastir 서버(" + Short(server) + ")가 이 앱(" + target + ")보다 오래됐습니다. " + target + " 이상으로 업데이트하세요.")
+                        : Lang.L("This PC's Pastir server was installed at " + Short(server) + ", older than this app (" + target + "). Update it to " + target + " or newer so they match.",
+                                 "이 PC의 Pastir 서버는 " + Short(server) + "로 설치됐고, 이 앱(" + target + ")보다 오래됐습니다. 서로 맞도록 " + target + " 이상으로 업데이트하세요.")) + keeps;
                 case UpdateReason.VersionUnknown:
-                    return Lang.L("Ovis cannot read which version of the Ovis server this PC has. Update it to " + target + " or newer so it matches this app.",
-                                  "이 PC에 있는 Ovis 서버의 버전을 읽지 못했습니다. 이 앱과 맞도록 " + target + " 이상으로 업데이트하세요.") + keeps;
+                    return Lang.L("Pastir cannot read which version of the Pastir server this PC has. Update it to " + target + " or newer so it matches this app.",
+                                  "이 PC에 있는 Pastir 서버의 버전을 읽지 못했습니다. 이 앱과 맞도록 " + target + " 이상으로 업데이트하세요.") + keeps;
                 default:
                     return "";
             }
@@ -384,8 +384,8 @@ namespace Ovis
         public static string HerdrMessage(Plugin plugin, Version herdr)
         {
             var needed = Short(RequiredHerdr(plugin));
-            return Lang.L("This PC has herdr " + Short(herdr) + ", and the Ovis server needs herdr " + needed + " or newer. Update herdr (run herdr update in a terminal), then check again.",
-                          "이 PC의 herdr는 " + Short(herdr) + "이고, Ovis 서버에는 herdr " + needed + " 이상이 필요합니다. 터미널에서 herdr update를 실행해 herdr를 업데이트한 뒤 다시 확인해 주세요.");
+            return Lang.L("This PC has herdr " + Short(herdr) + ", and the Pastir server needs herdr " + needed + " or newer. Update herdr (run herdr update in a terminal), then check again.",
+                          "이 PC의 herdr는 " + Short(herdr) + "이고, Pastir 서버에는 herdr " + needed + " 이상이 필요합니다. 터미널에서 herdr update를 실행해 herdr를 업데이트한 뒤 다시 확인해 주세요.");
         }
 
         public static Version AppVersion(Version assembly)

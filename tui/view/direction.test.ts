@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "bun:test";
 import { FakeHcCore } from "../../server/herdr-core/core.fake.ts";
-import { OVIS_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "../../server/herdr-core/layout-doc.ts";
 import { place } from "../testing/fixtures/fixture.ts";
 import { Run } from "../testing/run.ts";
 
@@ -25,19 +25,19 @@ it.each([
 ] as const)("%s acts on the neighbour its key found, across a ratio change: %s", async (action, key, ordering) => {
   const core = new FakeHcCore();
   for (const pane of ["A", "B", "C"]) place(core, { space: "w", spaceName: "w", tab: "tab", tabName: "tab", pane }, "$ ");
-  core.docs.set(OVIS_LAYOUT_DOC, { value: layout(0.75), version: 1 });
+  core.docs.set(PASTIR_LAYOUT_DOC, { value: layout(0.75), version: 1 });
   const run = await Run.start({ core, cols: 120, rows: 80 });
   runs.push(run);
   await run.live();
   await run.advance(1);
   const call = run.loop.link.call.bind(run.loop.link);
-  const change = () => call("doc.set", { name: OVIS_LAYOUT_DOC, value: layout(0.25), version: 1 });
+  const change = () => call("doc.set", { name: PASTIR_LAYOUT_DOC, value: layout(0.25), version: 1 });
   if (ordering === "changed before the key") {
     await change();
     await run.settle();
   } else if (ordering === "changed during the write") {
     run.loop.link.call = async (method, params, timeout) => {
-      if (method === "doc.get" && "name" in params && params.name === OVIS_LAYOUT_DOC) {
+      if (method === "doc.get" && "name" in params && params.name === PASTIR_LAYOUT_DOC) {
         run.loop.link.call = call;
         await change();
       }

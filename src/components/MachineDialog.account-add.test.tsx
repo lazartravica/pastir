@@ -37,10 +37,10 @@ afterEach(async () => { for (const step of undo.splice(0).reverse()) await step(
 async function dialog(options: { admit: (AccountServiceError | null)[]; takes: (Response | ((fields: AccountAddTarget) => Response))[];
   /** the read of the stored sign-in that fails (counted from 1, the dialog's own first look included), as a store that went away */
   sessionFails?: number; signInAgain?: boolean; preset?: AddPcPreset; account?: string | null; later?: AccountAddTarget; freshSignIn?: boolean }) {
-  const page = openPage("https://ovis.test/");
+  const page = openPage("https://pastir.test/");
   Object.defineProperty(page.window, "isSecureContext", { configurable: true, value: true });
   const meta = page.window.document.createElement("meta");
-  meta.name = "ovis-pc-account-service";
+  meta.name = "pastir-pc-account-service";
   meta.content = "https://account.test";
   page.window.document.head.append(meta);
   let stored = SESSION;
@@ -107,7 +107,7 @@ async function dialog(options: { admit: (AccountServiceError | null)[]; takes: (
 }
 
 const online = () => (pc: AccountAddTarget) => Response.json({ account: "acct_1", server_id: pc.server_id, relay: { phase: "online", blocked: null } });
-const NOT_ONLINE = "It is in your account, but its relay is not online yet, so your devices cannot open it. Run ovis status on that PC to see why.";
+const NOT_ONLINE = "It is in your account, but its relay is not online yet, so your devices cannot open it. Run pastir status on that PC to see why.";
 
 test("added only once that PC says its relay is online", async () => {
   const shown = await dialog({ admit: [null], takes: [online()] });
@@ -164,9 +164,9 @@ test("a sign-in again that stores nothing (another account, or left unfinished) 
   expect([shown.admits(), shown.takes]).toEqual([1, []]);
 });
 
-test("a PC already in the account whose Ovis does not say how its relay stands: in the account, and how to find out", async () => {
+test("a PC already in the account whose Pastir does not say how its relay stands: in the account, and how to find out", async () => {
   const shown = await dialog({ admit: [], takes: [(pc: AccountAddTarget) => Response.json({ account: "acct_1", server_id: pc.server_id, relay: null })], account: "acct_1" });
-  expect(shown.status()).toContain("It is already in your account. Update Ovis on that PC to check its relay.");
+  expect(shown.status()).toContain("It is already in your account. Update Pastir on that PC to check its relay.");
 });
 
 test("a PC already in the account whose owner turned its relay off there: said so in one line", async () => {

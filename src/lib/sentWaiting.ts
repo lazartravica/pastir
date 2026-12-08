@@ -233,7 +233,7 @@ export function dismissWaitingSend(key: string, id: number): void {
 }
 
 /** Where this tab keeps its unanswered sends across a reload: the user's own words, never sent again from it. */
-const STORE_KEY = "ovis:unanswered-sends";
+const STORE_KEY = "pastir:unanswered-sends";
 const UNANSWERED_KEEP_MS = 24 * 60 * 60 * 1000;
 let restored = false;
 function storage(): Storage | null {

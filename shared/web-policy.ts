@@ -1,6 +1,6 @@
 import { RENDER_PATH } from "./render-host.ts";
 
-export const DEFAULT_ACCOUNT_SERVICE = "https://account.ovis.sh";
+export const DEFAULT_ACCOUNT_SERVICE = "https://account.pastir.invalid";
 export const accountServiceOff = (value: string): boolean => value.trim().toLowerCase() === "off";
 
 /** The hosted shell's Pages `_headers` (scripts/shell-build.ts) caches by the same rules. */
@@ -12,7 +12,7 @@ export const REVALIDATE = "no-cache";
  * on `KEPT_PATH`: a browser clearing the page's storage keeps the cookies a server set. 400 days, Chrome's longest.
  */
 export const KEPT_PATH = "/kept";
-export const KEPT_COOKIE = "ovis-kept";
+export const KEPT_COOKIE = "pastir-kept";
 export const KEPT_SET_COOKIE = `${KEPT_COOKIE}=1; Path=/; Max-Age=34560000; Secure; SameSite=Lax`;
 
 /**
@@ -64,7 +64,7 @@ export const KEPT_SET_COOKIE = `${KEPT_COOKIE}=1; Path=/; Max-Age=34560000; Secu
  *   in the page means.
  * - `form-action 'self'`: every form is submitted by script, but a form that ever grows
  *   an action must not post this PC's credentials somewhere else.
- * - `frame-ancestors 'none'`: nothing frames the app itself (unless `OVIS_FRAME_ANCESTORS` opts
+ * - `frame-ancestors 'none'`: nothing frames the app itself (unless `PASTIR_FRAME_ANCESTORS` opts
  *   into trusted `https://` origins on the PC's own server).
  */
 export const CSP_DIRECTIVES = [
@@ -84,9 +84,9 @@ export const CSP_DIRECTIVES = [
 ];
 
 /**
- * What the hosted shell (dist-shell/, app.ovis.sh) changes in the policy above, and nothing else:
+ * What the hosted shell (dist-shell/, app.pastir.invalid) changes in the policy above, and nothing else:
  * its server is reached through a relay's WebSocket, not its own origin, so `connect-src` admits
- * any wss: address (relay.ovis.sh, or a self-hosted relay from OVIS_RELAY_URL), and a video or a
+ * any wss: address (relay.pastir.invalid, or a self-hosted relay from PASTIR_RELAY_URL), and a video or a
  * PDF it cannot address by URL (the native app's WebView has no service worker, todo 17) plays or
  * frames from a blob: URL it fetched over the relay. Every other directive, `style-src
  * 'unsafe-inline'` and `font-src 'self' data:` among them, stays for the reasons given above.
@@ -113,10 +113,10 @@ export function shellContentSecurityPolicy(connect: readonly string[] = []): str
 }
 
 /**
- * The account service the PC's own pages sign in to: OVIS_ACCOUNT_SERVICE_URL's origin when it is
- * https, account.ovis.sh when it is unset, and none when it is `off` or not https.
+ * The account service the PC's own pages sign in to: PASTIR_ACCOUNT_SERVICE_URL's origin when it is
+ * https, account.pastir.invalid when it is unset, and none when it is `off` or not https.
  */
-export function accountServiceOrigin(value = process.env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE): string | null {
+export function accountServiceOrigin(value = process.env["PASTIR_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE): string | null {
   if (!value || accountServiceOff(value)) return null;
   try {
     const url = new URL(value);
@@ -134,12 +134,12 @@ export interface FrameAncestorsResult {
 }
 
 /**
- * Parses `OVIS_FRAME_ANCESTORS`, a whitespace-separated list of trusted `https://` origins allowed
+ * Parses `PASTIR_FRAME_ANCESTORS`, a whitespace-separated list of trusted `https://` origins allowed
  * to frame the app on a PC's own server. Unset or blank keeps the default `frame-ancestors 'none'`.
  * Any invalid entry (non-HTTPS, wildcard, path, query, fragment, credentials, bad host/port, or
  * more than 32 entries) rejects the whole value so the server fails closed to `'none'`.
  */
-export function parseFrameAncestors(value = process.env["OVIS_FRAME_ANCESTORS"]): FrameAncestorsResult {
+export function parseFrameAncestors(value = process.env["PASTIR_FRAME_ANCESTORS"]): FrameAncestorsResult {
   const trimmed = value?.trim() ?? "";
   if (trimmed === "") return { origins: [], invalid: false };
   const tokens = trimmed.split(/\s+/);

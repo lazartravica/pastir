@@ -95,7 +95,7 @@ const earliest = (values: (string | null | undefined)[]): string | null =>
  * does an incomplete one (`incomplete`: written where a registry was missing, devices.ts placeholder).
  */
 /**
- * With OVIS_ACCOUNT_OPENS_ALL on (T48, T27 in 2d): `holdImports` while the merged safety log holds a lock, a block or
+ * With PASTIR_ACCOUNT_OPENS_ALL on (T48, T27 in 2d): `holdImports` while the merged safety log holds a lock, a block or
  * a freeze in force, so a row only the other dir holds is no import now and stays in that dir's file; and
  * `dropConflictingKeys`, so a row whose key differs between the two copies is dropped rather than given either key.
  */
@@ -458,7 +458,7 @@ function mergeDevices(active: string, sibling: string, base: MergeRecord | null,
       const revokedThere = left.kind === "ok" && left.devices.some((device) => !merged.devices.some((kept) => kept.id === device.id));
       const risk = !closedFor(left) ? "have no sign-in gate" : revokedThere ? "still let in a device revoked here" : null;
       const known = new Set([...merged.devices.map((device) => device.id), ...bases.other ?? []]);
-      const blocked = risk === null ? null : `${reason}. An Ovis release before 0.4.16 starting on ${sibling} would ${risk}. Fix its permissions, then restart the server. External access without a token or trusted Tailscale login remains blocked.`;
+      const blocked = risk === null ? null : `${reason}. An Pastir release before 0.4.16 starting on ${sibling} would ${risk}. Fix its permissions, then restart the server. External access without a token or trusted Tailscale login remains blocked.`;
       return { blocked, ids: (theirs?.devices ?? []).map((device) => device.id).filter((id) => known.has(id)), changed: added, gated: merged.gate_closed_at !== null };
     }
   }
@@ -708,7 +708,7 @@ function merge(active: string, sibling: string, now: Date, stamp: string, rules:
   const preferences = mergePreferences(active, sibling, base, stamp);
   const push = mergePush(active, sibling, base, stamp);
   if (devices.changed > 0 || push !== null && push.taken > 0) {
-    console.log(`Ovis took over ${devices.changed} paired device(s) and ${push?.taken ?? 0} push subscription(s) from ${sibling} into ${active}; replaced files are kept in ${join(active, BACKUPS)}`);
+    console.log(`Pastir took over ${devices.changed} paired device(s) and ${push?.taken ?? 0} push subscription(s) from ${sibling} into ${active}; replaced files are kept in ${join(active, BACKUPS)}`);
   }
   const record: MergeRecord = {
     version: 1,

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Container entry (root): start the fixture user's herdr, stand-in agent and Ovis server, then sshd.
+# Container entry (root): start the fixture user's herdr, stand-in agent and Pastir server, then sshd.
 set -euo pipefail
 mkdir -p /run/sshd
 runuser -u fixture -- /opt/phone-ssh/start-fixture.sh

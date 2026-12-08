@@ -12,14 +12,14 @@
 import type { HcConnection } from "../../server/herdr-core/connection.ts";
 import { HcError, HcReplyError } from "../../server/herdr-core/connection.ts";
 import { AdapterError } from "../../server/herdr-core/errors.ts";
-import { foreignLayout, leaves, OVIS_LAYOUT_DOC, OVIS_LAYOUT_SCHEMA, type PaneDirection, type SplitDirection } from "../../server/herdr-core/layout-doc.ts";
+import { foreignLayout, leaves, PASTIR_LAYOUT_DOC, PASTIR_LAYOUT_SCHEMA, type PaneDirection, type SplitDirection } from "../../server/herdr-core/layout-doc.ts";
 import { type CloseTarget, collapseEdit, layoutCalls, LayoutStore, type LayoutView, newLayoutId, ownsLayout, passthroughEdit, readCore, RESIZE_STEP, resizeEdit, swapEdit, TERMINAL_COLOUR, zoomEdit } from "../../server/herdr-core/layout-ops.ts";
 import { FIRST_CLAIM_MS } from "../model/deadlines.ts";
 import { type CoreHost, type FirstTurn, LAYOUT_DOC, OTHER_WORKSPACE_ID } from "../../server/herdr-core/snapshot.ts";
 import { checkoutHolding, factsOf, gitDirIdentity, type Repository, WORKTREE_LABEL, worktreeFolder, worktreeLabel } from "../../server/herdr-core/worktrees.ts";
 import type { CheckoutRow } from "../model/overlays.ts";
 import { checkoutTop, repositoryFiles } from "./git-head.ts";
-import type { OvisServer } from "./ovis-server.ts";
+import type { PastirServer } from "./pastir-server.ts";
 import { suggestWorktreeBranch } from "../../shared/worktree-name.ts";
 import { errorCode } from "../crash.ts";
 import type { RunEffect, Seen, WorktreeTarget } from "../model/effects.ts";
@@ -73,8 +73,8 @@ interface LayoutWritesOptions {
    */
   wall?: (() => number) | undefined;
   answer: (answer: LayoutAnswer) => void;
-  /** the Ovis server, for herdr's New worktree and Delete worktree checkout... (git runs there) */
-  server: OvisServer;
+  /** the Pastir server, for herdr's New worktree and Delete worktree checkout... (git runs there) */
+  server: PastirServer;
 }
 
 /** What herdr names the first workspace its server opens in its own home; a workspace in any other folder is named after it. */
@@ -193,7 +193,7 @@ export class LayoutWrites {
    * Every reader keeps only the schema and the workspaces (snapshot.ts `keptLayout`), so no reader sees it. It holds
    * until its time (`FIRST_CLAIM_MS` from when it was written, by the wall clock), and the document's version says whose
    * it is: only the screen whose write made that version takes it again or takes it out. Steps:
-   * 1. read the document, then the terminals: nothing to do unless the core has no terminal and Ovis arranges its layout;
+   * 1. read the document, then the terminals: nothing to do unless the core has no terminal and Pastir arranges its layout;
    * 2. a claim still within its time is another screen's: this one looks again when that time is up (`again`);
    * 3. write the claim at the version read (over one past its time: its screen died holding it): a screen that loses
    *    the race gets a conflict, and looks again after a claim's time;
@@ -207,7 +207,7 @@ export class LayoutWrites {
     const { hc } = this.options;
     if (!layoutCalls(await hc.hello())) return NOTHING_ENDED;
     const read = await this.unlessLeft((async () => {
-      const doc = await hc.call("doc.get", { name: OVIS_LAYOUT_DOC });
+      const doc = await hc.call("doc.get", { name: PASTIR_LAYOUT_DOC });
       const [list, app] = await Promise.all([hc.call("terminal.list", {}), hc.call("doc.get", { name: LAYOUT_DOC })]);
       return { doc, list, app };
     })());
@@ -217,7 +217,7 @@ export class LayoutWrites {
     const now = this.wall();
     const held = claimedUntil(doc.value, now);
     if (held !== null) return { ended: [], again: held - now };
-    const { [FIRST_CLAIM]: _lapsed, ...rest } = isRecord(doc.value) ? doc.value : { schema: OVIS_LAYOUT_SCHEMA, workspaces: [] };
+    const { [FIRST_CLAIM]: _lapsed, ...rest } = isRecord(doc.value) ? doc.value : { schema: PASTIR_LAYOUT_SCHEMA, workspaces: [] };
     const claim: FirstClaim = { rest, version: doc.version };
     if (!await this.take(claim)) return { ended: [], again: FIRST_CLAIM_MS };
     try {
@@ -239,7 +239,7 @@ export class LayoutWrites {
     if (claim.version === null) return false;
     try {
       const value = { ...claim.rest, [FIRST_CLAIM]: { opening: true, until: this.wall() + FIRST_CLAIM_MS } };
-      claim.version = (await this.options.hc.call("doc.set", { name: OVIS_LAYOUT_DOC, value, version: claim.version })).version;
+      claim.version = (await this.options.hc.call("doc.set", { name: PASTIR_LAYOUT_DOC, value, version: claim.version })).version;
       return true;
     } catch (error) {
       if (!(error instanceof HcError && error.kind === "conflict")) throw error;
@@ -254,7 +254,7 @@ export class LayoutWrites {
     if (version === null) return;
     claim.version = null;
     try {
-      await this.options.hc.call("doc.set", { name: OVIS_LAYOUT_DOC, value: claim.rest, version });
+      await this.options.hc.call("doc.set", { name: PASTIR_LAYOUT_DOC, value: claim.rest, version });
     } catch {
       // another writer changed the document since (the claim is gone with that, or is not this screen's), or the line
       // ended: a claim still there holds no longer than its time
@@ -461,12 +461,12 @@ export class LayoutWrites {
     this.options.answer({ type: "remove_worktree", target: { kind: "workspace", id: workspace }, worktree: { core: core.id, repository: facts.repo_key, checkout: { path: facts.checkout_path, gitId } } });
   }
 
-  /** What the Ovis server said instead: none answered (start it with `ovis start`), or its refusal in its own words. */
+  /** What the Pastir server said instead: none answered (start it with `pastir start`), or its refusal in its own words. */
   private serverRefused(action: string, answer: { readonly code: string; readonly message: string }): void {
-    if (answer.code === "no_server") this.notice("ovis_server_none", { action }, true);
-    else if (answer.code === "server_not_loopback") this.notice("ovis_server_address", { action }, true);
-    else if (answer.code === "ovis_desktop_not_running" || answer.code === "ovis_desktop_changed") this.notice(answer.code, {}, true);
-    else this.notice("ovis_server_refused", { action, code: answer.code, message: answer.message });
+    if (answer.code === "no_server") this.notice("pastir_server_none", { action }, true);
+    else if (answer.code === "server_not_loopback") this.notice("pastir_server_address", { action }, true);
+    else if (answer.code === "pastir_desktop_not_running" || answer.code === "pastir_desktop_changed") this.notice(answer.code, {}, true);
+    else this.notice("pastir_server_refused", { action, code: answer.code, message: answer.message });
   }
 
   /**
@@ -594,14 +594,14 @@ export class LayoutWrites {
     else this.notice("layout_refused", { action, reason: errorCode(error) });
   }
 
-  /** Why the store refused: the Herdr app arranges the core, a newer Ovis wrote the layout, or the core keeps no documents. */
+  /** Why the store refused: the Herdr app arranges the core, a newer Pastir wrote the layout, or the core keeps no documents. */
   private async unsupported(action: string): Promise<[string, Record<string, string>]> {
     const { hc } = this.options;
     try {
-      const [app, ovis, hello] = await Promise.all([hc.call("doc.get", { name: LAYOUT_DOC }), hc.call("doc.get", { name: OVIS_LAYOUT_DOC }), hc.hello()]);
+      const [app, pastir, hello] = await Promise.all([hc.call("doc.get", { name: LAYOUT_DOC }), hc.call("doc.get", { name: PASTIR_LAYOUT_DOC }), hc.hello()]);
       if (!ownsLayout(app.value)) return ["app_owned", { action }];
       if (!layoutCalls(hello)) return ["layout_refused", { action, reason: "no_documents" }];
-      if (foreignLayout(ovis.value)) return ["layout_refused", { action, reason: "foreign_layout" }];
+      if (foreignLayout(pastir.value)) return ["layout_refused", { action, reason: "foreign_layout" }];
     } catch {
       // the reads failed too: the store's own answer stands
     }

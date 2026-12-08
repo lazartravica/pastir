@@ -21,7 +21,7 @@ checker.
 | `TypedAtMostOnce` | A message is pasted once and gets one Enter of its own, whatever fails in between. One that went to the agent as data (an ACP prompt, Codex's `turn/steer` or `turn/start`) has had both: it is never typed as well, also when no answer to it came. (The keys a Send now presses after that Enter, Codex's Escape, agy's alt+m and Grok's second Enter, are not counted.) | The agent gets the message twice, or a half-typed message is typed again behind itself. |
 | `FirstMessageHeldOncePageLeft` | A first message whose page left is held, not left waiting. | The pane's other queued messages wait behind it for ever. |
 | `LostLeaseStaysHeld` | A queued message whose sender left is held: its row never says it still waits for the agent's turn. | The row looks armed when it is not. |
-| `QueueWaitsForToldTurnEnd` | While the queue waits for a turn's end the agent itself tells (a Codex on the server Ovis started: `turn/completed` for the turn `turn/start` answered with, or for one that server says the thread runs), it types nothing on its own: no queued message, and none sent to the queue and typed at once. A Send now is the user's own. | The next message is typed into the turn the one before it started. |
+| `QueueWaitsForToldTurnEnd` | While the queue waits for a turn's end the agent itself tells (a Codex on the server Pastir started: `turn/completed` for the turn `turn/start` answered with, or for one that server says the thread runs), it types nothing on its own: no queued message, and none sent to the queue and typed at once. A Send now is the user's own. | The next message is typed into the turn the one before it started. |
 
 ## Run the check
 
@@ -29,7 +29,7 @@ The model is `PendingLease.tla` in this folder. Read every result with the pstac
 skill (`/pstack:statechart` in Claude Code): give it `PendingLease.tla`, the config
 `PendingLease.cfg` and the view `view.ts`, and a new output folder outside the repo. `/statechart`
 installs TLC and Java itself when `mise` is on the PATH. On this PC give it a `TMPDIR` under
-`~/.cache/ovis-tmp/`, as AGENTS.md says of `/tmp`.
+`~/.cache/pastir-tmp/`, as AGENTS.md says of `/tmp`.
 
 A run that is back where it should be says that the seven rules above and `NoDeadlock` hold.
 TLC exhausted 8,447,570 distinct states (depth 32) on 8 workers. The model has more states than `/statechart` draws, so a

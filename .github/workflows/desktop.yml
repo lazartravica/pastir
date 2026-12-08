@@ -114,7 +114,7 @@ jobs:
         working-directory: app/electron
         run: bun run typecheck
       # The hook for a signed and notarized Mac build: off until the repository variable
-      # DESKTOP_MAC_SIGN is 'true', then it takes the Developer ID and notary key Ovis for Mac uses
+      # DESKTOP_MAC_SIGN is 'true', then it takes the Developer ID and notary key Pastir for Mac uses
       # (app/mac/README.md): electron-builder signs with them (scripts/sign-mac.mjs) and
       # scripts/notarize-dmg.mjs notarizes and staples, failing rather than shipping an unnotarized dmg.
       - name: Mac signing
@@ -157,15 +157,15 @@ jobs:
       - name: Build ${{ matrix.target }}
         working-directory: app/electron
         env:
-          OVIS_RELEASE_TAG: ${{ inputs.tag }}
-          OVIS_UPDATE_FEED: ${{ inputs.tag != '' && env.UPDATE_FEED || '' }}
+          PASTIR_RELEASE_TAG: ${{ inputs.tag }}
+          PASTIR_UPDATE_FEED: ${{ inputs.tag != '' && env.UPDATE_FEED || '' }}
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ steps.sign.outputs.on == 'true' && 'true' || 'false' }}
           CSC_LINK: ${{ steps.sign.outputs.on == 'true' && secrets.MAC_DEVELOPER_ID_P12 || '' }}
           CSC_KEY_PASSWORD: ${{ steps.sign.outputs.on == 'true' && secrets.MAC_DEVELOPER_ID_P12_PASSWORD || '' }}
           APPLE_API_KEY: ${{ steps.sign.outputs.key }}
           APPLE_API_KEY_ID: ${{ steps.sign.outputs.on == 'true' && secrets.MAC_NOTARY_KEY_ID || '' }}
           APPLE_API_ISSUER: ${{ steps.sign.outputs.on == 'true' && secrets.MAC_NOTARY_ISSUER || '' }}
-          OVIS_REQUIRE_NOTARIZATION: ${{ steps.sign.outputs.on == 'true' && '1' || '' }}
+          PASTIR_REQUIRE_NOTARIZATION: ${{ steps.sign.outputs.on == 'true' && '1' || '' }}
           WIN_CSC_LINK: ${{ steps.winsign.outputs.on == 'true' && secrets.WIN_CSC_LINK || '' }}
           WIN_CSC_KEY_PASSWORD: ${{ steps.winsign.outputs.on == 'true' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
         # electron-builder reads an empty CSC_LINK as a path ("app/electron not a file") outside a pull
@@ -193,9 +193,9 @@ jobs:
         run: rm -f "$KEY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ovis-desktop-${{ matrix.target }}
+          name: pastir-desktop-${{ matrix.target }}
           path: |
-            app/electron/dist/Ovis-*
+            app/electron/dist/Pastir-*
             app/electron/dist/latest*.yml
           if-no-files-found: error
   # Each Mac build wrote its own latest-mac.yml; electron-updater reads one for both CPUs. No secret
@@ -216,28 +216,28 @@ jobs:
           no-cache: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: ovis-desktop-*
+          pattern: pastir-desktop-*
           path: ${{ runner.temp }}/builds
       - name: Gather the release files
         run: |
           out="$RUNNER_TEMP/release"
           mkdir "$out"
-          for dir in "$RUNNER_TEMP"/builds/ovis-desktop-*; do
+          for dir in "$RUNNER_TEMP"/builds/pastir-desktop-*; do
             find "$dir" -maxdepth 1 -type f ! -name latest-mac.yml -exec cp {} "$out/" \;
           done
           bun app/electron/scripts/build.ts merge-feed "$out/latest-mac.yml" \
-            "$RUNNER_TEMP/builds/ovis-desktop-darwin-arm64/latest-mac.yml" \
-            "$RUNNER_TEMP/builds/ovis-desktop-darwin-x64/latest-mac.yml"
+            "$RUNNER_TEMP/builds/pastir-desktop-darwin-arm64/latest-mac.yml" \
+            "$RUNNER_TEMP/builds/pastir-desktop-darwin-x64/latest-mac.yml"
           for name in latest-linux.yml latest-linux-arm64.yml latest-mac.yml latest.yml \
-            Ovis-linux-x64.deb Ovis-linux-arm64.deb Ovis-linux-x64.AppImage Ovis-linux-arm64.AppImage \
-            Ovis-mac-arm64.dmg Ovis-mac-x64.dmg Ovis-mac-arm64.zip Ovis-mac-x64.zip \
-            Ovis-win-x64.exe Ovis-win-x64.exe.blockmap; do
+            Pastir-linux-x64.deb Pastir-linux-arm64.deb Pastir-linux-x64.AppImage Pastir-linux-arm64.AppImage \
+            Pastir-mac-arm64.dmg Pastir-mac-x64.dmg Pastir-mac-arm64.zip Pastir-mac-x64.zip \
+            Pastir-win-x64.exe Pastir-win-x64.exe.blockmap; do
             test -s "$out/$name" || { echo "::error::No $name among the builds." >&2; exit 1; }
           done
           # installed apps take the release in stages: a share of them first, every one a day later (desktop-rollout.yml)
           bun app/electron/scripts/build.ts stage-feed start "$out"/latest-linux.yml "$out"/latest-linux-arm64.yml "$out"/latest-mac.yml "$out"/latest.yml
           ls -l "$out"
-      # not ovis-desktop-*: a rerun's download would take an earlier attempt's gathered files with the builds
+      # not pastir-desktop-*: a rerun's download would take an earlier attempt's gathered files with the builds
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-release-files

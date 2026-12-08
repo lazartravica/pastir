@@ -1,13 +1,13 @@
 /**
- * What the Codex server of a pane Ovis started (codex.ts) says about the pane's own thread as it runs, read only: how
+ * What the Codex server of a pane Pastir started (codex.ts) says about the pane's own thread as it runs, read only: how
  * much of its context the last request filled (`thread/tokenUsage/updated`), the model that answers a turn Codex moved
  * to another one (`model/rerouted`), and the questions it waits on (`item/tool/requestUserInput`), each by its request
- * id. The rollout file says the same later; these say it as it happens, and only while Ovis is connected.
+ * id. The rollout file says the same later; these say it as it happens, and only while Pastir is connected.
  *
- * Measured on 0.171.0 with the real TUI and Ovis as a second client: Ovis gets the token usage and the questions too,
- * and a question still waiting comes again when Ovis subscribes anew. A reroute (only for high-risk cyber activity) was
+ * Measured on 0.171.0 with the real TUI and Pastir as a second client: Pastir gets the token usage and the questions too,
+ * and a question still waiting comes again when Pastir subscribes anew. A reroute (only for high-risk cyber activity) was
  * not seen, and is read as the schema has it. Codex 0.171.0 gives its models no `update_plan` tool, so
- * `turn/plan/updated` never came and is not read; nor is `thread/name/updated`, which nothing in Ovis shows.
+ * `turn/plan/updated` never came and is not read; nor is `thread/name/updated`, which nothing in Pastir shows.
  */
 import type { PaneContext } from "../../shared/protocol.ts";
 
@@ -69,11 +69,11 @@ export interface ServedThreadSettings {
   readonly effort: string | null;
   /** False means Codex explicitly left Plan mode; null leaves the fallback alone. */
   readonly plan: boolean | null;
-  /** A greeting can change again in the TUI before Ovis can subscribe; prefer the live screen. */
+  /** A greeting can change again in the TUI before Pastir can subscribe; prefer the live screen. */
   readonly initial?: true;
 }
 
-/** What Ovis knows of a pane's own thread from its server; a field is null until the server says it. */
+/** What Pastir knows of a pane's own thread from its server; a field is null until the server says it. */
 export interface ServedStatus {
   threadId: string;
   context: PaneContext | null;

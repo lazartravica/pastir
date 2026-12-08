@@ -1,4 +1,4 @@
-const KEYS: Record<SplitOrder, string> = { pcs: "ovis:sidebar-split", agents: "ovis:sidebar-split-agents-first" };
+const KEYS: Record<SplitOrder, string> = { pcs: "pastir:sidebar-split", agents: "pastir:sidebar-split-agents-first" };
 
 export type SplitOrder = "pcs" | "agents";
 

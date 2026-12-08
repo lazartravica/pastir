@@ -24,7 +24,7 @@ describe("tab labels from the first message", () => {
   });
 
   it("leaves attached files' mentions out, an upload's path with spaces included (#2637)", () => {
-    const upload = "@/Users/example/Library/Mobile Documents/com~apple~CloudDocs/app/.ovis/paste-20261104-101500-0a1b2c3d.png";
+    const upload = "@/Users/example/Library/Mobile Documents/com~apple~CloudDocs/app/.pastir/paste-20261104-101500-0a1b2c3d.png";
     expect(shortTabLabel(`${upload} Why does the login button overlap?`)).toBe("Why does the login\u2026");
     expect(shortTabLabel(`${upload} @/tmp/shots/b.png @C:\\shots\\c.png Fix the footer`)).toBe("Fix the footer");
     expect(shortTabLabel(`/review ${upload} the footer`)).toBeNull();
@@ -34,12 +34,12 @@ describe("tab labels from the first message", () => {
     expect(shortTabLabel("@/tmp/a.png Why paste-20261104-101500-0a1b2c3d.png")).toBe("Why paste-20261104-10150\u2026");
     expect(shortTabLabel("@/tmp/a.png Please inspect /tmp/paste-20261104-101500-0a1b2c3d.png first")).toBe("Please inspect\u2026");
     expect(shortTabLabel("@/tmp/a.png Please review docs/paste-20261104-101500-0a1b2c3d.png for me")).toBe("Please review\u2026");
-    for (const folder of ["Company @ Work", "Company ~ Work"]) expect(shortTabLabel(`@/Users/me/${folder}/.ovis/paste-20261104-101500-0a1b2c3d.png Fix footer`)).toBe("Fix footer");
+    for (const folder of ["Company @ Work", "Company ~ Work"]) expect(shortTabLabel(`@/Users/me/${folder}/.pastir/paste-20261104-101500-0a1b2c3d.png Fix footer`)).toBe("Fix footer");
     for (const upload of ["@/My Uploads/paste-20261104-101500-0a1b2c3d.png", "@C:\\My Uploads\\paste-20261104-101500-0a1b2c3d.png", "@/Users/me/John.Doe Files/paste-20261104-101500-0a1b2c3d.png", "@/tmp/v1.2 build/paste-20261104-101500-0a1b2c3d.png"]) expect(shortTabLabel(`${upload} Fix footer`)).toBe("Fix footer");
-    expect(shortTabLabel("@/tmp/a.png check @other docs/.ovis/paste-20261104-101500-0a1b2c3d.png now")).toBe("check @other\u2026");
+    expect(shortTabLabel("@/tmp/a.png check @other docs/.pastir/paste-20261104-101500-0a1b2c3d.png now")).toBe("check @other\u2026");
   });
 
-  it("leaves out an upload's path through its PC's OVIS_PASTE_DIR named like an image file (#2771)", () => {
+  it("leaves out an upload's path through its PC's PASTIR_PASTE_DIR named like an image file (#2771)", () => {
     const message = "@/tmp/shots.png backup/paste-20261104-101500-0a1b2c3d.png Fix footer";
     expect(shortTabLabel(message, "/tmp/shots.png backup")).toBe("Fix footer");
     expect(shortTabLabel("@C:\\Shots\\v2.webp old\\paste-20261104-101500-0a1b2c3d.png Fix footer", "C:\\Shots\\v2.webp old")).toBe("Fix footer");
@@ -59,7 +59,7 @@ describe("tab labels from the first message", () => {
   it("drops a label an earlier version learned from an attachment, and learns the pane's again", () => {
     const panes = [{ pane_id: "w1:p1", terminal_id: "term_a" }];
     setTabLabels({ "w1:p1|term_a": "See @/Users/example/Library/\u2026" });
-    learnTabLabel("local", "w1:p1", "@/Users/example/Library/Mobile Documents/.ovis/paste-20261104-101500-0a1b2c3d.png Fix footer");
+    learnTabLabel("local", "w1:p1", "@/Users/example/Library/Mobile Documents/.pastir/paste-20261104-101500-0a1b2c3d.png Fix footer");
     settleTabLabels([pc("local", panes)]);
     expect(currentTabLabels()).toEqual({ "w1:p1|term_a": "Fix footer" });
   });

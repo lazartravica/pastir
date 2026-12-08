@@ -1,7 +1,7 @@
 /**
  * The PC's direct carriers (`ws://<private or Tailscale IPv4>:<port>/v1/ws?v=1`, docs/relay.md "Direct on
- * the same network") through the phone apps' OvisDirect plugin (app/ios/App/App/OvisDirectPlugin.swift,
- * app/android/app/src/main/java/sh/ovis/app/OvisDirectPlugin.java): a page on https cannot open plain
+ * the same network") through the phone apps' PastirDirect plugin (app/ios/App/App/PastirDirectPlugin.swift,
+ * app/android/app/src/main/java/sh/pastir/app/PastirDirectPlugin.java): a page on https cannot open plain
  * `ws://`. Frames cross the bridge in an envelope `{ id, kind, data }`, a binary one as base64, so text
  * and binary stay apart; the plugin delivers them in order and keeps at most 4 MiB or 16,384 messages
  * this page has not acknowledged (the transport's own send queue), closing the socket with 1009 beyond that.
@@ -12,9 +12,9 @@ import { isDirectCarrier } from "../../../shared/relay-mux.ts";
 import { appShell, type AppShell } from "../appShell.ts";
 import { hasNativePlugin } from "../nativeApp.ts";
 
-export const DIRECT_PLUGIN = "OvisDirect";
+export const DIRECT_PLUGIN = "PastirDirect";
 /** The hosted shell's origin: the plugin answers only a main-frame page of it, or of the app's own copy. */
-export const APP_ORIGIN = "https://app.ovis.sh";
+export const APP_ORIGIN = "https://app.pastir.invalid";
 
 /**
  * Whether this page asks the plugin at all: the hosted shell at APP_ORIGIN, or the app's own copy of the client at
@@ -64,7 +64,7 @@ function parseEvent(type: DirectEvent["type"], data: unknown): DirectEvent | nul
   }
 }
 
-/** The app's bridge to OvisDirect, through `window.Capacitor` as the app injects it. */
+/** The app's bridge to PastirDirect, through `window.Capacitor` as the app injects it. */
 export function capacitorDirectBridge(): DirectBridge | undefined {
   const cap = (globalThis as { Capacitor?: CapacitorEvents }).Capacitor;
   const call = cap?.nativePromise;
@@ -73,7 +73,7 @@ export function capacitorDirectBridge(): DirectBridge | undefined {
   return {
     open: async (url) => {
       const answer = await call(DIRECT_PLUGIN, "open", { url }) as { id?: unknown } | null;
-      if (typeof answer?.id !== "string") throw new Error("OvisDirect opened no socket");
+      if (typeof answer?.id !== "string") throw new Error("PastirDirect opened no socket");
       return answer.id;
     },
     send: async (id, frame) => { await call(DIRECT_PLUGIN, "send", { id, kind: frame.kind, data: frame.data }); },
@@ -181,20 +181,20 @@ class DirectSocket implements RelaySocket {
     const messages = this.unacked;
     this.unacked = 0;
     if (messages === 0 || this.id === undefined || this.readyState === CLOSED) return;
-    this.bridge.ack(this.id, messages).catch((error: unknown) => console.warn("Ovis: the direct socket's acknowledgement failed", error));
+    this.bridge.ack(this.id, messages).catch((error: unknown) => console.warn("Pastir: the direct socket's acknowledgement failed", error));
   }
 
   private forward(frame: DirectFrame): void {
     const id = this.id!;
-    this.bridge.send(id, frame).catch((error: unknown) => console.warn("Ovis: a direct socket send failed", error));
+    this.bridge.send(id, frame).catch((error: unknown) => console.warn("Pastir: a direct socket send failed", error));
   }
 
   private closeNative(code?: number, reason?: string): void {
-    this.bridge.close(this.id!, code, reason).catch((error: unknown) => console.warn("Ovis: a direct socket did not close", error));
+    this.bridge.close(this.id!, code, reason).catch((error: unknown) => console.warn("Pastir: a direct socket did not close", error));
   }
 }
 
-/** The plugin's refusal while it holds as many sockets as it opens (OvisDirectPlugin `too_many`). */
+/** The plugin's refusal while it holds as many sockets as it opens (PastirDirectPlugin `too_many`). */
 const isTooMany = (error: unknown): boolean => typeof error === "object" && error !== null && (error as { code?: unknown }).code === "too_many";
 
 /**

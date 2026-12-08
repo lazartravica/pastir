@@ -41,7 +41,7 @@ afterEach(async () => {
 const device = (id: string, label: string, over: Partial<PairedDevice> = {}): PairedDevice =>
   ({ id: id.repeat(16), label, role: "drive", created_at: "2026-11-01T00:00:00.000Z", last_seen_at: null, current: false, ...over });
 /** a phone that joined the PC last, as the PC lists its devices to it: its verdict on removing each (server/devices.ts remoteRevoke) */
-const phone = device("a", "Ovis app (Android)", { current: true, through_account: true, remote_revoke: "allowed" });
+const phone = device("a", "Pastir app (Android)", { current: true, through_account: true, remote_revoke: "allowed" });
 
 const open = async (devices: PairedDevice[]) => {
   const read = spyOn(Api, "fetchDevices").mockResolvedValue(devices);
@@ -61,11 +61,11 @@ const buttons = () => [...dialog()!.querySelectorAll("button")].map((button) => 
 it("offers no removal the PC refuses: a device older than this one is removed on that PC, or from a device added before it", async () => {
   const revoke = spyOn(Api, "revokeDevice").mockResolvedValue(undefined);
   spies.push(revoke);
-  const desktop = device("b", "Ovis Desktop (Windows)", { through_account: true, remote_revoke: "older" });
+  const desktop = device("b", "Pastir Desktop (Windows)", { through_account: true, remote_revoke: "older" });
   const browser = device("c", "Chrome (Linux)", { remote_revoke: "older" });
   await open([phone, desktop, browser]);
 
-  await press("Remove Ovis Desktop (Windows)");
+  await press("Remove Pastir Desktop (Windows)");
   expect(buttons()).toEqual(["Close"]);
   expect(dialog()!.textContent).toContain("Remove it on that PC, or from a device that was added to that PC before it.");
   await act(async () => { dialog()!.querySelector("button")!.click(); });
@@ -80,14 +80,14 @@ it("offers no removal the PC refuses: a device older than this one is removed on
 it("removes a device the PC lets this one remove, and tells a refusal it has no words for in the app's own", async () => {
   const revoke = spyOn(Api, "revokeDevice").mockRejectedValueOnce(new Api.ApiError("/api/devices/x", 403, "the PC's own English", "made_up_refusal"));
   spies.push(revoke);
-  const newer = device("d", "Ovis Desktop (macOS)", { through_account: true, remote_revoke: "allowed" });
+  const newer = device("d", "Pastir Desktop (macOS)", { through_account: true, remote_revoke: "allowed" });
   await open([phone, newer]);
 
-  await press("Remove Ovis Desktop (macOS)");
+  await press("Remove Pastir Desktop (macOS)");
   expect(buttons()).toEqual(["Cancel", "Remove from this PC"]);
   const confirm = () => act(async () => { [...dialog()!.querySelectorAll("button")].at(-1)!.click(); });
   await confirm();
-  expect(dialog()!.querySelector('[role="alert"]')!.textContent).toBe("Ovis Desktop (macOS) could not be removed. Try again.");
+  expect(dialog()!.querySelector('[role="alert"]')!.textContent).toBe("Pastir Desktop (macOS) could not be removed. Try again.");
 
   revoke.mockResolvedValue(undefined);
   await confirm();
@@ -98,9 +98,9 @@ it("removes a device the PC lets this one remove, and tells a refusal it has no 
 it("follows the PC's verdict as the list reads it now, under a dialog already open", async () => {
   const revoke = spyOn(Api, "revokeDevice").mockResolvedValue(undefined);
   spies.push(revoke);
-  const desktop = device("d", "Ovis Desktop (macOS)", { through_account: true, remote_revoke: "allowed" });
+  const desktop = device("d", "Pastir Desktop (macOS)", { through_account: true, remote_revoke: "allowed" });
   const listAgain = await open([phone, desktop]);
-  await press("Remove Ovis Desktop (macOS)");
+  await press("Remove Pastir Desktop (macOS)");
   expect(buttons()).toEqual(["Cancel", "Remove from this PC"]);
 
   await listAgain([phone, { ...desktop, remote_revoke: "older" }]);
@@ -110,10 +110,10 @@ it("follows the PC's verdict as the list reads it now, under a dialog already op
 
 it("offers Remove older sign-ins only when the PC lets this device remove each of them, and its open dialog follows the PC's verdict", async () => {
   const older = (first: "older" | "allowed") => [
-    device("b", "Ovis Desktop (Windows)", { through_account: true, remote_revoke: first }),
-    device("e", "Ovis Desktop (Windows)", { through_account: true, created_at: "2026-11-05T00:00:00.000Z", remote_revoke: "allowed" }),
+    device("b", "Pastir Desktop (Windows)", { through_account: true, remote_revoke: first }),
+    device("e", "Pastir Desktop (Windows)", { through_account: true, created_at: "2026-11-05T00:00:00.000Z", remote_revoke: "allowed" }),
   ];
-  const newest = device("c", "Ovis Desktop (Windows)", { through_account: true, created_at: "2026-11-20T00:00:00.000Z", remote_revoke: "allowed" });
+  const newest = device("c", "Pastir Desktop (Windows)", { through_account: true, created_at: "2026-11-20T00:00:00.000Z", remote_revoke: "allowed" });
   const launcher = () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Remove older sign-ins");
   // one of the two the PC refuses: the press that would remove both is not offered
   const listAgain = await open([phone, ...older("older"), newest]);
@@ -150,8 +150,8 @@ it.each([
 const SIGNED_IN = { account: "acct", provider: "github", service: "https://account.example", sign_in_id: "s", access_token: "a", refresh_token: "r", expires_at: Date.now() + 3_600_000 } satisfies AccountSession;
 let extraRows: RegisteredDevice[] = [];
 const accountRows = (me: { no: number; key: string }): RegisteredDevice[] => [
-  { key: "k-old", no: 2, label: "Ovis Desktop (Windows)", os: "windows", lastUse: null, current: false }, ...extraRows,
-  { key: me.key, no: me.no, label: "Ovis app (Android)", os: "android", lastUse: null, current: true },
+  { key: "k-old", no: 2, label: "Pastir Desktop (Windows)", os: "windows", lastUse: null, current: false }, ...extraRows,
+  { key: me.key, no: me.no, label: "Pastir app (Android)", os: "android", lastUse: null, current: true },
 ];
 const keyOf = (sign_in_id: string, no: number, spki: string): Key => ({ account: "acct", sign_in_id, no, key: { public_spki: spki, private_key: {} as CryptoKey } } as Key);
 const SHELL = { signOut() {}, signOutEverywhere: async () => null, leave: async () => ({ left: true, message: null }), deleteAccount: async () => null };
@@ -175,7 +175,7 @@ function signedInAccount(options: { readonly fresh?: boolean; readonly signIn?: 
 }
 const signers = (block: ReturnType<typeof signedInAccount>["block"]) => block.mock.calls.map(([, account, row, key]) => [account, row.key, row.no, key.no]);
 const confirmButton = () => [...dialog()!.querySelectorAll("button")].at(-1)!;
-const olderDesktop = () => device("b", "Ovis Desktop (Windows)", { through_account: true, account_device_key: "k-old", remote_revoke: "older" });
+const olderDesktop = () => device("b", "Pastir Desktop (Windows)", { through_account: true, account_device_key: "k-old", remote_revoke: "older" });
 const openWithAccount = async () => { await open([{ ...phone, account_device_key: "k-me" }, olderDesktop()]); await act(async () => {}); };
 
 it("removes a device added before this one from the account after Sign in again to remove, signed in again in place", async () => {
@@ -184,8 +184,8 @@ it("removes a device added before this one from the account after Sign in again 
   spies.push(revoke);
   try {
     await openWithAccount();
-    await press("Remove Ovis Desktop (Windows)");
-    expect(dialog()!.querySelector("h2")!.textContent).toBe("Remove Ovis Desktop (Windows) from your account and every PC?");
+    await press("Remove Pastir Desktop (Windows)");
+    expect(dialog()!.querySelector("h2")!.textContent).toBe("Remove Pastir Desktop (Windows) from your account and every PC?");
     expect(buttons()).toEqual(["Cancel", "Sign in again to remove"]);
     await act(async () => { confirmButton().click(); });
     expect(signInsAgain.map((args) => [(args[0] as AccountSession).sign_in_id, args[2]])).toEqual([["s", "remove-older-device"]]);
@@ -201,7 +201,7 @@ it("removes it at once with a sign-in already made just now, as after the hosted
   spies.push(spyOn(Api, "revokeDevice").mockResolvedValue(undefined));
   try {
     await openWithAccount();
-    await press("Remove Ovis Desktop (Windows)");
+    await press("Remove Pastir Desktop (Windows)");
     await act(async () => { confirmButton().click(); });
     expect([signInsAgain.length, signers(block)]).toEqual([0, [["acct", "k-old", 2, 5]]]);
     expect(dialog()).toBeNull();
@@ -215,7 +215,7 @@ it("removes nothing once the panel is gone before the sign-in again ends", async
   spies.push(revoke);
   try {
     await openWithAccount();
-    await press("Remove Ovis Desktop (Windows)");
+    await press("Remove Pastir Desktop (Windows)");
     await act(async () => { confirmButton().click(); });
     await page.render(null);
     await act(async () => { finish({ ...SIGNED_IN, sign_in_id: "fresh" }); });
@@ -227,7 +227,7 @@ it("says a sign-in again that failed in the app's words, never the provider's", 
   signedInAccount({ signIn: () => Promise.reject(new Error("upstream said: access_denied")) });
   try {
     await openWithAccount();
-    await press("Remove Ovis Desktop (Windows)");
+    await press("Remove Pastir Desktop (Windows)");
     await act(async () => { confirmButton().click(); });
     expect(dialog()!.querySelector('[role="alert"]')!.textContent).toBe("The sign-in did not finish. Try again.");
   } finally { keepShellAccount(null); }
@@ -255,24 +255,24 @@ it("offers no removal of a device added before this one where this page cannot s
     await page.render(createElement(SettingsProvider, null, createElement(RegisteredDevices, { account: "acct", pcHere: false, settling: false, legacy: null })));
     await act(async () => {});
     // this device's own row keeps its Remove (a leave); the older device's row offers none
-    const olderRow = [...document.querySelectorAll("li")].find((item) => item.textContent?.includes("Ovis Desktop (Windows)"))!;
+    const olderRow = [...document.querySelectorAll("li")].find((item) => item.textContent?.includes("Pastir Desktop (Windows)"))!;
     expect(olderRow.querySelector("button")).toBeNull();
     await page.render(null);
     await openWithAccount();
-    await press("Remove Ovis Desktop (Windows)");
+    await press("Remove Pastir Desktop (Windows)");
     expect(buttons()).toEqual(["Close"]);
   } finally { keepShellAccount(null); }
 });
 
 it("removes no more of Remove older sign-ins once the panel is gone", async () => {
-  extraRows = [{ key: "k-old2", no: 3, label: "Ovis Desktop (Windows)", os: "windows", lastUse: null, current: false },
-    { key: "k-desk", no: 4, label: "Ovis Desktop (Windows)", os: "windows", lastUse: null, current: false }];
+  extraRows = [{ key: "k-old2", no: 3, label: "Pastir Desktop (Windows)", os: "windows", lastUse: null, current: false },
+    { key: "k-desk", no: 4, label: "Pastir Desktop (Windows)", os: "windows", lastUse: null, current: false }];
   const { block } = signedInAccount({ fresh: true });
   const revoke = spyOn(Api, "revokeDevice").mockResolvedValue(undefined);
   spies.push(revoke);
   let release: () => void = () => {};
   block.mockImplementationOnce(() => new Promise<void>((resolve) => { release = resolve; }));
-  const desk = (id: string, key: string) => device(id, "Ovis Desktop (Windows)", { through_account: true, account_device_key: key, remote_revoke: "older" });
+  const desk = (id: string, key: string) => device(id, "Pastir Desktop (Windows)", { through_account: true, account_device_key: key, remote_revoke: "older" });
   await open([{ ...phone, account_device_key: "k-me" }, desk("b", "k-old"), desk("e", "k-old2"), desk("f", "k-desk")]);
   await act(async () => {});
   try {
@@ -291,7 +291,7 @@ it("asks for no sign-in again once the panel is gone before the account answers"
   block.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => { refuse = reject; }));
   try {
     await openWithAccount();
-    await press("Remove Ovis Desktop (Windows)");
+    await press("Remove Pastir Desktop (Windows)");
     await act(async () => { confirmButton().click(); });
     await page.render(null);
     await act(async () => { refuse(new AccountServiceError(403, "reauth_required", "Sign in again on this device first")); });
@@ -336,7 +336,7 @@ it("starts nothing more on this PC or the account's other PCs once the screen is
   block.mockImplementationOnce(() => new Promise<void>((resolve) => { release = resolve; }));
   try {
     await openWithAccount();
-    await press("Remove Ovis Desktop (Windows)");
+    await press("Remove Pastir Desktop (Windows)");
     await act(async () => { confirmButton().click(); });
     await page.render(null);
     await act(async () => { release(); });

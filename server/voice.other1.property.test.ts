@@ -6,7 +6,7 @@ import { fc } from "../shared/property.test-helpers.ts";
 import { parseClip, VoiceService } from "./voice.ts";
 
 test("voice requests fill the provider's field budget with hints only after required fields (#2235)", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-voice-property-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-voice-property-"));
   try {
     await fc.assert(fc.asyncProperty(fc.integer({ min: 0, max: 70 }), fc.constantFrom("en", "vi", "ko"), async (count, language) => {
       const input = new FormData();
@@ -16,7 +16,7 @@ test("voice requests fill the provider's field budget with hints only after requ
       input.set("keywords", JSON.stringify(hints));
       input.set("language", language);
       const seen: FormData[] = [];
-      const service = new VoiceService({ stateDir, env: { OVIS_OPENAI_API_KEY: "unit-test-key" }, async fetch(_url, init) {
+      const service = new VoiceService({ stateDir, env: { PASTIR_OPENAI_API_KEY: "unit-test-key" }, async fetch(_url, init) {
         if (init.body instanceof FormData) seen.push(init.body);
         return new Response('data: {"type":"transcript.text.done","text":"ok"}\n\n', { headers: { "content-type": "text/event-stream" } });
       } });

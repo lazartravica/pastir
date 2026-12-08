@@ -1,9 +1,9 @@
 /**
- * The updater of a server the Rust launcher started (crates/ovis-launcher): the same Updater
+ * The updater of a server the Rust launcher started (crates/pastir-launcher): the same Updater
  * server/supervisor.ts runs, run here in the server so that nothing beside the launcher stays resident.
  * It speaks to the update API as the supervisor's IPC does (server/update-api.ts SupervisorChannel). An
  * install hands the release it built to the launcher (`activate`), which starts it, records it in
- * current.json once it answers, and otherwise starts this release again, told why (OVIS_UPDATE_NOTICE)
+ * current.json once it answers, and otherwise starts this release again, told why (PASTIR_UPDATE_NOTICE)
  * with the revision in failed.json. This server is stopped either way, so nothing after the hand-over runs here.
  * A compiled server install.sh installed updates the same way from the releases it downloads (server/binary-updates.ts),
  * where its launcher points the install's link in place of current.json.
@@ -60,9 +60,9 @@ export function dropOtherReleases(stateDir: string, keep: (string | undefined)[]
 }
 
 export function launcherUpdates(env: Env = process.env): SupervisorChannel {
-  const root = resolve(env["OVIS_SOURCE_ROOT"] || ROOT);
+  const root = resolve(env["PASTIR_SOURCE_ROOT"] || ROOT);
   const port = Number(env["PORT"] || DEFAULT_PORT);
-  const appStateDir = resolve(env["OVIS_STATE_DIR"] || defaultStateDir(env));
+  const appStateDir = resolve(env["PASTIR_STATE_DIR"] || defaultStateDir(env));
   const stateDir = updateStateDir(root, port, appStateDir);
   const listeners: ((message: unknown) => void)[] = [];
   const publish = () => {
@@ -72,13 +72,13 @@ export function launcherUpdates(env: Env = process.env): SupervisorChannel {
   };
   const pluginRoot = env["HERDR_PLUGIN_ROOT"];
   const binary = installedBinaryUpdates(env);
-  const updater = new Updater({ root, stateDir, autoUpdate: env["OVIS_AUTO_UPDATE"] === "1", publish,
+  const updater = new Updater({ root, stateDir, autoUpdate: env["PASTIR_AUTO_UPDATE"] === "1", publish,
     channel: () => updateChannel(env, appStateDir),
     pluginCheckout: pluginRoot !== undefined && resolve(pluginRoot) === root,
-    pluginBinary: pluginBinaryOf(env["OVIS_PLUGIN_CHECKOUT"], COMPILED),
+    pluginBinary: pluginBinaryOf(env["PASTIR_PLUGIN_CHECKOUT"], COMPILED),
     installedBinary: binary === undefined && installedBinaryAt(root, COMPILED),
     binary,
-    notice: env["OVIS_UPDATE_NOTICE"] || undefined,
+    notice: env["PASTIR_UPDATE_NOTICE"] || undefined,
     // an installed binary's release before the update stays as its installer keeps it (scripts/server-install.ts)
     activate: (next) => handOver({ ...next, ...(binary === undefined && updater.release && updater.release.directory !== root ? { previous_directory: updater.release.directory } : {}) }),
   });
@@ -91,15 +91,15 @@ export function launcherUpdates(env: Env = process.env): SupervisorChannel {
   // the server stops on each of these (server/index.ts): the updater's commands run in groups of their own and would outlive it
   const stop = () => { if (rustHost.signal.aborted) return; updater.stop(); rustHost.abort(); };
   for (const event of ["SIGTERM", "SIGINT", "disconnect"] as const) process.once(event, stop);
-  // read only once accepted: an update's current.json is written then (crates/ovis-launcher activate), and before it
+  // read only once accepted: an update's current.json is written then (crates/pastir-launcher activate), and before it
   // this server would take the release it runs for an old one and remove it
   const ready = accepted.promise.then(() => updater.initialize()).then((active) => {
     // the folder this server runs from is kept whatever current.json says now (the checkout may have moved since the plan)
     // and the release a launcher that took over from an older checkout runs from (scripts/plugin.ts launcherHandover):
     // its launch plan answers the launcher's restore-runtime
-    if (updater.status.managed) dropOtherReleases(stateDir, [resolve(process.cwd()), active?.directory, (active as Recorded | null)?.previous_directory, env["OVIS_LAUNCHER_RELEASE"]]);
+    if (updater.status.managed) dropOtherReleases(stateDir, [resolve(process.cwd()), active?.directory, (active as Recorded | null)?.previous_directory, env["PASTIR_LAUNCHER_RELEASE"]]);
     // started again after an update failed to start: the status says so as the supervisor's failed install did
-    if (env["OVIS_UPDATE_NOTICE"]) { updater.status = { ...updater.status, phase: "error" }; publish(); }
+    if (env["PASTIR_UPDATE_NOTICE"]) { updater.status = { ...updater.status, phase: "error" }; publish(); }
     updater.start();
     if (active && active.directory !== root) void installMissingRustHost(active.directory, rustHost.signal);
     console.log(`Managed updates: ${updater.status.auto_update ? "automatic install" : "automatic checks, install from Settings"}`);

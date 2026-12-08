@@ -22,7 +22,7 @@ const paneInfo = (id: string) => ({
 });
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "ovis-omo-send-"));
+  root = mkdtempSync(join(tmpdir(), "pastir-omo-send-"));
   panes = {};
   calls = [];
   screens = {};

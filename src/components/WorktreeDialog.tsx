@@ -52,7 +52,7 @@ function readWorktreeDraft(key: string): WorktreeDraft | null {
   const mem = worktreeDrafts.get(key);
   if (mem !== undefined) return mem;
   try {
-    const raw = window.sessionStorage?.getItem(`ovis:worktree-draft:${key}`);
+    const raw = window.sessionStorage?.getItem(`pastir:worktree-draft:${key}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<WorktreeDraft>;
     if (typeof parsed.branch === "string" && typeof parsed.base === "string" && typeof parsed.agentKind === "string") {
@@ -65,11 +65,11 @@ function readWorktreeDraft(key: string): WorktreeDraft | null {
 function writeWorktreeDraft(key: string, draft: WorktreeDraft | null): void {
   if (draft === null) {
     worktreeDrafts.delete(key);
-    try { window.sessionStorage?.removeItem(`ovis:worktree-draft:${key}`); } catch {}
+    try { window.sessionStorage?.removeItem(`pastir:worktree-draft:${key}`); } catch {}
     return;
   }
   worktreeDrafts.set(key, draft);
-  try { window.sessionStorage?.setItem(`ovis:worktree-draft:${key}`, JSON.stringify(draft)); } catch {}
+  try { window.sessionStorage?.setItem(`pastir:worktree-draft:${key}`, JSON.stringify(draft)); } catch {}
 }
 
 const said = (reason: unknown): string => reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason);
@@ -196,7 +196,7 @@ export function WorktreeDialog({ mode, workspace, machineName, onClose, onOpened
         }
         if (!last) { setError(t("It is installed. Waiting for this PC to offer it here…")); return false; }
         if (outcome.kind === "failed") setError(said(outcome.reason));
-        else setError(t("It is installed, but this PC does not offer it here yet. Restart Ovis on the PC, or start it in a terminal tab."));
+        else setError(t("It is installed, but this PC does not offer it here yet. Restart Pastir on the PC, or start it in a terminal tab."));
         setRefreshing(false);
         return true;
       },

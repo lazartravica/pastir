@@ -13,7 +13,7 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(10_000);
   await context.addInitScript(() => {
-    if (!localStorage.getItem("ovis:settings")) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
+    if (!localStorage.getItem("pastir:settings")) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
   });
   const sent: any[] = [];
   const resizes: any[] = [];
@@ -372,9 +372,9 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
     await page.getByRole("combobox", { name: "Next pane", exact: true }).selectOption("p");
     await page.getByRole("button", { name: "Close settings", exact: true }).click();
     await line.focus();
-    const selectionBefore = await page.evaluate(() => localStorage.getItem("ovis:selection"));
+    const selectionBefore = await page.evaluate(() => localStorage.getItem("pastir:selection"));
     await page.keyboard.press("ControlOrMeta+Shift+p");
-    await until(async () => (await page.evaluate(() => localStorage.getItem("ovis:selection"))) !== selectionBefore);
+    await until(async () => (await page.evaluate(() => localStorage.getItem("pastir:selection"))) !== selectionBefore);
     await page.goto(`${origin}/?pane=${encodeURIComponent(pane)}`);
     await line.waitFor();
     await page.keyboard.press("ControlOrMeta+Shift+Comma");
@@ -576,7 +576,7 @@ export async function checkTerminalInput(browser: Browser, origin: string, pane:
       if (!row) throw new Error("owned destination pane missing");
       row.click();
     }, otherPane);
-    await until(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem("ovis:selection")!).pane_id)) === otherPane);
+    await until(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem("pastir:selection")!).pane_id)) === otherPane);
     await page.waitForTimeout(75); // fixed wait: the old composition may not send across a pane reset
     assert.equal(sent.length, switchBefore, "old composition cannot cross a pane reset");
     assert.equal(await page.locator(".draft-text").count(), 0, "old commit cannot enter the new pane's held draft");
@@ -603,8 +603,8 @@ export async function checkLineImagePaste(browser: Browser, origin: string, pane
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(10_000);
   await context.addInitScript((pane) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
-    localStorage.setItem(`ovis:view:${pane}`, "terminal");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
+    localStorage.setItem(`pastir:view:${pane}`, "terminal");
   }, pane);
   const uploads: { pane_id?: string; content_type?: string }[] = [];
   page.on("request", (request) => {
@@ -655,7 +655,7 @@ export async function checkLineImagePaste(browser: Browser, origin: string, pane
     }, PNG);
     assert.equal(filePaste, true, "a file-only paste is the line's to handle");
     const firstPath = await first;
-    assert.match(firstPath, /\.ovis\/paste-[^/]+\.png$/, "the image is stored beside the pane");
+    assert.match(firstPath, /\.pastir\/paste-[^/]+\.png$/, "the image is stored beside the pane");
     await landed(`look at ${quoted(firstPath)}`);
     assert.deepEqual(uploads.map((upload) => [upload.pane_id, upload.content_type]), [[pane, "image/png"]], "one upload, for this pane");
     console.log(`PASS input line: a pasted screenshot is uploaded and its path inserted (${firstPath})`);
@@ -776,8 +776,8 @@ async function checkCanonicalSubmit(browser: Browser): Promise<void> {
       const bytes = () => readFileSync(log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as string).join("");
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       await context.addInitScript((pane) => {
-        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
-        localStorage.setItem(`ovis:view:${pane}`, "terminal");
+        localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
+        localStorage.setItem(`pastir:view:${pane}`, "terminal");
       }, pane);
       const page = await context.newPage();
       const errors: string[] = [];
@@ -860,9 +860,9 @@ async function checkKeyBarWhileLineComposes(browser: Browser, origin: string, pa
   page.setDefaultTimeout(10_000);
   // Basic's row, which carries Esc, ^C and Ctrl, with the Input line switch the person added
   await context.addInitScript(({ pane, items }) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
-    localStorage.setItem("ovis:key-bar", JSON.stringify({ items, custom: null, history: true, controls: true }));
-    localStorage.setItem(`ovis:view:${pane}`, "terminal");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "line" }));
+    localStorage.setItem("pastir:key-bar", JSON.stringify({ items, custom: null, history: true, controls: true }));
+    localStorage.setItem(`pastir:view:${pane}`, "terminal");
   }, { pane, items: [{ type: "control", control: "direct" }, ...KEY_BAR_FULL_ITEMS] });
   const frames: any[] = [];
   await page.routeWebSocket(/\/ws(?:\?|$)/, (socket) => {
@@ -931,7 +931,7 @@ if (import.meta.main) {
   try {
     const panes: string[] = [];
     for (let i = 0; i < 2; i++) {
-      const made = await workspaceCreate({ cwd: root, label: "ovis-test-input" });
+      const made = await workspaceCreate({ cwd: root, label: "pastir-test-input" });
       owned.push(made.workspace.workspace_id); panes.push(made.root_pane.pane_id);
     }
     await checkTerminalInput(browser, `http://127.0.0.1:${server.port}`, panes[0]!, panes[1]!);

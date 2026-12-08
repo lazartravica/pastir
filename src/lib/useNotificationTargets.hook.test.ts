@@ -123,7 +123,7 @@ describe("a desktop link to a pane the cached roster lacks", () => {
 
   // workspace 3 "alpha" (t1 selected, t2 in front), workspace 4 "beta" (t4, herdr's focus), and
   // "gamma" (t5) with an id as herdr-core gives them, hyphens included
-  const gamma = "ovis-367b423f-b9d6-4055-8a21-95d49868783e";
+  const gamma = "pastir-367b423f-b9d6-4055-8a21-95d49868783e";
   const snapshot = {
     workspaces: [{ workspace_id: "3", label: "alpha", active_tab_id: "3:1" }, { workspace_id: "4", label: "beta", active_tab_id: "4:1" }, { workspace_id: gamma, label: "gamma", active_tab_id: `${gamma}:1` }],
     panes: [{ pane_id: "t1", workspace_id: "3", focused: false }, { pane_id: "t2", workspace_id: "3", focused: true }, { pane_id: "t4", workspace_id: "4", focused: true }, { pane_id: "t5", workspace_id: gamma, focused: true }],
@@ -249,7 +249,7 @@ describe("a desktop link to a pane the cached roster lacks", () => {
   it("keeps the workspace-closed note and the fallback for a hyphenated id no workspace has", async () => {
     answer("roster");
     await mount();
-    await open("?ws=ovis-00000000-0000-4000-8000-000000000000-gone&pane=t99");
+    await open("?ws=pastir-00000000-0000-4000-8000-000000000000-gone&pane=t99");
     expect(shown).toEqual({ pane: "t4", note: "workspace-closed" });
   });
 

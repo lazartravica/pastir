@@ -13,7 +13,7 @@ import { PaneCanvas } from "./PaneCanvas.tsx";
 
 const TUI = appLayoutOf({ version: "0.9.5", protocol: 22 });
 const APP_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core" });
-const OVIS_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core", layout: { rename: true, split: true, move: true, arrange: true, worktrees: true } });
+const PASTIR_CORE = appLayoutOf({ version: "0.1.17", protocol: 22, runtime: "herdr-core", layout: { rename: true, split: true, move: true, arrange: true, worktrees: true } });
 
 const pane = (id: string, label?: string): HerdrPane =>
   ({ pane_id: id, workspace_id: "w1", tab_id: "t1", terminal_id: `${id}:term`, revision: 1, focused: id === "p1", agent_status: "idle", label }) as HerdrPane;
@@ -87,9 +87,9 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     expect(dividers()).toBe(1);
   });
 
-  it("offers no split on a core whose layout Ovis keeps for a pane in a tab of its own terminal (#2806)", async () => {
+  it("offers no split on a core whose layout Pastir keeps for a pane in a tab of its own terminal (#2806)", async () => {
     const own: SessionSnapshot = { ...snapshot, panes: [{ ...pane("p1", "named"), own_tab: true }, pane("p2")] };
-    const itemsOf = await draw(OVIS_CORE, own);
+    const itemsOf = await draw(PASTIR_CORE, own);
     expect(itemsOf(own.panes[0] as HerdrPane)).toEqual(["rename", "clear-name", "zoom", "close"]);
     expect(itemsOf(own.panes[1] as HerdrPane)).toEqual(["rename", "swap-focused", "split-right", "split-down", "zoom", "close"]);
   });
@@ -135,7 +135,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     expect((await draw(APP_CORE, tabbed))(tabbed.panes[0] as HerdrPane)).not.toContain("bring-pane");
     await page.render(null);
     const own: SessionSnapshot = { ...tabbed, panes: [{ ...tabbed.panes[0]!, own_tab: true }, ...tabbed.panes.slice(1)] };
-    expect((await draw(OVIS_CORE, own))(own.panes[0] as HerdrPane)).not.toContain("bring-pane");
+    expect((await draw(PASTIR_CORE, own))(own.panes[0] as HerdrPane)).not.toContain("bring-pane");
   });
 
   it("closes the picker when another client moves its pane to another tab, so it never lists or moves for a tab out of view", async () => {
@@ -187,9 +187,9 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     expect(itemsOf(movable.panes[0] as HerdrPane)).toEqual(["close", "new-terminal", "new-agent-tab", "close-tab"]);
   });
 
-  it("gives a lone tab with no row on a core whose layout Ovis keeps the same menu as herdr's TUI", async () => {
+  it("gives a lone tab with no row on a core whose layout Pastir keeps the same menu as herdr's TUI", async () => {
     phone = true;
-    const itemsOf = await draw(OVIS_CORE, movable);
+    const itemsOf = await draw(PASTIR_CORE, movable);
     expect(itemsOf(movable.panes[0] as HerdrPane)).toEqual(["rename", "close", "new-terminal", "move-workspace", "new-agent-tab", "rename-tab", "close-tab"]);
   });
 
@@ -351,7 +351,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
 
   it("offers no Close for a locked pinned agent, nor Close tab for the tab it is in (#2432)", async () => {
     phone = true;
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:p1"] }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:p1"] }));
     setSidebarPins(["local:p1"]);
     try {
       const itemsOf = await draw(TUI);
@@ -369,7 +369,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
   });
 
   it("unlocks a locked pane from its own menu, which stays when its agent left the Agents list (#2977)", async () => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:p1", "local:p9"] }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:p1", "local:p9"] }));
     setSidebarPins(["local:p1", "local:p9"]);
     try {
       const itemsOf = await draw(TUI);
@@ -377,14 +377,14 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
       expect(unlock?.disabled).toBeFalsy();
       await act(async () => unlock!.run());
       expect(itemsOf(snapshot.panes[0] as HerdrPane)).toContain("close");
-      expect(JSON.parse(page.window.localStorage.getItem("ovis:settings") ?? "{}").lockedAgents).toEqual(["local:p9"]);
+      expect(JSON.parse(page.window.localStorage.getItem("pastir:settings") ?? "{}").lockedAgents).toEqual(["local:p9"]);
     } finally {
       setSidebarPins([]);
     }
   });
 
   it("shows a watching device the pane's Unlock, which it cannot use", async () => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:p1"] }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ agentLocks: true, lockedAgents: ["local:p1"] }));
     setSidebarPins(["local:p1"]);
     try {
       await draw(TUI, snapshot, true);
@@ -402,7 +402,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
   });
 
   it("counts its Close pane as the menu's only when the menu was pressed, and closes even when the count fails", async () => {
-    await draw(OVIS_CORE);
+    await draw(PASTIR_CORE);
     const told: string[] = [];
     const counting = spyOn(usageCounters, "paneUse").mockImplementation((name) => { told.push(name); });
     const close = (options?: { counted?: boolean }) => actionsRef.current!(snapshot.panes[1] as HerdrPane, options).find((item) => item.id === "close")!;

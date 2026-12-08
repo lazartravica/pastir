@@ -170,7 +170,7 @@ export function resolveLink(snapshot: Pick<SessionSnapshot, "workspaces" | "pane
 
 /**
  * The link with the workspace id as the roster holds it. readLink cuts `ws` at its first hyphen,
- * but herdr-core's ids hold hyphens (`ovis-<uuid>`): when no workspace has the cut id, the whole
+ * but herdr-core's ids hold hyphens (`pastir-<uuid>`): when no workspace has the cut id, the whole
  * value is a workspace's id, or its id followed by the slug. Such an id is never handed out again,
  * so it alone names the workspace: its slug is dropped, never preferred as a short id's is.
  */
@@ -187,4 +187,4 @@ export function isNavigation(from: Pick<AppLink, "machine" | "pane">, to: Pick<A
   return to.pane !== null && (from.machine !== to.machine || from.pane !== to.pane);
 }
 
-export const NAV_KEY = "ovis:nav";
+export const NAV_KEY = "pastir:nav";

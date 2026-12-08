@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { run } from "./notarize-dmg.mjs";
 
-const BIN = "Contents/Resources/ovis/server/bin";
+const BIN = "Contents/Resources/pastir/server/bin";
 
 /**
  * @param {string} host
@@ -22,7 +22,7 @@ export async function signHostAndRecordHash(host, signing, exec = run) {
   const recordPath = host + ".json";
   const record = existsSync(recordPath) ? JSON.parse(readFileSync(recordPath, "utf8")) : null;
   const digest = () => createHash("sha256").update(readFileSync(host)).digest("hex");
-  if ((record || basename(host) === "ovis-acp-keeper") && record?.sha256 !== digest()) throw new Error("Pre-signing SHA-256 mismatch: " + host);
+  if ((record || basename(host) === "pastir-acp-keeper") && record?.sha256 !== digest()) throw new Error("Pre-signing SHA-256 mismatch: " + host);
   await exec("codesign", [...args, host]);
   if (!record) return;
   record.sha256 = digest();
@@ -31,7 +31,7 @@ export async function signHostAndRecordHash(host, signing, exec = run) {
 
 /** @param {{ app: string, identity: string, keychain?: string, ignore: (file: string) => boolean, optionsForFile: (file: string) => { entitlements?: string } }} opts */
 export async function signNativeBinaries(opts, exec = run) {
-  const signed = ["ovis-pty-sidecar", "ovis-acp-keeper"].map((name) => join(opts.app, BIN, name)).filter((file) => existsSync(file));
+  const signed = ["pastir-pty-sidecar", "pastir-acp-keeper"].map((name) => join(opts.app, BIN, name)).filter((file) => existsSync(file));
   for (const file of signed) {
     await signHostAndRecordHash(file, { identity: opts.identity, keychain: opts.keychain, entitlements: opts.optionsForFile(file).entitlements }, exec);
   }

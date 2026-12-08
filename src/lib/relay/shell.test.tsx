@@ -32,12 +32,12 @@ import { GLOBAL_RELAY } from "../../../shared/relay-regions.ts";
 import { RelayStub } from "./relayRace.fixture.ts";
 import { pcRow } from "./pcRow.ts";
 
-const AP = "wss://relay-ap.ovis.sh";
-const SERVICE = "https://account.ovis.sh";
+const AP = "wss://relay-ap.pastir.invalid";
+const SERVICE = "https://account.pastir.invalid";
 import { prepareHandoff } from "./pairingHandoff.ts";
 
 async function signInReturnUrl(store: AccountStore, result = "code=good-code"): Promise<string> {
-  const redirectUri = "https://app.ovis.sh/";
+  const redirectUri = "https://app.pastir.invalid/";
   const started = await beginSignIn("github", { store, service: SERVICE, redirectUri });
   return `${redirectUri}#${result}&state=${new URL(started).searchParams.get("state")}`;
 }
@@ -119,8 +119,8 @@ export function createShellTestPage() {
     const events = new EventTarget();
     for (const key of ["addEventListener", "removeEventListener", "dispatchEvent"] as const) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: events[key].bind(events) });
     Object.defineProperty(globalThis, "window", { configurable: true, value: {
-      location: { href: "https://app.ovis.sh/", search: "", hash: "", origin: "https://app.ovis.sh", pathname: "/" },
-      history: { state: { ovisRoute: { visited: true } }, replaceState(state: unknown) { Object.assign(this, { state }); } },
+      location: { href: "https://app.pastir.invalid/", search: "", hash: "", origin: "https://app.pastir.invalid", pathname: "/" },
+      history: { state: { pastirRoute: { visited: true } }, replaceState(state: unknown) { Object.assign(this, { state }); } },
       matchMedia, innerWidth: 1440,
       addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events),
     } });
@@ -160,7 +160,7 @@ describe("the hosted shell's front page", () => {
   let lastStore: AccountStore;
   const pending = async () => (await lastStore.get("pairing_handoffs"))?.[shellRoute().handoff ?? ""];
   const mountFor = (over: Partial<RelayShellMount>): RelayShellMount => ({
-    container: {} as HTMLElement, entryUrl: "https://app.ovis.sh/", shellVersion: "0.0.0-test", label: "Test phone",
+    container: {} as HTMLElement, entryUrl: "https://app.pastir.invalid/", shellVersion: "0.0.0-test", label: "Test phone",
     renderApp: () => { throw new Error("the app is not expected here"); },
     createRoot: () => ({ render(element: ReactElement) { rendered.push(element); }, unmount() {} }),
     open: () => Promise.reject(new Error("no connection is expected here")),
@@ -203,7 +203,7 @@ describe("the hosted shell's front page", () => {
     const challenges: RelayTransportOptions[] = [];
     setShellRoute({ handoff: await prepareHandoff(browser.accountStore, offer, { typed: true }) });
     await mountRelayShell(mountFor({
-      entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]),
+      entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]),
       open: async (_offer, options = {}) => {
         challenges.push(options);
         await options.compare?.(challenges.length === 1 ? "123456" : "654321");
@@ -233,7 +233,7 @@ describe("the hosted shell's front page", () => {
     let reading = false;
     store.get = () => { reading = true; return held.promise; };
     await mountRelayShell(mountFor({
-      entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store, navigate() {},
+      entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store, navigate() {},
       open: async () => { throw new MuxProtocolError("auth_revoked", "fixture revoked"); },
     }));
     last().onPair();
@@ -253,7 +253,7 @@ describe("the hosted shell's front page", () => {
     const opened = new Admitted(offer);
     let apps = 0;
     await mountRelayShell(mountFor({
-      entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), shellVersion: "1.0.0",
+      entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), shellVersion: "1.0.0",
       open: async () => opened,
       renderApp: () => { apps++; return { render() {}, unmount() {} }; },
       pendingPush: { get: async () => undefined, clear: async () => {} },
@@ -283,7 +283,7 @@ describe("the hosted shell's front page", () => {
     let apps = 0;
     setPcNewness(null);
     // the window the launch's join kept for it (shell.tsx keepNewPc)
-    localStorage.setItem(`ovis-new-pc:${server_id}`, `${Date.now() + newFor}:before-you`);
+    localStorage.setItem(`pastir-new-pc:${server_id}`, `${Date.now() + newFor}:before-you`);
     // signed in, the account's PCs cannot be read (the kept window is all there is); signed out, the service answers
     // there is no sign-in
     let reads = 0;
@@ -291,7 +291,7 @@ describe("the hosted shell's front page", () => {
       : here === "signed-out" ? { accountStore: memoryAccountStore(), accountService: SERVICE, accountProviders: ["github" as const] } : {};
     try {
       await mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0",
+        entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0",
         open: async (offer) => new Admitted(offer),
         renderApp: () => { apps++; return { render() {}, unmount() {} }; },
         pendingPush: { get: async () => undefined, clear: async () => {} },
@@ -316,10 +316,10 @@ describe("the hosted shell's front page", () => {
     let apps = 0;
     const directory = Promise.withResolvers<Response>();
     setPcNewness(null);
-    localStorage.setItem(`ovis-new-pc:${server_id}`, String(Date.now() + 3_600_000));
+    localStorage.setItem(`pastir-new-pc:${server_id}`, String(Date.now() + 3_600_000));
     try {
       await mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0",
+        entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0",
         open: async (offer) => new Admitted(offer),
         renderApp: () => { apps++; return { render() {}, unmount() {} }; },
         pendingPush: { get: async () => undefined, clear: async () => {} },
@@ -350,10 +350,10 @@ describe("the hosted shell's front page", () => {
     const directory = Promise.withResolvers<Response>();
     setPcNewness(null);
     // no window kept in this browser: the launch of its new sign-in opened the PC before the account's PCs were read
-    localStorage.removeItem(`ovis-new-pc:${server_id}`);
+    localStorage.removeItem(`pastir-new-pc:${server_id}`);
     try {
       await mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0",
+        entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0",
         open: async (offer) => new Admitted(offer),
         renderApp: () => { apps++; return { render() {}, unmount() {} }; },
         pendingPush: { get: async () => undefined, clear: async () => {} },
@@ -384,10 +384,10 @@ describe("the hosted shell's front page", () => {
       if (name === "new_windows" && (await signed.accountStore.get("new_windows"))?.[server_id] !== undefined) written.resolve();
     } };
     setPcNewness(null);
-    localStorage.removeItem(`ovis-new-pc:${server_id}`);
+    localStorage.removeItem(`pastir-new-pc:${server_id}`);
     try {
       await mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0", ...app,
+        entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0", ...app,
         ...signed, accountStore: store,
         accountFetch: async (input) => new URL(String(input)).pathname === "/v1/pcs"
           ? Response.json({ pcs: [{ server_id, label: "Mac", added_at: new Date(Date.now() - 3_600_000).toISOString(), last_seen_at: new Date().toISOString(), public_key: null, relay: null, new_until: new Date(Date.now() + 3_600_000).toISOString(), admitted_at: new Date(Date.now() - 3_600_000).toISOString(), admitted_before_you: true }] })
@@ -400,7 +400,7 @@ describe("the hosted shell's front page", () => {
       expect(pcHeld()).toBe(true);
       localStorage.clear(); sessionStorage.clear();
       setPcNewness(null);
-      await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([saved]), accountStore: signed.accountStore, shellVersion: "1.0.0", ...app }));
+      await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([saved]), accountStore: signed.accountStore, shellVersion: "1.0.0", ...app }));
       await until(() => apps === 2, "the app again");
       expect(pcHeld()).toBe(true);
     } finally { setPcNewness(null); }
@@ -415,10 +415,10 @@ describe("the hosted shell's front page", () => {
     }
     let apps = 0, reads = 0;
     setPcNewness(null);
-    localStorage.removeItem(`ovis-new-pc:${server_id}`);
+    localStorage.removeItem(`pastir-new-pc:${server_id}`);
     try {
       await mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0",
+        entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([saved]), shellVersion: "1.0.0",
         open: async (offer) => new Admitted(offer),
         renderApp: () => { apps++; return { render() {}, unmount() {} }; },
         pendingPush: { get: async () => undefined, clear: async () => {} },
@@ -457,7 +457,7 @@ describe("the hosted shell's front page", () => {
       open: async (_offer, options = {}) => { fatal = options.onFatal; const transport = new Admitted(offer); opened.push(transport); return transport; },
     }));
     expect(last().accountProviders).toEqual(["github"]);
-    const link = new URL(encodeOffer(offer, "https://app.ovis.sh"));
+    const link = new URL(encodeOffer(offer, "https://app.pastir.invalid"));
     Object.assign(window.location, { href: link.href, hash: link.hash });
     window.dispatchEvent(new Event("hashchange"));
     await until(() => last().state.kind === "confirm", "the confirm");
@@ -486,7 +486,7 @@ describe("the hosted shell's front page", () => {
       if (signedIn) await accountStore.set("session", { service: SERVICE, account: "acct-test", provider: "github", access_token: "access", refresh_token: "refresh", expires_at: Date.now() + 3_600_000 });
       let attempts = 0;
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
         ...(signedIn ? { accountStore, accountService: SERVICE, accountProviders: ["github"] as const, accountFetch: async () => Response.json({ pcs: [] }) } : {}),
         open: async () => { attempts++; throw new MuxProtocolError("auth_failed", "fixture declined"); },
       }));
@@ -504,7 +504,7 @@ describe("the hosted shell's front page", () => {
     const accountStore = memoryAccountStore();
     const prepared: RelayTransportOptions[] = [];
     await mountRelayShell(mountFor({
-      entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+      entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
       accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => Response.json({ pcs: [] }),
       open: async (_offer, options = {}) => { prepared.push(options); throw new MuxProtocolError("auth_failed", "fixture declined"); },
     }));
@@ -531,7 +531,7 @@ describe("the hosted shell's front page", () => {
     let pcs: unknown[] = [{ server_id: offer.server_id, label: "Desk PC", added_at: new Date().toISOString(), last_seen_at: null, public_key: null, relay: AP }];
     let attempts = 0;
     await mountRelayShell(mountFor({
-      entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+      entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
       accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => Response.json({ pcs }),
       open: async () => { attempts++; throw new MuxProtocolError("auth_failed", "fixture declined"); },
     }));
@@ -564,7 +564,7 @@ describe("the hosted shell's front page", () => {
       open: async () => { attempts++; throw new MuxProtocolError("auth_failed", "fixture declined"); },
     }));
     await until(() => exchanging, "the token exchange");
-    const link = new URL(encodeOffer(offer, "https://app.ovis.sh"));
+    const link = new URL(encodeOffer(offer, "https://app.pastir.invalid"));
     Object.assign(window.location, { href: link.href, hash: link.hash });
     window.dispatchEvent(new Event("hashchange"));
     await drain();
@@ -593,7 +593,7 @@ describe("the hosted shell's front page", () => {
     }
     const opened = new Admitted(offer);
     await mountRelayShell(mountFor({
-      entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store, navigate() {}, shellVersion: "1.0.0",
+      entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store, navigate() {}, shellVersion: "1.0.0",
       createRoot: () => ({ render(element: ReactElement) { rendered.push(element); if (shellProps(element).state.kind === "connecting") void accountStore.set("session", session); }, unmount() {} }),
       accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => { accountRequests++; return Response.json({ pcs: [] }); },
       renderApp: () => { apps++; return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} },
@@ -642,7 +642,7 @@ describe("the hosted shell's front page", () => {
       },
       ...over,
     }));
-    await page(encodeOffer(offer, "https://app.ovis.sh"), {
+    await page(encodeOffer(offer, "https://app.pastir.invalid"), {
       createRoot: () => ({ render(element: ReactElement) { rendered.push(element); if (shellProps(element).state.kind === "connecting") void accountStore.set("session", session); }, unmount() {} }),
     });
     await until(() => last().state.kind === "confirm" && !("account" in last().state), "the signed-out confirm");
@@ -650,7 +650,7 @@ describe("the hosted shell's front page", () => {
     await until(() => reloads === 1, "the reload for the newer shell");
     expect(apps).toBe(0);
     expect(await accountStore.get("session")).toEqual(session);
-    await page(`https://app.ovis.sh/s/${offer.server_id}/`);
+    await page(`https://app.pastir.invalid/s/${offer.server_id}/`);
     await until(() => apps === 1, "the app");
     await drain();
     expect(reloads).toBe(1);
@@ -658,7 +658,7 @@ describe("the hosted shell's front page", () => {
     expect(prepared[0]?.accountKey).toBeUndefined();
     expect(prepared[1]?.accountKey).toBeUndefined();
     expect(accountRequests).toBe(0);
-    await page(`https://app.ovis.sh/s/${offer.server_id}/`);
+    await page(`https://app.pastir.invalid/s/${offer.server_id}/`);
     await until(() => apps === 2, "the app, on a later load");
     expect(prepared[2]?.accountKey).toBeDefined();
     for (const transport of transports) transport.close();
@@ -679,7 +679,7 @@ describe("the hosted shell's front page", () => {
       const paths: string[] = [];
       let reads = 0, attempts = 0;
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate: (path) => { paths.push(path); },
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate: (path) => { paths.push(path); },
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => ++reads === 1 ? Response.json({ pcs: [] }) : held.promise,
         open: async () => { attempts++; throw new MuxProtocolError("auth_failed", "fixture declined"); },
       }));
@@ -703,7 +703,7 @@ describe("the hosted shell's front page", () => {
       const read: string[] = [];
       const prepared: RelayTransportOptions[] = [];
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async (input, init) => { read.push(bearerOf(input, init)); return Response.json({ pcs: [] }); },
         open: async (_offer, options = {}) => { prepared.push(options); throw new MuxProtocolError("auth_failed", "fixture declined"); },
       }));
@@ -727,7 +727,7 @@ describe("the hosted shell's front page", () => {
       const read: string[] = [];
       let attempts = 0;
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
         accountStore, accountService: SERVICE, accountProviders: ["github"],
         accountFetch: async (input, init) => { const bearer = bearerOf(input, init); read.push(bearer); return bearer === "Bearer b" ? Response.json({ pcs: listing(offer) }) : read.length === 1 ? Response.json({ pcs: [] }) : held.promise; },
         open: async () => { attempts++; throw new MuxProtocolError("auth_failed", "fixture declined"); },
@@ -750,7 +750,7 @@ describe("the hosted shell's front page", () => {
       await accountStore.set("session", sessionOf("a"));
       let attempts = 0, switched = false;
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
         createRoot: () => ({ render(element: ReactElement) { rendered.push(element); if (!switched && shellProps(element).state.kind === "connecting") { switched = true; void accountStore.set("session", sessionOf("b")); } }, unmount() {} }),
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => Response.json({ pcs: [] }),
         open: async () => { attempts++; throw new MuxProtocolError("auth_failed", "fixture declined"); },
@@ -786,7 +786,7 @@ describe("the hosted shell's front page", () => {
         }
       }
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore(devices), navigate() {}, shellVersion: "1.0.0",
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore(devices), navigate() {}, shellVersion: "1.0.0",
         accountStore, accountService: SERVICE, accountProviders: ["github"],
         accountFetch: async (input, init) => { if ((init?.method ?? (input instanceof Request ? input.method : "GET")) === "PUT") putPcs.push(bearerOf(input, init)); return Response.json({ pcs: [] }); },
         renderApp: () => { apps++; return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} },
@@ -821,7 +821,7 @@ describe("the hosted shell's front page", () => {
       await accountStore.set("session", sessionOf("a"));
       const prepared: RelayTransportOptions[] = [];
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: () => new Promise<Response>(() => {}),
         open: async (_offer, options = {}) => { prepared.push(options); throw new MuxProtocolError("auth_failed", "fixture declined"); },
       }));
@@ -877,7 +877,7 @@ describe("the hosted shell's front page", () => {
         }
       }
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore(devices), navigate() {}, shellVersion: "1.0.0",
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore(devices), navigate() {}, shellVersion: "1.0.0",
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => Response.json({ pcs: [] }),
         renderApp: () => { apps++; return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} },
         open: async () => {
@@ -912,7 +912,7 @@ describe("the hosted shell's front page", () => {
         override fetch(): Promise<Response> { asked++; return new Promise<Response>(() => {}); }
       }
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore(devices), navigate() {}, shellVersion: "1.0.0",
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore(devices), navigate() {}, shellVersion: "1.0.0",
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => Response.json({ pcs: [] }),
         renderApp: () => { apps++; return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} },
         open: async () => {
@@ -967,7 +967,7 @@ describe("the hosted shell's front page", () => {
             const opened = new Newer(offer); transports.push(opened); return opened;
           },
         }));
-        await page(encodeOffer(offer, "https://app.ovis.sh"));
+        await page(encodeOffer(offer, "https://app.pastir.invalid"));
         await until(() => variant() === "unlisted", "the confirm, drawn for the first sign-in");
         last().onPair();
         await until(() => reloads === 1, "the reload for the newer shell");
@@ -977,7 +977,7 @@ describe("the hosted shell's front page", () => {
         expect(JSON.stringify((await store.get(offer.server_id))?.pending_consent)).toContain("sign-in-a");
         expect(JSON.stringify((await store.get(offer.server_id))?.pending_consent)).not.toMatch(/refresh-a|access_token|refresh_token/);
         const before = { written: written.length, asked };
-        await page(`https://app.ovis.sh/s/${offer.server_id}/`);
+        await page(`https://app.pastir.invalid/s/${offer.server_id}/`);
         await until(() => apps === 1, "the app");
         await settleSigned();
         expect(prepared).toHaveLength(2);
@@ -1003,7 +1003,7 @@ describe("the hosted shell's front page", () => {
       await db.set("session", sessionOf("b"));
       setShellRoute({ handoff });
       const attempts: string[] = [];
-      await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.ovis.sh"), accountStore: db, accountService: SERVICE, accountFetch: directoryOf([]), store: deviceStore([]), open: async (pc) => { attempts.push(pc.server_id); throw new Error("not confirmed"); } }));
+      await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), accountStore: db, accountService: SERVICE, accountFetch: directoryOf([]), store: deviceStore([]), open: async (pc) => { attempts.push(pc.server_id); throw new Error("not confirmed"); } }));
       expect(last().state.kind).toBe("confirm");
       expect(attempts).toEqual([]);
     }, 5000);
@@ -1042,24 +1042,24 @@ describe("the hosted shell's front page", () => {
             const opened = new Newer(offer); transports.push(opened); return opened;
           },
         }));
-        await page(encodeOffer(offer, "https://app.ovis.sh"));
+        await page(encodeOffer(offer, "https://app.pastir.invalid"));
         await until(() => confirm === "a sign-in" ? variant() === "unlisted" : last().state.kind === "confirm" && !("account" in last().state), "the confirm");
         last().onPair();
         await until(() => reloads === 1, "the reload for the newer shell");
         expect(prepared[0]?.accountKey !== undefined).toBe(confirm === "a sign-in");
         const before = { written: written.length, asked };
-        void page(`https://app.ovis.sh/s/${offer.server_id}/`, true);
+        void page(`https://app.pastir.invalid/s/${offer.server_id}/`, true);
         await until(() => hangs === 1, "the connecting that never ends");
         // Back reaches the list; selecting the saved PC creates a new history entry.
-        window.history.replaceState({ ovisRoute: { visited: true } }, "", "/");
+        window.history.replaceState({ pastirRoute: { visited: true } }, "", "/");
         await accountStore.clear();
         await accountStore.set("session", sessionOf("b"));
-        await page("https://app.ovis.sh/");
+        await page("https://app.pastir.invalid/");
         const list = last().state;
         if (list.kind !== "list") throw new Error("Back did not return to the PC list");
         expect(list.devices.map((device) => device.server_id)).toEqual([offer.server_id]);
         window.history.replaceState(null, "", `/s/${list.devices[0]!.server_id}/`);
-        await page(`https://app.ovis.sh/s/${offer.server_id}/`);
+        await page(`https://app.pastir.invalid/s/${offer.server_id}/`);
         await until(() => apps === 1, "the app");
 
         expect(prepared).toHaveLength(2);
@@ -1097,7 +1097,7 @@ describe("the hosted shell's front page", () => {
         }
       }
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore(devices), navigate() {}, shellVersion: "1.0.0",
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore(devices), navigate() {}, shellVersion: "1.0.0",
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => Response.json({ pcs: [] }),
         renderApp: () => { apps++; return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} },
         open: async () => {
@@ -1128,7 +1128,7 @@ describe("the hosted shell's front page", () => {
       const accountStore = { ...memory, update: () => new Promise<void>(() => {}) };
       const prepared: RelayTransportOptions[] = [];
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => Response.json({ pcs: [] }),
         open: async (_offer, options = {}) => { prepared.push(options); throw new MuxProtocolError("auth_failed", "fixture declined"); },
       }));
@@ -1153,7 +1153,7 @@ describe("the hosted shell's front page", () => {
       const held = Promise.withResolvers<Response>();
       let reads = 0;
       await mountRelayShell(mountFor({
-        entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+        entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
         accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => ++reads === 1 ? Response.json({ pcs: [] }) : held.promise,
         open: async () => { throw new MuxProtocolError("auth_failed", "fixture declined"); },
       }));
@@ -1178,7 +1178,7 @@ describe("the hosted shell's front page", () => {
       if (signedIn) await accountStore.set("session", { service: SERVICE, account: "acct-test", provider: "github", access_token: "access", refresh_token: "refresh", expires_at: Date.now() + 3_600_000 });
       const directory = Promise.withResolvers<Response>();
       rendered = [];
-      await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: () => directory.promise }));
+      await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: () => directory.promise }));
       return () => directory.resolve(Response.json({ pcs }));
     };
     const answer = await signedInMount([{ server_id: offer.server_id, label: "Desk PC", added_at: new Date().toISOString(), last_seen_at: null, public_key: null, relay: AP }]);
@@ -1194,7 +1194,7 @@ describe("the hosted shell's front page", () => {
     rendered = [];
     const accountStore = memoryAccountStore();
     await accountStore.set("session", { service: SERVICE, account: "acct-test", provider: "github", access_token: "access", refresh_token: "refresh", expires_at: Date.now() + 3_600_000 });
-    await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: () => failing.promise }));
+    await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: () => failing.promise }));
     await drain();
     expect(confirm().account).toBe("checking");
     failing.reject(new TypeError("offline"));
@@ -1257,7 +1257,7 @@ describe("the hosted shell's front page", () => {
       const { server_id, server_public_key } = keyFor();
       const [saved] = await pcs(server_id);
       const kept = mark(false);
-      await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), navigate() {}, open: async (): Promise<never> => { throw new RelayPcOfflineError(); }, kept: kept.kept }));
+      await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), navigate() {}, open: async (): Promise<never> => { throw new RelayPcOfflineError(); }, kept: kept.kept }));
       await until(() => kept.calls.includes("keep"), "the saved pairing kept");
       expect(last().wiped).toBe(false);
     });
@@ -1276,7 +1276,7 @@ describe("the hosted shell's front page", () => {
   });
 
   describe("a launch", () => {
-    const launch = (): void => { sessionStorage.removeItem("ovis-launched"); setShellRoute({ visited: undefined }); };
+    const launch = (): void => { sessionStorage.removeItem("pastir-launched"); setShellRoute({ visited: undefined }); };
 
     it("list navigation: reloading the address written by the list opens no PC, even without stored navigation", async () => {
       const [saved] = await pcs("a".repeat(32));
@@ -1292,7 +1292,7 @@ describe("the hosted shell's front page", () => {
       const load = () => mountRelayShell(mountFor({ entryUrl: window.location.href, store, navigate: (path) => went.push(path), checkPc: answering() }));
       await load(); // This tab is already past its launch; the shell itself draws the list.
       expect(last().state.kind).toBe("list");
-      expect(window.location.href).toBe("https://app.ovis.sh/#my-pcs");
+      expect(window.location.href).toBe("https://app.pastir.invalid/#my-pcs");
       localStorage.clear(); sessionStorage.clear(); window.history.replaceState(null, "");
       await load();
       expect({ screen: last().state.kind, went }).toEqual({ screen: "list", went: [] });
@@ -1345,7 +1345,7 @@ describe("the hosted shell's front page", () => {
         window.history.replaceState(structuredClone(state), "");
       };
       launch();
-      const front = "https://app.ovis.sh/";
+      const front = "https://app.pastir.invalid/";
       await page(front);
       expect(paths).toEqual([`/s/${first.server_id}/`]);
       const scope = new URL(paths[0]!, front).href, start = structuredClone(window.history.state);
@@ -1384,7 +1384,7 @@ describe("the hosted shell's front page", () => {
           if (!path) continue;
           class Admitted extends RelayTransport { override get server() { return { version: "1.0.0", relayProtocol: RELAY_PROTOCOL }; } }
           const opened: Admitted[] = [];
-          await mountRelayShell({ ...mounted, entryUrl: new URL(path, "https://app.ovis.sh").href, shellVersion: "1.0.0",
+          await mountRelayShell({ ...mounted, entryUrl: new URL(path, "https://app.pastir.invalid").href, shellVersion: "1.0.0",
             open: async (offer, options) => { trace.push(`${options?.accountOpensAll ? "account" : "pairing"}:${offer.server_id}`); const pc = new Admitted(offer); opened.push(pc); return pc; },
             renderApp: () => { trace.push("app"); return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} } });
           for (const pc of opened) pc.close();
@@ -1419,7 +1419,7 @@ describe("the hosted shell's front page", () => {
       // the phone app, its ring tapped (src/lib/account/doorbell.ts); its notifications are off, so it puts no doorbell
       Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
         isNativePlatform: () => true, getPlatform: () => "android",
-        PluginHeaders: [{ name: "OvisPush", methods: ["checkPermissions", "subscribeAccount", "unsubscribeAccount", "takeRing"].map((name) => ({ name })) }],
+        PluginHeaders: [{ name: "PastirPush", methods: ["checkPermissions", "subscribeAccount", "unsubscribeAccount", "takeRing"].map((name) => ({ name })) }],
         nativePromise: async (_plugin: string, method: string, options?: Record<string, unknown>) => {
           if (method === "checkPermissions") return { notifications: "denied" };
           if (method === "takeRing") { const taken = ring; if (options?.keep !== true) ring = false; return { ring: taken }; }
@@ -1481,7 +1481,7 @@ describe("the hosted shell's front page", () => {
     it("goes on to the front page when the PC a launch opened turns out off, and keeps the card for a PC a person opened", async () => {
       const { server_id, server_public_key } = keyFor();
       const [saved] = await pcs(server_id);
-      const scope = `https://app.ovis.sh/s/${server_id}/`;
+      const scope = `https://app.pastir.invalid/s/${server_id}/`;
       const off = async (): Promise<never> => { throw new RelayPcOfflineError(); };
       for (const [launched, expected] of [[true, ["/"]], [false, []]] as const) {
         const went: string[] = [];
@@ -1545,7 +1545,7 @@ describe("the hosted shell's front page", () => {
       const [saved] = await pcs(server_id);
       keepFinding(server_id, { kind: "answered", route: "relay", rttMs: 0 }, null);
       try {
-        await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), open: async () => { throw new RelayPcOfflineError(); } }));
+        await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), open: async () => { throw new RelayPcOfflineError(); } }));
         await until(() => rendered.length > 0 && last().state.kind === "failed", "the PC's failure card");
         expect(keptFinding(server_id, null)).toMatchObject({ kind: "offline", reason: "pc" });
       } finally { dropKeptPcFacts(); }
@@ -1583,7 +1583,7 @@ describe("the hosted shell's front page", () => {
       held = true;
       last().onFindPc?.();
       await until(() => answer !== undefined, "Check again's check");
-      Object.assign(window.location, { href: "https://app.ovis.sh/#settings", hash: "#settings" });
+      Object.assign(window.location, { href: "https://app.pastir.invalid/#settings", hash: "#settings" });
       window.dispatchEvent(new Event("hashchange"));
       answer!();
       await until(() => went.length > 0 || last().state.kind !== "connecting", "the check's end");
@@ -1607,10 +1607,10 @@ describe("the hosted shell's front page", () => {
       for (const [nativeApp, expected] of [[true, ["/"]], [false, []]] as const) {
         const went: string[] = [];
         // a new web view, or a new tab, opened right on the PC's address: the first page of its session
-        sessionStorage.removeItem("ovis-launched"); setShellRoute({ visited: undefined });
+        sessionStorage.removeItem("pastir-launched"); setShellRoute({ visited: undefined });
         if (nativeApp) Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true } });
         try {
-          await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); }, open: off }));
+          await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); }, open: off }));
           if (!nativeApp) await until(() => rendered.length > 0 && last().state.kind === "failed", "the PC's failure card");
         } finally { Reflect.deleteProperty(globalThis, "Capacitor"); }
         expect(went).toEqual([...expected]);
@@ -1624,11 +1624,11 @@ describe("the hosted shell's front page", () => {
       const [saved] = await pcs(server_id);
       const off = async (): Promise<never> => { throw new RelayPcOfflineError(); };
       const went: string[] = [];
-      sessionStorage.removeItem("ovis-launched"); setShellRoute({ visited: undefined });
+      sessionStorage.removeItem("pastir-launched"); setShellRoute({ visited: undefined });
       Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: { isNativePlatform: () => true } });
       try {
         // app/web/connect.js opens a saved PC the person tapped with #picked: the first page of a new web view, but chosen
-        await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/#picked`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); }, open: off }));
+        await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/#picked`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); }, open: off }));
         await until(() => rendered.length > 0 && last().state.kind === "failed", "the PC's failure card");
       } finally { Reflect.deleteProperty(globalThis, "Capacitor"); }
       expect(went).toEqual([]);
@@ -1640,7 +1640,7 @@ describe("the hosted shell's front page", () => {
       const [saved] = await pcs(server_id);
       const went: string[] = [];
       await issueLaunch(browser.accountStore, { launchedPc: server_id });
-      await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); },
+      await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); },
         open: async () => { throw new RelayAdmissionTimeoutError("welcome"); } }));
       await until(() => rendered.length > 0 && last().state.kind === "failed", "the PC's failure card");
       expect([went, (last().state as { failure?: string }).failure, (shellRoute().resume !== undefined)]).toEqual([[], "pc-unresponsive", false]);
@@ -1651,7 +1651,7 @@ describe("the hosted shell's front page", () => {
       const [saved] = await pcs(server_id);
       const went: string[] = [];
       await issueLaunch(browser.accountStore, { launchedPc: server_id });
-      await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); },
+      await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore([{ ...saved!, server_public_key }]), navigate: (path) => { went.push(path); },
         open: async () => { throw new MuxProtocolError(code, "the PC refused"); } }));
       await until(() => rendered.length > 0 && last().state.kind === "failed", "the PC's failure card");
       expect([went, (shellRoute().resume !== undefined)]).toEqual([[], false]);
@@ -1670,7 +1670,7 @@ describe("the hosted shell's front page", () => {
       const went: string[] = [];
       const keys: (CryptoKey | undefined)[] = [];
       if (launched) await issueLaunch(browser.accountStore, { launchedPc: server_id });
-      await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store, navigate: (path) => { went.push(path); },
+      await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store, navigate: (path) => { went.push(path); },
         open: async (_offer, options) => {
           expect(options?.accountOpensAll).not.toBe(true);
           keys.push((await options?.store?.get(server_id))?.private_key);
@@ -1704,7 +1704,7 @@ describe("the hosted shell's front page", () => {
       }
       let fatal: ((error: Error) => void) | undefined, apps = 0;
       const opened: RelayTransport[] = [];
-      await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store, shellVersion: "1.0.0", navigate() {},
+      await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store, shellVersion: "1.0.0", navigate() {},
         renderApp: () => { apps++; return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} },
         open: async (offer, options = {}) => { fatal = options.onFatal; const transport = new Admitted(offer); opened.push(transport); return transport; } }));
       await until(() => apps === 1, "the app");
@@ -1727,7 +1727,7 @@ describe("the hosted shell's front page", () => {
       const store = deviceStore([{ ...saved!, server_public_key, name: "Desk" }]);
       const went: string[] = [];
       let opens = 0;
-      await mountRelayShell(mountFor({ entryUrl: `https://app.ovis.sh/s/${server_id}/`, store, navigate: (path) => { went.push(path); },
+      await mountRelayShell(mountFor({ entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store, navigate: (path) => { went.push(path); },
         open: async () => {
           opens++;
           throw Object.assign(new MuxProtocolError("held", "the PC is catching up"), { hold: { reason: "catching_up" } });
@@ -1755,7 +1755,7 @@ describe("the hosted shell's front page", () => {
       window.history.replaceState = (state, title, url) => { update(state, title, url); if (url != null) replaced.push(String(url)); };
       const went: string[] = [];
       launch();
-      await mountRelayShell(mountFor({ store: deviceStore(await pcs("a".repeat(32))), entryUrl: `https://app.ovis.sh/${hash}`, navigate: (path) => { went.push(path); }, checkPc: answering() }));
+      await mountRelayShell(mountFor({ store: deviceStore(await pcs("a".repeat(32))), entryUrl: `https://app.pastir.invalid/${hash}`, navigate: (path) => { went.push(path); }, checkPc: answering() }));
       expect(replaced).toContain("/");
       expect(went).toEqual([`/s/${"a".repeat(32)}/`]);
     });
@@ -1765,7 +1765,7 @@ describe("the hosted shell's front page", () => {
       const update = window.history.replaceState.bind(window.history);
       window.history.replaceState = (state, title, url) => { update(state, title, url); if (url != null) replaced.push(String(url)); };
       await mountRelayShell(mountFor({ store: deviceStore([]), navigate: () => {} }));
-      Object.assign(window.location, { href: "https://app.ovis.sh/#overview", hash: "#overview" });
+      Object.assign(window.location, { href: "https://app.pastir.invalid/#overview", hash: "#overview" });
       window.dispatchEvent(new Event("hashchange"));
       expect(replaced).toEqual(["/"]);
     });
@@ -1778,7 +1778,7 @@ describe("the hosted shell's front page", () => {
       const went: string[] = [];
       launch();
       try {
-        await mountRelayShell(mountFor({ store: deviceStore(await pcs("a".repeat(32))), entryUrl: "https://app.ovis.sh/#pcs", navigate: (path) => { went.push(path); }, checkPc: answering() }));
+        await mountRelayShell(mountFor({ store: deviceStore(await pcs("a".repeat(32))), entryUrl: "https://app.pastir.invalid/#pcs", navigate: (path) => { went.push(path); }, checkPc: answering() }));
       } finally { Reflect.deleteProperty(globalThis, "Capacitor"); }
       expect(replaced).toEqual(["/", "/#my-pcs"]);
       expect(went).toEqual([]);
@@ -1830,21 +1830,21 @@ describe("the hosted shell's front page", () => {
         window.dispatchEvent(new Event("popstate"));
       };
       // the PC's page, opened by a launch: Back to the list it left is not drawn here
-      traverse(`https://app.ovis.sh/s/${id}/`);
+      traverse(`https://app.pastir.invalid/s/${id}/`);
       await mountRelayShell(mountFor({ entryUrl: window.location.href, store, checkPc: answering() }));
       // every popstate listener of the PC's app still hears each traversal, the one this page leaves on included
       const heard: string[] = [];
       window.addEventListener("popstate", () => { heard.push(window.location.pathname + window.location.hash); });
-      traverse(`https://app.ovis.sh/s/${id}/#ws=1`);
+      traverse(`https://app.pastir.invalid/s/${id}/#ws=1`);
       expect(reloads).toEqual([]);
-      traverse("https://app.ovis.sh/#my-pcs");
+      traverse("https://app.pastir.invalid/#my-pcs");
       expect(reloads).toEqual(["/"]);
       expect(heard).toEqual([`/s/${id}/#ws=1`, "/#my-pcs"]);
       // the list that page loads: Forward to the PC is not drawn here either, its own fragments are
       await mountRelayShell(mountFor({ entryUrl: window.location.href, store, checkPc: answering() }));
-      traverse("https://app.ovis.sh/#add");
+      traverse("https://app.pastir.invalid/#add");
       expect(reloads).toEqual(["/"]);
-      traverse(`https://app.ovis.sh/s/${id}/`);
+      traverse(`https://app.pastir.invalid/s/${id}/`);
       expect(reloads).toEqual(["/", `/s/${id}/`]);
     });
 
@@ -1973,7 +1973,7 @@ describe("the hosted shell's front page", () => {
       setShellRoute({ join: offer.server_id });
       setShellRoute({ handoff: await prepareHandoff(browser.accountStore, offer, { sheet: { mode: "join", server_id: offer.server_id, alone: true }, confirmed: true }) });
       const asked: string[] = [];
-      await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]), navigate() {},
+      await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]), navigate() {},
         open: async (opened) => { asked.push(opened.server_id); throw new MuxProtocolError("auth_failed", "fixture declined"); } }));
       await until(() => asked.length > 0, "the join asked again");
       expect(asked).toEqual([offer.server_id]);
@@ -2093,7 +2093,7 @@ describe("the hosted shell's front page", () => {
     });
 
     it("goes on to an account PC's join card when the saved PC a launch opened turned out off on its own page", async () => {
-      // the tab's launch is past (ovis-launched): only the mark the off PC's page left sends the front page on
+      // the tab's launch is past (pastir-launched): only the mark the off PC's page left sends the front page on
       setShellRoute({ tried: ["a".repeat(32)] });
       const went: string[] = [];
       const pair = generateKeyPair();
@@ -2306,13 +2306,13 @@ describe("the hosted shell's front page", () => {
         for (let round = 0; round < 50 && !holds(); round++) await settleSigned();
         if (!holds()) throw new Error(`gave up waiting for ${what}`);
       };
-      await load("https://app.ovis.sh/");
+      await load("https://app.pastir.invalid/");
       await settles(() => went.length > 0, "the launch's end");
       expect(went).toEqual([expect.stringMatching(new RegExp(`^/s/${row.server_id}/#offer=`))]);
       // nothing asked by itself: no join its page would send at once, no launch card waiting on the PC's Allow
       expect({ attempts, confirmed: ((await pending())?.confirmed === true), card: (shellRoute().join !== undefined) }).toEqual({ attempts: [], confirmed: false, card: false });
       // the PC's own page: its sheet, which opens nothing and sends nothing by itself
-      await load(`https://app.ovis.sh${went[0]}`);
+      await load(`https://app.pastir.invalid${went[0]}`);
       await settles(() => { const { state } = last(); return state.kind === "confirm" && state.account === "listed"; }, "the sheet, read");
       expect({ attempts, apps, launchJoin: last().launchJoin, sheet: last().sheetJoin }).toEqual({ attempts: [], apps: 0, launchJoin: false, sheet: expect.objectContaining({ mode: "join", server_id: row.server_id }) });
       last().onPair();
@@ -2339,13 +2339,13 @@ describe("the hosted shell's front page", () => {
         navigate: destination.resolve,
         open: async (_offer, options) => { attempts.push(options ?? {}); throw new Error("no open before a press"); },
       }));
-      await load("https://app.ovis.sh/");
+      await load("https://app.pastir.invalid/");
       const path = await destination.promise;
       expect(path.startsWith(`/s/${row.server_id}/#offer=`)).toBe(true);
       expect(await pending()).toMatchObject({ sheet: { mode: "join", server_id: row.server_id } });
       expect((await pending())?.confirmed).toBeUndefined();
       expect(shellRoute().join).toBeUndefined();
-      await load(`https://app.ovis.sh${path}`);
+      await load(`https://app.pastir.invalid${path}`);
       expect(last().state.kind).toBe("confirm");
       expect(last().sheetJoin).toMatchObject({ mode: "join", server_id: row.server_id });
       expect(attempts).toEqual([]);
@@ -2385,9 +2385,9 @@ describe("the hosted shell's front page", () => {
     });
 
     it("opens Add a PC for a front page entered at /#add, and never on a PC's own page", async () => {
-      await mountRelayShell(mountFor({ store: deviceStore([]), entryUrl: "https://app.ovis.sh/#add" }));
+      await mountRelayShell(mountFor({ store: deviceStore([]), entryUrl: "https://app.pastir.invalid/#add" }));
       expect(last().addEntry).toBe(true);
-      await mountRelayShell(mountFor({ store: deviceStore([]), entryUrl: "https://app.ovis.sh/" }));
+      await mountRelayShell(mountFor({ store: deviceStore([]), entryUrl: "https://app.pastir.invalid/" }));
       expect(last().addEntry).toBe(false);
     });
 
@@ -2395,9 +2395,9 @@ describe("the hosted shell's front page", () => {
       const went: string[] = [];
       const store = deviceStore(await pcs("a".repeat(32)));
       launch();
-      await mountRelayShell(mountFor({ store, entryUrl: "https://app.ovis.sh/#pane=w1", navigate: (path) => { went.push(path); } }));
+      await mountRelayShell(mountFor({ store, entryUrl: "https://app.pastir.invalid/#pane=w1", navigate: (path) => { went.push(path); } }));
       launch();
-      await mountRelayShell(mountFor({ store: deviceStore([]), entryUrl: `https://app.ovis.sh/s/${"a".repeat(32)}/` }));
+      await mountRelayShell(mountFor({ store: deviceStore([]), entryUrl: `https://app.pastir.invalid/s/${"a".repeat(32)}/` }));
       await mountRelayShell(mountFor({ store, navigate: (path) => { went.push(path); }, checkPc: answering() }));
       expect(went).toEqual([]);
     });
@@ -2419,7 +2419,7 @@ describe("the hosted shell's front page", () => {
       const moves: string[] = [];
       let apps = 0;
       await mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${server_id}/`, store: deviceStore(saved([{ ...mine!, server_public_key }, ...rest])), shellVersion: "1.0.0", checkPc,
+        entryUrl: `https://app.pastir.invalid/s/${server_id}/`, store: deviceStore(saved([{ ...mine!, server_public_key }, ...rest])), shellVersion: "1.0.0", checkPc,
         open: async (_offer, given) => { options = given; return transport; }, replace: (path) => { moves.push(path); },
         renderApp: () => { apps++; return { render() {}, unmount() {} }; }, pendingPush: { get: async () => undefined, clear: async () => {} }, ...mount,
       }));
@@ -2435,7 +2435,7 @@ describe("the hosted shell's front page", () => {
         // No fresh check is kept. Only the carrier that is up as the phone leaves is evidence.
         expect(keptFinding(page.server_id, null)).toBeUndefined();
         page.transport.back = true;
-        window.dispatchEvent(new Event("ovis-page-leaving"));
+        window.dispatchEvent(new Event("pastir-page-leaving"));
         expect(keptFinding(page.server_id, null)).toMatchObject({ kind: "answered", route: "relay" });
       } finally { page.transport.close(); }
     });
@@ -2443,7 +2443,7 @@ describe("the hosted shell's front page", () => {
     it("moves to the first other saved PC that answers once the relay has nobody for this one, leaving the page as the app replaces it", async () => {
       const [b, c] = ["b".repeat(32), "c".repeat(32)];
       const seen: string[] = [];
-      window.addEventListener("ovis-page-leaving", () => { seen.push("leaving"); });
+      window.addEventListener("pastir-page-leaving", () => { seen.push("leaving"); });
       const page = await opened([b, c], answering([b]));
       page.away();
       await until(() => page.moves.length > 0, "the move");
@@ -2557,11 +2557,11 @@ describe("the hosted shell's front page", () => {
     const front = mountFor({ store, accountStore, accountService: SERVICE, accountProviders: ["github"], accountFetch: async () => Response.json({ pcs: [] }) });
     await mountRelayShell(front);
     expect(account().pcs?.[0]).toMatchObject({ paired: true, offline: false, outdated: false });
-    await mountRelayShell(mountFor({ store, entryUrl: `https://app.ovis.sh/s/${offer.server_id}/`, shellVersion: "1.0.0", open: async () => transport }));
+    await mountRelayShell(mountFor({ store, entryUrl: `https://app.pastir.invalid/s/${offer.server_id}/`, shellVersion: "1.0.0", open: async () => transport }));
     await mountRelayShell(front);
     expect(account().pcs?.[0]).toMatchObject({ paired: true, outdated: true });
     transport.version = "1.0.0";
-    await mountRelayShell(mountFor({ store, entryUrl: `https://app.ovis.sh/s/${offer.server_id}/`, shellVersion: "1.0.0", open: async () => transport,
+    await mountRelayShell(mountFor({ store, entryUrl: `https://app.pastir.invalid/s/${offer.server_id}/`, shellVersion: "1.0.0", open: async () => transport,
       renderApp: () => ({ render() {}, unmount() {} }), pendingPush: { get: async () => undefined, clear: async () => {} } }));
     await mountRelayShell(front);
     expect(account().pcs?.[0]).toMatchObject({ paired: true, offline: false, outdated: false });
@@ -2574,7 +2574,7 @@ describe("the hosted shell's front page", () => {
     const rows: RelayDevice[] = [{ ...offer, device_id: "introduced", private_key: key.privateKey, public_spki: "fixture", label: "Phone", introduced_at: Date.now() }];
     const store = deviceStore(rows);
     const launch = async (): Promise<string[]> => {
-      sessionStorage.removeItem("ovis-launched"); setShellRoute({ visited: undefined });
+      sessionStorage.removeItem("pastir-launched"); setShellRoute({ visited: undefined });
       const went: string[] = [];
       await mountRelayShell(mountFor({ store, navigate: (path) => { went.push(path); } }));
       return went;
@@ -2587,7 +2587,7 @@ describe("the hosted shell's front page", () => {
     }
     const transport = new Admitted(offer);
     // the person opens its page by hand (a tap on its row navigates there)
-    await mountRelayShell(mountFor({ store, entryUrl: `https://app.ovis.sh/s/${offer.server_id}/`, shellVersion: "1.0.0", open: async () => transport,
+    await mountRelayShell(mountFor({ store, entryUrl: `https://app.pastir.invalid/s/${offer.server_id}/`, shellVersion: "1.0.0", open: async () => transport,
       renderApp: () => ({ render() {}, unmount() {} }), pendingPush: { get: async () => undefined, clear: async () => {} } }));
     await untilStored(() => rows[0]?.introduced_at === undefined);
     expect(await launch()).toEqual([`/s/${offer.server_id}/`]);
@@ -2617,7 +2617,7 @@ describe("the hosted shell's front page", () => {
       override async fetch() { return Response.json({ managed: false }); }
     }
     const transport = new Admitted(offer);
-    await mountRelayShell(mountFor({ store, entryUrl: `https://app.ovis.sh/s/${offer.server_id}/`, shellVersion: "1.0.0", open: async () => transport,
+    await mountRelayShell(mountFor({ store, entryUrl: `https://app.pastir.invalid/s/${offer.server_id}/`, shellVersion: "1.0.0", open: async () => transport,
       renderApp: () => ({ render() {}, unmount() {} }), pendingPush: { get: async () => undefined, clear: async () => {} } }));
     await drain();
     await settleSigned();
@@ -2634,7 +2634,7 @@ describe("the hosted shell's front page", () => {
     let closed = false;
     class Late extends RelayTransport { override close() { closed = true; super.close(); } }
     const opened = new Late(offer);
-    await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store: deviceStore([]),
+    await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store: deviceStore([]),
       navigate() {}, open: async () => { began.resolve(); return result.promise; } }));
     last().onPair();
     await began.promise;
@@ -2671,7 +2671,7 @@ describe("the hosted shell's front page", () => {
     setShellRoute({ handoff: await prepareHandoff(browser.accountStore, offer, { confirmed: true, codeTyped: true }) });
     const requests: AbortSignal[] = [];
     const reply = Promise.withResolvers<void>();
-    await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store,
+    await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store,
       open: async (_offer, options) => {
         requests.push(options!.signal!);
         options!.keyProof!("ABCD-EFGH");
@@ -2693,13 +2693,13 @@ describe("the hosted shell's front page", () => {
     expect(await store.list()).toEqual([]);
   });
 
-  it("looks a typed code up on the relay its page's ovis-relay meta names, and on Ovis's own without one", async () => {
+  it("looks a typed code up on the relay its page's pastir-relay meta names, and on Pastir's own without one", async () => {
     const offer = { v: 1 as const, ...keyFor(), relay: AP, code: "123456" };
     const asked: (string | undefined)[] = [];
     const findByCode: typeof offerFromCode = async (_code, options) => { asked.push(options?.relay); return offer; };
     const page = globalThis.document as unknown as { querySelector: (selector: string) => unknown };
     for (const codeRelay of ["wss://relay.example.test", undefined]) {
-      page.querySelector = (selector) => codeRelay !== undefined && selector === 'meta[name="ovis-relay"]' ? { getAttribute: (name: string) => name === "content" ? codeRelay : null } : null;
+      page.querySelector = (selector) => codeRelay !== undefined && selector === 'meta[name="pastir-relay"]' ? { getAttribute: (name: string) => name === "content" ? codeRelay : null } : null;
       await mountRelayShell(mountFor({ store: deviceStore([]), navigate() {}, findByCode }));
       last().onCodeStart(); last().onCodeSubmit("ABCDE-FGHJK");
       await until(() => last().state.kind === "code-compare", "code comparison");
@@ -2725,7 +2725,7 @@ describe("the hosted shell's front page", () => {
       return base.update(name, change);
     } };
     await mountRelayShell(mountFor({ accountStore, store: deviceStore([{ ...row!, ...identity }]),
-      entryUrl: `https://app.ovis.sh/s/${identity.server_id}/`, navigate: (path) => paths.push(path),
+      entryUrl: `https://app.pastir.invalid/s/${identity.server_id}/`, navigate: (path) => paths.push(path),
       open: async () => { throw new MuxProtocolError("auth_revoked", ""); },
     }));
     expect(last().state).toMatchObject({ kind: "failed", failure: "revoked" });
@@ -2733,13 +2733,13 @@ describe("the hosted shell's front page", () => {
     expect(paths).toEqual(["/"]);
     // no resume ticket, and the tab's one launch is spent: the front page it goes to opens no PC
     expect(shellRoute().resume).toBeUndefined();
-    expect(browser.sessionStore.get("ovis-launched")).toBe("1");
+    expect(browser.sessionStore.get("pastir-launched")).toBe("1");
   }, 5000);
 
   it("keeps a PC that removed this device as a named removal when its first open forgets the pairing, so its row outlives the keys", async () => {
     const identity = keyFor(), [row] = await pcs(identity.server_id);
     const devices = [{ ...row!, ...identity, name: "Rm" }];
-    await mountRelayShell(mountFor({ store: deviceStore(devices), entryUrl: `https://app.ovis.sh/s/${identity.server_id}/`, navigate() {},
+    await mountRelayShell(mountFor({ store: deviceStore(devices), entryUrl: `https://app.pastir.invalid/s/${identity.server_id}/`, navigate() {},
       open: async () => { throw new MuxProtocolError("auth_revoked", ""); },
     }));
     expect(last().state).toMatchObject({ kind: "failed", failure: "revoked" });
@@ -2754,7 +2754,7 @@ describe("the hosted shell's front page", () => {
     const before = { ...row!, ...identity, pending_consent: { id: "earlier-confirm", owner: null } };
     const store = deviceStore([before]), saved = Promise.withResolvers<void>();
     setShellRoute({ handoff: await prepareHandoff(browser.accountStore, offer, { sheet: { mode: "join", server_id: identity.server_id } }) });
-    await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.ovis.sh"), store,
+    await mountRelayShell(mountFor({ entryUrl: encodeOffer(offer, "https://app.pastir.invalid"), store,
       open: async (_offer, options) => {
         // AUTH_OK preserves the current row's key and changes its admitted device id.
         await options!.store!.update(identity.server_id, (current) => ({ ...current!, device_id: "new-admission" }));
@@ -2770,7 +2770,7 @@ describe("the hosted shell's front page", () => {
   it("clearing every cache preserves a sheet handoff for the exact offer, once", async () => {
     const pc = keyFor();
     const other = keyFor();
-    const entryUrl = encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.server_public_key, relay: AP, name: "Desk PC" }, "https://app.ovis.sh");
+    const entryUrl = encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.server_public_key, relay: AP, name: "Desk PC" }, "https://app.pastir.invalid");
     const offer = { v: 1 as const, server_id: pc.server_id, server_public_key: pc.server_public_key, relay: AP, name: "Desk PC" };
     for (const target of [other, pc]) {
       const ticket = await prepareHandoff(browser.accountStore, { ...offer, ...target }, { sheet: { mode: "join", server_id: target.server_id } });
@@ -2864,7 +2864,7 @@ describe("the hosted shell's front page", () => {
     const saved = (await pcs(key.server_id)).map((device) => ({ ...device, ...key, name: "Desk" }));
     const sockets: RelayStub[] = [];
     const opening = mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${key.server_id}/`,
+      entryUrl: `https://app.pastir.invalid/s/${key.server_id}/`,
       store: deviceStore(saved),
       navigate() {},
       open: (offer, options) => openRelayTransport(offer, { ...options, socket: (url) => {
@@ -2926,7 +2926,7 @@ describe("the hosted shell's front page", () => {
     let transport: RelayTransport | undefined;
     let daemon: NoiseTransport | undefined;
     const opening = mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${serverId}/`, store: deviceStore([saved]), shellVersion: "0.5.15",
+      entryUrl: `https://app.pastir.invalid/s/${serverId}/`, store: deviceStore([saved]), shellVersion: "0.5.15",
       navigate() {},
       pendingPush: { get: async () => undefined, clear: async () => {} },
       renderApp: () => { apps++; return { render() {}, unmount() {} }; },
@@ -2984,11 +2984,11 @@ describe("the hosted shell's front page", () => {
     }
   });
 
-  it("passes an eligible Ovis directory relay hint from the front page and on direct scoped open without overriding authenticated or self-hosted relays", async () => {
+  it("passes an eligible Pastir directory relay hint from the front page and on direct scoped open without overriding authenticated or self-hosted relays", async () => {
     const row = accountRow({ label: "Seoul Box", relay: AP, last_seen_at: new Date().toISOString() });
     const server_public_key = exportPublicKey(Uint8Array.from(row.public_key.match(/../g)!, (p) => parseInt(p, 16)));
     const ec = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
-    const savedGlobal: RelayDevice = { server_id: row.server_id, server_public_key, name: row.label, relay: "wss://relay.ovis.sh", device_id: "paired", private_key: ec.privateKey, public_spki: "fixture", label: "Phone" };
+    const savedGlobal: RelayDevice = { server_id: row.server_id, server_public_key, name: row.label, relay: "wss://relay.pastir.invalid", device_id: "paired", private_key: ec.privateKey, public_spki: "fixture", label: "Phone" };
     const { accountStore } = await registeredSignIn();
 
     // 1. Front page sweeps saved global pairing using Seoul directory hint and records the tab hint
@@ -3003,10 +3003,10 @@ describe("the hosted shell's front page", () => {
     }));
     await until(() => last().pcStatus?.get(row.server_id)?.kind === "answered", "front page answered on Seoul");
 
-    // 2. Scoped open carries the eligible Ovis relay hint into openRelayTransport options
+    // 2. Scoped open carries the eligible Pastir relay hint into openRelayTransport options
     const seenExtra: (readonly string[] | undefined)[] = [];
     await mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+      entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
       store: samePairing,
       open: async (_offer, options) => { seenExtra.push(options?.extraRelays); throw new RelayPcOfflineError(); },
     }));
@@ -3016,7 +3016,7 @@ describe("the hosted shell's front page", () => {
     browser.sessionStore.clear(); window.history.replaceState(null, "");
     const directCalls: (readonly string[] | undefined)[] = [];
     await mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+      entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
       store: deviceStore([savedGlobal]),
       accountStore,
       accountService: SERVICE,
@@ -3028,10 +3028,10 @@ describe("the hosted shell's front page", () => {
 
     // 4. Authenticated saved.relays is preserved and never overridden with a directory hint
     browser.sessionStore.clear(); window.history.replaceState(null, "");
-    const authedSaved: RelayDevice = { ...savedGlobal, relays: ["wss://relay.ovis.sh"] };
+    const authedSaved: RelayDevice = { ...savedGlobal, relays: ["wss://relay.pastir.invalid"] };
     const authedCalls: (readonly string[] | undefined)[] = [];
     await mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+      entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
       store: deviceStore([authedSaved]),
       accountStore,
       accountService: SERVICE,
@@ -3041,12 +3041,12 @@ describe("the hosted shell's front page", () => {
     }));
     expect(authedCalls).toEqual([undefined]);
 
-    // 5. Self-hosted saved relay never gets an Ovis directory relay hint
+    // 5. Self-hosted saved relay never gets an Pastir directory relay hint
     browser.sessionStore.clear(); window.history.replaceState(null, "");
     const selfSaved: RelayDevice = { ...savedGlobal, relay: "wss://self.example" };
     const selfCalls: (readonly string[] | undefined)[] = [];
     await mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+      entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
       store: deviceStore([selfSaved]),
       accountStore,
       accountService: SERVICE,
@@ -3112,7 +3112,7 @@ describe("the hosted shell's front page", () => {
     const row = accountRow({ label: "Stalled Dir Box", relay: AP, last_seen_at: new Date().toISOString() });
     const server_public_key = exportPublicKey(Uint8Array.from(row.public_key.match(/../g)!, (p) => parseInt(p, 16)));
     const ec = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
-    const savedGlobal: RelayDevice = { server_id: row.server_id, server_public_key, name: row.label, relay: "wss://relay.ovis.sh", device_id: "paired", private_key: ec.privateKey, public_spki: "fixture", label: "Phone" };
+    const savedGlobal: RelayDevice = { server_id: row.server_id, server_public_key, name: row.label, relay: "wss://relay.pastir.invalid", device_id: "paired", private_key: ec.privateKey, public_spki: "fixture", label: "Phone" };
     const { accountStore } = await registeredSignIn();
     const stalled = Promise.withResolvers<Response>();
     const went: string[] = [];
@@ -3123,7 +3123,7 @@ describe("the hosted shell's front page", () => {
     jest.useFakeTimers();
     try {
       const mounted = mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+        entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
         store: deviceStore([savedGlobal]),
         accountStore,
         accountService: SERVICE,
@@ -3153,7 +3153,7 @@ describe("the hosted shell's front page", () => {
     let cancelDirAsked = false;
     const cancelNav: string[] = [];
     const mountedCancel = mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+      entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
       store: deviceStore([savedGlobal]),
       accountStore,
       accountService: SERVICE,
@@ -3185,7 +3185,7 @@ describe("the hosted shell's front page", () => {
     jest.useFakeTimers();
     try {
       const mountedStalledGet = mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+        entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
         store: stalledGetStore,
         accountStore,
         accountService: SERVICE,
@@ -3210,7 +3210,7 @@ describe("the hosted shell's front page", () => {
       },
     };
     await mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+      entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
       store: rejectingGetStore,
       accountStore,
       accountService: SERVICE,
@@ -3226,7 +3226,7 @@ describe("the hosted shell's front page", () => {
     jest.useFakeTimers();
     try {
       const mountedRetry = mountRelayShell(mountFor({
-        entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+        entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
         store: deviceStore([savedGlobal]),
         accountStore,
         accountService: SERVICE,
@@ -3315,7 +3315,7 @@ describe("the hosted shell's front page", () => {
 
   it("re-probes the replacement relay when a Check again directory PC moves relays mid-flight", async () => {
     const { accountStore } = await registeredSignIn();
-    const movedRow = accountRow({ label: "Relay Moved", relay: "wss://relay.ovis.sh", last_seen_at: new Date().toISOString() });
+    const movedRow = accountRow({ label: "Relay Moved", relay: "wss://relay.pastir.invalid", last_seen_at: new Date().toISOString() });
     let holdMovedPcs: ReturnType<typeof Promise.withResolvers<Response>> | null = null;
     let movedPcsHeld = false;
     const movedProbes = new Map<string, ReturnType<typeof Promise.withResolvers<Awaited<ReturnType<NonNullable<RelayShellMount["checkPc"]>>>>>>();
@@ -3352,11 +3352,11 @@ describe("the hosted shell's front page", () => {
     await until(() => movedPcsHeld, "pending relay-move refresh started");
     movedInitial = false;
     last().onFindPc?.();
-    await until(() => movedProbes.has(`${movedRow.server_id}@wss://relay.ovis.sh`), "initial global probe started");
+    await until(() => movedProbes.has(`${movedRow.server_id}@wss://relay.pastir.invalid`), "initial global probe started");
     // Directory moves the single reachable PC from global to Seoul before its global probe settles
     movedGate.resolve(Response.json({ pcs: [{ ...movedRow, relay: AP }] }));
     await movedRefresh;
-    movedProbes.get(`${movedRow.server_id}@wss://relay.ovis.sh`)!.resolve({ kind: "offline", reason: "pc", at: Date.now() });
+    movedProbes.get(`${movedRow.server_id}@wss://relay.pastir.invalid`)!.resolve({ kind: "offline", reason: "pc", at: Date.now() });
     // Stale global offline result must be discarded and a replacement Seoul probe started automatically
     await until(() => movedProbes.has(`${movedRow.server_id}@${AP}`), "replacement Seoul probe started");
     expect(movedWent).toEqual([]);
@@ -3369,7 +3369,7 @@ describe("the hosted shell's front page", () => {
     const row = accountRow({ label: "Seoul Box", relay: AP, last_seen_at: new Date().toISOString() });
     const server_public_key = exportPublicKey(Uint8Array.from(row.public_key.match(/../g)!, (p) => parseInt(p, 16)));
     const ec = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
-    const savedGlobal: RelayDevice = { server_id: row.server_id, server_public_key, name: row.label, relay: "wss://relay.ovis.sh", device_id: "paired", private_key: ec.privateKey, public_spki: "fixture", label: "Phone" };
+    const savedGlobal: RelayDevice = { server_id: row.server_id, server_public_key, name: row.label, relay: "wss://relay.pastir.invalid", device_id: "paired", private_key: ec.privateKey, public_spki: "fixture", label: "Phone" };
     const { accountStore } = await registeredSignIn();
 
     // 1. Cold launch: saved global check finishes offline BEFORE directory resolves with Seoul hint.
@@ -3401,7 +3401,7 @@ describe("the hosted shell's front page", () => {
     dirGate.resolve(Response.json({ pcs: [row] }));
     await coldMount;
     await until(() => went.length === 1, "cold launch navigated after directory Seoul hint");
-    expect(seenRelays).toEqual([undefined, ["wss://relay.ovis.sh", AP]]);
+    expect(seenRelays).toEqual([undefined, ["wss://relay.pastir.invalid", AP]]);
     expect(went).toEqual([`/s/${row.server_id}/`]);
 
     // 2. Answering on global MUST NOT erase the eligible Seoul fallback hint from the directory
@@ -3416,12 +3416,12 @@ describe("the hosted shell's front page", () => {
       accountService: SERVICE,
       accountProviders: ["github"],
       accountFetch: directoryOf([row]),
-      checkPc: async () => ({ kind: "answered", route: "relay", relay: "wss://relay.ovis.sh", rttMs: 15 }),
+      checkPc: async () => ({ kind: "answered", route: "relay", relay: "wss://relay.pastir.invalid", rttMs: 15 }),
     }));
     await until(() => last().pcStatus?.get(row.server_id)?.kind === "answered", "answered on global relay");
     const extraOnOpen: (readonly string[] | undefined)[] = [];
     await mountRelayShell(mountFor({
-      entryUrl: `https://app.ovis.sh/s/${row.server_id}/`,
+      entryUrl: `https://app.pastir.invalid/s/${row.server_id}/`,
       store: samePairing,
       open: async (_offer, options) => { extraOnOpen.push(options?.extraRelays); throw new RelayPcOfflineError(); },
     }));
@@ -3432,7 +3432,7 @@ describe("the hosted shell's front page", () => {
     browser.sessionStore.clear(); window.history.replaceState(null, "");
     setShellRoute({ visited: true });
     rendered = [];
-    const savedGlobalOnly: RelayDevice = { ...savedGlobal, relays: ["wss://relay.ovis.sh"] };
+    const savedGlobalOnly: RelayDevice = { ...savedGlobal, relays: ["wss://relay.pastir.invalid"] };
     const store = deviceStore([savedGlobalOnly]);
     const forgetProbed: string[] = [];
     await mountRelayShell(mountFor({
@@ -3450,6 +3450,6 @@ describe("the hosted shell's front page", () => {
     await until(() => last().pcStatus?.get(row.server_id)?.kind === "offline", "initial saved global-only offline");
     last().onForgetSaved?.(row.server_id);
     await until(() => last().pcStatus?.get(row.server_id)?.kind === "answered", "directory Seoul row answered after Forget");
-    expect(forgetProbed).toEqual(["wss://relay.ovis.sh", AP]);
+    expect(forgetProbed).toEqual(["wss://relay.pastir.invalid", AP]);
   });
 });

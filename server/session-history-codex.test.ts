@@ -7,7 +7,7 @@ import { HEAD_BYTES, listSessions } from "./session-history.ts";
 import { withTempDir } from "../shared/fs-test-helpers.ts";
 
 function codexFixture() {
-  const home = mkdtempSync(join(tmpdir(), "ovis-codex-resume-"));
+  const home = mkdtempSync(join(tmpdir(), "pastir-codex-resume-"));
   const codexHome = join(home, "codex-profile");
   const cwd = join(home, "project");
   const day = join(codexHome, "sessions", "2026", "10", "20");
@@ -108,7 +108,7 @@ it("matches Codex UUIDs across letter case in both metadata stores", () => {
   });
 });
 
-it("lists saved Codex names and first messages when available (#4799)", () => withTempDir("ovis-codex-resume-", (home) => {
+it("lists saved Codex names and first messages when available (#4799)", () => withTempDir("pastir-codex-resume-", (home) => {
   const codexHome = join(home, "codex-profile");
   const cwd = join(home, "project");
   const day = join(codexHome, "sessions", "2026", "10", "20");

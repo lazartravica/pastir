@@ -11,7 +11,7 @@ const topic = (id: string, createdAt: number, extra: Record<string, unknown> = {
 
 describe("ompBtwTopics", () => {
   let root: string;
-  beforeAll(() => { root = mkdtempSync(join(tmpdir(), "ovis-btw-")); });
+  beforeAll(() => { root = mkdtempSync(join(tmpdir(), "pastir-btw-")); });
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
   const session = (name: string): { transcript: string; history: string } => {
@@ -120,7 +120,7 @@ describe("ompBtwTopics", () => {
 
 describe("GET /api/pane/btw hard caps", () => {
   let root: string;
-  beforeAll(() => { root = mkdtempSync(join(tmpdir(), "ovis-btw-caps-")); });
+  beforeAll(() => { root = mkdtempSync(join(tmpdir(), "pastir-btw-caps-")); });
   afterAll(() => rmSync(root, { recursive: true, force: true }));
   const history = (name: string): { transcript: string; folder: string } => {
     const transcript = join(root, `${name}.jsonl`);
@@ -191,7 +191,7 @@ describe("GET /api/pane/btw hard caps", () => {
 
 describe("GET /api/pane/btw", () => {
   let root: string;
-  beforeAll(() => { root = mkdtempSync(join(tmpdir(), "ovis-btw-route-")); });
+  beforeAll(() => { root = mkdtempSync(join(tmpdir(), "pastir-btw-route-")); });
   afterAll(() => rmSync(root, { recursive: true, force: true }));
   const ask = (path: string, transcript: (paneId: string) => Promise<string | null>, method = "GET") => {
     const url = new URL(`http://localhost${path}`);

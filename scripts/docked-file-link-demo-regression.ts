@@ -25,7 +25,7 @@ const FILES_SCRIPT = `<script>(${(() => {
   };
 }).toString()})();</script>`;
 
-await withDemoBrowser({ tempPrefix: "ovis-docked-file-link-demo-", afterTransport: FILES_SCRIPT }, async ({ app, newContext, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-docked-file-link-demo-", afterTransport: FILES_SCRIPT }, async ({ app, newContext, baseUrl }) => {
   // a second origin for the same files: the page a link leaves the app for
   const draftServer = serveDemo(app);
   try {
@@ -46,7 +46,7 @@ await withDemoBrowser({ tempPrefix: "ovis-docked-file-link-demo-", afterTranspor
     const open = async (touch: boolean) => {
       const context = await newContext({ viewport: { width: 1280, height: 800 }, hasTouch: touch });
       await context.addInitScript(() => {
-        if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", fileOpen: "panel" }));
+        if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", fileOpen: "panel" }));
         const clicks: { event: MouseEvent; reached: boolean }[] = [];
         Object.assign(window, { pressClicks: clicks });
         window.addEventListener("click", (event) => { clicks.push({ event, reached: false }); }, true);

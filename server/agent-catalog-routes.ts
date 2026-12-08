@@ -1,5 +1,5 @@
 /**
- * GET /api/agent-catalog: every agent Ovis can install, with this PC's own official command for each
+ * GET /api/agent-catalog: every agent Pastir can install, with this PC's own official command for each
  * and whether it is installed here, at which version (server/agent-catalog-detect.ts). Read only:
  * nothing here installs, updates or signs in. The dispatcher in index.ts runs the access gate first.
  */
@@ -10,7 +10,7 @@ import { hcMachine } from "./herdr-core/runtime.ts";
 import { badRequest, errorResponse, jsonResponse, setRequestRoute } from "./http.ts";
 
 const UNKNOWN = { installed: null, binary: null, on_path: null, version: null, version_error: null, meets_min_version: null } as const;
-const OTHER_MACHINE = "Ovis cannot tell what this machine has installed: install agents from a terminal on it.";
+const OTHER_MACHINE = "Pastir cannot tell what this machine has installed: install agents from a terminal on it.";
 
 export async function agentCatalogFor(platform: CatalogPlatform | null, detector: AgentDetector, checkProfile = true): Promise<AgentCatalogResponse> {
   const agents = await Promise.all(AGENT_CATALOG.map(async (entry) => catalogRow(entry, platform, await detector.state(entry, platform, checkProfile))));

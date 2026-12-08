@@ -894,7 +894,7 @@ it("keeps a committed turn gate when an uncertain send is confirmed from the nat
   expect(pending.next("p")).toBe(y);
 });
 
-// A Codex on the server Ovis started for it tells its turns itself (server/approvals/codex.ts). Where that server took a
+// A Codex on the server Pastir started for it tells its turns itself (server/approvals/codex.ts). Where that server took a
 // message as a turn, the queue goes by that turn's own end, and it types nothing into a turn the server says runs.
 // The real CodexServers and its connection, on a stand-in for Codex's server that answers as 0.171.0 does.
 describe("a Codex whose own server tells its turns", () => {
@@ -923,7 +923,7 @@ describe("a Codex whose own server tells its turns", () => {
           received.push(message);
           for (const wait of [...waiting]) if (wait.match(message)) { waiting.splice(waiting.indexOf(wait), 1); wait.resolve(message); }
           const answer = (result: Message): void => { socket.send(JSON.stringify({ id: message["id"], result })); };
-          if (message["method"] === "initialize") answer({ userAgent: "ovis/0.171.0 (Ubuntu; x86_64) xterm (ovis; 0)" });
+          if (message["method"] === "initialize") answer({ userAgent: "pastir/0.171.0 (Ubuntu; x86_64) xterm (pastir; 0)" });
           if (message["method"] === "thread/loaded/list") answer({ data: ["t1"], nextCursor: null });
           if (message["method"] === "thread/resume") answer({});
         },
@@ -937,7 +937,7 @@ describe("a Codex whose own server tells its turns", () => {
     });
     return {
       received, send, next, drop: () => client!.close(), stop: () => server.stop(true),
-      /** Resolves once Ovis has read everything sent before: it subscribes to a subagent's thread only after reading it. */
+      /** Resolves once Pastir has read everything sent before: it subscribes to a subagent's thread only after reading it. */
       async read(): Promise<void> {
         const id = `b${++barriers}`;
         send({ method: "thread/started", params: { thread: { id, parentThreadId: "x", ephemeral: false } } });
@@ -947,7 +947,7 @@ describe("a Codex whose own server tells its turns", () => {
     };
   }
 
-  /** Pane "p" with Codex on the server Ovis started for it: its own thread `t1` at rest, Ovis subscribed to it. */
+  /** Pane "p" with Codex on the server Pastir started for it: its own thread `t1` at rest, Pastir subscribed to it. */
   async function served(options: Record<string, unknown> = {}) {
     const tmp = realpathSync(mkdtempSync(join(tmpdir(), "cq-")));
     const hub = new ApprovalHub(join(tmp, "h"), [], {});

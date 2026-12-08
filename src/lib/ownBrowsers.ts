@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { machinePath } from "../../shared/machines.ts";
-import { OVIS_AGENT_BROWSER, ownBrowsersAnswer, type AgentBrowserChoice, type OwnBrowserStatus } from "../../shared/browser-own.ts";
+import { PASTIR_AGENT_BROWSER, ownBrowsersAnswer, type AgentBrowserChoice, type OwnBrowserStatus } from "../../shared/browser-own.ts";
 import { apiFetch } from "./api-request-id.ts";
 import { usePageVisible } from "./visibility.ts";
 
@@ -27,7 +27,7 @@ export function forgetOwnBrowsersForTests(): void {
 export function useOwnBrowsers(machineId: string | null, chosen: AgentBrowserChoice): OwnBrowserStatus[] | null {
   const [found, setFound] = useState<{ machineId: string; browsers: OwnBrowserStatus[] } | null>(null);
   const visible = usePageVisible();
-  const watched = chosen !== OVIS_AGENT_BROWSER;
+  const watched = chosen !== PASTIR_AGENT_BROWSER;
   useEffect(() => {
     if (machineId === null || !visible) return;
     let alive = true;

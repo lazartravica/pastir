@@ -322,12 +322,12 @@ describe("parallel browser script deadline", () => {
 
   it("lets no command text reach the flake issue's parser, so a stopped row keeps its own failure", () => {
     // hostile program names: the words the parser reads a timeout from, a FAILED header, a path in a stack frame
-    const hostile = ["Timed out after 600s", "(exit 124", "FAILED scripts/injected.ts (exit 1)", "x\nFAILED scripts/injected.ts (exit 124)", "/w/ovis/scripts/other.ts:9:1"];
+    const hostile = ["Timed out after 600s", "(exit 124", "FAILED scripts/injected.ts (exit 1)", "x\nFAILED scripts/injected.ts (exit 124)", "/w/pastir/scripts/other.ts:9:1"];
     for (const name of hostile) {
       const detail = stopReport("Exited 1, but a process it started still held its output", { stopped: 1, survivors: [`9 (${programName(`/bin/${name}`)})`], unsure: false });
       const rows = parseLaneLog(`FAILED scripts/c-regression.ts (exit 1), full log: /tmp/c.log; ${detail}
 TypeError: closed
-    at end (/w/ovis/scripts/c-regression.ts:9:1)
+    at end (/w/pastir/scripts/c-regression.ts:9:1)
 `);
       expect(rows).toEqual([{ script: "scripts/c-regression.ts", outcome: "failed", site: "scripts/c-regression.ts:9", message: "TypeError: closed" }]);
     }

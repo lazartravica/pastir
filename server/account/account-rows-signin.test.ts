@@ -52,7 +52,7 @@ function listed(...keys: Key[]) {
 
 async function signIn(devices: DeviceStore, id: string, signer: Key, serverId = SERVER) {
   const nonce = crypto.getRandomValues(new Uint8Array(32));
-  const message = Buffer.concat([Buffer.from("ovis-relay-auth/1"), nonce, Buffer.from(serverId)]);
+  const message = Buffer.concat([Buffer.from("pastir-relay-auth/1"), nonce, Buffer.from(serverId)]);
   const signature = Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, signer.keys.privateKey, message)).toString("base64url");
   return devices.matchAccountRelay(id, nonce, signature, serverId);
 }

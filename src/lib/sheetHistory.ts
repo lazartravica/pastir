@@ -259,7 +259,7 @@ function owned(state: unknown): boolean {
 }
 
 function sheetAddress(href: string): string {
-  const url = new URL(href, "https://ovis.invalid");
+  const url = new URL(href, "https://pastir.invalid");
   // Folding the sidebar changes its presentation, not the place covered by the sheet.
   url.searchParams.delete("sidebar");
   if (shellMode() === "relay" && !url.hash.startsWith("#offer=")) {

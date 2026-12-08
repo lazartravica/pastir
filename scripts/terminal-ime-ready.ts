@@ -36,7 +36,7 @@ export async function resetImeInput(page: Page, pane: string): Promise<void> {
 export async function selectImePane(page: Page, pane: string): Promise<void> {
   await page.locator(`.pane-select[data-pane=${JSON.stringify(pane)}]`).first()
     .evaluate((node: HTMLElement) => node.click(), undefined, { timeout: IME_READY_TIMEOUT });
-  await page.waitForFunction((pane) => JSON.parse(localStorage.getItem("ovis:selection") ?? "null")?.pane_id === pane,
+  await page.waitForFunction((pane) => JSON.parse(localStorage.getItem("pastir:selection") ?? "null")?.pane_id === pane,
     pane, { timeout: IME_READY_TIMEOUT });
   await waitForImeTerminal(page, pane);
 }

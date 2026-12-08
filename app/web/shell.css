@@ -1,5 +1,5 @@
 /*
- * The app's own pages (index.html, error.html) in the hosted Connect a PC screen's look (app.ovis.sh), so that going
+ * The app's own pages (index.html, error.html) in the hosted Connect a PC screen's look (app.pastir.invalid), so that going
  * from one to the other shows no seam. These pages cannot import src/, so the values are copied, each block naming its
  * source: the colours are the Codex theme's (src/styles.css, [data-theme="light"][data-palette="codex"] and its dark
  * block), light or dark as the phone is; the type, space and radius scale is src/styles.css's :root at a phone's sizes

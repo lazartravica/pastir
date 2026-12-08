@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { HerdrError, herdrRpc, socketAddress } from "./client.ts";
 
 async function peer(accept: (socket: Socket) => void) {
-  const root = mkdtempSync(join(tmpdir(), "ovis-rpc-write-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-rpc-write-"));
   const path = join(root, "rpc.sock");
   const sockets = new Set<Socket>();
   let connections = 0;

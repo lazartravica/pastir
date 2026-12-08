@@ -1,5 +1,5 @@
 /**
- * Another PC's own Ovis added by its address (Add a connection → Direct, docs/remote-pcs.md). This server pairs with it
+ * Another PC's own Pastir added by its address (Add a connection → Direct, docs/remote-pcs.md). This server pairs with it
  * the way a script does (#2744): that PC shows a six-digit code, its POST /api/devices/pair answers this server's device
  * token in JSON, and every later request carries it as `Authorization: Device <token>`. That PC lists this one as one
  * more paired device that drives it, which it can revoke. A loopback forward then gives the PC the same `{ url, token }`
@@ -30,15 +30,15 @@ export class AddressPcError extends Error {
   }
 }
 export const ADDRESS_PC_WORDS: Record<AddressPcFailure, [string, number]> = {
-  address: ["Enter only that PC's Ovis address, starting with https://", 400],
-  target: ["That address cannot be another PC's Ovis.", 400],
+  address: ["Enter only that PC's Pastir address, starting with https://", 400],
+  target: ["That address cannot be another PC's Pastir.", 400],
   code: ["Type the six-digit code that PC shows.", 400],
   wrong_code: ["That code is wrong, spent or expired. Show a new code on that PC and type it.", 400],
   waiting: ["That PC refuses codes for a while after wrong ones. Wait a minute, then try again.", 429],
-  unreachable: ["No PC answered at that address. Check it, and that Ovis runs there.", 502],
-  not_ovis: ["No Ovis that pairs devices answered at that address. Update Ovis there, or check the address.", 502],
+  unreachable: ["No PC answered at that address. Check it, and that Pastir runs there.", 502],
+  not_pastir: ["No Pastir that pairs devices answered at that address. Update Pastir there, or check the address.", 502],
   added: ["That PC is already added.", 409],
-  self: ["That address is this PC's own Ovis.", 400],
+  self: ["That address is this PC's own Pastir.", 400],
 };
 
 /** That PC turned this one away for good (revoked it): trying again could only fail the same way. */
@@ -54,8 +54,8 @@ const WAITING_BYTES = 1024 * 1024;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
- * Addresses an Ovis address may not lead to. The point is the owner's other PCs, so a public address, the LAN and
- * Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48) are all taken; what is never a PC's Ovis is refused: link-local (a
+ * Addresses an Pastir address may not lead to. The point is the owner's other PCs, so a public address, the LAN and
+ * Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48) are all taken; what is never a PC's Pastir is refused: link-local (a
  * cloud's metadata service lives there), unspecified, multicast and broadcast addresses.
  */
 const NEVER = new BlockList();
@@ -97,7 +97,7 @@ export async function checkAddressTarget(origin: string, resolve: typeof lookup 
   if (addresses.length === 0 || addresses.some(refusedAddress)) throw new AddressPcError("target");
 }
 
-/** The boot id of the Ovis at `origin` (its open health answer), or null: this server's own says the address is itself. */
+/** The boot id of the Pastir at `origin` (its open health answer), or null: this server's own says the address is itself. */
 export async function addressBootId(origin: string): Promise<string | null> {
   try {
     const response = await fetch(`${origin}/api/health?scope=bridge`, { redirect: "error", signal: AbortSignal.timeout(PAIR_MS) });
@@ -124,7 +124,7 @@ export async function pairAddressPc(origin: string, code: string, label: string,
   if (response.status === 401 && answer?.error?.code === "invalid_code") throw new AddressPcError("wrong_code");
   if (response.status === 429) throw new AddressPcError("waiting");
   if (response.ok && typeof answer?.token === "string" && /^[A-Za-z0-9_-]{16,256}$/.test(answer.token)) return answer.token;
-  throw new AddressPcError("not_ovis");
+  throw new AddressPcError("not_pastir");
 }
 
 export function saveAddressPcToken(path: string, token: string): void { writePrivateState(path, { v: 1, token }); }

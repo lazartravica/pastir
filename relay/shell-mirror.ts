@@ -1,11 +1,11 @@
 /**
- * Keeps a regional copy of the hosted app (`app.ovis.sh`) on a relay box, for the regional app
- * address (`app-ap.ovis.sh`, shared/relay-regions.ts). Each run asks `app.ovis.sh` which commit it
+ * Keeps a regional copy of the hosted app (`app.pastir.invalid`) on a relay box, for the regional app
+ * address (`app-ap.pastir.invalid`, shared/relay-regions.ts). Each run asks `app.pastir.invalid` which commit it
  * serves (its build.json), finds the GitHub release tagged on that commit, checks the release's
  * dist-shell.tar.gz against the SHA-256 published with it and against that commit, then checks
- * every file it would serve, byte for byte, against the same file fetched from `app.ovis.sh`, and
- * makes it current only if `app.ovis.sh` still serves that commit. A release asset replaced after
- * the deploy is refused, so what this copy serves is what `app.ovis.sh` served. The policies the
+ * every file it would serve, byte for byte, against the same file fetched from `app.pastir.invalid`, and
+ * makes it current only if `app.pastir.invalid` still serves that commit. A release asset replaced after
+ * the deploy is refused, so what this copy serves is what `app.pastir.invalid` served. The policies the
  * copy's `_headers` gives Pages are written beside it (SHELL_POLICY_FILES), and the Caddy site sends
  * them (scripts/shell-build.ts shellCaddyfile). The box itself still delivers the code, so whoever
  * controls it is a trust root too (docs/relay.md).
@@ -15,8 +15,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameS
 import { join, relative } from "node:path";
 import { SHELL_POLICY_FILES, shellPoliciesOf } from "../shared/web-policy.ts";
 
-export const APP = "https://app.ovis.sh";
-export const REPOSITORY = "ovis-sh/ovis";
+export const APP = "https://app.pastir.invalid";
+export const REPOSITORY = "lazartravica/pastir";
 const KEEP = 3;
 /** Files the Pages build writes for Pages itself, which it never serves. */
 const PAGES_ONLY = new Set(["_headers", "_redirects"]);
@@ -39,13 +39,13 @@ export interface MirrorOptions {
 export type MirrorResult = { readonly kind: "current"; readonly revision: string } | { readonly kind: "updated"; readonly tag: string; readonly revision: string };
 
 async function json(fetcher: typeof fetch, url: string): Promise<unknown> {
-  const response = await fetcher(url, { headers: { accept: "application/json", "user-agent": "ovis-shell-mirror" }, cache: "no-store" });
+  const response = await fetcher(url, { headers: { accept: "application/json", "user-agent": "pastir-shell-mirror" }, cache: "no-store" });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   return response.json();
 }
 
 async function bytes(fetcher: typeof fetch, url: string): Promise<Uint8Array> {
-  const response = await fetcher(url, { headers: { "user-agent": "ovis-shell-mirror" }, redirect: "follow" });
+  const response = await fetcher(url, { headers: { "user-agent": "pastir-shell-mirror" }, redirect: "follow" });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -108,7 +108,7 @@ async function mirror(options: MirrorOptions): Promise<MirrorResult> {
   }
   for (const tag of tags) {
     const response = await fetcher(`https://api.github.com/repos/${REPOSITORY}/releases/tags/${encodeURIComponent(tag)}`,
-      { headers: { accept: "application/json", "user-agent": "ovis-shell-mirror" }, cache: "no-store" });
+      { headers: { accept: "application/json", "user-agent": "pastir-shell-mirror" }, cache: "no-store" });
     if (response.status === 404) continue;
     if (!response.ok) throw new Error(`the release of ${tag} answered ${response.status}`);
     const release = await response.json() as Release;
@@ -160,7 +160,7 @@ async function install(dir: string, tag: string, revision: string, archive: Uint
     const policies = shellPoliciesOf(readFileSync(join(staging, "_headers"), "utf8"));
     writeFileSync(join(staging, SHELL_POLICY_FILES.page), `${policies.page}\n`);
     writeFileSync(join(staging, SHELL_POLICY_FILES.render), `${policies.render}\n`);
-    // app.ovis.sh may have moved on while this run fetched: a copy is made current only while it serves the same
+    // app.pastir.invalid may have moved on while this run fetched: a copy is made current only while it serves the same
     if (revisionOf(await json(fetcher, `${APP}/build.json`)) !== revision) throw new Error(`${APP} changed while ${tag} was being checked`);
     const name = `${tag}+${Date.now().toString(36)}`;
     renameSync(staging, join(releases, name));

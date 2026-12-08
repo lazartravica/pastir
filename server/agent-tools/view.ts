@@ -22,14 +22,14 @@ export interface ViewOptions {
   readonly machines?: () => readonly Machine[];
   readonly hasHook?: (kind: string) => boolean;
   readonly specsDir?: string;
-  /** whether the pane's TUI runs on its own server Ovis is connected to (its description's `sdk`): such a session is tier A */
+  /** whether the pane's TUI runs on its own server Pastir is connected to (its description's `sdk`): such a session is tier A */
   readonly servedBy?: (paneId: string, kind: string) => boolean;
 }
 const eligible = (pane: { pane_id: string; agent?: string | null }) => !!pane.agent && !pane.pane_id.includes("/");
 export class HarnessView {
   readonly signInNeeded = new Set<string>();
   constructor(private readonly options: ViewOptions, private readonly acp: AcpChildren, private readonly ledger: Ledger, private readonly native: NativeFapDriver) {}
-  /** Device reads use the same cards as Ovis, not a terminal status guessed into a card. */
+  /** Device reads use the same cards as Pastir, not a terminal status guessed into a card. */
   async cards(session: string, signal: AbortSignal) {
     const trust = (text: string) => untrusted(session, text);
     const child = this.acp.forPane(session);

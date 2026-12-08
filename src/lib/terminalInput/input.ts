@@ -1,5 +1,5 @@
 // Copyright (c) The xterm.js authors. MIT License.
-// Adapted for Ovis.
+// Adapted for Pastir.
 
 import { handlePasteEvent, moveTextAreaUnderMouseCursor, paste, rightClickHandler } from "./clipboard.ts";
 import { CompositionHelper } from "./composition.ts";

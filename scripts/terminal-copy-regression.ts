@@ -10,7 +10,7 @@ import { shownRow } from "./shown-rows.ts";
 export async function checkTerminalCopy(browser: Browser, origin: string): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), "herdr-copy-ui-"));
   const prompt = "copy-fixture$ ";
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-copy-ui" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-copy-ui" });
   const pane = created.root_pane.pane_id;
   const script = join(root, "show.cjs");
   writeFileSync(script, `
@@ -27,7 +27,7 @@ setInterval(() => {}, 1000);
     // line itself from matching the prompt.
     await paneSendText(pane, `PS1='copy-fixture''$ '; clear\r`);
     await context.addInitScript((id) => {
-      localStorage.setItem(`ovis:view:${id}`, "terminal");
+      localStorage.setItem(`pastir:view:${id}`, "terminal");
       // WebKit requires the write to start in the gesture, even when its text is
       // fetched later. Record this boundary without granting Chromium a free pass
       // through its persistent clipboard-write permission.
@@ -231,7 +231,7 @@ setInterval(() => {}, 1000);
     const insecure = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     try {
       await insecure.addInitScript((id) => {
-        localStorage.setItem(`ovis:view:${id}`, "terminal");
+        localStorage.setItem(`pastir:view:${id}`, "terminal");
         Object.defineProperty(Navigator.prototype, "clipboard", { get: () => undefined });
         document.addEventListener("copy", (event) => {
           (window as any).copied = event.clipboardData?.getData("text/plain");

@@ -79,11 +79,11 @@ export interface PaneDrafts {
 }
 
 const draftsHere: PaneDrafts = {
-  composer: (owner) => composerDrafts.read(`ovis:composer-draft:${owner}`).text,
+  composer: (owner) => composerDrafts.read(`pastir:composer-draft:${owner}`).text,
   line: (owner) => readTerminalDraft(owner),
   held: (owner) => {
     let raw: string | null = null;
-    try { raw = paneLifetimes.paneStorage.getItem(`ovis:terminal-draft:${owner}`); } catch { /* private mode */ }
+    try { raw = paneLifetimes.paneStorage.getItem(`pastir:terminal-draft:${owner}`); } catch { /* private mode */ }
     return restoreDraft(raw, Date.now()).text;
   },
 };

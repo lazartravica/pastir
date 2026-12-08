@@ -20,7 +20,7 @@ export function SheepMascot({ screen, size, badge = false }: { readonly screen: 
     const quiet = window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null;
     import("../lib/relay/mascot.ts")
       .then(({ playMascot, SMALL_BELOW_PX }) => { if (!gone) stop = playMascot(target, state, { small: size < SMALL_BELOW_PX, quiet }); })
-      .catch((error: unknown) => { console.warn("Ovis: the mascot was not drawn", error); });
+      .catch((error: unknown) => { console.warn("Pastir: the mascot was not drawn", error); });
     return () => { gone = true; stop?.(); };
   }, [state, size]);
   const sheep = <span ref={host} className={`sheep-mascot sheep-mascot-${size}`} data-sheep={state} />;

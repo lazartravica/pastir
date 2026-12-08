@@ -13,13 +13,13 @@ import { HcError, type HcTransport } from "./connection.ts";
 import { userCore } from "./core-socket.ts";
 
 /**
- * This server's own variables (its port and address, OVIS_* settings and tokens, the plugin launch's):
+ * This server's own variables (its port and address, PASTIR_* settings and tokens, the plugin launch's):
  * a core that `hc connect` starts keeps its environment for every pane, where a dev server would take
- * Ovis's PORT. So is the herdr pane Ovis was started from (HERDR_ENV, its pane, tab, workspace and
+ * Pastir's PORT. So is the herdr pane Pastir was started from (HERDR_ENV, its pane, tab, workspace and
  * socket): an agent in a core's pane would take that pane's reports (#3260). The rest is the user's
  * (LANG, SHELL, SSH_AUTH_SOCK, Windows' own) and stays.
  */
-export const SERVER_ENV = /^(?:PORT|HOST|OVIS_.*|HERDR_WEB_.*|HERDR_PLUGIN_.*|HERDR_(?:ENV|PANE_ID|TAB_ID|WORKSPACE_ID|SOCKET_PATH|AGENT|BIN_PATH))$/i;
+export const SERVER_ENV = /^(?:PORT|HOST|PASTIR_.*|HERDR_WEB_.*|HERDR_PLUGIN_.*|HERDR_(?:ENV|PANE_ID|TAB_ID|WORKSPACE_ID|SOCKET_PATH|AGENT|BIN_PATH))$/i;
 
 /** what tells hc which core it is: the rest of a Windows core's environment is the user's own (startWindowsCore) */
 const CORE_SETTINGS = /^(?:HC_.*|XDG_.*)$/i;
@@ -30,13 +30,13 @@ const CORE_START_WITHIN_MS = 30_000;
 /** `hc connect` as a child process (in `env`, else this process's, either without SERVER_ENV); a program that cannot be started is an HcError (`closed`). */
 export function spawnHcConnect(bin: string, env?: Record<string, string | undefined>): HcTransport {
   // runtime.ts hands out this path that cannot exist while a moved hc is found again
-  if (bin === "/dev/null/herdr-core-moved") throw new HcError("closed", "herdr-core moved (an update?), and Ovis is looking for it again: try again in a moment");
+  if (bin === "/dev/null/herdr-core-moved") throw new HcError("closed", "herdr-core moved (an update?), and Pastir is looking for it again: try again in a moment");
   // a process that asked for an isolated herdr never reaches the user's default core, however it is named
   if (liveSessionsRefused(process.env) && userCore(env ?? process.env)) {
-    throw new HcError("live_core_refused", "HERDR_TEST_SESSION is set, but hc would reach the user's own herdr-core: give it HC_SOCKET or an HC_SESSION of its own, or set OVIS_ALLOW_LIVE_HERDR=1");
+    throw new HcError("live_core_refused", "HERDR_TEST_SESSION is set, but hc would reach the user's own herdr-core: give it HC_SOCKET or an HC_SESSION of its own, or set PASTIR_ALLOW_LIVE_HERDR=1");
   }
   const hcEnv = Object.fromEntries(Object.entries(env ?? process.env).filter((entry): entry is [string, string] => entry[1] !== undefined && !SERVER_ENV.test(entry[0])));
-  // A core `hc connect` starts on Windows is this server's descendant: stopping Ovis there ends the whole tree
+  // A core `hc connect` starts on Windows is this server's descendant: stopping Pastir there ends the whole tree
   // (`taskkill /T`), and every terminal with it. A missing core is started outside it first; `hc connect` then only
   // connects, as on Linux and macOS, where the core it starts leaves its session.
   if (process.platform === "win32") return afterStart(startWindowsCore(bin, hcEnv).then(() => connect(bin, hcEnv)));
@@ -119,7 +119,7 @@ async function startWindowsCore(bin: string, env: Record<string, string>): Promi
   const key = `${bin}\0${JSON.stringify(overlay)}`;
   const pending = starting.get(key) ?? (async () => {
     try {
-      if (await startInteractiveWindowsHerdr(bin, ["server", "start"], join(tmpdir(), "ovis-herdr-core-start.log"), { overlay }) === "waiting_login") {
+      if (await startInteractiveWindowsHerdr(bin, ["server", "start"], join(tmpdir(), "pastir-herdr-core-start.log"), { overlay }) === "waiting_login") {
         throw new HcError("closed", "herdr-core can be started only once you are signed in to Windows on this PC");
       }
       const deadline = Date.now() + CORE_START_WITHIN_MS;

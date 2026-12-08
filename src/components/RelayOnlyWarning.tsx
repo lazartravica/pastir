@@ -5,7 +5,7 @@ import "./RelayOnlyWarning.css";
 
 import { useT } from "../lib/i18n.ts";
 
-const DISMISSED_KEY = "ovis:relay-only-warning-dismissed";
+const DISMISSED_KEY = "pastir:relay-only-warning-dismissed";
 
 function readDismissed(): boolean {
   try { return window.localStorage.getItem(DISMISSED_KEY) === "1"; } catch { return false; }

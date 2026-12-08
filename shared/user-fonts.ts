@@ -1,5 +1,5 @@
 /**
- * Font files the user puts in the state folder's `fonts/` (default `~/.config/ovis/fonts/`): the
+ * Font files the user puts in the state folder's `fonts/` (default `~/.config/pastir/fonts/`): the
  * server lists and serves them, so a phone, which has none of a PC's fonts, can draw the terminal
  * and the chat in a family typed in Settings (#412). Nothing is fetched from anywhere else.
  */

@@ -24,9 +24,9 @@ describe("GET /api/agents", () => {
   const url = (path: string) => `http://127.0.0.1:${server.port}${path}`;
 
   beforeAll(() => {
-    stateDir = mkdtempSync(join(tmpdir(), "ovis-agents-route-"));
-    bin = mkdtempSync(join(tmpdir(), "ovis-agents-bin-"));
-    emptyHome = mkdtempSync(join(tmpdir(), "ovis-agents-empty-home-"));
+    stateDir = mkdtempSync(join(tmpdir(), "pastir-agents-route-"));
+    bin = mkdtempSync(join(tmpdir(), "pastir-agents-bin-"));
+    emptyHome = mkdtempSync(join(tmpdir(), "pastir-agents-empty-home-"));
     writeFileSync(join(bin, "codex"), "#!/bin/sh\n");
     chmodSync(join(bin, "codex"), 0o755);
     server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", machines: false, sidecar: false, shellAgents, agentDetector: new AgentDetector({ home: emptyHome, locate: async () => null }) });
@@ -119,7 +119,7 @@ describe("GET /api/agents", () => {
   });
 
   it("offers a shell agent its install just put on the login PATH, read again once, but not one found only in an installer folder no PATH has", async () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-agents-home-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-agents-home-"));
     for (const [dir, binary] of [[".opencode/bin", "opencode"], [".local/bin", "omo"]] as const) {
       mkdirSync(join(home, dir), { recursive: true });
       writeFileSync(join(home, dir, binary), "#!/bin/sh\n");

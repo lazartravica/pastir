@@ -1,5 +1,5 @@
 /** A UI gesture has taken this stroke: consumers below it must discard pending touch work. */
-export const TOUCH_STROKE_CLAIMED = "ovis:touch-stroke-claimed";
+export const TOUCH_STROKE_CLAIMED = "pastir:touch-stroke-claimed";
 
 /** A terminal's pending selection hold can be cancelled; a started selection owns the stroke. */
 export const terminalTouchSelections = new WeakMap<EventTarget, (() => void) | "selecting">();

@@ -6,7 +6,7 @@
  * `next_admit` numbers the admissions on this PC (P22, server/account/admission-order.ts).
  *
  * Fails closed (S19): a file that cannot be read, that is missing beside a device journal, or rows of two accounts at
- * the one-time migration (T50). Read only while OVIS_ACCOUNT_OPENS_ALL is on.
+ * the one-time migration (T50). Read only while PASTIR_ACCOUNT_OPENS_ALL is on.
  */
 import { randomBytes } from "node:crypto";
 import { closeSync, openSync, readFileSync, realpathSync, statSync, unlinkSync, writeSync } from "node:fs";
@@ -62,8 +62,8 @@ interface ServiceStep2 {
 
 interface PcDoc {
   /**
-   * Always 1. An Ovis from 0.5.10 to 0.5.13 wrote 2 while the PC was pinned to its account's signed list, or that list
-   * had removed it. This Ovis follows no list and takes such a file for one it cannot trust (parsePcAccount): it then
+   * Always 1. An Pastir from 0.5.10 to 0.5.13 wrote 2 while the PC was pinned to its account's signed list, or that list
+   * had removed it. This Pastir follows no list and takes such a file for one it cannot trust (parsePcAccount): it then
    * lets nobody of the account in, where it would otherwise hold the binding with no pin and go by the account
    * service's word again. Only an act at the PC that repairs the account state opens it again.
    */
@@ -84,9 +84,9 @@ interface PcDoc {
 }
 
 const REASONS: ReadonlySet<string> = new Set(["revoke_all", "identity_reset", "left_on_pc", "unlisted"]);
-const SIGNED_LIST_WRITTEN = "it was written while this PC followed its account's signed list, which this Ovis no longer does";
+const SIGNED_LIST_WRITTEN = "it was written while this PC followed its account's signed list, which this Pastir no longer does";
 
-/** A file an Ovis that followed its account's signed list wrote (PcDoc.v 2), met while this server runs: it fails closed as at a start. */
+/** A file an Pastir that followed its account's signed list wrote (PcDoc.v 2), met while this server runs: it fails closed as at a start. */
 class SignedListFileError extends Error {}
 const ID = /^[0-9a-f]{32}$/;
 const ACCOUNT = /^[A-Za-z0-9_-]{1,64}$/;
@@ -203,7 +203,7 @@ function lockOwnerGone(lock: string): boolean {
 }
 
 /**
- * One writer of `path` at a time, among every Ovis server that shares the folder (two can run on one state folder):
+ * One writer of `path` at a time, among every Pastir server that shares the folder (two can run on one state folder):
  * what `work` reads of the file it then writes is what is there. A lock another server holds is waited for, briefly;
  * a write that cannot have it fails, with nothing written.
  */
@@ -223,7 +223,7 @@ export function withFileLock<T>(path: string, work: () => T): T {
       // very lock alone. One that cannot be deleted is waited for like any other, and no longer: the wait ends in an
       // error, never in a loop
       if ((seen.age > LOCK_STALE_MS || lockOwnerGone(lock)) && reclaimLock(lock, seen.id)) continue;
-      if (performance.now() >= deadline) throw new Error(`${path} is being written by another Ovis on this PC`);
+      if (performance.now() >= deadline) throw new Error(`${path} is being written by another Pastir on this PC`);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
       continue;
     }
@@ -272,7 +272,7 @@ const standingIn = (doc: PcDoc): AccountBinding | null => {
 
 /**
  * What a server may write over the file as it is on disk (`disk`), when it held `base` and meant to write `next`.
- * Two Ovis servers can run on one state folder, so what one holds in memory may be older than the file:
+ * Two Pastir servers can run on one state folder, so what one holds in memory may be older than the file:
  * - a clear the file holds is never lost, and a binding it holds cleared never comes back from memory;
  * - a write that touches no binding leaves the file's binding as it is;
  * - the counters never go back, and a number given is one the file had not given.
@@ -682,11 +682,11 @@ export class PcAccountState {
   }
 
   /**
-   * Takes into memory what another Ovis server on this folder wrote since this one read the file: a clear of the
+   * Takes into memory what another Pastir server on this folder wrote since this one read the file: a clear of the
    * binding this one still holds. Called at the moments that matter (before an unlisting, before a read of the
    * account's snapshot admits anybody, a device signs in), so a second server decides as one that left its account
    * without waiting for a write of its own. It writes nothing; a file that does not read changes nothing, except a v 2
-   * file an older Ovis wrote, after which this PC fails closed (onDisk).
+   * file an older Pastir wrote, after which this PC fails closed (onDisk).
    */
   refresh(): void {
     if (this.problem !== null || this.fresh) return;
@@ -709,7 +709,7 @@ export class PcAccountState {
   private seen: string | null = null;
 
   /**
-   * docOnDisk for this folder's own file. An older Ovis on this PC that followed its account's signed list can write
+   * docOnDisk for this folder's own file. An older Pastir on this PC that followed its account's signed list can write
    * v 2 over it while this server runs: from then on this PC fails closed, as a start that read that file does, and the
    * binding this server held in memory admits nobody.
    */

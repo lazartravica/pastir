@@ -8,7 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Ovis
+namespace Pastir
 {
     internal static class QrCode
     {

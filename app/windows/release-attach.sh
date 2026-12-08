@@ -3,7 +3,7 @@
 #
 # GitHub cannot replace a release asset in place, so a file is swapped in three steps. The new one is uploaded
 # as NAME.uploading. The old one is renamed NAME.previous, and the new one takes NAME. Only when every file has
-# been swapped (marked by an ovis-windows-swap.committed asset) are the .previous files deleted. Each asset keeps
+# been swapped (marked by an pastir-windows-swap.committed asset) are the .previous files deleted. Each asset keeps
 # its own label ("built from <commit>").
 set -euo pipefail
 
@@ -25,8 +25,8 @@ rename() {
 }
 delete() { gh api -X DELETE "repos/$GH_REPO/releases/assets/$1"; }
 
-known=(Ovis.exe Ovis.msix)
-marker=ovis-windows-swap.committed
+known=(Pastir.exe Pastir.msix)
+marker=pastir-windows-swap.committed
 
 recover() {
   local name current previous staged committed

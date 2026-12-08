@@ -28,16 +28,16 @@ describe("markdownImagePath", () => {
     expect(markdownImagePath("a.png", "")).toBeNull();
     expect(markdownImagePath("/tmp/a.png", "")).toBe("/tmp/a.png");
     expect(markdownImagePath("file:///tmp/a%20b.png", "")).toBe("/tmp/a b.png");
-    expect(markdownImagePath("./a.png", "/.ovis-chat.md")).toBe("/a.png");
-    expect(markdownImagePath("../a.png", "/tmp/project/.ovis-chat.md")).toBe("/tmp/a.png");
+    expect(markdownImagePath("./a.png", "/.pastir-chat.md")).toBe("/a.png");
+    expect(markdownImagePath("../a.png", "/tmp/project/.pastir-chat.md")).toBe("/tmp/a.png");
   });
   it("decodes reserved filename characters once, after removing URL suffixes", () => {
-    expect(markdownImagePath("./chart%20%23%3F%20%25%20%ED%95%9C%EA%B8%80.png?raw=1#view", "/tmp/.ovis-chat.md")).toBe("/tmp/chart #? % 한글.png");
-    expect(markdownImagePath("./literal%2523.png", "/tmp/.ovis-chat.md")).toBe("/tmp/literal%23.png");
+    expect(markdownImagePath("./chart%20%23%3F%20%25%20%ED%95%9C%EA%B8%80.png?raw=1#view", "/tmp/.pastir-chat.md")).toBe("/tmp/chart #? % 한글.png");
+    expect(markdownImagePath("./literal%2523.png", "/tmp/.pastir-chat.md")).toBe("/tmp/literal%23.png");
   });
   it("does not stat malformed, nonlocal or control-character references", () => {
     for (const src of ["file://other/tmp/a.png", "file:///tmp/a%00.png", "./a%00b.png", "./bad%.png", "javascript:bad", "ftp://other/a.png", "blob:local", "//other/a.png", "%2F%2Fother/a.png", "./a%5Cb.png", "C:/a.png", "file:///C:/a.png"]) {
-      expect(markdownImagePath(src, "/tmp/.ovis-chat.md")).toBeNull();
+      expect(markdownImagePath(src, "/tmp/.pastir-chat.md")).toBeNull();
     }
   });
 });
@@ -77,7 +77,7 @@ it("leaves missing, ambiguous and non-image files as links without requesting th
     async () => ({ candidates: ["/tmp/a.png", "/tmp/other/a.png"] }),
     async (): Promise<FileInfo> => ({ path: "/tmp/a.png", name: "a.png", size: 20, modified: "", mime: "text/plain", kind: "text" }),
   ]) {
-    expect(await markdownImagePreview("a.png", "/tmp/.ovis-chat.md", fetchInfo, fileUrl)).toBeNull();
+    expect(await markdownImagePreview("a.png", "/tmp/.pastir-chat.md", fetchInfo, fileUrl)).toBeNull();
   }
   expect(filePaths).toEqual([]);
 });

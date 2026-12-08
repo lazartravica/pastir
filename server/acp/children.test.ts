@@ -64,10 +64,10 @@ describe.skipIf(!keeperBuilt)("AcpChildren with a fake core running the real kee
   it("runs the keeper in a terminal under its parent, labelled, with the agent's argv untouched, and opens its session", async () => {
     setUp();
     const argv = [FAKE_AGENT, "--no-load", "a b", "$HOME"];
-    const child = await children.start({ harness: "fake", argv, cwd: dir, parentPane: "t42", sessionMeta: { model: "m2" }, env: { OVIS_X: "1" } });
+    const child = await children.start({ harness: "fake", argv, cwd: dir, parentPane: "t42", sessionMeta: { model: "m2" }, env: { PASTIR_X: "1" } });
     expect(runs()).toEqual([{
       argv: [KEEPER_BUILD, child.root, "--cwd", dir, "--name", "fake", "--session-meta", "{\"model\":\"m2\"}", "--", ...argv],
-      cwd: dir, keep: true, parent: "t42", labels: { "ovis.acp": child.id }, env: { OVIS_X: "1" },
+      cwd: dir, keep: true, parent: "t42", labels: { "pastir.acp": child.id }, env: { PASTIR_X: "1" },
     }]);
     expect(child.root).toBe(join(dir, child.id));
     expect(statSync(child.root).mode & 0o777).toBe(0o700);
@@ -171,7 +171,7 @@ describe.skipIf(!keeperBuilt)("AcpChildren with a fake core running the real kee
     } } });
     const started = children.start({ harness: "fake", argv: [FAKE_AGENT, "--exit-after-session"], cwd: dir });
     expect(await started.catch((error: unknown) => error)).toMatchObject({ reason: "agent_exited" });
-    const id = (runs()[0]!["labels"] as Record<string, string>)["ovis.acp"]!;
+    const id = (runs()[0]!["labels"] as Record<string, string>)["pastir.acp"]!;
     expect(kills()).toHaveLength(1);
     expect(existsSync(join(dir, id))).toBe(false);
   });
@@ -203,13 +203,13 @@ describe.skipIf(!keeperBuilt)("AcpChildren with a fake core running the real kee
 
   it("opens a tool child under its caller with its MCP server and without a mode override", async () => {
     setUp();
-    const server = { name: "ovis-agent", command: "/test/relay", args: ["--token-file", "/test/token"], env: [] };
+    const server = { name: "pastir-agent", command: "/test/relay", args: ["--token-file", "/test/token"], env: [] };
     const child = await children.start({ harness: "gjc", argv: [FAKE_AGENT], cwd: dir, parentPane: "t42", runId: "run", mcpServers: [server] });
     const log = await Bun.file(join(child.root, "archive.jsonl")).text();
     const messages = log.trim().split("\n").map(line => JSON.parse(line)).filter(row => row.dir === "to-agent").map(row => JSON.parse(row.raw));
     expect(messages.find(m => m.method === "initialize")?.params.clientCapabilities.elicitation).toEqual({ form: {} });
     expect(messages.find(m => m.method === "session/new")?.params).toEqual({ cwd: dir, mcpServers: [server] });
-    expect(runs()[0]).toMatchObject({ parent: "t42", labels: { "ovis.run": "run" } });
+    expect(runs()[0]).toMatchObject({ parent: "t42", labels: { "pastir.run": "run" } });
   });
   it("sends a launch's session options and _meta on session/new", async () => {
     setUp();
@@ -233,7 +233,7 @@ describe.skipIf(!keeperBuilt)("AcpChildren with a fake core running the real kee
     it(`reconciles a lost launch reply with terminal lookup ${lookup}`, async () => {
       setUp();
       fake.onStart = () => {};
-      const unrelated = fake.spawn({ argv: ["example"], labels: { "ovis.acp": "unrelated" } }).address;
+      const unrelated = fake.spawn({ argv: ["example"], labels: { "pastir.acp": "unrelated" } }).address;
       const lost = new Error("launch reply lost");
       const flaky: AcpHc = { call: async (method, params) => {
         if (method === "terminal.list" && lookup === "unavailable") throw new Error("core offline");
@@ -260,7 +260,7 @@ describe.skipIf(!keeperBuilt)("AcpChildren with a fake core running the real kee
     const started = children.start({ harness: "mute", argv: ["sleep", "600"], cwd: dir });
     expect(await started.catch((error: unknown) => error)).toBeInstanceOf(AcpStartFailed);
     const [run] = runs();
-    const id = (run!["labels"] as Record<string, string>)["ovis.acp"]!;
+    const id = (run!["labels"] as Record<string, string>)["pastir.acp"]!;
     const terminal = fake.calls().find((call) => call.method === "terminal.kill")?.params["terminal"];
     expect(terminal).toBeString();
     expect(fake.terminal(terminal as string).state).not.toBe("live");
@@ -338,7 +338,7 @@ describe.skipIf(!keeperBuilt)("AcpChildren with a fake core running the real kee
     writeFileSync(join(live, "child.json"), JSON.stringify({ harness: "fake" }));
     const keeper = await startKeeper(live);
     cleanups.push(keeper.stop);
-    const terminal = fake.spawn({ argv: [KEEPER_BUILD, live], labels: { "ovis.acp": "aaaaaaaaaaaa" } }).address;
+    const terminal = fake.spawn({ argv: [KEEPER_BUILD, live], labels: { "pastir.acp": "aaaaaaaaaaaa" } }).address;
     // a ROOT whose keeper is dead and whose terminal is gone
     const dead = Bun.spawn(["true"]);
     await dead.exited;
@@ -347,16 +347,16 @@ describe.skipIf(!keeperBuilt)("AcpChildren with a fake core running the real kee
     const unmarked = made("eeeeeeeeeeee");
     const ambiguous = made("111111111111");
     writeFileSync(join(ambiguous, "child.json"), JSON.stringify({ harness: "fake" }));
-    const duplicates = [1, 2].map(() => fake.spawn({ argv: [KEEPER_BUILD, ambiguous], labels: { "ovis.acp": "111111111111" } }).address);
+    const duplicates = [1, 2].map(() => fake.spawn({ argv: [KEEPER_BUILD, ambiguous], labels: { "pastir.acp": "111111111111" } }).address);
     // a ROOT with no terminal whose keeper still runs: not touched
     writeFileSync(join(made("cccccccccccc"), "process.json"), JSON.stringify({ keeper: process.pid }));
     writeFileSync(join(dir, "cccccccccccc", "child.json"), JSON.stringify({ harness: "fake" }));
     // another server's child on the same core: not this server's ROOT, never touched
-    const foreign = fake.spawn({ argv: ["sh"], labels: { "ovis.acp": "dddddddddddd" } }).address;
+    const foreign = fake.spawn({ argv: ["sh"], labels: { "pastir.acp": "dddddddddddd" } }).address;
     // a kept terminal a lost holder brought back as a shell: its keeper died with it, so the child is gone
     writeFileSync(join(made("ffffffffffff"), "process.json"), JSON.stringify({ keeper: dead.pid }));
     writeFileSync(join(dir, "ffffffffffff", "child.json"), JSON.stringify({ harness: "fake" }));
-    const shell = fake.spawn({ argv: ["/bin/bash"], labels: { "ovis.acp": "ffffffffffff" } }).address;
+    const shell = fake.spawn({ argv: ["/bin/bash"], labels: { "pastir.acp": "ffffffffffff" } }).address;
 
     await children.restore();
     expect(children.forPane(shell)).toBeUndefined();
@@ -401,13 +401,13 @@ describe("AcpChildren without a keeper", () => {
     const own = (id: string, parent: string) => {
       mkdirSync(join(dir, "acp", id), { recursive: true, mode: 0o700 });
       writeFileSync(join(dir, "acp", id, "child.json"), JSON.stringify({ harness: "opencode" }));
-      return fake.spawn({ argv: ["keeper", join(dir, "acp", id)], labels: { "ovis.acp": id }, parent }).address;
+      return fake.spawn({ argv: ["keeper", join(dir, "acp", id)], labels: { "pastir.acp": id }, parent }).address;
     };
     try {
       const first = own("aaaaaaaaaaaa", "t1");
       const second = own("bbbbbbbbbbbb", "t1");
       own("cccccccccccc", "t2");
-      fake.spawn({ argv: ["sh"], labels: { "ovis.acp": "dddddddddddd" }, parent: "t1" });
+      fake.spawn({ argv: ["sh"], labels: { "pastir.acp": "dddddddddddd" }, parent: "t1" });
       await children.restore();
       expect((await children.childrenOf("t1")).ready.map((child) => child.terminal).sort()).toEqual([first, second].sort());
       expect(await children.childrenOf("t9")).toEqual({ ready: [], opening: [] });

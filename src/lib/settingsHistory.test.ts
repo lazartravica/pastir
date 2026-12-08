@@ -5,7 +5,7 @@ const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 
 function fakeWindow() {
   const stack: unknown[] = [null];
-  const urls = ["https://ovis.test/"];
+  const urls = ["https://pastir.test/"];
   let index = 0;
   const listeners: Array<(event: { state: unknown }) => void> = [];
   // an entry keeps its address unless the write names one, as the browser's history does
@@ -17,7 +17,7 @@ function fakeWindow() {
     go(by: number) { index = Math.max(0, Math.min(stack.length - 1, index + by)); queueMicrotask(() => { for (const listener of listeners) listener({ state: stack[index] }); }); },
   };
   const window = { history, addEventListener(type: string, listener: (event: { state: unknown }) => void) { if (type === "popstate") listeners.push(listener); } };
-  const held = () => stack.slice(0, index + 1).map((state) => (state as Record<string, unknown> | null)?.["ovis:settings"] ?? null);
+  const held = () => stack.slice(0, index + 1).map((state) => (state as Record<string, unknown> | null)?.["pastir:settings"] ?? null);
   const here = () => new URL(urls[index]!);
   const location = { get href() { return here().href; }, get pathname() { return here().pathname; }, get search() { return here().search; }, get hash() { return here().hash; } };
   const addresses = () => urls.slice(0, index + 1).map((url) => { const { pathname, search, hash } = new URL(url); return `${pathname}${search}${hash}`; });
@@ -49,10 +49,10 @@ describe("settingsLevels", () => {
 });
 
 describe("settingsEntry", () => {
-  const state = (entry: unknown) => ({ "ovis:settings": entry });
+  const state = (entry: unknown) => ({ "pastir:settings": entry });
 
   it("reads the entry beside whatever else the state holds", () => {
-    expect(settingsEntry({ ...state({ page: "chat", keyBar: false, depth: 2 }), "ovis:file-preview": { path: "a" } })).toEqual({ page: "chat", keyBar: false, depth: 2 });
+    expect(settingsEntry({ ...state({ page: "chat", keyBar: false, depth: 2 }), "pastir:file-preview": { path: "a" } })).toEqual({ page: "chat", keyBar: false, depth: 2 });
     expect(settingsEntry(state({ page: null, keyBar: false, depth: 1 }))).toEqual({ page: null, keyBar: false, depth: 1 });
   });
 
@@ -66,13 +66,13 @@ describe("settingsEntry", () => {
 
 function openSheet(history: { state: unknown; replaceState(state: unknown): void; pushState(state: unknown): void }, id: string): void {
   const fields = history.state !== null && typeof history.state === "object" ? history.state : {};
-  history.replaceState({ ...fields, "ovis:sheet-under": id });
-  history.pushState({ ...fields, "ovis:sheet-under": id, "ovis:sheet": id });
+  history.replaceState({ ...fields, "pastir:sheet-under": id });
+  history.pushState({ ...fields, "pastir:sheet-under": id, "pastir:sheet": id });
 }
 
 const withoutSheet = (state: unknown): unknown => {
   if (state === null || typeof state !== "object") return state;
-  const { ["ovis:sheet"]: _sheet, ...rest } = state as Record<string, unknown>;
+  const { ["pastir:sheet"]: _sheet, ...rest } = state as Record<string, unknown>;
   return rest;
 };
 
@@ -86,7 +86,7 @@ describe("recordSettings", () => {
 
     recordSettings(wide);
     await settled();
-    expect(fake.window.history.state).toMatchObject({ "ovis:sheet": "revoke", "ovis:settings": { page: "devices" } });
+    expect(fake.window.history.state).toMatchObject({ "pastir:sheet": "revoke", "pastir:settings": { page: "devices" } });
     fake.window.history.go(-1);
     await settled();
     expect(fake.held()).toEqual([null, { page: "devices", keyBar: false, depth: 1 }]);
@@ -116,7 +116,7 @@ describe("recordSettings", () => {
   it("tells the app's Back that closing Settings stepped off its entries, and that a Back between panes did not", async () => {
     const seen: boolean[] = [];
     fake.window.addEventListener("popstate", () => seen.push(settingsSteppedOff()));
-    fake.window.history.pushState({ "ovis:nav": true });
+    fake.window.history.pushState({ "pastir:nav": true });
     recordSettings([{ page: "remote", keyBar: false }]);
     await settled();
     recordSettings([]);
@@ -130,16 +130,16 @@ describe("recordSettings", () => {
   it("counts Settings closing when it opened from a phone sheet whose entry it took over", async () => {
     const seen: boolean[] = [];
     fake.window.addEventListener("popstate", () => seen.push(settingsSteppedOff()));
-    fake.window.history.pushState({ "ovis:nav": true });
+    fake.window.history.pushState({ "pastir:nav": true });
     openSheet(fake.window.history, "palette");
     const push = fake.window.history.pushState;
     fake.window.history.pushState = (state: unknown) => { fake.window.history.pushState = push; fake.window.history.replaceState(withoutSheet(state)); };
     recordSettings([{ page: null, keyBar: false }, { page: "remote", keyBar: false }]);
     await settled();
-    expect(Object.keys((fake.window.history.state ?? {}) as object)).not.toContain("ovis:sheet");
+    expect(Object.keys((fake.window.history.state ?? {}) as object)).not.toContain("pastir:sheet");
     fake.window.history.go(-1);
     await settled();
-    expect(Object.keys((fake.window.history.state ?? {}) as object)).not.toContain("ovis:sheet");
+    expect(Object.keys((fake.window.history.state ?? {}) as object)).not.toContain("pastir:sheet");
     fake.window.history.go(-1);
     await settled();
     expect(seen).toEqual([false, true]);
@@ -159,8 +159,8 @@ describe("recordSettings", () => {
   it("does not take a jump past the entry a phone sheet opened over for Settings closing", async () => {
     const seen: boolean[] = [];
     fake.window.addEventListener("popstate", () => seen.push(settingsSteppedOff()));
-    fake.window.history.pushState({ "ovis:nav": "a" });
-    fake.window.history.pushState({ "ovis:nav": "b" });
+    fake.window.history.pushState({ "pastir:nav": "a" });
+    fake.window.history.pushState({ "pastir:nav": "b" });
     openSheet(fake.window.history, "palette-3");
     const push = fake.window.history.pushState;
     fake.window.history.pushState = (state: unknown) => { fake.window.history.pushState = push; fake.window.history.replaceState(withoutSheet(state)); };
@@ -178,8 +178,8 @@ describe("recordSettings", () => {
   it("keeps the entry a phone sheet opened over as its anchor when another sheet opens inside Settings", async () => {
     const seen: boolean[] = [];
     fake.window.addEventListener("popstate", () => seen.push(settingsSteppedOff()));
-    fake.window.history.pushState({ "ovis:nav": "a" });
-    fake.window.history.pushState({ "ovis:nav": "b" });
+    fake.window.history.pushState({ "pastir:nav": "a" });
+    fake.window.history.pushState({ "pastir:nav": "b" });
     openSheet(fake.window.history, "palette-4");
     const push = fake.window.history.pushState;
     fake.window.history.pushState = (state: unknown) => { fake.window.history.pushState = push; fake.window.history.replaceState(withoutSheet(state)); };
@@ -202,8 +202,8 @@ describe("recordSettings", () => {
   it("does not carry an earlier opening's anchor into Settings opened again over the same entries", async () => {
     const seen: boolean[] = [];
     fake.window.addEventListener("popstate", () => seen.push(settingsSteppedOff()));
-    fake.window.history.pushState({ "ovis:nav": "a" });
-    fake.window.history.pushState({ "ovis:nav": "b" });
+    fake.window.history.pushState({ "pastir:nav": "a" });
+    fake.window.history.pushState({ "pastir:nav": "b" });
     openSheet(fake.window.history, "palette-5");
     const push = fake.window.history.pushState;
     fake.window.history.pushState = (state: unknown) => { fake.window.history.pushState = push; fake.window.history.replaceState(withoutSheet(state)); };
@@ -220,7 +220,7 @@ describe("recordSettings", () => {
     fake.window.history.go(-5);
     await settled();
     expect(settingsEntry(fake.window.history.state)).toBeNull();
-    expect((fake.window.history.state as Record<string, unknown>)["ovis:nav"]).toBe("b");
+    expect((fake.window.history.state as Record<string, unknown>)["pastir:nav"]).toBe("b");
     expect(seen).toEqual([false, false]);
     recordSettings([]);
     await settled();
@@ -231,8 +231,8 @@ describe("recordSettings", () => {
   it("does not take a jump from Settings past the entry it opened over for Settings closing", async () => {
     const seen: boolean[] = [];
     fake.window.addEventListener("popstate", () => seen.push(settingsSteppedOff()));
-    fake.window.history.pushState({ "ovis:nav": "a" });
-    fake.window.history.pushState({ "ovis:nav": "b" });
+    fake.window.history.pushState({ "pastir:nav": "a" });
+    fake.window.history.pushState({ "pastir:nav": "b" });
     recordSettings([{ page: "remote", keyBar: false }]);
     await settled();
     fake.window.history.go(-2);
@@ -247,7 +247,7 @@ describe("recordSettings", () => {
   it("does not take Forward onto a preview opened over Settings for Settings closing", async () => {
     const seen: boolean[] = [];
     fake.window.addEventListener("popstate", () => seen.push(settingsSteppedOff()));
-    fake.window.history.pushState({ "ovis:nav": true });
+    fake.window.history.pushState({ "pastir:nav": true });
     recordSettings([{ page: "remote", keyBar: false }]);
     await settled();
     fake.window.history.pushState(outsideSettings(fake.window.history.state));
@@ -266,7 +266,7 @@ describe("recordSettings", () => {
   });
 
   it("does not take a step it cannot see on trust: entries of an earlier opening a Forward landed on are rebuilt", async () => {
-    const key = "ovis:settings";
+    const key = "pastir:settings";
     fake.window.history.pushState({ [key]: { page: "terminal", keyBar: false, depth: 1 } });
     fake.window.history.pushState({ [key]: { page: "terminal", keyBar: true, depth: 2 } });
     recordSettings([{ page: null, keyBar: false }, { page: "terminal", keyBar: false }, { page: "terminal", keyBar: true }]);
@@ -280,7 +280,7 @@ describe("recordSettings", () => {
   // Settings opened by a link: the address bar has not yet rewritten the link's address when the entries are made
   describe("from a link", () => {
     const page = globalThis as unknown as { location?: unknown; document?: unknown };
-    const relayDocument = { querySelector: (selector: string) => selector === 'meta[name="ovis-shell"]' ? { getAttribute: () => "relay" } : null };
+    const relayDocument = { querySelector: (selector: string) => selector === 'meta[name="pastir-shell"]' ? { getAttribute: () => "relay" } : null };
     const opened = async (address: string, relay: boolean): Promise<string[]> => {
       fake.visit(address);
       page.location = fake.location;
@@ -541,9 +541,9 @@ describe("history traversal races", () => {
   });
 
   it("keeps a preview opened over Settings on a reload, and steps Back over the Settings under it", async () => {
-    const base = { "ovis:settings-base": "a" };
-    const settings = { ...base, "ovis:settings": { page: "about", keyBar: false, depth: 1 } };
-    const preview = { ...outsideSettings(settings), "ovis:file-preview": { path: "README.md", paneId: null, machineId: "local" } };
+    const base = { "pastir:settings-base": "a" };
+    const settings = { ...base, "pastir:settings": { page: "about", keyBar: false, depth: 1 } };
+    const preview = { ...outsideSettings(settings), "pastir:file-preview": { path: "README.md", paneId: null, machineId: "local" } };
     expect(settingsEntry(preview)).toBeNull();
     const browser = await delayedHistory([base, settings, preview]);
     const moves: Array<[ReturnType<typeof browser.settingsEntry>, boolean]> = [];
@@ -590,7 +590,7 @@ describe("history traversal races", () => {
 
   it("stays open when a closed sheet's step off the entry it opened over lands under it (#2000)", async () => {
     for (const step of [true, false]) {
-      const browser = await delayedHistory([{ "ovis:sheet-under": "palette" }, { "ovis:sheet-under": "palette", "ovis:sheet": "palette" }]);
+      const browser = await delayedHistory([{ "pastir:sheet-under": "palette" }, { "pastir:sheet-under": "palette", "pastir:sheet": "palette" }]);
       const moves: boolean[] = [];
       browser.onSettingsHistory((_entry, own) => moves.push(own));
       browser.recordSettings(browser.settingsLevels(true, null, false));
@@ -605,7 +605,7 @@ describe("history traversal races", () => {
   });
 
   it("leaves Settings as it is for a Back that a phone sheet with no entry refused, and for its way back", async () => {
-    const browser = await delayedHistory([{ "ovis:nav": true }]);
+    const browser = await delayedHistory([{ "pastir:nav": true }]);
     browser.recordSettings(browser.settingsLevels(false, "appearance", false));
     expect(browser.index).toBe(1);
     const moves: Array<[string | null, boolean]> = [];
@@ -623,7 +623,7 @@ describe("history traversal races", () => {
   });
 
   it("does not open again on an entry it left, when a phone sheet goes onto that entry to take it", async () => {
-    const browser = await delayedHistory([{ "ovis:nav": true }]);
+    const browser = await delayedHistory([{ "pastir:nav": true }]);
     browser.recordSettings(browser.settingsLevels(false, "appearance", false));
     const moves: Array<[string | null, boolean]> = [];
     browser.onSettingsHistory((entry, own) => moves.push([entry?.page ?? null, own]));
@@ -647,7 +647,7 @@ describe("history traversal races", () => {
     browser.onSettingsHistory((_entry, own) => moves.push(own));
     browser.recordSettings([]);
     const state = browser.history.state as Record<string, unknown>;
-    browser.history.replaceState({ ...state, "ovis:settings": { page: "terminal", keyBar: false, depth: 1 } });
+    browser.history.replaceState({ ...state, "pastir:settings": { page: "terminal", keyBar: false, depth: 1 } });
     await browser.land();
     expect(moves).toEqual([false]);
   });
@@ -681,8 +681,8 @@ describe("history traversal races", () => {
 
   it("steps out of reload entries even when the traversal lands late", async () => {
     const browser = await delayedHistory([null,
-      { "ovis:settings": { page: "terminal", keyBar: false, depth: 1 } },
-      { "ovis:settings": { page: "terminal", keyBar: true, depth: 2 } },
+      { "pastir:settings": { page: "terminal", keyBar: false, depth: 1 } },
+      { "pastir:settings": { page: "terminal", keyBar: true, depth: 2 } },
     ]);
     const moves: boolean[] = [];
     browser.onSettingsHistory((_entry, own) => moves.push(own));

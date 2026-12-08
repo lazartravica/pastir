@@ -16,7 +16,7 @@ const closeSettings = async (page: Page): Promise<void> => {
   await sheetRisen(page);
   await pressInSettings(page.getByRole("button", { name: "Close settings", exact: true }));
   await page.locator(".settings-dialog").waitFor({ state: "detached" });
-  await page.waitForFunction(() => (history.state as Record<string, unknown> | null)?.["ovis:settings"] === undefined);
+  await page.waitForFunction(() => (history.state as Record<string, unknown> | null)?.["pastir:settings"] === undefined);
 };
 const historyHolds = async (page: Page, step: string, holds: () => boolean): Promise<void> => {
   try { await page.waitForFunction(holds); }

@@ -143,7 +143,7 @@ async function expectFades(page: Page, list: string, at: number | null, want: { 
   }
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-sidebar-heads-", prefix: "/", afterTransport: '<script src="./two-pcs.js"></script>' }, async ({ app, browser, baseUrl }) => {
+await withDemoBrowser({ tempPrefix: "pastir-sidebar-heads-", prefix: "/", afterTransport: '<script src="./two-pcs.js"></script>' }, async ({ app, browser, baseUrl }) => {
   writeFileSync(join(app, "two-pcs.js"), TWO_PCS);
   let hybridBrowser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
   try {
@@ -156,12 +156,12 @@ await withDemoBrowser({ tempPrefix: "ovis-sidebar-heads-", prefix: "/", afterTra
       try {
         // the demo ends its opening turn 4.5 s in, and that turn's droplet drops over the open drawer's first PC:
         // a press or a tap on that PC's header would land on the droplet instead
-        await context.addInitScript(() => Reflect.set(window, "__ovisDemoHoldTurn", true));
+        await context.addInitScript(() => Reflect.set(window, "__pastirDemoHoldTurn", true));
         await context.addInitScript((scene) => {
           if (localStorage.getItem("heads-fixture:ready") === "1") return;
-          localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: scene.mode, palette: "codex", defaultView: "chat" }));
-          localStorage.setItem("ovis:agents-collapsed", "0");
-          localStorage.setItem("ovis:agent-groups", String(scene.grouped === true));
+          localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: scene.mode, palette: "codex", defaultView: "chat" }));
+          localStorage.setItem("pastir:agents-collapsed", "0");
+          localStorage.setItem("pastir:agent-groups", String(scene.grouped === true));
           if (scene.twoPcs) localStorage.setItem("heads-fixture:two-pcs", "1");
           if (scene.workOffline) localStorage.setItem("heads-fixture:work-offline", "1");
           for (const [key, value] of Object.entries(scene.storage ?? {})) localStorage.setItem(key, value);

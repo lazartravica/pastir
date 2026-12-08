@@ -13,7 +13,7 @@ const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-address-pc-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-address-pc-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -55,7 +55,7 @@ async function machineWhen(base: string, wanted: (machine: Machine) => boolean):
   } finally { abort.abort(); }
 }
 
-it("adds another PC's Ovis by its address with the code it shows, shows its panes, and stops at a revocation", async () => {
+it("adds another PC's Pastir by its address with the code it shows, shows its panes, and stops at a revocation", async () => {
   const b = server("fictional-b-token");
   const a = server("");
   expect((await fetch(`${b.base}/api/session`)).status).toBe(401);
@@ -64,7 +64,7 @@ it("adds another PC's Ovis by its address with the code it shows, shows its pane
   const failure = async (body: Record<string, string>) => { const response = await addAddressPc(a.base, body); return [response.status, (await response.json() as { error: { code: string } }).error.code]; };
   expect(await failure({ address: b.base, code: "000000" })).toEqual([400, "address_pc_wrong_code"]);
   expect(await failure({ address: b.base, code: "12345" })).toEqual([400, "address_pc_code"]);
-  expect(await failure({ address: `${b.base}/ovis`, code: "123456" })).toEqual([400, "address_pc_address"]);
+  expect(await failure({ address: `${b.base}/pastir`, code: "123456" })).toEqual([400, "address_pc_address"]);
   expect(await failure({ address: "https://169.254.169.254", code: "123456" })).toEqual([400, "address_pc_target"]);
   expect(await failure({ address: a.base.replace("127.0.0.1", "localhost"), code: a.app.context.services.devices.startPairing().code })).toEqual([400, "address_pc_self"]);
   expect(a.app.context.services.devices.list(null)).toEqual([]);
@@ -73,7 +73,7 @@ it("adds another PC's Ovis by its address with the code it shows, shows its pane
   const { machine } = await added.json() as { machine: Machine };
   expect(machine).toMatchObject({ kind: "address", name: "Desk", address: b.base });
 
-  const paired = devices.list(null).find((device) => device.label === `Ovis on ${hostname()}`.slice(0, 64));
+  const paired = devices.list(null).find((device) => device.label === `Pastir on ${hostname()}`.slice(0, 64));
   expect(paired?.role).toBe("drive");
   const tokenPath = join(a.dir, "address-pcs", `${machine.id}.json`);
   expect(statSync(tokenPath).mode & 0o777).toBe(0o600);
@@ -115,10 +115,10 @@ it("starts again with a saved address PC and reaches it with its saved token, an
   cleanup.push(() => again.app.stop());
   const back = await machineWhen(again.base, (pc) => pc.id === machine.id && pc.state === "connected" && pc.snapshot !== null);
   expect(back).toMatchObject({ kind: "address", address: b.base });
-  // it runs its own Ovis: no bridge update or SSH setup is started for it from here
+  // it runs its own Pastir: no bridge update or SSH setup is started for it from here
   const manager = again.app.context.services.core.machines!;
-  expect(() => manager.updateBridge(machine.id)).toThrow("A PC added by its address runs its own Ovis");
-  expect(() => manager.setup({ machine_id: machine.id, destination: "desk" })).toThrow("A PC added by its address runs its own Ovis");
+  expect(() => manager.updateBridge(machine.id)).toThrow("A PC added by its address runs its own Pastir");
+  expect(() => manager.setup({ machine_id: machine.id, destination: "desk" })).toThrow("A PC added by its address runs its own Pastir");
   again.app.stop();
   writeFileSync(join(dir, "machines.json"), JSON.stringify([{ id: machine.id, name: "Desk", kind: "address", address: b.base, enabled: true }]));
   expect(() => createServer({ port: 0, hostname: "127.0.0.1", stateDir: dir, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false })).toThrow("Invalid machine registration");
@@ -137,15 +137,15 @@ it("pairs with only the code and a label, and forwards only allowlisted headers 
       }
       seen.push({ path: url.pathname, headers: Object.fromEntries(request.headers), body: await request.text() });
       if (url.pathname === "/api/devices/pair") return Response.json({ token: "fictional-device-token-0123456789" });
-      return new Response("{}", { headers: { "content-type": "application/json", "set-cookie": "ovis_device=theirs", "x-upstream-secret": "1", etag: "\"e1\"" } });
+      return new Response("{}", { headers: { "content-type": "application/json", "set-cookie": "pastir_device=theirs", "x-upstream-secret": "1", etag: "\"e1\"" } });
     },
     websocket: { message(socket, message) { socket.send(message); } },
   });
   cleanup.push(() => upstream.stop(true));
   const origin = `http://127.0.0.1:${upstream.port}`;
 
-  expect(await pairAddressPc(origin, "123456", "Ovis on test")).toBe("fictional-device-token-0123456789");
-  expect(JSON.parse(seen[0]!.body)).toEqual({ code: "123456", label: "Ovis on test", kind: "computer" });
+  expect(await pairAddressPc(origin, "123456", "Pastir on test")).toBe("fictional-device-token-0123456789");
+  expect(JSON.parse(seen[0]!.body)).toEqual({ code: "123456", label: "Pastir on test", kind: "computer" });
   expect(seen[0]!.headers.authorization).toBeUndefined();
   expect(seen[0]!.headers.cookie).toBeUndefined();
 
@@ -158,7 +158,7 @@ it("pairs with only the code and a label, and forwards only allowlisted headers 
   expect(seen.length).toBe(1);
 
   const answer = await fetch(`${forward.endpoint.url}/api/session?x=1`, { headers: {
-    authorization: `Bearer ${forward.endpoint.token}`, cookie: "ovis_token=ours", "x-forwarded-for": "203.0.113.9", "x-herdr-machine": "1", "if-none-match": "\"e0\"",
+    authorization: `Bearer ${forward.endpoint.token}`, cookie: "pastir_token=ours", "x-forwarded-for": "203.0.113.9", "x-herdr-machine": "1", "if-none-match": "\"e0\"",
   } });
   expect(answer.status).toBe(200);
   expect(answer.headers.get("set-cookie")).toBeNull();
@@ -173,7 +173,7 @@ it("pairs with only the code and a label, and forwards only allowlisted headers 
   expect(asked.headers["if-none-match"]).toBe("\"e0\"");
 
   const RuntimeSocket = WebSocket as unknown as new (url: string, options: { headers: Record<string, string> }) => WebSocket;
-  const socket = new RuntimeSocket(`${forward.endpoint.url.replace("http:", "ws:")}/ws`, { headers: { authorization: `Bearer ${forward.endpoint.token}`, cookie: "ovis_token=ours", "x-forwarded-for": "203.0.113.9" } });
+  const socket = new RuntimeSocket(`${forward.endpoint.url.replace("http:", "ws:")}/ws`, { headers: { authorization: `Bearer ${forward.endpoint.token}`, cookie: "pastir_token=ours", "x-forwarded-for": "203.0.113.9" } });
   const echoed = deferred<string>();
   socket.onmessage = (event) => echoed.resolve(String(event.data));
   socket.onopen = () => socket.send("hello");
@@ -203,7 +203,7 @@ it("follows no redirect, pairing or forwarding: the place it points to is never 
   const moved = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => Response.redirect(`http://127.0.0.1:${target.port}${new URL(request.url).pathname}`, 307) });
   cleanup.push(() => moved.stop(true));
   const origin = `http://127.0.0.1:${moved.port}`;
-  expect(await pairAddressPc(origin, "123456", "Ovis on test").then(() => "paired", (error: AddressPcError) => error.failure)).toBe("unreachable");
+  expect(await pairAddressPc(origin, "123456", "Pastir on test").then(() => "paired", (error: AddressPcError) => error.failure)).toBe("unreachable");
   const forward = openAddressPcForward(origin, "fictional-device-token-0123456789", () => {});
   cleanup.push(() => forward.close());
   expect((await fetch(`${forward.endpoint.url}/api/session`, { headers: { authorization: `Bearer ${forward.endpoint.token}` } })).status).toBe(502);
@@ -225,7 +225,7 @@ it("listens on 127.0.0.1 alone, behind a bearer of its own for every forward", a
   expect(await fetch(`http://127.0.0.2:${port}/api/session`, { headers: { authorization: `Bearer ${one.endpoint.token}` } }).then(() => "answered", () => "refused")).toBe("refused");
 });
 
-it("looks a saved address up again before it reconnects, and dials none that is never a PC's Ovis", async () => {
+it("looks a saved address up again before it reconnects, and dials none that is never a PC's Pastir", async () => {
   const dir = stateDir();
   const id = randomUUID();
   writeFileSync(join(dir, "address-pcs.json"), JSON.stringify([{ id, name: "Gone", kind: "address", address: "https://0.0.0.0:1", enabled: true }]));
@@ -234,7 +234,7 @@ it("looks a saved address up again before it reconnects, and dials none that is 
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir: dir, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false });
   cleanup.push(() => app.stop());
   const pc = await machineWhen(`http://127.0.0.1:${app.port}`, (machine) => machine.id === id && machine.error !== null);
-  expect(pc.error).toBe("That address cannot be another PC's Ovis.");
+  expect(pc.error).toBe("That address cannot be another PC's Pastir.");
 });
 
 it("leaves no token behind when the PC's registration cannot be saved", async () => {
@@ -309,7 +309,7 @@ it("takes an https origin, or plain http to this PC only, and nothing after it",
   expect(addressOrigin(" https://desk.example.ts.net/ ")).toBe("https://desk.example.ts.net");
   expect(addressOrigin("https://desk.example.ts.net:8443")).toBe("https://desk.example.ts.net:8443");
   expect(addressOrigin("http://127.0.0.1:7317")).toBe("http://127.0.0.1:7317");
-  for (const refused of ["http://desk.example.ts.net", "ftp://desk", "https://desk.example.ts.net/ovis", "https://desk.example.ts.net/?a=1", "https://desk.example.ts.net/#x", "https://me@desk.example.ts.net", "desk.example.ts.net", 7317]) {
+  for (const refused of ["http://desk.example.ts.net", "ftp://desk", "https://desk.example.ts.net/pastir", "https://desk.example.ts.net/?a=1", "https://desk.example.ts.net/#x", "https://me@desk.example.ts.net", "desk.example.ts.net", 7317]) {
     expect(() => addressOrigin(refused), String(refused)).toThrow();
   }
 });

@@ -12,7 +12,7 @@ import { TabStrip } from "./TabStrip.tsx";
 const TUI = appLayoutOf({ version: "0.9.5", protocol: 22 });
 
 const workspace = (tabs: number): WorkspaceInfo =>
-  ({ workspace_id: "w1", label: "ovis", active_tab_id: "t1", number: 1, tab_count: tabs, pane_count: tabs, focused: true, agent_status: "idle", worktree: null });
+  ({ workspace_id: "w1", label: "pastir", active_tab_id: "t1", number: 1, tab_count: tabs, pane_count: tabs, focused: true, agent_status: "idle", worktree: null });
 
 const pane = (id: string, tabId: string, fields: Partial<HerdrPane> = {}): HerdrPane =>
   ({ pane_id: id, workspace_id: "w1", tab_id: tabId, terminal_id: `${id}:term`, revision: 1, focused: true, agent_status: "idle", label: "Fix the flaky retry test", ...fields });
@@ -46,7 +46,7 @@ describe("localized tab close-confirm sentence (#3447 item 5d)", () => {
 
   const openStripCloseConfirm = async (language: "en" | "ko" | "ja" | "zh", snapshot: SessionSnapshot, tabId: string): Promise<string> => {
     setCurrentLanguage(language);
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ language }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ language }));
     await page.render(createElement(SettingsProvider, null,
       createElement(AppLayoutContext.Provider, { value: TUI },
         createElement(TabStrip, {
@@ -134,7 +134,7 @@ describe("localized tab close-confirm sentence (#3447 item 5d)", () => {
       panes: [pane("p1", "t1")],
     };
     setCurrentLanguage("ko");
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ language: "ko" }));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify({ language: "ko" }));
     page.window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof page.window.matchMedia;
     const renderCanvas = (request: { machineId: string; paneId: string } | null) => page.render(createElement(SettingsProvider, null,
       createElement(AppLayoutContext.Provider, { value: TUI },

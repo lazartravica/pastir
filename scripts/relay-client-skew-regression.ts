@@ -55,7 +55,7 @@ async function defaultTag(): Promise<{ tag: string; why: string }> {
 }
 
 /** A shallow checkout (CI's, a merge gate's clone) holds no tags: the public repository lists and gives them. */
-const PUBLIC_REPO = "https://github.com/ovis-sh/ovis.git";
+const PUBLIC_REPO = "https://github.com/lazartravica/pastir.git";
 const RELEASE_TAG = /^v\d+\.\d+\.\d+$/;
 
 async function releaseTags(): Promise<string[]> {
@@ -86,7 +86,7 @@ async function smoke(shellDir: string, label: string): Promise<string[]> {
   const report: string[] = [];
   const note = (line: string): void => { report.push(line); console.log(line); };
   const shellVersion = (() => { try { return (JSON.parse(readFileSync(join(shellDir, "build.json"), "utf8")) as { revision?: string }).revision ?? "?"; } catch { return "?"; } })();
-  return withLiveBrowser({ tempPrefix: "ovis-relay-client-skew-", server: false }, async ({ root, browser, evidence, createWorkspace, shot }) => {
+  return withLiveBrowser({ tempPrefix: "pastir-relay-client-skew-", server: false }, async ({ root, browser, evidence, createWorkspace, shot }) => {
     const relay = startBunRelay({ port: 0, limits: { perAddressPerMinute: 10_000, globalPerMinute: 10_000 } });
     const relayAddress = (url: string): string => { const target = new URL(url); return `ws://127.0.0.1:${relay.port}${target.pathname}${target.search}`; };
     const site = servePagesSite(shellDir, 0);
@@ -121,8 +121,8 @@ async function smoke(shellDir: string, label: string): Promise<string[]> {
         beforeGoto: async (page, context) => {
           await context.routeWebSocket(/^wss:\/\/relay\.test\//, (ws) => relayBrowserSocket(ws, () => relayAddress(ws.url())));
           await context.addInitScript(() => {
-            Object.defineProperty(window, "__ovisAppShell", { value: { bundled: true, platform: "android", appVersion: "0.0.0", build: 1 } });
-            localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", ...JSON.parse(localStorage.getItem("ovis:settings") ?? "{}") as object }));
+            Object.defineProperty(window, "__pastirAppShell", { value: { bundled: true, platform: "android", appVersion: "0.0.0", build: 1 } });
+            localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", ...JSON.parse(localStorage.getItem("pastir:settings") ?? "{}") as object }));
           });
           page.on("pageerror", (error) => console.error("page error", error.stack));
         },
@@ -169,7 +169,7 @@ if (given) {
 } else {
   const chosen = process.argv[2] ? { tag: process.argv[2], why: "named" } : await defaultTag();
   console.log(`client from ${chosen.tag} (${chosen.why})`);
-  const root = mkdtempSync(join(tmpdir(), "ovis-relay-client-skew-tree-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-relay-client-skew-tree-"));
   const shell = await shellOf(chosen.tag, root);
   try { await smoke(shell.dir, chosen.tag); }
   finally { await shell.done(); rmSync(root, { recursive: true, force: true }); }

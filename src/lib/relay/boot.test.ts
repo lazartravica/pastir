@@ -26,12 +26,12 @@ describe("a shell whose code failed to load", () => {
 
   it("reloads at the entry's address with its offer or sign-in's return, never sending its query again, unless the tab navigated", () => {
     const id = "0123456789abcdef0123456789abcdef";
-    expect(reloadAddress(`https://app.ovis.sh/s/${id}/#offer=abc`, false)).toBe(`/s/${id}/#offer=abc`);
-    expect(reloadAddress("https://app.ovis.sh/#code=c&state=s", false)).toBe("/#code=c&state=s");
-    expect(reloadAddress("https://app.ovis.sh/?file=%2Fhome%2Fnotes.md", false)).toBe("/#file=%2Fhome%2Fnotes.md");
-    expect(reloadAddress("https://app.ovis.sh/?sign-in=github", false)).toBe("/");
-    expect(reloadAddress(`https://app.ovis.sh/s/${id}/?pane=p1&view=terminal#offer=abc`, false)).toBe(`/s/${id}/#offer=abc`);
-    expect(reloadAddress("https://app.ovis.sh/#pcs", true)).toBeNull();
+    expect(reloadAddress(`https://app.pastir.invalid/s/${id}/#offer=abc`, false)).toBe(`/s/${id}/#offer=abc`);
+    expect(reloadAddress("https://app.pastir.invalid/#code=c&state=s", false)).toBe("/#code=c&state=s");
+    expect(reloadAddress("https://app.pastir.invalid/?file=%2Fhome%2Fnotes.md", false)).toBe("/#file=%2Fhome%2Fnotes.md");
+    expect(reloadAddress("https://app.pastir.invalid/?sign-in=github", false)).toBe("/");
+    expect(reloadAddress(`https://app.pastir.invalid/s/${id}/?pane=p1&view=terminal#offer=abc`, false)).toBe(`/s/${id}/#offer=abc`);
+    expect(reloadAddress("https://app.pastir.invalid/#pcs", true)).toBeNull();
   });
 
   it("puts the address back before the reload, and leaves where the tab went alone", () => {
@@ -47,7 +47,7 @@ describe("a shell whose code failed to load", () => {
     Object.defineProperty(navigator, "languages", { configurable: true, value: ["ko-KR"] });
     try {
       const html = renderToStaticMarkup(createElement(AppLoadFailed, { retry: () => {} }));
-      expect(html).toContain("Ovis를 불러오지 못했습니다");
+      expect(html).toContain("Pastir를 불러오지 못했습니다");
       expect(html).toContain("다시 시도");
     } finally {
       if (languages) Object.defineProperty(navigator, "languages", languages);

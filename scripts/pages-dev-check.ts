@@ -2,7 +2,7 @@
  * The built shell as Cloudflare Pages itself serves it: `wrangler pages dev` (the deploy jobs' pinned wrangler,
  * .github/deploy-tools) on a dist-shell, asked for each of the shell's routes. A PC's render host must answer at its own
  * address with a 200 and the render policy alone, the policy that lets render.html's inline script run in its sandbox:
- * from 2026-11-01 Pages answered it with a 308 to /render under the shell's policy, so no page drew on app.ovis.sh,
+ * from 2026-11-01 Pages answered it with a 308 to /render under the shell's policy, so no page drew on app.pastir.invalid,
  * while scripts/pages-static.ts, which the browser scripts serve the shell with, answered as the rules read. Every
  * other route must answer as pages-static.ts does, which keeps that loopback server honest.
  *
@@ -77,7 +77,7 @@ try {
   const differ: string[] = [];
   for (const path of paths) {
     const pages = await shape(await fetch(`${origin}${path}`, { redirect: "manual" }));
-    const ours = await shape(await pagesResponse(loopback, new Request(`https://app.ovis.sh${path}`)));
+    const ours = await shape(await pagesResponse(loopback, new Request(`https://app.pastir.invalid${path}`)));
     const same = JSON.stringify(pages) === JSON.stringify(ours);
     console.log(`${same ? "same  " : "DIFFER"} ${path.padEnd(48)} pages dev: ${pages.status}${pages.location ? ` -> ${pages.location}` : ""}`);
     if (!same) differ.push(`${path}\n  pages dev:      ${JSON.stringify(pages)}\n  pages-static.ts: ${JSON.stringify(ours)}`);

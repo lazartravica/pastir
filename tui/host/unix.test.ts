@@ -73,7 +73,7 @@ describe("the unix host", () => {
   });
 
   it("started by a launcher, gives the terminal back at SIGTSTP, then asks whether the launcher, the job's first process, stopped at the same signal: stopped with it, it stops", () => {
-    const { host, log, proc, stdin, written } = standIns({ env: { OVIS_TUI_HOLD: "/nonexistent/held" }, parentStopping: true });
+    const { host, log, proc, stdin, written } = standIns({ env: { PASTIR_TUI_HOLD: "/nonexistent/held" }, parentStopping: true });
     host.enter();
     const entered = written();
     const from = log.length;
@@ -86,7 +86,7 @@ describe("the unix host", () => {
   });
 
   it("started by a launcher seen running at SIGTSTP (the shell continued the job before this stop was heard), holds the stop until the continue is heard, enters again at it and does not stop", () => {
-    const { host, log, proc, stdin, written } = standIns({ env: { OVIS_TUI_HOLD: "/nonexistent/held" }, parentStopping: false });
+    const { host, log, proc, stdin, written } = standIns({ env: { PASTIR_TUI_HOLD: "/nonexistent/held" }, parentStopping: false });
     host.enter();
     const entered = written();
     const from = log.length;
@@ -100,7 +100,7 @@ describe("the unix host", () => {
   });
 
   it("started by a launcher seen running at SIGTSTP that stops a moment later (it took the signal and had not acted on it yet), stops with it", async () => {
-    const { host, log, proc, stdin, written, settledOnce } = standIns({ env: { OVIS_TUI_HOLD: "/nonexistent/held" }, parentStopping: [false, true] });
+    const { host, log, proc, stdin, written, settledOnce } = standIns({ env: { PASTIR_TUI_HOLD: "/nonexistent/held" }, parentStopping: [false, true] });
     host.enter();
     const entered = written();
     const from = log.length;
@@ -117,7 +117,7 @@ describe("the unix host", () => {
   });
 
   it("does not stop at a SIGTERM that comes while it holds the stop for a launcher seen running: it ends", () => {
-    const { host, log, proc } = standIns({ env: { OVIS_TUI_HOLD: "/nonexistent/held" }, parentStopping: false });
+    const { host, log, proc } = standIns({ env: { PASTIR_TUI_HOLD: "/nonexistent/held" }, parentStopping: false });
     host.enter();
     const from = log.length;
     proc.emit("SIGTSTP");
@@ -127,7 +127,7 @@ describe("the unix host", () => {
   });
 
   it("writes nothing to the terminal between the stop and the continue, a frame, a resize and the colour-scheme watch included; the continue enters again with them", () => {
-    const { host, proc, stdout, written } = standIns({ env: { OVIS_TUI_HOLD: "/nonexistent/held" }, parentStopping: false });
+    const { host, proc, stdout, written } = standIns({ env: { PASTIR_TUI_HOLD: "/nonexistent/held" }, parentStopping: false });
     const sizes: unknown[] = [];
     host.onResize((size: unknown) => sizes.push(size));
     host.enter();

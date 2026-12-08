@@ -391,7 +391,7 @@ describe("Codex queued questions (request_user_input_async)", () => {
   });
 
   it("scans a rollout once however many ask at the same time", async () => {
-    dir = mkdtempSync(join(tmpdir(), "ovis-codex-questions-"));
+    dir = mkdtempSync(join(tmpdir(), "pastir-codex-questions-"));
     const path = join(dir, "rollout.jsonl");
     writeFileSync(path, `${jsonl(message("user", "go"), ask("call_x", [{ title: "First?", options: ["a"] }]))}\n`);
     await unansweredCodexQuestions(path);
@@ -403,7 +403,7 @@ describe("Codex queued questions (request_user_input_async)", () => {
   });
 
   it("lists the questions still unanswered, reading only what the rollout appends", async () => {
-    dir = mkdtempSync(join(tmpdir(), "ovis-codex-questions-"));
+    dir = mkdtempSync(join(tmpdir(), "pastir-codex-questions-"));
     const path = join(dir, "rollout.jsonl");
     writeFileSync(path, `${jsonl(message("user", "go"), asked)}\n`);
     expect(await unansweredCodexQuestions(path)).toEqual([
@@ -864,7 +864,7 @@ describe("Codex rollout resolution", () => {
   const short = [
     "세 사진을 확인하고 한 장으로 합칠게요. 이미지 편집을 위해 imagegen 스킬을 사용할게요.",
     "세 화면이 모두 보이도록, 올려주신 순서대로 가로로 나란히 배치할게요.",
-    "imagegen으로 세 사진을 올려주신 순서대로 가로로 합쳤어요.\n\n[합친 이미지 다운로드](/home/user/repo/.ovis/combined-20261002.png)",
+    "imagegen으로 세 사진을 올려주신 순서대로 가로로 합쳤어요.\n\n[합친 이미지 다운로드](/home/user/repo/.pastir/combined-20261002.png)",
   ];
   const shortRollout = jsonl(
     message("user", "이거 세개 사진 합처서 하나의 이미지로 만들어줘."),
@@ -1293,7 +1293,7 @@ describe("Codex's store, read whether or not a Codex holds it (#2444)", () => {
   };
 
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("reads a WAL-mode store left with no -wal or -shm, making nothing beside it", () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-codex-store-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-codex-store-"));
     try {
       made(home).close();
       // as Codex leaves it once no Codex holds it: the store alone, which SQLite may not open read-only when
@@ -1315,7 +1315,7 @@ describe("Codex's store, read whether or not a Codex holds it (#2444)", () => {
   });
 
   it("refuses what it read once a Codex opened the store or wrote it meanwhile", () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-codex-store-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-codex-store-"));
     try {
       made(home).close();
       const opened = openCodexStore(home);
@@ -1332,7 +1332,7 @@ describe("Codex's store, read whether or not a Codex holds it (#2444)", () => {
   });
 
   it("refuses what it read once a Codex wrote the store and closed it again meanwhile", () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-codex-store-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-codex-store-"));
     try {
       made(home).close();
       const opened = openCodexStore(home);
@@ -1351,8 +1351,8 @@ describe("Codex's store, read whether or not a Codex holds it (#2444)", () => {
   });
 
   it.skipIf(process.platform === "win32")("reads a store behind a link as the store a Codex holds, rows not yet checkpointed included", () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-codex-store-"));
-    const target = mkdtempSync(join(tmpdir(), "ovis-codex-store-target-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-codex-store-"));
+    const target = mkdtempSync(join(tmpdir(), "pastir-codex-store-target-"));
     const writer = made(target);
     try {
       symlinkSync(join(target, "state_5.sqlite"), join(home, "state_5.sqlite"));
@@ -1373,9 +1373,9 @@ describe("Codex's store, read whether or not a Codex holds it (#2444)", () => {
   });
 
   it.skipIf(process.platform === "win32")("refuses what it read once the link to the store was pointed at another store", () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-codex-store-"));
-    const first = mkdtempSync(join(tmpdir(), "ovis-codex-store-a-"));
-    const second = mkdtempSync(join(tmpdir(), "ovis-codex-store-b-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-codex-store-"));
+    const first = mkdtempSync(join(tmpdir(), "pastir-codex-store-a-"));
+    const second = mkdtempSync(join(tmpdir(), "pastir-codex-store-b-"));
     try {
       made(first).close();
       made(second).close();
@@ -1394,7 +1394,7 @@ describe("Codex's store, read whether or not a Codex holds it (#2444)", () => {
   });
 
   it("reads a store a Codex holds open, rows not yet checkpointed included", () => {
-    const home = mkdtempSync(join(tmpdir(), "ovis-codex-store-"));
+    const home = mkdtempSync(join(tmpdir(), "pastir-codex-store-"));
     const writer = made(home);
     try {
       writer.exec("PRAGMA wal_autocheckpoint = 0; INSERT INTO threads (id) VALUES ('t2');");
@@ -1679,9 +1679,9 @@ describe("a Codex pane whose last answer the screen never shows whole (#3262 cas
   });
 
   it("counts what another candidate said as Codex draws it: a fence's language is in its read, not on screen", () => {
-    const answer = "Run the fast checks from the repository root before every push, with a temp folder of your own:\n\n```bash\nmkdir -p $HOME/.cache/ovis-tmp/checks && TMPDIR=$HOME/.cache/ovis-tmp/checks bun run check fast\n```";
+    const answer = "Run the fast checks from the repository root before every push, with a temp folder of your own:\n\n```bash\nmkdir -p $HOME/.cache/pastir-tmp/checks && TMPDIR=$HOME/.cache/pastir-tmp/checks bun run check fast\n```";
     const screen = codexTurnScreen("How do I run the fast checks?", ["• Run the fast checks from the repository root before every push, with a temp folder of your own:", "",
-      "  mkdir -p $HOME/.cache/ovis-tmp/checks && TMPDIR=$HOME/.cache/ovis-tmp/checks bun run check fast"]);
+      "  mkdir -p $HOME/.cache/pastir-tmp/checks && TMPDIR=$HOME/.cache/pastir-tmp/checks bun run check fast"]);
     const own = [{ path, text: shortTurn("t1", "How do I run the fast checks?", answer) }];
     expect(footedTailTranscript(screen, own, owners)).toBe(path);
     expect(footedTailTranscript(screen, [...own, elsewhere({ type: "agent_message", message: answer })], both)).toBeNull();

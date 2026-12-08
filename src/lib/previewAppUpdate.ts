@@ -6,14 +6,14 @@ import { callNative, hasNativeMethod } from "./nativeApp.ts";
 type PreviewAction = "state" | "check" | "install" | "channel";
 
 export interface PhoneAppUpdate extends DesktopAppUpdate {
-  /** the app's own name (Ovis Preview, Ovis Nightly) */
+  /** the app's own name (Pastir Preview, Pastir Nightly) */
   name: string;
 }
 
 /** An app from before the name was sent is a preview build: it was the only one with a feed */
 export function readAppName(value: unknown): string {
   const name = (value as { name?: unknown } | null)?.name;
-  return typeof name === "string" && name !== "" ? name : "Ovis Preview";
+  return typeof name === "string" && name !== "" ? name : "Pastir Preview";
 }
 
 /**
@@ -25,7 +25,7 @@ export function readAppName(value: unknown): string {
 export function usePreviewAppUpdate(): PhoneAppUpdate | null {
   const [native] = useState(() => hasNativeMethod("HerdrShell", "previewUpdate"));
   const [state, setState] = useState<AppUpdate | null>(null);
-  const [name, setName] = useState("Ovis Preview");
+  const [name, setName] = useState("Pastir Preview");
   const ask = useCallback(async (action: PreviewAction, options: Record<string, unknown> = {}) => {
     const raw = await callNative<unknown>("HerdrShell", "previewUpdate", { action, ...options });
     const answer = readAppUpdate(raw);

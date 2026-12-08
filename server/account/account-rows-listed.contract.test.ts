@@ -55,7 +55,7 @@ test("the account-joined row's own session sees itself as this device, and the P
 
 test("the PC's own window sees how an account-joined row's session reaches it, by the row's id", async () => {
   const pc = await listedPc();
-  const connection: DeviceConnection = { route: "relay", relay: "wss://relay.ovis.sh", rtt_ms: 40, since: new Date().toISOString() };
+  const connection: DeviceConnection = { route: "relay", relay: "wss://relay.pastir.invalid", rtt_ms: 40, since: new Date().toISOString() };
   const rows = await handlerList(pc, new Map([[pc.device.id, connection]]));
   expect(rows.find(row => row.id === pc.device.id)).toMatchObject({ through_account: true, connection });
   expect(rows.find(row => row.id === pc.member.id)?.connection).toBeUndefined();

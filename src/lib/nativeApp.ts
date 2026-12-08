@@ -11,8 +11,8 @@ interface CapacitorBridge {
   PluginHeaders?: ReadonlyArray<{ name?: unknown; methods?: ReadonlyArray<{ name?: unknown }> }>;
 }
 
-export const PUSH_PLUGIN = "OvisPush";
-export const CLIPBOARD_PLUGIN = "OvisClipboard";
+export const PUSH_PLUGIN = "PastirPush";
+export const CLIPBOARD_PLUGIN = "PastirClipboard";
 
 function bridge(): CapacitorBridge | undefined {
   return (globalThis as { Capacitor?: CapacitorBridge }).Capacitor;
@@ -28,7 +28,7 @@ export function onIos(env: { userAgent: string; maxTouchPoints: number }): boole
 }
 
 export function inMacApp(): boolean {
-  return typeof navigator !== "undefined" && /\bOvisMac\//.test(navigator.userAgent);
+  return typeof navigator !== "undefined" && /\bPastirMac\//.test(navigator.userAgent);
 }
 
 /** The desktop app (Electron, app/electron), whose user agent names Electron. */
@@ -80,7 +80,7 @@ export async function chooseAnotherPc(): Promise<void> {
  * Tells the phone app which PC this page is, for the saved PC the app opened it as (HerdrShell identify): its relay ID,
  * as this PC's own health says it (`web_ui.server_id`), and its name. The app records them for that saved PC alone, so
  * its My PCs puts a PC saved by several ways (the relay, its Tailscale address, SSH) on one row. `serverId` "": the
- * health was read and names none, so the app drops one it kept (the address now reaches another Ovis); undefined: not
+ * health was read and names none, so the app drops one it kept (the address now reaches another Pastir); undefined: not
  * read yet, nothing said of it. Nothing to an app without identify: on iOS a call to a method the app lacks never settles.
  */
 export function tellAppWhichPc(pc: { readonly serverId?: string | undefined; readonly name?: string | undefined }): void {

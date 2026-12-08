@@ -12,7 +12,7 @@ import { useScopedDismissal } from "./dismissedStorage.ts";
  * `scope` names the PC whose storage this is: its server id in the hosted shell, whose origin all
  * PCs share; "" on a PC's own page, whose origin is that PC.
  */
-const KEY = "ovis:direct-notice-dismissed";
+const KEY = "pastir:direct-notice-dismissed";
 
 /**
  * The direct line's address in this health answer (the open-server warning is not it), null when the

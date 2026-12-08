@@ -17,16 +17,16 @@ import type { RelayState } from "../lib/useRelay.ts";
 import type { RelayStatus } from "../../shared/protocol.ts";
 
 // The PC's own window in a browser on the PC signs in at the provider and back (lib/account/ownWindow.ts).
-const SERVICE = "https://account.ovis.example";
+const SERVICE = "https://account.pastir.example";
 const PORT = 7317;
 const publicKey = exportPublicKey(generateKeyPair().publicKey);
 const SERVER = deriveServerId(importPublicKey(publicKey));
-const OFFER = encodeOffer({ v: 1, server_id: SERVER, server_public_key: publicKey, relay: "wss://relay.ovis.example", name: "desk" }, "https://app.ovis.example");
+const OFFER = encodeOffer({ v: 1, server_id: SERVER, server_public_key: publicKey, relay: "wss://relay.pastir.example", name: "desk" }, "https://app.pastir.example");
 
 function openAccountPage(): Page {
   const page = openPage(`http://127.0.0.1:${PORT}/`);
   const meta = page.window.document.createElement("meta");
-  meta.name = "ovis-pc-account-service";
+  meta.name = "pastir-pc-account-service";
   meta.content = SERVICE;
   page.window.document.head.append(meta);
   Object.defineProperty(page.window, "isSecureContext", { configurable: true, value: true });
@@ -68,13 +68,13 @@ describe("signing in on the PC's own window", () => {
     Object.defineProperty(page.window, "open", { configurable: true, value: () => {
       if (popupBlocked) return null;
       let href = "about:blank";
-      return { opener: "ovis", closed: false, close() {}, location: { get href() { return href; }, set href(next: string) { href = next; sent.resolve(next); } } };
+      return { opener: "pastir", closed: false, close() {}, location: { get href() { return href; }, set href(next: string) { href = next; sent.resolve(next); } } };
     } });
     const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const url = new URL(String(input instanceof Request ? input.url : input), `http://127.0.0.1:${PORT}`);
       if (url.origin !== SERVICE) {
         if (url.pathname === "/api/health") return Response.json({ ok: true, bridge_protocol: 1, own_window: { port: PORT }, auth: { required: false, authenticated: true, via: "local", role: "drive" } });
-        if (url.pathname === "/api/relay") return Response.json({ phase: relayPhase, relay: "wss://relay.ovis.example", app: "https://app.ovis.example", sessions: 0, blocked: null, error: null });
+        if (url.pathname === "/api/relay") return Response.json({ phase: relayPhase, relay: "wss://relay.pastir.example", app: "https://app.pastir.example", sessions: 0, blocked: null, error: null });
         if (url.pathname === "/api/account/status") return Response.json({ account: pcAccount, enrolling, unlinked: [], removals: [], adds: [], blocked: [] });
         if (url.pathname === "/api/relay/link") { links++; return Response.json({ url: OFFER, window_id: "1".repeat(32) }); }
         if (url.pathname === "/api/relay/link/close") return Response.json({ ok: true });
@@ -175,7 +175,7 @@ describe("signing in on the PC's own window", () => {
 
 describe("the relay tab reopened already signed in", () => {
   const ACCOUNT = "acct_first";
-  const status = (phase: "online" | "off"): RelayStatus => ({ phase, relay: "wss://relay.ovis.example", app: "https://app.ovis.example", sessions: 0, blocked: null, error: null });
+  const status = (phase: "online" | "off"): RelayStatus => ({ phase, relay: "wss://relay.pastir.example", app: "https://app.pastir.example", sessions: 0, blocked: null, error: null });
   const relayOf = (phase: "online" | "off"): RelayState => ({ status: status(phase), unsupported: false, readFailed: false, pending: false, request: async () => status("online"), reread: () => {} });
   const descriptors = new Map<string, PropertyDescriptor | undefined>();
   let page: Page;
@@ -265,7 +265,7 @@ describe("the relay tab reopened already signed in", () => {
     await until(() => words(page).includes("Not finished yet"));
     state = { relay: "online", pcAccount: null, enrolling: false };
     await until(() => button("Add this PC to my account").length === 1, 10_000);
-    expect(words(page)).not.toContain("This PC is in your Ovis account");
+    expect(words(page)).not.toContain("This PC is in your Pastir account");
   });
 
   it("offers the plain add once the relay's switch turns it on", async () => {

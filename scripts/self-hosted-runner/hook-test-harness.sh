@@ -21,7 +21,7 @@
 # Any doubt exits 97, and the tests skip. The harness signals nothing: whether a process lives is read from /proc.
 set -u
 
-marker=/opt/runner-hooks/ovis-runner-image
+marker=/opt/runner-hooks/pastir-runner-image
 
 # Builtins only, in this process: a subshell or a command started here would be a second process.
 in_own_namespace() {

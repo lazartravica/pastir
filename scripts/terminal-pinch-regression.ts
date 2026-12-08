@@ -24,8 +24,8 @@ async function until(check: () => boolean | Promise<boolean>, label: string): Pr
 export async function checkTerminalPinch(browser: Browser, origin: string, paneId: string): Promise<void> {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-US" });
   await context.addInitScript(({ paneId }) => {
-    if (!localStorage.getItem("ovis:settings")) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-    localStorage.setItem(`ovis:view:${paneId}`, "terminal");
+    if (!localStorage.getItem("pastir:settings")) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+    localStorage.setItem(`pastir:view:${paneId}`, "terminal");
     const touchWindow = window as Window & { wheels_: number; wheelModes_: number[]; remaining_: number[]; touchEnds_: number };
     touchWindow.wheels_ = 0;
     touchWindow.wheelModes_ = [];
@@ -65,7 +65,7 @@ export async function checkTerminalPinch(browser: Browser, origin: string, paneI
       fontPx: parseFloat(getComputedStyle(document.querySelector(".pane-terminal .ghostty-text")!).fontSize),
       // libghostty draws one element a grid row
       rows: document.querySelectorAll(".pane-terminal .ghostty-row").length,
-      saved: JSON.parse(localStorage.getItem("ovis:settings") ?? "{}").terminalFontSize as number | undefined,
+      saved: JSON.parse(localStorage.getItem("pastir:settings") ?? "{}").terminalFontSize as number | undefined,
       transform: (document.querySelector(".pane-terminal .xterm") as HTMLElement).style.transform,
       computedTransform: getComputedStyle(document.querySelector(".pane-terminal .xterm")!).transform,
       wheels: (window as Window & { wheels_: number }).wheels_,
@@ -299,7 +299,7 @@ if (import.meta.main) {
   let browser: Browser | undefined;
   let workspace: string | undefined;
   try {
-    const made = await workspaceCreate({ cwd: root, label: "ovis-test-terminal-pinch", focus: false });
+    const made = await workspaceCreate({ cwd: root, label: "pastir-test-terminal-pinch", focus: false });
     workspace = made.workspace.workspace_id;
     browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] });
     await checkTerminalPinch(browser, `http://127.0.0.1:${server.port}`, made.root_pane.pane_id);

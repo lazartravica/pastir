@@ -32,7 +32,7 @@ function testCopy(publicKey: string): string {
 function release(base: string, version: string, privateKeyPem: string, host?: string): string {
   const dir = join(base, `v${version}`);
   mkdirSync(dir, { recursive: true });
-  for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `#!/bin/sh\necho ovis-server ${version} "$@"\n`);
+  for (const platform of SERVER_PLATFORMS) writeFileSync(join(dir, releaseFile(platform)), `#!/bin/sh\necho pastir-server ${version} "$@"\n`);
   for (const build of PTY_ASSETS) writeFileSync(join(dir, ptyFile(build)), host ?? `pty host ${build}\n`, { mode: 0o755 });
   const client = join(base, `client-${version}`);
   mkdirSync(client, { recursive: true });
@@ -44,7 +44,7 @@ function release(base: string, version: string, privateKeyPem: string, host?: st
   return dir;
 }
 
-/** `<base>/v<version>/` as main's release step (todo 5) writes it: ovis-server.json holds only version, sources and
+/** `<base>/v<version>/` as main's release step (todo 5) writes it: pastir-server.json holds only version, sources and
  * assets, signed by `privateKeyPem`; `edit` changes the manifest before it is signed */
 function oldShape(base: string, version: string, privateKeyPem: string, edit: (manifest: Record<string, unknown>) => void = () => {}): string {
   const dir = join(base, `v${version}`);
@@ -57,13 +57,13 @@ function oldShape(base: string, version: string, privateKeyPem: string, edit: (m
   const manifest: Record<string, unknown> = { version, sources: { server: "a".repeat(40), shared: "b".repeat(40) }, assets };
   edit(manifest);
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
-  writeFileSync(join(dir, "ovis-server.json"), bytes);
-  writeFileSync(join(dir, "ovis-server.json.sig"), `${sign(null, bytes, createPrivateKey(privateKeyPem)).toString("base64")}\n`);
+  writeFileSync(join(dir, "pastir-server.json"), bytes);
+  writeFileSync(join(dir, "pastir-server.json.sig"), `${sign(null, bytes, createPrivateKey(privateKeyPem)).toString("base64")}\n`);
   return dir;
 }
 
 function pc({ lockWait }: { lockWait?: number } = {}) {
-  const scratch = mkdtempSync(join(tmpdir(), "ovis-install-binary-"));
+  const scratch = mkdtempSync(join(tmpdir(), "pastir-install-binary-"));
   dirs.push(scratch);
   const home = join(scratch, "home");
   const releases = join(scratch, "release");
@@ -74,7 +74,7 @@ function pc({ lockWait }: { lockWait?: number } = {}) {
   const copy = lockWait === undefined ? testCopy(key.publicKey) : testCopy(key.publicKey).replace("\nINSTALL_LOCK_WAIT_SECONDS=600\n", `\nINSTALL_LOCK_WAIT_SECONDS=${lockWait}\n`);
   if (lockWait !== undefined) expect(copy).toContain(`\nINSTALL_LOCK_WAIT_SECONDS=${lockWait}\n`);
   const argv = (call: string) => ["/bin/sh", "-c", `set -eu\nos=${PLATFORM.split("-")[0]}; arch=${PLATFORM.split("-")[1]}; platform=${PLATFORM}\n${copy}\n${call}`];
-  const environment = (env: Record<string, string>) => ({ HOME: home, PATH: `${stand}:${process.env["PATH"]}`, OVIS_RELEASES_URL: `file://${releases}`, ...env });
+  const environment = (env: Record<string, string>) => ({ HOME: home, PATH: `${stand}:${process.env["PATH"]}`, PASTIR_RELEASES_URL: `file://${releases}`, ...env });
   const run = (call: string, env: Record<string, string> = {}) => {
     const result = Bun.spawnSync(argv(call), { env: environment(env), stdout: "pipe", stderr: "pipe", timeout: 60_000 });
     return { code: result.exitCode, signal: result.signalCode, out: result.stdout.toString() + result.stderr.toString() };
@@ -89,7 +89,7 @@ function pc({ lockWait }: { lockWait?: number } = {}) {
   // check: Bun's node:crypto stands in, so these tests never reach the network
   if (!Bun.which("node")) standIn("node", `exec "${process.execPath}" "$@"`);
   const dropStandIn = (name: string) => rmSync(join(stand, name));
-  return { home, releases, key, run, start, standIn, dropStandIn, binary: join(home, ".local/share/ovis/bin/ovis-server"), ovis: join(home, ".local/share/ovis") };
+  return { home, releases, key, run, start, standIn, dropStandIn, binary: join(home, ".local/share/pastir/bin/pastir-server"), pastir: join(home, ".local/share/pastir") };
 }
 
 function snapshot(dir: string): Record<string, string> {
@@ -104,19 +104,19 @@ function snapshot(dir: string): Record<string, string> {
 
 describe.skipIf(process.platform === "win32")("install.sh installs the release's verified binary", () => {
   it("checks the signature and every SHA-256, then swaps bin in one rename; a second run has nothing to do", () => {
-    const { releases, key, run, binary, ovis } = pc();
+    const { releases, key, run, binary, pastir } = pc();
     const dir = release(releases, "1.2.3", key.privateKeyPem);
     const first = run("install_binary 1.2.3");
-    expect(first.out).toContain("installed Ovis 1.2.3");
+    expect(first.out).toContain("installed Pastir 1.2.3");
     expect(first.code).toBe(0);
     expect(sha256(binary)).toBe(sha256(join(dir, releaseFile(PLATFORM))));
-    expect(lstatSync(join(ovis, "bin")).isSymbolicLink()).toBe(true);
-    expect(readFileSync(join(ovis, "bin/dist/index.html"), "utf8")).toContain("1.2.3");
-    const before = snapshot(ovis);
+    expect(lstatSync(join(pastir, "bin")).isSymbolicLink()).toBe(true);
+    expect(readFileSync(join(pastir, "bin/dist/index.html"), "utf8")).toContain("1.2.3");
+    const before = snapshot(pastir);
     const again = run("install_binary 1.2.3");
     expect(again.code).toBe(0);
     expect(again.out).toContain("nothing to do");
-    expect(snapshot(ovis)).toEqual(before);
+    expect(snapshot(pastir)).toEqual(before);
   });
 
   const spoilers: [string, (dir: string, privateKeyPem: string) => void, string][] = [
@@ -129,14 +129,14 @@ describe.skipIf(process.platform === "win32")("install.sh installs the release's
       writeManifest(dir, { version: "1.2.2", sources });
       signManifest(dir, privateKeyPem);
     }, "is for version 1.2.2, not 1.2.4"],
-    ["a manifest edited after it was signed", (dir) => writeFileSync(join(dir, "ovis-server.json"), readFileSync(join(dir, "ovis-server.json"), "utf8").replace('"version": "1.2.4"', '"version": "1.2.5"')), "signature"],
+    ["a manifest edited after it was signed", (dir) => writeFileSync(join(dir, "pastir-server.json"), readFileSync(join(dir, "pastir-server.json"), "utf8").replace('"version": "1.2.4"', '"version": "1.2.5"')), "signature"],
   ];
   for (const [what, spoil, says] of spoilers) {
     it(`refuses ${what} and leaves the previous install byte for byte as it was`, () => {
-      const { releases, key, run, binary, ovis } = pc();
+      const { releases, key, run, binary, pastir } = pc();
       release(releases, "1.2.3", key.privateKeyPem);
       expect(run("install_binary 1.2.3").code).toBe(0);
-      const before = snapshot(ovis);
+      const before = snapshot(pastir);
       const kept = sha256(binary);
       spoil(release(releases, "1.2.4", key.privateKeyPem), key.privateKeyPem);
       const result = run("install_binary 1.2.4");
@@ -144,13 +144,13 @@ describe.skipIf(process.platform === "win32")("install.sh installs the release's
       expect(result.out).toContain(says);
       expect(result.out).toContain("nothing was changed");
       expect(sha256(binary)).toBe(kept);
-      expect(snapshot(ovis)).toEqual(before);
+      expect(snapshot(pastir)).toEqual(before);
     });
   }
 
   it("keeps the release bin named before an install, for a server still running from it, and drops it at the next", () => {
-    const { releases, key, run, ovis } = pc();
-    const kept = () => readdirSync(join(ovis, "releases")).sort().map((name) => name.split("-")[0]);
+    const { releases, key, run, pastir } = pc();
+    const kept = () => readdirSync(join(pastir, "releases")).sort().map((name) => name.split("-")[0]);
     for (const version of ["1.2.3", "1.2.4", "1.2.5"]) release(releases, version, key.privateKeyPem);
     expect(run("install_binary 1.2.3").code).toBe(0);
     expect(run("install_binary 1.2.4").code).toBe(0);
@@ -160,7 +160,7 @@ describe.skipIf(process.platform === "win32")("install.sh installs the release's
   });
 
   it("refuses a client archive with a member outside its folder, though the right key signed it", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     const dir = release(releases, "1.2.3", key.privateKeyPem);
     const evil = join(releases, "evil", "inner");
     mkdirSync(evil, { recursive: true });
@@ -171,15 +171,15 @@ describe.skipIf(process.platform === "win32")("install.sh installs the release's
     const result = run("install_binary 1.2.3");
     expect(result.code).not.toBe(0);
     expect(result.out).toContain("outside");
-    expect(existsSync(join(ovis, "bin"))).toBe(false);
-    expect(existsSync(join(ovis, "escaped"))).toBe(false);
+    expect(existsSync(join(pastir, "bin"))).toBe(false);
+    expect(existsSync(join(pastir, "escaped"))).toBe(false);
   });
 
   it("refuses a client archive holding a link, though the right key signed it, and leaves the install as it was", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     expect(run("install_binary 1.2.3").code).toBe(0);
-    const before = snapshot(ovis);
+    const before = snapshot(pastir);
     const dir = release(releases, "1.2.4", key.privateKeyPem);
     const client = join(releases, "linked-client");
     mkdirSync(client);
@@ -191,22 +191,22 @@ describe.skipIf(process.platform === "win32")("install.sh installs the release's
     const result = run("install_binary 1.2.4");
     expect(result.code).not.toBe(0);
     expect(result.out).toContain("something other than files and folders");
-    expect(snapshot(ovis)).toEqual(before);
+    expect(snapshot(pastir)).toEqual(before);
   });
 
   it("refuses a manifest of a schema it does not know, though the right key signed it", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     const dir = release(releases, "1.2.3", key.privateKeyPem);
-    writeFileSync(join(dir, "ovis-server.json"), readFileSync(join(dir, "ovis-server.json"), "utf8").replace('"schema": 1,', '"schema": 2,'));
+    writeFileSync(join(dir, "pastir-server.json"), readFileSync(join(dir, "pastir-server.json"), "utf8").replace('"schema": 1,', '"schema": 2,'));
     signManifest(dir, key.privateKeyPem);
     const result = run("install_binary 1.2.3");
     expect(result.code).not.toBe(0);
     expect(result.out).toContain("schema");
-    expect(existsSync(join(ovis, "bin"))).toBe(false);
+    expect(existsSync(join(pastir, "bin"))).toBe(false);
   });
 
   it("never leaves bin without a whole release when two installs overlap, and at least one of them succeeds", async () => {
-    const { releases, key, start, ovis, home } = pc();
+    const { releases, key, start, pastir, home } = pc();
     const shas = new Map(["1.2.3", "1.2.4"].map((version) => [sha256(join(release(releases, version, key.privateKeyPem), releaseFile(PLATFORM))), version]));
     for (let pair = 0; pair < 20; pair++) {
       const barrier = join(home, `barrier-${pair}`);
@@ -217,18 +217,18 @@ describe.skipIf(process.platform === "win32")("install.sh installs the release's
       const results = await Promise.all(runs);
       expect(results.some((result) => result.code === 0), results.map((result) => result.out).join("\n")).toBe(true);
       for (const result of results) if (result.code !== 0) expect(result.out).toContain("another install is running");
-      const running = join(ovis, "bin");
-      const version = shas.get(sha256(join(running, "ovis-server")));
+      const running = join(pastir, "bin");
+      const version = shas.get(sha256(join(running, "pastir-server")));
       expect(version, `pair ${pair}: bin holds no whole release`).toBeDefined();
-      expect(readFileSync(join(running, "ovis-server.json"), "utf8")).toContain(`"version": "${version}"`);
+      expect(readFileSync(join(running, "pastir-server.json"), "utf8")).toContain(`"version": "${version}"`);
       expect(readFileSync(join(running, "dist", "index.html"), "utf8")).toContain(version!);
-      expect(readdirSync(join(ovis, "releases")).filter((name) => name.startsWith("."))).toEqual([]);
-      expect(existsSync(join(ovis, ".install.lock"))).toBe(false);
+      expect(readdirSync(join(pastir, "releases")).filter((name) => name.startsWith("."))).toEqual([]);
+      expect(existsSync(join(pastir, ".install.lock"))).toBe(false);
     }
   }, 120_000);
 
   for (const mkdirExcludes of [true, false]) it(`lets a second install in only after the first has swapped bin, not into its window${mkdirExcludes ? "" : ", with a mkdir that never refuses"}`, async () => {
-    const { releases, key, start, standIn, ovis, home } = pc();
+    const { releases, key, start, standIn, pastir, home } = pc();
     // some mkdir commands report success to two callers at once (uutils coreutils): the lock may not rest on it
     if (!mkdirExcludes) standIn("mkdir", `exec "${Bun.which("mkdir")}" -p "$@"`);
     release(releases, "1.2.3", key.privateKeyPem);
@@ -249,11 +249,11 @@ exec "${Bun.which("tar")}" "$@"`);
     expect(two.code, said).toBe(0);
     expect(said).toContain("waiting for it");
     expect(existsSync(join(sync, "second-in"))).toBe(true);
-    expect(readFileSync(join(ovis, "bin", "ovis-server.json"), "utf8")).toContain('"version": "1.2.4"');
+    expect(readFileSync(join(pastir, "bin", "pastir-server.json"), "utf8")).toContain('"version": "1.2.4"');
   });
 
   it("lets six waiters take a dead holder's lock one at a time, with a mkdir that never refuses", async () => {
-    const { releases, key, start, standIn, ovis, home } = pc();
+    const { releases, key, start, standIn, pastir, home } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     release(releases, "1.2.4", key.privateKeyPem);
     standIn("mkdir", `exec "${Bun.which("mkdir")}" -p "$@"`);
@@ -265,26 +265,26 @@ fi
 exec "${Bun.which("tar")}" "$@"`);
     const dead = Bun.spawn(["sh", "-c", "exit 0"]);
     await dead.exited;
-    mkdirSync(join(ovis, ".install.lock"), { recursive: true });
-    writeFileSync(join(ovis, ".install.lock", "pid"), `${dead.pid}\n`);
+    mkdirSync(join(pastir, ".install.lock"), { recursive: true });
+    writeFileSync(join(pastir, ".install.lock", "pid"), `${dead.pid}\n`);
     const barrier = join(home, "barrier");
     const runs = [0, 1, 2, 3, 4, 5].map((n) => start(`while [ ! -e "${barrier}" ]; do sleep 0.01; done; install_binary ${n % 2 ? "1.2.4" : "1.2.3"}`));
     writeFileSync(barrier, "");
     const results = await Promise.all(runs);
     for (const result of results) expect(result.code, result.out).toBe(0);
     expect(existsSync(join(sync, "overlap")), "two installs inside the lock at once").toBe(false);
-    expect(existsSync(join(ovis, ".install.lock"))).toBe(false);
-    expect(existsSync(join(ovis, ".install.lock.break"))).toBe(false);
-    expect(readFileSync(join(ovis, "bin", "dist", "index.html"), "utf8")).toMatch(/1\.2\.[34]/);
+    expect(existsSync(join(pastir, ".install.lock"))).toBe(false);
+    expect(existsSync(join(pastir, ".install.lock.break"))).toBe(false);
+    expect(readFileSync(join(pastir, "bin", "dist", "index.html"), "utf8")).toMatch(/1\.2\.[34]/);
   }, 60_000);
 
   it("leaves the lock to a waiter that claims it while the holder removes it, and both succeed", async () => {
-    const { releases, key, start, standIn, ovis, home } = pc();
+    const { releases, key, start, standIn, pastir, home } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     release(releases, "1.2.4", key.privateKeyPem);
     const sync = join(home, "sync");
     mkdirSync(sync);
-    const lock = join(ovis, ".install.lock");
+    const lock = join(pastir, ".install.lock");
     standIn("tar", `[ "$RUN" != first ] || [ "$1" != -tzf ] || : > "${sync}/first-holds"
 exec "${Bun.which("tar")}" "$@"`);
     // the first removal of a lock folder pauses where rm -rf does, between the pid it unlinks and the folder it
@@ -305,17 +305,17 @@ done; install_binary 1.2.4`);
     expect(two.code, two.out).toBe(0);
     expect(existsSync(join(sync, "claimed")), "the second run never claimed the lock during the first's release").toBe(true);
     expect(one.code, one.out).toBe(0);
-    expect(readFileSync(join(ovis, "bin", "ovis-server.json"), "utf8")).toContain('"version": "1.2.4"');
-    expect(readdirSync(ovis).filter((name) => name.startsWith(".install.lock"))).toEqual([]);
+    expect(readFileSync(join(pastir, "bin", "pastir-server.json"), "utf8")).toContain('"version": "1.2.4"');
+    expect(readdirSync(pastir).filter((name) => name.startsWith(".install.lock"))).toEqual([]);
   }, 90_000);
 
   for (const paused of ["release", "sweep"] as const) it(`fails no run when the holder's sweep and a release remove the same folder at once, with an rm that refuses a folder removed meanwhile (busybox), the ${paused} inside it first`, async () => {
-    const { releases, key, start, standIn, ovis, home } = pc();
+    const { releases, key, start, standIn, pastir, home } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     release(releases, "1.2.4", key.privateKeyPem);
     const sync = join(home, "sync");
     mkdirSync(sync);
-    const lock = join(ovis, ".install.lock");
+    const lock = join(pastir, ".install.lock");
     const rm = Bun.which("rm");
     standIn("tar", `[ "$RUN" != first ] || [ "$1" != -tzf ] || : > "${sync}/first-holds"
 exec "${Bun.which("tar")}" "$@"`);
@@ -345,28 +345,28 @@ done; install_binary 1.2.4`, { RUN: "second" });
     expect(one.code, one.out).toBe(0);
     expect(two.code, two.out).toBe(0);
     expect(existsSync(join(sync, "refused")), "the two removals never met in the same folder").toBe(true);
-    expect(readFileSync(join(ovis, "bin", "ovis-server.json"), "utf8")).toContain('"version": "1.2.4"');
-    expect(readdirSync(ovis).filter((name) => name.startsWith(".install.lock"))).toEqual([]);
+    expect(readFileSync(join(pastir, "bin", "pastir-server.json"), "utf8")).toContain('"version": "1.2.4"');
+    expect(readdirSync(pastir).filter((name) => name.startsWith(".install.lock"))).toEqual([]);
   }, 90_000);
 
   it("removes the lock folder a run cut off while it released the lock left, and fails no run whose pid it names", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
-    mkdirSync(join(ovis, ".install.lock.gone-1"), { recursive: true });
-    writeFileSync(join(ovis, ".install.lock.gone-1", "pid"), "1\n");
-    const result = run(`mkdir -p "${ovis}/.install.lock.gone-$$/.install.lock" && echo 1 > "${ovis}/.install.lock.gone-$$/.install.lock/pid" && install_binary 1.2.3`);
+    mkdirSync(join(pastir, ".install.lock.gone-1"), { recursive: true });
+    writeFileSync(join(pastir, ".install.lock.gone-1", "pid"), "1\n");
+    const result = run(`mkdir -p "${pastir}/.install.lock.gone-$$/.install.lock" && echo 1 > "${pastir}/.install.lock.gone-$$/.install.lock/pid" && install_binary 1.2.3`);
     expect(result.code, result.out).toBe(0);
-    expect(result.out).toContain("installed Ovis 1.2.3");
-    expect(readdirSync(ovis).filter((name) => name.startsWith(".install.lock"))).toEqual([]);
+    expect(result.out).toContain("installed Pastir 1.2.3");
+    expect(readdirSync(pastir).filter((name) => name.startsWith(".install.lock"))).toEqual([]);
   });
 
   it("lets one waiter at a time break a stale lock, with a mkdir that never refuses", async () => {
-    const { releases, key, start, standIn, ovis, home } = pc();
+    const { releases, key, start, standIn, pastir, home } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     standIn("mkdir", `exec "${Bun.which("mkdir")}" -p "$@"`);
     const sync = join(home, "sync");
     mkdirSync(sync);
-    const lock = join(ovis, ".install.lock");
+    const lock = join(pastir, ".install.lock");
     standIn("find", `if [ "$1" = "${lock}" ]; then
   if (set -C; : > "${sync}/breaking") 2>/dev/null; then sleep 0.1; rm -f "${sync}/breaking"; else : > "${sync}/two-breakers"; fi
 fi
@@ -383,12 +383,12 @@ exec "${Bun.which("find")}" "$@"`);
   }, 60_000);
 
   it("leaves a fresh holder's lock to it when a slow breaker judged the lock before it stale", async () => {
-    const { releases, key, start, standIn, ovis, home } = pc({ lockWait: 1 });
+    const { releases, key, start, standIn, pastir, home } = pc({ lockWait: 1 });
     release(releases, "1.2.3", key.privateKeyPem);
     standIn("mkdir", `exec "${Bun.which("mkdir")}" -p "$@"`);
     const sync = join(home, "sync");
     mkdirSync(sync);
-    const lockPid = join(ovis, ".install.lock", "pid");
+    const lockPid = join(pastir, ".install.lock", "pid");
     standIn("cat", `if [ "$1" = "${lockPid}" ] && [ ! -e "${sync}/judged" ]; then
   "${Bun.which("cat")}" "$1"; : > "${sync}/judged"
   until [ -e "${sync}/fresh" ]; do sleep 0.01; done; exit 0
@@ -396,7 +396,7 @@ fi
 exec "${Bun.which("cat")}" "$@"`);
     const dead = Bun.spawn(["sh", "-c", "exit 0"]);
     await dead.exited;
-    mkdirSync(join(ovis, ".install.lock"), { recursive: true });
+    mkdirSync(join(pastir, ".install.lock"), { recursive: true });
     writeFileSync(lockPid, `${dead.pid}\n`);
     const breaker = start("install_binary 1.2.3");
     const deadline = Date.now() + 20_000;
@@ -410,9 +410,9 @@ exec "${Bun.which("cat")}" "$@"`);
   }, 60_000);
 
   it("takes over the lock of an install that died, and waits out a live one's, then says who holds it", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
-    const lock = join(ovis, ".install.lock");
+    const lock = join(pastir, ".install.lock");
     const dead = Bun.spawnSync(["sh", "-c", "echo $$"]).stdout.toString().trim();
     mkdirSync(lock, { recursive: true });
     writeFileSync(join(lock, "pid"), `${dead}\n`);
@@ -423,13 +423,13 @@ exec "${Bun.which("cat")}" "$@"`);
     release(waiting.releases, "1.2.3", waiting.key.privateKeyPem);
     const holder = Bun.spawn(["sleep", "30"]);
     try {
-      mkdirSync(join(waiting.ovis, ".install.lock"), { recursive: true });
-      writeFileSync(join(waiting.ovis, ".install.lock", "pid"), `${holder.pid}\n`);
+      mkdirSync(join(waiting.pastir, ".install.lock"), { recursive: true });
+      writeFileSync(join(waiting.pastir, ".install.lock", "pid"), `${holder.pid}\n`);
       const refused = waiting.run("install_binary 1.2.3");
       expect(refused.code).not.toBe(0);
-      expect(refused.out).toContain(`another install is running in ${waiting.ovis} (pid ${holder.pid})`);
-      expect(readFileSync(join(waiting.ovis, ".install.lock", "pid"), "utf8").trim()).toBe(String(holder.pid));
-      expect(existsSync(join(waiting.ovis, "bin"))).toBe(false);
+      expect(refused.out).toContain(`another install is running in ${waiting.pastir} (pid ${holder.pid})`);
+      expect(readFileSync(join(waiting.pastir, ".install.lock", "pid"), "utf8").trim()).toBe(String(holder.pid));
+      expect(existsSync(join(waiting.pastir, "bin"))).toBe(false);
     } finally {
       holder.kill();
     }
@@ -437,15 +437,15 @@ exec "${Bun.which("cat")}" "$@"`);
 
   it("takes releases only from https:// or a file:// folder", () => {
     const { run } = pc();
-    for (const url of ["http://mirror.example/ovis", "ftp://mirror.example", "/srv/release"]) {
-      const result = run("install_binary 1.2.3", { OVIS_RELEASES_URL: url });
+    for (const url of ["http://mirror.example/pastir", "ftp://mirror.example", "/srv/release"]) {
+      const result = run("install_binary 1.2.3", { PASTIR_RELEASES_URL: url });
       expect(result.code).not.toBe(0);
-      expect(result.out).toContain("OVIS_RELEASES_URL");
+      expect(result.out).toContain("PASTIR_RELEASES_URL");
     }
   });
 
   it("leaves a working install when it is killed between the download and the rename, and the next run finishes", () => {
-    const { releases, key, run, standIn, dropStandIn, binary, ovis } = pc();
+    const { releases, key, run, standIn, dropStandIn, binary, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     expect(run("install_binary 1.2.3").code).toBe(0);
     const kept = sha256(binary);
@@ -455,12 +455,12 @@ exec "${Bun.which("cat")}" "$@"`);
     const killed = run("INSTALLER_PID=$$; export INSTALLER_PID; install_binary 1.2.4");
     expect(killed.signal).toBe("SIGKILL");
     expect(sha256(binary)).toBe(kept);
-    expect(Bun.spawnSync([binary, "plugin", "status"]).stdout.toString()).toContain("ovis-server 1.2.3 plugin status");
+    expect(Bun.spawnSync([binary, "plugin", "status"]).stdout.toString()).toContain("pastir-server 1.2.3 plugin status");
     dropStandIn("tar");
     const next = run("install_binary 1.2.4");
     expect(next.code).toBe(0);
-    expect(Bun.spawnSync([binary]).stdout.toString()).toContain("ovis-server 1.2.4");
-    expect(readdirSync(join(ovis, "releases")).filter((name) => name.startsWith("."))).toEqual([]);
+    expect(Bun.spawnSync([binary]).stdout.toString()).toContain("pastir-server 1.2.4");
+    expect(readdirSync(join(pastir, "releases")).filter((name) => name.startsWith("."))).toEqual([]);
   });
 
   it("does not take an openssl that verifies anything: it checks a signature that must fail too, then uses node", () => {
@@ -485,69 +485,69 @@ exec "${Bun.which("cat")}" "$@"`);
     mkdirSync(join(releases, "v1.9.9"));
     const pick = (env: Record<string, string> = {}) => run('pick_install; echo "PICKED binary=$binary version=${version:-} ref=$ref"', { PATH: `${join(home, "no-herdr")}:/usr/bin:/bin`, ...env }).out;
     expect(pick()).toContain("PICKED binary=1 version=1.10.0 ref=v1.10.0");
-    expect(pick({ OVIS_REF: "v1.2.3" })).toContain("PICKED binary=1 version=1.2.3");
-    const old = pick({ OVIS_REF: "v1.9.9" });
+    expect(pick({ PASTIR_REF: "v1.2.3" })).toContain("PICKED binary=1 version=1.2.3");
+    const old = pick({ PASTIR_REF: "v1.9.9" });
     expect(old).toContain("ships no compiled server, so it is installed from source");
     expect(old).toContain("PICKED binary=0");
-    expect(pick({ OVIS_REF: "main" })).toContain("PICKED binary=0");
-    expect(pick({ OVIS_FROM_SOURCE: "1" })).toContain("PICKED binary=0");
-    expect(pick({ OVIS_RELEASES_URL: "http://mirror.example" })).toContain("OVIS_RELEASES_URL must be");
+    expect(pick({ PASTIR_REF: "main" })).toContain("PICKED binary=0");
+    expect(pick({ PASTIR_FROM_SOURCE: "1" })).toContain("PICKED binary=0");
+    expect(pick({ PASTIR_RELEASES_URL: "http://mirror.example" })).toContain("PASTIR_RELEASES_URL must be");
   });
 
-  it("writes an ovis command that runs the installed binary with no Bun on the PATH", () => {
-    const { releases, key, run, home, ovis } = pc();
+  it("writes an pastir command that runs the installed binary with no Bun on the PATH", () => {
+    const { releases, key, run, home, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     expect(run("install_binary 1.2.3").code).toBe(0);
-    const launcher = join(home, "ovis");
+    const launcher = join(home, "pastir");
     expect(run(`launcher_text > "${launcher}" && chmod 755 "${launcher}"`).code).toBe(0);
     const result = Bun.spawnSync([launcher, "status", "--json"], { env: { HOME: home, PATH: "/usr/bin:/bin" }, stdout: "pipe", stderr: "pipe" });
-    expect(result.stdout.toString()).toBe("ovis-server 1.2.3 plugin status --json\n");
+    expect(result.stdout.toString()).toBe("pastir-server 1.2.3 plugin status --json\n");
     expect(result.exitCode).toBe(0);
-    expect(Bun.spawnSync(["find", ovis, "-name", "*.ts"]).stdout.toString()).toBe("");
+    expect(Bun.spawnSync(["find", pastir, "-name", "*.ts"]).stdout.toString()).toBe("");
   });
 
   it("installs again a release whose client went missing, and brings the client back", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     expect(run("install_binary 1.2.3").code).toBe(0);
-    rmSync(join(ovis, "bin", "dist", "index.html"));
+    rmSync(join(pastir, "bin", "dist", "index.html"));
     const again = run("install_binary 1.2.3");
     expect(again.code).toBe(0);
-    expect(again.out).toContain("installed Ovis 1.2.3");
-    expect(readFileSync(join(ovis, "bin", "dist", "index.html"), "utf8")).toContain("1.2.3");
+    expect(again.out).toContain("installed Pastir 1.2.3");
+    expect(readFileSync(join(pastir, "bin", "dist", "index.html"), "utf8")).toContain("1.2.3");
   });
 
   it("gives the installed binary a PATH with ~/.local/bin, where the installer puts herdr", () => {
-    const { releases, key, run, home, ovis } = pc();
+    const { releases, key, run, home, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     expect(run("install_binary 1.2.3").code).toBe(0);
     mkdirSync(join(home, ".local", "bin"), { recursive: true });
     writeFileSync(join(home, ".local", "bin", "herdr"), "#!/bin/sh\n", { mode: 0o755 });
-    const binary = realpathSync(join(ovis, "bin", "ovis-server"));
+    const binary = realpathSync(join(pastir, "bin", "pastir-server"));
     rmSync(binary);
     writeFileSync(binary, "#!/bin/sh\ncommand -v herdr || echo none\n", { mode: 0o755 });
-    const launcher = join(home, "ovis");
+    const launcher = join(home, "pastir");
     expect(run(`launcher_text > "${launcher}" && chmod 755 "${launcher}"`).code).toBe(0);
     const result = Bun.spawnSync([launcher, "status"], { env: { HOME: home, PATH: "/usr/bin:/bin" }, stdout: "pipe", stderr: "pipe" });
     expect(result.stdout.toString().trim()).toBe(join(home, ".local", "bin", "herdr"));
   });
 
-  it("runs only the PTY host the signed manifest names, whatever ovis-pty-sidecar.json says", () => {
-    const { releases, key, run, ovis, home } = pc();
+  it("runs only the PTY host the signed manifest names, whatever pastir-pty-sidecar.json says", () => {
+    const { releases, key, run, pastir, home } = pc();
     const ranAt = join(home, "host-ran");
-    const dir = release(releases, "1.2.3", key.privateKeyPem, `#!/bin/sh\n: > "${ranAt}"\n[ $# -gt 0 ] && exit 0\necho "pty-sidecar: usage: ovis-pty-sidecar" >&2\nexit 2\n`);
+    const dir = release(releases, "1.2.3", key.privateKeyPem, `#!/bin/sh\n: > "${ranAt}"\n[ $# -gt 0 ] && exit 0\necho "pty-sidecar: usage: pastir-pty-sidecar" >&2\nexit 2\n`);
     const host = join(dir, ptyFile(PLATFORM.startsWith("darwin") ? "darwin-universal" : PLATFORM as "linux-x64"));
     // the unsigned manifest of the hosts names another file's hash: it is not read
-    writeFileSync(join(dir, "ovis-pty-sidecar.json"), JSON.stringify({ version: "1.2.3", crate: "c".repeat(40), assets: {} }));
+    writeFileSync(join(dir, "pastir-pty-sidecar.json"), JSON.stringify({ version: "1.2.3", crate: "c".repeat(40), assets: {} }));
     const result = run("install_binary 1.2.3");
     expect(result.code, result.out).toBe(0);
     expect(existsSync(ranAt), result.out).toBe(true);
-    expect(sha256(join(ovis, "bin", "bin", "ovis-pty-sidecar"))).toBe(sha256(host));
-    expect(JSON.parse(readFileSync(join(ovis, "bin", "bin", "ovis-pty-sidecar.json"), "utf8"))).toEqual({ sha256: sha256(host), version: "1.2.3" });
+    expect(sha256(join(pastir, "bin", "bin", "pastir-pty-sidecar"))).toBe(sha256(host));
+    expect(JSON.parse(readFileSync(join(pastir, "bin", "bin", "pastir-pty-sidecar.json"), "utf8"))).toEqual({ sha256: sha256(host), version: "1.2.3" });
   });
 
   it("repairs an incomplete PTY host on a same-version install without replacing the server or client", () => {
-    const { releases, key, run, ovis, binary } = pc();
+    const { releases, key, run, pastir, binary } = pc();
     const dir = release(releases, "1.2.3", key.privateKeyPem, '#!/bin/sh\n[ "$#" -gt 0 ] && exit 0\necho "pty-sidecar: usage:" >&2\nexit 2\n');
     const asset = join(dir, ptyFile(PLATFORM.startsWith("darwin") ? "darwin-universal" : PLATFORM as "linux-x64"));
     const bytes = readFileSync(asset);
@@ -555,7 +555,7 @@ exec "${Bun.which("cat")}" "$@"`);
     const install = () => run("install_binary 1.2.3");
     expect(install().code).toBe(0);
     const server = realpathSync(binary), ino = lstatSync(binary).ino;
-    const host = join(ovis, "bin", "bin", "ovis-pty-sidecar");
+    const host = join(pastir, "bin", "bin", "pastir-pty-sidecar");
     expect(existsSync(host)).toBe(false);
     rmSync(join(dir, releaseFile(PLATFORM)));
     rmSync(join(dir, DIST_ARCHIVE));
@@ -564,7 +564,7 @@ exec "${Bun.which("cat")}" "$@"`);
     expect(existsSync(host)).toBe(false);
     expect(existsSync(host + ".json")).toBe(false);
     writeFileSync(asset, bytes);
-    const signature = join(ovis, "bin", "ovis-server.json.sig");
+    const signature = join(pastir, "bin", "pastir-server.json.sig");
     const signed = readFileSync(signature);
     writeFileSync(signature, Buffer.alloc(64).toString("base64") + "\n");
     expect(install().code).toBe(0);
@@ -580,82 +580,82 @@ exec "${Bun.which("cat")}" "$@"`);
     expect(JSON.parse(readFileSync(host + ".json", "utf8"))).toEqual({ sha256: sha256(host), version: "1.2.3" });
     expect(realpathSync(binary)).toBe(server);
     expect(lstatSync(binary).ino).toBe(ino);
-    expect(readFileSync(join(ovis, "bin/dist/index.html"), "utf8")).toContain("1.2.3");
-    expect(readdirSync(join(ovis, "releases")).filter(name => name.startsWith("."))).toEqual([]);
+    expect(readFileSync(join(pastir, "bin/dist/index.html"), "utf8")).toContain("1.2.3");
+    expect(readdirSync(join(pastir, "releases")).filter(name => name.startsWith("."))).toEqual([]);
   });
 
   it("never runs a PTY host other than the one the signed manifest names, and installs the server without it", () => {
-    const { releases, key, run, ovis, home } = pc();
+    const { releases, key, run, pastir, home } = pc();
     const ranAt = join(home, "host-ran");
-    const signed = (marker: string) => `#!/bin/sh\n: > "${marker}"\n[ $# -gt 0 ] && exit 0\necho "pty-sidecar: usage: ovis-pty-sidecar" >&2\nexit 2\n`;
+    const signed = (marker: string) => `#!/bin/sh\n: > "${marker}"\n[ $# -gt 0 ] && exit 0\necho "pty-sidecar: usage: pastir-pty-sidecar" >&2\nexit 2\n`;
     const dir = release(releases, "1.2.3", key.privateKeyPem, signed(join(home, "host-RAN")));
     // a mirror's host of the very same size: it would run, and say so, were it taken
     for (const build of PTY_ASSETS) writeFileSync(join(dir, ptyFile(build)), signed(ranAt), { mode: 0o755 });
     expect(signed(ranAt).length).toBe(signed(join(home, "host-RAN")).length);
     const result = run("install_binary 1.2.3");
     expect(result.code, result.out).toBe(0);
-    expect(result.out).toContain("does not match its SHA-256 and size in ovis-server.json, so it is not run");
+    expect(result.out).toContain("does not match its SHA-256 and size in pastir-server.json, so it is not run");
     expect(existsSync(ranAt)).toBe(false);
-    expect(existsSync(join(ovis, "bin", "bin", "ovis-pty-sidecar"))).toBe(false);
-    expect(existsSync(join(ovis, "bin", "ovis-server"))).toBe(true);
+    expect(existsSync(join(pastir, "bin", "bin", "pastir-pty-sidecar"))).toBe(false);
+    expect(existsSync(join(pastir, "bin", "pastir-server"))).toBe(true);
   });
 
   it("installs from source a release whose signed manifest has the shape from before schema 1, and refuses one badly signed or of an unknown schema", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     oldShape(releases, "0.5.4", key.privateKeyPem);
     oldShape(releases, "0.5.5", generateKeyPair().privateKeyPem);
     oldShape(releases, "0.5.6", key.privateKeyPem, (manifest) => { manifest["schema"] = 2; });
-    const old = run('pick_install; echo "binary=$binary"', { OVIS_REF: "v0.5.4" });
+    const old = run('pick_install; echo "binary=$binary"', { PASTIR_REF: "v0.5.4" });
     expect(old.code, old.out).toBe(0);
-    expect(old.out).toContain("v0.5.4's signed ovis-server.json has the shape from before this installer");
+    expect(old.out).toContain("v0.5.4's signed pastir-server.json has the shape from before this installer");
     expect(old.out).toContain("ships no compiled server, so it is installed from source");
     expect(old.out).toContain("binary=0");
-    const bad = run('pick_install; echo "binary=$binary"', { OVIS_REF: "v0.5.5" });
+    const bad = run('pick_install; echo "binary=$binary"', { PASTIR_REF: "v0.5.5" });
     expect(bad.code).not.toBe(0);
     expect(bad.out).toContain("is not signed by the key");
-    const newer = run('pick_install && install_binary "$version"', { OVIS_REF: "v0.5.6" });
+    const newer = run('pick_install && install_binary "$version"', { PASTIR_REF: "v0.5.6" });
     expect(newer.code).not.toBe(0);
     expect(newer.out).toContain("of a schema this installer does not know");
-    expect(existsSync(join(ovis, "bin"))).toBe(false);
+    expect(existsSync(join(pastir, "bin"))).toBe(false);
   });
 
   it("refuses a source install over the release's binary before installing anything, and says how to move", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     expect(run("install_binary 1.2.3").code).toBe(0);
-    const before = snapshot(ovis);
-    for (const env of [{ OVIS_FROM_SOURCE: "1" }, { OVIS_REF: "feature/x" }, { OVIS_REF: "v1.2.2" }]) {
-      if (env.OVIS_REF === "v1.2.2") mkdirSync(join(releases, "v1.2.2"), { recursive: true });
+    const before = snapshot(pastir);
+    for (const env of [{ PASTIR_FROM_SOURCE: "1" }, { PASTIR_REF: "feature/x" }, { PASTIR_REF: "v1.2.2" }]) {
+      if (env.PASTIR_REF === "v1.2.2") mkdirSync(join(releases, "v1.2.2"), { recursive: true });
       const result = run("pick_install; echo picked", env);
       expect(result.code, result.out).not.toBe(0);
       expect(result.out).toContain("installed here as the release's binary");
-      expect(result.out).toContain("herdr plugin uninstall devswha.ovis");
+      expect(result.out).toContain("herdr plugin uninstall devswha.pastir");
       expect(result.out).not.toContain("picked");
     }
-    expect(snapshot(ovis)).toEqual(before);
+    expect(snapshot(pastir)).toEqual(before);
   });
 
   it("keeps a binary install as it is when the latest release cannot be checked", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     expect(run("install_binary 1.2.3").code).toBe(0);
-    const before = snapshot(ovis);
+    const before = snapshot(pastir);
     // the newest release folder answers no manifest: a failed probe, not a request for source
     mkdirSync(join(releases, "v1.2.9"), { recursive: true });
     const result = run("pick_install; echo picked");
     expect(result.code, result.out).toBe(0);
-    expect(result.out).toContain("the installed Ovis stays as it is, nothing was changed");
+    expect(result.out).toContain("the installed Pastir stays as it is, nothing was changed");
     expect(result.out).not.toContain("picked");
-    expect(snapshot(ovis)).toEqual(before);
+    expect(snapshot(pastir)).toEqual(before);
   });
 
   it("replaces nothing that is not its own: a bin folder someone made stays", () => {
-    const { releases, key, run, ovis } = pc();
+    const { releases, key, run, pastir } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
-    mkdirSync(join(ovis, "bin"), { recursive: true });
-    writeFileSync(join(ovis, "bin", "mine"), "x");
+    mkdirSync(join(pastir, "bin"), { recursive: true });
+    writeFileSync(join(pastir, "bin", "mine"), "x");
     const result = run("install_binary 1.2.3");
     expect(result.code).not.toBe(0);
-    expect(readFileSync(join(ovis, "bin", "mine"), "utf8")).toBe("x");
+    expect(readFileSync(join(pastir, "bin", "mine"), "utf8")).toBe("x");
   });
 });

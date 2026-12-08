@@ -10,11 +10,11 @@ import { memoryAccountStore, memoryLock, newKey, type AccountStore } from "./sto
 
 const SERVICE = "https://account.example";
 const ACCOUNT = "acct_doorbell";
-const ENDPOINT = "https://push.ovis.sh/v1/push/phone";
+const ENDPOINT = "https://push.pastir.invalid/v1/push/phone";
 const KEYS = { p256dh: `B${"A".repeat(86)}`, auth: "A".repeat(22) };
 const PUSH_METHODS = ["checkPermissions", "requestPermissions", "subscribe", "getSubscription", "unsubscribe", "subscribeAccount", "unsubscribeAccount", "takeRing"];
 
-/** The phone app around the page: its OvisPush plugin, with the permission the phone holds and one ring tapped or not. */
+/** The phone app around the page: its PastirPush plugin, with the permission the phone holds and one ring tapped or not. */
 function phoneApp({ permission = "granted", methods = PUSH_METHODS }: { permission?: string; methods?: readonly string[] } = {}) {
   const calls: { method: string; options: Record<string, unknown> | undefined }[] = [];
   let ring = false;
@@ -23,7 +23,7 @@ function phoneApp({ permission = "granted", methods = PUSH_METHODS }: { permissi
     value: {
       isNativePlatform: () => true,
       getPlatform: () => "ios",
-      PluginHeaders: [{ name: "OvisPush", methods: methods.map((name) => ({ name })) }],
+      PluginHeaders: [{ name: "PastirPush", methods: methods.map((name) => ({ name })) }],
       nativePromise: async (_plugin: string, method: string, options?: Record<string, unknown>) => {
         calls.push({ method, options });
         if (method === "checkPermissions" || method === "requestPermissions") return { notifications: permission };

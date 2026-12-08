@@ -405,7 +405,7 @@ export interface WaitResult {
   turn: number;
 }
 
-/** Every hc method Ovis calls, with its params and its result. */
+/** Every hc method Pastir calls, with its params and its result. */
 export interface HcMethods {
   "doc.get": { params: DocGetParams; result: DocGetResult };
   "doc.set": { params: DocSetParams; result: DocSetResult };

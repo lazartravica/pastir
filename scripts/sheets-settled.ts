@@ -18,5 +18,5 @@ export async function sheetsSettled(page: Page): Promise<void> {
  * no further, and the load is dropped.
  */
 export async function sheetEntryLeft(page: Page): Promise<void> {
-  await page.waitForFunction(() => (history.state as Record<string, unknown> | null)?.["ovis:sheet"] === undefined);
+  await page.waitForFunction(() => (history.state as Record<string, unknown> | null)?.["pastir:sheet"] === undefined);
 }

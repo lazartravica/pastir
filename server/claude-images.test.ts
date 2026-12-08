@@ -34,7 +34,7 @@ const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 const picture = { type: "image", source: { type: "base64", media_type: "image/png", data: png.toString("base64") } };
 const line = (entry: unknown) => JSON.stringify(entry) + "\n";
 function fixture(tiny = false) {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-claude-image-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-claude-image-"));
   roots.push(dir);
   const path = join(dir, "session.jsonl");
   const call = line({ type: "assistant", uuid: id(2), parentUuid: id(1), message: { content: [{ type: "tool_use", id: "read", name: "Read" }] } });
@@ -254,7 +254,7 @@ describe("cooperative Claude images", () => {
 });
 
 it("a lookup rejected after an in-place rewrite and growth leaves no stale boundary behind for the next lookup", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-image-stale-boundary-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-image-stale-boundary-"));
   roots.push(dir);
   const path = join(dir, "log.jsonl");
   const uuid = "00000000-0000-4000-8000-000000000001";
@@ -288,7 +288,7 @@ it("a lookup rejected after an in-place rewrite and growth leaves no stale bound
 });
 
 it("never serves a picture read from a rewrite the file undid before an append (ABA)", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-image-aba-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-image-aba-"));
   roots.push(dir);
   const path = join(dir, "session.jsonl");
   const other = Buffer.from(png);
@@ -324,7 +324,7 @@ it("never serves a picture read from a rewrite the file undid before an append (
 });
 
 it("a lookup with a warm boundary rebuilds it when the file is rewritten before that boundary and appended to", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-image-warm-boundary-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-image-warm-boundary-"));
   roots.push(dir);
   const path = join(dir, "log.jsonl");
   const drawn = line({ type: "user", uuid: id(1), message: { content: [picture] } });
@@ -352,7 +352,7 @@ it("a lookup with a warm boundary rebuilds it when the file is rewritten before 
 });
 
 it("a lookup that sees the file rewritten drops the boundary it kept, even when it serves nothing", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-image-dropped-boundary-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-image-dropped-boundary-"));
   roots.push(dir);
   const path = join(dir, "log.jsonl");
   const drawn = line({ type: "user", uuid: id(1), message: { content: [picture] } });
@@ -387,7 +387,7 @@ it("a lookup that sees the file rewritten drops the boundary it kept, even when 
 
 // renames the directory that holds the open transcript, which needs POSIX rename semantics (Windows refuses it)
 it.skipIf(process.platform === "win32")("a filesystem exception revokes a rejected lookup's boundary", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-image-exception-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-image-exception-"));
   roots.push(dir, `${dir}.away`);
   const path = join(dir, "session.jsonl");
   const drawn = line({ type: "user", uuid: id(1), message: { content: [picture] } });
@@ -417,8 +417,8 @@ it.skipIf(process.platform === "win32")("a filesystem exception revokes a reject
 });
 
 it("serves no picture from another transcript that a folder swap holds at the path from the lease's open on", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-image-swap-"));
-  const elsewhere = mkdtempSync(join(tmpdir(), "ovis-image-swap-other-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-image-swap-"));
+  const elsewhere = mkdtempSync(join(tmpdir(), "pastir-image-swap-other-"));
   roots.push(dir, elsewhere);
   const path = join(dir, "session.jsonl");
   const foreign = Buffer.from(png);
@@ -450,7 +450,7 @@ it("serves no picture from another transcript that a folder swap holds at the pa
 });
 
 it("rejects an image when the path's last check sees a same-size rewrite that put the modification time back", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-image-ctime-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-image-ctime-"));
   roots.push(dir);
   const path = join(dir, "session.jsonl");
   const other = Buffer.from(png);
@@ -480,7 +480,7 @@ describe.skipIf(process.platform === "win32")("a transcript reached through a li
   // a Claude store can be reached through a linked directory (one config directory linked into
   // another), or name its transcript by a link: the path is checked by the file it names, as statSync does
   it("serves through a link to the file and through a linked directory", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-claude-image-link-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-claude-image-link-"));
     roots.push(dir);
     const path = join(dir, "store", "session.jsonl");
     mkdirSync(dirname(path));
@@ -520,7 +520,7 @@ describe("finding a picture's record", () => {
   other[40] = other[40]! ^ 1;
   const otherPicture = { ...picture, source: { ...picture.source, data: other.toString("base64") } };
   function transcript(text: string) {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-claude-picture-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-claude-picture-"));
     roots.push(dir);
     const path = join(dir, "session.jsonl");
     writeFileSync(path, text);
@@ -1049,7 +1049,7 @@ describe("the index against the search, on random transcripts", () => {
     const differences: string[] = [];
     let restoreTimes = () => {};
     try { for (let round = 0; round < 200; round += 1) {
-      const dir = mkdtempSync(join(tmpdir(), "ovis-claude-fuzz-"));
+      const dir = mkdtempSync(join(tmpdir(), "pastir-claude-fuzz-"));
       roots.push(dir);
       const path = join(dir, "session.jsonl");
       const state = { fresh: 0, last: null as string | null, answers: [] as string[], unread: false, budget };

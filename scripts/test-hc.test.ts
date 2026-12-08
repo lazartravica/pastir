@@ -5,11 +5,11 @@ import { dirname, join } from "node:path";
 import { coreFolder, corePids, IsolatedCore, isolatedHcEnv, isolationProblem, recordStaleStartForTest, signalChildGroup, stopTestCores, stoppedCleanly } from "./test-hc.ts";
 
 // A stand-in hc that writes down how it was run: no real core is started or stopped.
-const root = mkdtempSync(join(tmpdir(), "ovis-test-hc-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-test-hc-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const record = join(root, "ran");
 const bin = join(root, "hc");
-writeFileSync(bin, `#!/bin/sh\nprintf '%s|%s|%s\\n' "$*" "$HC_SOCKET" "$OVIS_CANARY" >> ${JSON.stringify(record)}\n`);
+writeFileSync(bin, `#!/bin/sh\nprintf '%s|%s|%s\\n' "$*" "$HC_SOCKET" "$PASTIR_CANARY" >> ${JSON.stringify(record)}\n`);
 chmodSync(bin, 0o755);
 const ran = () => (existsSync(record) ? readFileSync(record, "utf8") : "");
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -332,12 +332,12 @@ it.skipIf(!proc)("asks a core's status only while every recorded pid lives and i
 
 it("stops the test's own core, in its environment alone", async () => {
   rmSync(record, { force: true });
-  process.env["OVIS_CANARY"] = "inherited";
+  process.env["PASTIR_CANARY"] = "inherited";
   try {
     const env = withSocket("core");
     await stopTestCores(bin, [{ env, pids: [] }], 200);
     expect(ran()).toBe(`server stop|${env["HC_SOCKET"]}|\n`);
   } finally {
-    delete process.env["OVIS_CANARY"];
+    delete process.env["PASTIR_CANARY"];
   }
 });

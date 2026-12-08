@@ -23,7 +23,7 @@ const closes: (() => void)[] = [];
 afterEach(() => { for (const close of closes.splice(0).reverse()) close(); });
 
 async function upgrade(options: { bound?: boolean; created?: number; established?: boolean } = {}) {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-upgrade-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-upgrade-"));
   closes.push(() => rmSync(stateDir, { recursive: true, force: true }));
   const member = await memberRow(ACCOUNT);
   const token = `pre-upgrade-${member.row.id}`;
@@ -278,8 +278,8 @@ test("install opt-out still lets a local code pair after a Step 2 legacy clock f
   const first = pc.start(offline);
   expect(first.devices.admits(pc.device.publicKey)).toBe(false);
   await first.fixture.app.stop();
-  const prior = process.env["OVIS_ACCOUNT_OPENS_ALL"];
-  process.env["OVIS_ACCOUNT_OPENS_ALL"] = "0";
+  const prior = process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+  process.env["PASTIR_ACCOUNT_OPENS_ALL"] = "0";
   try {
     const { devices } = pc.start(offline, { accountOpensAll: undefined });
     expect(devices.opensAll()).toBe(true);
@@ -290,8 +290,8 @@ test("install opt-out still lets a local code pair after a Step 2 legacy clock f
     expect(paired?.device.label).toBe("Second local phone");
     expect(paired && devices.match(paired.token)?.id).toBe(paired?.device.id);
   } finally {
-    if (prior === undefined) delete process.env["OVIS_ACCOUNT_OPENS_ALL"];
-    else process.env["OVIS_ACCOUNT_OPENS_ALL"] = prior;
+    if (prior === undefined) delete process.env["PASTIR_ACCOUNT_OPENS_ALL"];
+    else process.env["PASTIR_ACCOUNT_OPENS_ALL"] = prior;
   }
 });
 

@@ -40,14 +40,14 @@ test("summarizes an unsorted even sample with a midpoint median and nearest-rank
 
 test("ignores invalid persisted values and recovers from invalid JSON on the next sample", () => {
   const store = storage();
-  store.setItem("ovis:device-timings", JSON.stringify([
+  store.setItem("pastir:device-timings", JSON.stringify([
     { id: "illegal\nbuild", samples: { send: [10] } },
     { id: "alpha", samples: { send: ["20", -1, null, 25] } },
     { id: "beta", samples: null },
   ]));
   expect(deviceTimingReport(store).count).toBe(1);
 
-  store.setItem("ovis:device-timings", "{");
+  store.setItem("pastir:device-timings", "{");
   expect(deviceTimingReport(store).text).toBe("");
   recordDeviceTiming(store, { build: "beta", kind: "first screen", ms: 17 });
 

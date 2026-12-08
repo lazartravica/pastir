@@ -8,13 +8,13 @@
  * dash goes after `-- --`: one more `--` right after the one that ends the options is dropped here.
  * After a single `--` such a word is read as an option, and refused as one (exit 2).
  *
- * Default: a real core (the hc OVIS_TEST_HC_BIN names, run by that absolute path) in a fresh folder
+ * Default: a real core (the hc PASTIR_TEST_HC_BIN names, run by that absolute path) in a fresh folder
  * under TMPDIR, stopped afterwards. `--no-core`: the same environment, no core. `--core-env <file>`:
  * no core started; the command reaches the core the file's HC_SOCKET, HC_SESSION and XDG_* lines
  * name: an absolute socket path that, through every link, the socket's own included, lies under
- * ~/.cache/ovis-tmp/ (a trial's demo core, never someone's own).
+ * ~/.cache/pastir-tmp/ (a trial's demo core, never someone's own).
  *
- * The command gets the caller's environment without any HC_*, XDG_*, OVIS_* or HERDR_WEB_* name,
+ * The command gets the caller's environment without any HC_*, XDG_*, PASTIR_* or HERDR_WEB_* name,
  * then the isolated core's (HC_SOCKET, HC_SESSION, XDG_*), a scratch HOME and HERDR_TEST_SESSION.
  * It does not inherit HERDR_SOCKET and uses scratch plugin folders and closed port 1.
  * It runs as the leader of a process group of its own (`detached: true`: Bun starts it through
@@ -138,10 +138,10 @@ function parse(args: string[]): Options {
   return options;
 }
 
-/** The caller's environment without anything that names a core, a session folder or an Ovis server. */
+/** The caller's environment without anything that names a core, a session folder or an Pastir server. */
 function cleanedEnv(): Record<string, string> {
   return Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] =>
-    entry[1] !== undefined && entry[0] !== "HERDR_SOCKET" && !/^(HC_|XDG_|OVIS_|HERDR_WEB_)/.test(entry[0])));
+    entry[1] !== undefined && entry[0] !== "HERDR_SOCKET" && !/^(HC_|XDG_|PASTIR_|HERDR_WEB_)/.test(entry[0])));
 }
 
 /** HC_SOCKET, HC_SESSION and XDG_* from a `KEY=value` (or `export KEY='value'`) file, refused unless the socket is a trial's. */
@@ -156,9 +156,9 @@ function readCoreEnv(file: string): Record<string, string> {
   const socket = named["HC_SOCKET"];
   if (!home || !socket) throw new Refused(`${file} names no HC_SOCKET`);
   if (!isAbsolute(socket)) throw new Refused(`refused: HC_SOCKET ${socket} is not an absolute path`);
-  // through every link, the socket's own too: a link under ovis-tmp to someone's core is not a trial's socket
+  // through every link, the socket's own too: a link under pastir-tmp to someone's core is not a trial's socket
   const real = realSocket(socket);
-  if (real === null || !real.startsWith(`${realOrNamed(join(home, ".cache", "ovis-tmp"))}/`)) throw new Refused(`refused: ${socket} is not under ${home}/.cache/ovis-tmp/`);
+  if (real === null || !real.startsWith(`${realOrNamed(join(home, ".cache", "pastir-tmp"))}/`)) throw new Refused(`refused: ${socket} is not under ${home}/.cache/pastir-tmp/`);
   if (!named["HC_SESSION"] || named["HC_SESSION"] === "default") throw new Refused(`refused: ${file} names HC_SESSION ${named["HC_SESSION"] ?? "(none)"}`);
   return named;
 }
@@ -182,8 +182,8 @@ async function main(): Promise<number> {
   try {
     options = parse(process.argv.slice(2));
     if (options.mode === "core") {
-      bin = process.env["OVIS_TEST_HC_BIN"] ?? "";
-      if (!bin) throw new Refused("OVIS_TEST_HC_BIN is not set: name the hc to start, e.g. OVIS_TEST_HC_BIN=$HOME/.local/bin/hc");
+      bin = process.env["PASTIR_TEST_HC_BIN"] ?? "";
+      if (!bin) throw new Refused("PASTIR_TEST_HC_BIN is not set: name the hc to start, e.g. PASTIR_TEST_HC_BIN=$HOME/.local/bin/hc");
     }
     if (options.mode === "core-env") coreEnv = readCoreEnv(options.coreEnv!);
   } catch (error) {
@@ -232,7 +232,7 @@ async function main(): Promise<number> {
       const socket = folder.env["HC_SOCKET"]!;
       if (existsSync(socket)) {
         failed = true;
-        const named = process.env["OVIS_TEST_HC_BIN"];
+        const named = process.env["PASTIR_TEST_HC_BIN"];
         console.error(`with-core: the command left a core at ${socket}${named ? "" : " and no hc is named to stop it"}`);
         if (named) {
           const stray = new IsolatedCore(named, folder);

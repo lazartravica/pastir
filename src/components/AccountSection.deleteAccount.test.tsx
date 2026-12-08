@@ -13,7 +13,7 @@ import { AccountSection } from "./AccountSection.tsx";
 // In the desktop app, which signs in by redirect, the same button asks before it deletes, and the service's
 // refusals are said in the person's words. On a PC's own page in a browser, whose sign-in is a device code or the
 // link page, the service refuses any delete (web_sign_in_required): the section says where to delete instead.
-const SERVICE = "https://account.ovis.example";
+const SERVICE = "https://account.pastir.example";
 const ACCOUNT = "acct_one";
 let signsInAs = ACCOUNT;
 let desktop = true;
@@ -61,7 +61,7 @@ describe("deleting the account from Settings", () => {
     Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: page.window.HTMLElement });
     Object.defineProperty(page.window.navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36" });
     const meta = page.window.document.createElement("meta");
-    meta.name = "ovis-pc-account-service";
+    meta.name = "pastir-pc-account-service";
     meta.content = SERVICE;
     page.window.document.head.append(meta);
     // the desktop app's sign-in: the system browser at the provider, back to its loopback server with the code
@@ -73,12 +73,12 @@ describe("deleting the account from Settings", () => {
         return new URL((await fake.fetch(url)).headers.get("location") ?? "").search;
       },
     };
-    Object.defineProperty(page.window, "ovisAccount", { configurable: true, get: () => desktop ? bridge : undefined });
+    Object.defineProperty(page.window, "pastirAccount", { configurable: true, get: () => desktop ? bridge : undefined });
     const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const url = new URL(String(input instanceof Request ? input.url : input), "https://workstation.example.ts.net");
       if (url.origin !== SERVICE) {
         if (url.pathname === "/api/devices") return Response.json({ devices: [] });
-        if (url.pathname === "/api/relay") return Response.json({ phase: "online", relay: "wss://relay.ovis.example", app: "https://app.ovis.example", sessions: 0, blocked: null, error: null });
+        if (url.pathname === "/api/relay") return Response.json({ phase: "online", relay: "wss://relay.pastir.example", app: "https://app.pastir.example", sessions: 0, blocked: null, error: null });
         if (url.pathname === "/api/health") return Response.json({ ok: true, bridge_protocol: 1, auth: { required: false, authenticated: true, via: "loopback", role: "drive" }, security: { pairing_gate: "closed", token_configured: false } });
         if (url.pathname === "/api/account/status") return Response.json({ account: ACCOUNT, unlinked: [], removals: [], adds: [], blocked: [] });
         return Response.json({ error: { code: "not_found", message: "no such route" } }, { status: 404 });
@@ -145,7 +145,7 @@ describe("deleting the account from Settings", () => {
     expect(shown()).not.toContain("for good");
     await press("Delete account");
     expect(fake.deleted(ACCOUNT)).toBe(false);
-    expect(shown()).toContain("This deletes your Ovis account for good: your sign-in methods, your list of PCs and your plan.");
+    expect(shown()).toContain("This deletes your Pastir account for good: your sign-in methods, your list of PCs and your plan.");
     expect(shown()).toContain("Devices stay paired with your PCs until you revoke them on each PC.");
     await press("Cancel");
     expect(buttons()).toContain("Delete account");
@@ -251,7 +251,7 @@ describe("deleting the account from Settings", () => {
     await until(() => buttons().includes("Sign out"));
     expect(shown()).not.toContain("To delete your account");
     await press("Manage account");
-    expect(sheet()).toContain("To delete your account, use the Ovis phone app, the desktop app or app.ovis.sh.");
+    expect(sheet()).toContain("To delete your account, use the Pastir phone app, the desktop app or app.pastir.invalid.");
     expect(document.body.querySelectorAll('button[data-action="delete-account"]')).toHaveLength(0);
     expect(fake.requests).not.toContain("DELETE /v1/account");
   });
@@ -296,7 +296,7 @@ describe("deleting the account from Settings", () => {
     expect(inSheet(button("Delete account"))).toBe(true);
     await press("Delete account");
     expect(inSheet(button("Delete account for good?"))).toBe(true);
-    expect(sheet()).toContain("This deletes your Ovis account for good");
+    expect(sheet()).toContain("This deletes your Pastir account for good");
     await press("Cancel");
     expect(sheet()).not.toContain("for good");
     fake.subscribe(ACCOUNT);

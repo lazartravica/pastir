@@ -63,9 +63,9 @@ jobs:
     with:
       ref: ${{ github.sha }}
   # The server as one compiled binary per platform (scripts/build-server.ts), attached beside the PTY host with the built
-  # client the installers unpack beside it (ovis-dist.tar.gz): ovis-server.json (version, the git trees of server/ and
-  # shared/, SHA-256 and size of each file), ovis-server.SHA256SUMS and the manifest's Ed25519 signature,
-  # ovis-server.json.sig. Bun compiles every platform's binary here; nothing in it runs a secret.
+  # client the installers unpack beside it (pastir-dist.tar.gz): pastir-server.json (version, the git trees of server/ and
+  # shared/, SHA-256 and size of each file), pastir-server.SHA256SUMS and the manifest's Ed25519 signature,
+  # pastir-server.json.sig. Bun compiles every platform's binary here; nothing in it runs a secret.
   server-binary:
     # the Rust PTY hosts go under the signed manifest too: an installer runs no host the manifest does not name
     needs: [preflight, pty-sidecar]
@@ -85,13 +85,13 @@ jobs:
       - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ovis-pty-sidecar
+          name: pastir-pty-sidecar
           path: ${{ runner.temp }}/pty-sidecar
-      - name: Build the server manifest and the separate ACP keeper and Ovis launcher manifests
+      - name: Build the server manifest and the separate ACP keeper and Pastir launcher manifests
         run: |
           bun run build
           bun scripts/build-server.ts release "$RUNNER_TEMP/server-binary"
-          for file in ovis-{pty-sidecar,acp-keeper,launcher}-{linux-x64,linux-arm64,darwin-universal} ovis-launcher-windows-x64.exe; do
+          for file in pastir-{pty-sidecar,acp-keeper,launcher}-{linux-x64,linux-arm64,darwin-universal} pastir-launcher-windows-x64.exe; do
             cp "$RUNNER_TEMP/pty-sidecar/$file" "$RUNNER_TEMP/server-binary/$file"
           done
           bun scripts/build-server.ts manifest "$RUNNER_TEMP/server-binary"
@@ -99,24 +99,24 @@ jobs:
       - name: The Linux x64 binary runs
         run: |
           set +e
-          "$RUNNER_TEMP/server-binary/ovis-server-linux-x64" nosuch 2> "$RUNNER_TEMP/entry.txt"
+          "$RUNNER_TEMP/server-binary/pastir-server-linux-x64" nosuch 2> "$RUNNER_TEMP/entry.txt"
           code=$?
           set -e
           test "$code" = 2 && grep -q serve "$RUNNER_TEMP/entry.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ovis-server-unsigned
+          name: pastir-server-unsigned
           path: ${{ runner.temp }}/server-binary/*
           if-no-files-found: error
   # The signing key reaches this job alone, on GitHub's runner. Beside it run only Bun, installed by the SHA-pinned
   # oven-sh/setup-bun, and scripts/build-server.ts with the scripts/server-manifest.ts it imports (Node's built-ins):
-  # none of the repository's dependencies is installed. The key is the secret OVIS_SERVER_SIGNING_KEY of the environment
+  # none of the repository's dependencies is installed. The key is the secret PASTIR_SERVER_SIGNING_KEY of the environment
   # release-signing, which only main may use (docs/development.md, "The server binary's signing key"); no other job
   # names that environment, and a job that deploys (production) never sees the key. Without the environment or its
   # secret this job fails, and publish, which needs it, never runs: nothing is published unsigned. sign refuses a key
   # whose public half is not RELEASE_PUBLIC_KEY (scripts/server-manifest.ts), the one key every installer trusts, so a
   # key put into the secret by mistake fails the release too. In a fork the job is skipped, and so is publish: 1374928133
-  # is this repository's id, which a rename or a transfer (devswha/ovis to ovis-sh/ovis) keeps and a fork does not have.
+  # is this repository's id, which a rename or a transfer (devswha/pastir to lazartravica/pastir) keeps and a fork does not have.
   server-binary-sign:
     needs: server-binary
     if: github.repository_id == '1374928133' && github.ref == 'refs/heads/main'
@@ -135,22 +135,22 @@ jobs:
           no-cache: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ovis-server-unsigned
+          name: pastir-server-unsigned
           path: ${{ runner.temp }}/server-binary
       - name: Sign the manifest
         env:
-          OVIS_SERVER_SIGNING_KEY: ${{ secrets.OVIS_SERVER_SIGNING_KEY }}
+          PASTIR_SERVER_SIGNING_KEY: ${{ secrets.PASTIR_SERVER_SIGNING_KEY }}
           RELEASE_VERSION: ${{ inputs.version }}
         run: |
-          if [ -z "$OVIS_SERVER_SIGNING_KEY" ]; then
-            echo "::error title=Server binary not signed::The environment release-signing has no secret OVIS_SERVER_SIGNING_KEY, so ovis-server.json cannot be signed and this release is not published. Add it (docs/development.md, \"The server binary's signing key\") and run the release again." >&2
+          if [ -z "$PASTIR_SERVER_SIGNING_KEY" ]; then
+            echo "::error title=Server binary not signed::The environment release-signing has no secret PASTIR_SERVER_SIGNING_KEY, so pastir-server.json cannot be signed and this release is not published. Add it (docs/development.md, \"The server binary's signing key\") and run the release again." >&2
             exit 1
           fi
           bun scripts/build-server.ts sign "$RUNNER_TEMP/server-binary"
           bun scripts/build-server.ts verify "$RUNNER_TEMP/server-binary" --expect-version "$RELEASE_VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ovis-server
+          name: pastir-server
           path: ${{ runner.temp }}/server-binary/*
           if-no-files-found: error
   # signs each binary's and the manifest's build provenance, as pty-sidecar.yml's attest job does
@@ -165,17 +165,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ovis-server
+          name: pastir-server
           path: server-binary
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            server-binary/ovis-server-*
-            server-binary/ovis-dist.tar.gz
-            server-binary/ovis-server.json
-            server-binary/ovis-acp-keeper-server.json
-            server-binary/ovis-launcher-server.json
-            server-binary/ovis-server.SHA256SUMS
+            server-binary/pastir-server-*
+            server-binary/pastir-dist.tar.gz
+            server-binary/pastir-server.json
+            server-binary/pastir-acp-keeper-server.json
+            server-binary/pastir-launcher-server.json
+            server-binary/pastir-server.SHA256SUMS
   publish:
     needs: [validate, pty-sidecar, server-binary-sign, server-binary-attest]
     # a write token: GitHub-hosted whatever the runner variables say (scripts/privileged-jobs-workflow.test.ts)
@@ -201,11 +201,11 @@ jobs:
           cache: none
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ovis-pty-sidecar
+          name: pastir-pty-sidecar
           path: ${{ runner.temp }}/pty-sidecar
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ovis-server
+          name: pastir-server
           path: ${{ runner.temp }}/server-binary
       # The checkout keeps no Git credential: the repository is public, so the fetch below reads it
       # anonymously, and gh authenticates with GH_TOKEN alone.
@@ -223,19 +223,19 @@ jobs:
             exit 1
           fi
           # shellcheck disable=SC2016 # JavaScript, not shell
-          test "$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).version)' "$RUNNER_TEMP/pty-sidecar/ovis-pty-sidecar.json")" = "$RELEASE_VERSION"
+          test "$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).version)' "$RUNNER_TEMP/pty-sidecar/pastir-pty-sidecar.json")" = "$RELEASE_VERSION"
           # the server's files by name, and only once they verify for this version against the committed key (not one the
           # sign job reports about itself): a file anything else left in the folder is refused, never attached
-          server_files=(ovis-server-linux-x64 ovis-server-linux-arm64 ovis-server-darwin-arm64 ovis-server-darwin-x64 ovis-server-windows-x64.exe ovis-dist.tar.gz ovis-server.json ovis-server.json.sig ovis-server.SHA256SUMS ovis-acp-keeper-server.json ovis-acp-keeper-server.json.sig ovis-launcher-server.json ovis-launcher-server.json.sig)
+          server_files=(pastir-server-linux-x64 pastir-server-linux-arm64 pastir-server-darwin-arm64 pastir-server-darwin-x64 pastir-server-windows-x64.exe pastir-dist.tar.gz pastir-server.json pastir-server.json.sig pastir-server.SHA256SUMS pastir-acp-keeper-server.json pastir-acp-keeper-server.json.sig pastir-launcher-server.json pastir-launcher-server.json.sig)
           bun scripts/build-server.ts verify "$RUNNER_TEMP/server-binary" --expect-version "$RELEASE_VERSION"
-          bun scripts/build-server.ts keeper-manifest "$RUNNER_TEMP/pty-sidecar" "$RUNNER_TEMP/server-binary/ovis-server.json" "$RELEASE_VERSION" | cmp - "$RUNNER_TEMP/server-binary/ovis-acp-keeper-server.json"
-          bun scripts/build-server.ts launcher-manifest "$RUNNER_TEMP/pty-sidecar" "$RUNNER_TEMP/server-binary/ovis-server.json" "$RELEASE_VERSION" | cmp - "$RUNNER_TEMP/server-binary/ovis-launcher-server.json"
+          bun scripts/build-server.ts keeper-manifest "$RUNNER_TEMP/pty-sidecar" "$RUNNER_TEMP/server-binary/pastir-server.json" "$RELEASE_VERSION" | cmp - "$RUNNER_TEMP/server-binary/pastir-acp-keeper-server.json"
+          bun scripts/build-server.ts launcher-manifest "$RUNNER_TEMP/pty-sidecar" "$RUNNER_TEMP/server-binary/pastir-server.json" "$RELEASE_VERSION" | cmp - "$RUNNER_TEMP/server-binary/pastir-launcher-server.json"
           # attach only the native binaries whose exact bytes the signed manifest covers
-          for file in ovis-{pty-sidecar,acp-keeper,launcher}-{linux-x64,linux-arm64,darwin-universal} ovis-launcher-windows-x64.exe; do
+          for file in pastir-{pty-sidecar,acp-keeper,launcher}-{linux-x64,linux-arm64,darwin-universal} pastir-launcher-windows-x64.exe; do
             cmp "$RUNNER_TEMP/pty-sidecar/$file" "$RUNNER_TEMP/server-binary/$file"
           done
-          gh release create "v$RELEASE_VERSION" "$RUNNER_TEMP"/pty-sidecar/* "${server_files[@]/#/$RUNNER_TEMP/server-binary/}" --target "$GITHUB_SHA" --title "Ovis v$RELEASE_VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --latest=false
-  # The hosted shell (https://app.ovis.sh/) is built from the release tag and nothing else. shell-build
+          gh release create "v$RELEASE_VERSION" "$RUNNER_TEMP"/pty-sidecar/* "${server_files[@]/#/$RUNNER_TEMP/server-binary/}" --target "$GITHUB_SHA" --title "Pastir v$RELEASE_VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --latest=false
+  # The hosted shell (https://app.pastir.invalid/) is built from the release tag and nothing else. shell-build
   # builds and packs it without any secret; shell-deploy waits for the `production` environment's
   # reviewer and runs no repository code: it checks the tarball against shell-build's SHA-256 and runs
   # the wrangler pinned by .github/deploy-tools/bun.lock. It passes with a notice while the Cloudflare
@@ -301,7 +301,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: production
-      url: https://app.ovis.sh/
+      url: https://app.pastir.invalid/
     permissions:
       contents: read
     steps:
@@ -366,7 +366,7 @@ jobs:
             has="HAS_$name"; [ "${!has}" = true ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
-            echo "::notice title=Hosted shell not deployed::$RELEASE_TAG did not update https://app.ovis.sh/: these secrets are not set in the production environment:$missing. Set them (docs/development.md#releasing), then deploy the attached dist-shell.tar.gz or run a new release."
+            echo "::notice title=Hosted shell not deployed::$RELEASE_TAG did not update https://app.pastir.invalid/: these secrets are not set in the production environment:$missing. Set them (docs/development.md#releasing), then deploy the attached dist-shell.tar.gz or run a new release."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -377,11 +377,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: deploy-tools/node_modules/.bin/wrangler pages deploy dist-shell --project-name ovis-app --branch main --no-bundle
-      - name: Verify app.ovis.sh serves this revision
+        run: deploy-tools/node_modules/.bin/wrangler pages deploy dist-shell --project-name pastir-app --branch main --no-bundle
+      - name: Verify app.pastir.invalid serves this revision
         if: steps.cloudflare.outputs.ready == 'true'
         env:
-          SHELL_BUILD_URL: https://app.ovis.sh/build.json
+          SHELL_BUILD_URL: https://app.pastir.invalid/build.json
           EXPECTED_REVISION: ${{ github.sha }}
         run: |
           # a redirect or an error page is not the shell: only a 2xx whose build.json names this commit passes
@@ -391,7 +391,7 @@ jobs:
             # shellcheck disable=SC2016 # JavaScript, not shell
             revision=$(bun -e 'const body = JSON.parse(await Bun.file(process.argv[1]).text()); if (typeof body?.revision === "string") console.log(body.revision)' "$RUNNER_TEMP/build.json" 2>/dev/null) || revision=""
             if [[ "$code" =~ ^2[0-9][0-9]$ ]] && [ "$revision" = "$EXPECTED_REVISION" ]; then
-              echo "app.ovis.sh serves $EXPECTED_REVISION"
+              echo "app.pastir.invalid serves $EXPECTED_REVISION"
               exit 0
             fi
             echo "attempt $attempt: HTTP $code, not revision $EXPECTED_REVISION yet" >&2

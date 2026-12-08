@@ -16,14 +16,14 @@ import { attachableIdentity, sidecarAvailable } from "./pty/sidecar.ts";
  * `port` is on 127.0.0.1, the only address the app's SSH tunnel goes to (`loopbackRelay`).
  */
 /**
- * `recover_socket`: the owner-only recovery socket of a PC's own Ovis (server/account/recovery.ts), named only by an
+ * `recover_socket`: the owner-only recovery socket of a PC's own Pastir (server/account/recovery.ts), named only by an
  * independent server: another PC of its user reaches it over SSH to add it to an account (docs/account.md, "Adding a PC
  * over SSH"). Older servers and bridges this app started name none.
  */
 export interface BridgeDescriptor { managed_remote?: boolean; port: number; token: string; pid: number; generation?: string; birth?: ProcessBirth; socket_path: string; bridge_protocol: number; bundle_version: string; recover_socket?: string }
 /**
- * The bridges' folder. On Windows, Ovis's state migration leaves a junction at the legacy folder (to
- * `.config\\ovis`), and a process an SSH session started may not traverse it ("untrusted mount point"):
+ * The bridges' folder. On Windows, Pastir's state migration leaves a junction at the legacy folder (to
+ * `.config\\pastir`), and a process an SSH session started may not traverse it ("untrusted mount point"):
  * the junction's target is used, read without going through it (#3633).
  */
 export function bridgeRegistry(): string {
@@ -48,7 +48,7 @@ export async function bridgeIdentity(sidecar = sidecarAvailable()): Promise<Brid
     throw error;
   }
   const info = attachableIdentity(await ping(), sidecar);
-  return { pid: process.pid, managed_remote: process.env["OVIS_REMOTE"] === "1", bridge_protocol: BRIDGE_PROTOCOL, bundle_version: REMOTE_BUNDLE_VERSION, socket_path: socket, socket_id: `${stat.dev}:${stat.ino}`, herdr: info };
+  return { pid: process.pid, managed_remote: process.env["PASTIR_REMOTE"] === "1", bridge_protocol: BRIDGE_PROTOCOL, bundle_version: REMOTE_BUNDLE_VERSION, socket_path: socket, socket_id: `${stat.dev}:${stat.ino}`, herdr: info };
 }
 /**
  * Whether the bridge a descriptor names still runs: a PID now held by a process of another birth
@@ -94,7 +94,7 @@ export function registerBridge(port: number, token = randomBytes(32).toString("h
       const now = readDescriptor(path);
       if (now?.id !== seen?.id || now?.text !== seen?.text || liveIn(now)) return false;
       const tmp = `${path}.${process.pid}.tmp`;
-      const managed = process.env["OVIS_REMOTE"] === "1";
+      const managed = process.env["PASTIR_REMOTE"] === "1";
       writeFileSync(tmp, JSON.stringify({ managed_remote: managed, port, token, pid: process.pid, generation: record.generation, ...(record.birth ? { birth: record.birth } : {}), socket_path: socketPath(), bridge_protocol: BRIDGE_PROTOCOL, bundle_version: REMOTE_BUNDLE_VERSION, ...(!managed && options.recoverSocket ? { recover_socket: options.recoverSocket } : {}) } satisfies BridgeDescriptor), { mode: 0o600 });
       chmodSync(tmp, 0o600);
       renameSync(tmp, path);
@@ -173,7 +173,7 @@ function endAfterQueue(socket: Socket<Relayed> | undefined): void {
 }
 
 /**
- * A port on 127.0.0.1 that passes each connection on to `target:port` (#1960), `target` an IP address (`relayTarget`). An Ovis whose HOST
+ * A port on 127.0.0.1 that passes each connection on to `target:port` (#1960), `target` an IP address (`relayTarget`). An Pastir whose HOST
  * is another address does not answer on the PC's loopback, where the app's SSH tunnel always goes:
  * it registers this port as its bridge instead. The tunnel then never reaches past the PC's loopback,
  * whatever a descriptor says, and a request through it still arrives from that address, not loopback.

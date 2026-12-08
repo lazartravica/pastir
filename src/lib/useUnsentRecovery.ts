@@ -23,7 +23,7 @@ export function useUnsentRecovery({ selectedMachineId, selectedPaneId, setView, 
   const recover = useCallback((text: string, agentOnly = false): boolean => {
     if (unsentFor === null) return false;
     const { machineId, pane } = unsentFor;
-    const key = `ovis:composer-draft:${paneStorageId(machineId, pane.pane_id)}`;
+    const key = `pastir:composer-draft:${paneStorageId(machineId, pane.pane_id)}`;
     if (agentOnly || holdsQuoteLine(text)) composerDrafts.markAgentOnly(key);
     // after the draft, or into an empty one; one of blank lines alone is replaced
     const current = composerDrafts.read(key).text;

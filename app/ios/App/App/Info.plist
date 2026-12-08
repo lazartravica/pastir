@@ -2,16 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>OvisAppOrigin</key>
-	<string>$(OVIS_APP_ORIGIN)</string>
-	<key>OvisAppHome</key>
-	<string>$(OVIS_APP_HOME)</string>
-	<key>OvisAppShell</key>
-	<string>$(OVIS_APP_SHELL)</string>
-	<key>OvisPushRelay</key>
-	<string>$(OVIS_PUSH_RELAY)</string>
-	<key>OvisPushKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)sh.ovis.app.push</string>
+	<key>PastirAppOrigin</key>
+	<string>$(PASTIR_APP_ORIGIN)</string>
+	<key>PastirAppHome</key>
+	<string>$(PASTIR_APP_HOME)</string>
+	<key>PastirAppShell</key>
+	<string>$(PASTIR_APP_SHELL)</string>
+	<key>PastirPushRelay</key>
+	<string>$(PASTIR_PUSH_RELAY)</string>
+	<key>PastirPushKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)sh.pastir.app.push</string>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -22,7 +22,7 @@
 		<string>ko</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-        <string>Ovis</string>
+        <string>Pastir</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -84,7 +84,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Scan the QR code your PC shows under Settings → Devices and PCs → Add a connection.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Connect straight to your PC when it is on the same network, instead of through the Ovis relay.</string>
+	<string>Connect straight to your PC when it is on the same network, instead of through the Pastir relay.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Dictate messages and commands to your agents with voice input.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

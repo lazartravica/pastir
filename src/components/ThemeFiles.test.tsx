@@ -86,8 +86,8 @@ describe("ThemeFiles", () => {
 
     await page.render(unmountProvider ? null : createElement(SettingsProvider, null, null));
 
-    const beforeSettings = page.window.localStorage.getItem("ovis:settings");
-    const beforeThemes = page.window.localStorage.getItem("ovis:themes");
+    const beforeSettings = page.window.localStorage.getItem("pastir:settings");
+    const beforeThemes = page.window.localStorage.getItem("pastir:themes");
 
     await act(async () => {
       text.resolve(VALID_THEME_JSON);
@@ -95,8 +95,8 @@ describe("ThemeFiles", () => {
     });
 
     expect(loadSettings().customThemes.themes).toEqual([]);
-    expect(page.window.localStorage.getItem("ovis:settings")).toBe(beforeSettings);
-    expect(page.window.localStorage.getItem("ovis:themes")).toBe(beforeThemes);
+    expect(page.window.localStorage.getItem("pastir:settings")).toBe(beforeSettings);
+    expect(page.window.localStorage.getItem("pastir:themes")).toBe(beforeThemes);
     expect(imported).toEqual([]);
   });
 

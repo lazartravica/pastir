@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import { browserKeptMark, hasKeptMark } from "./keptStorage.ts";
 
-describe("the browser's mark that it held Ovis", () => {
+describe("the browser's mark that it held Pastir", () => {
   const saved = new Map<string, PropertyDescriptor | undefined>();
   let jar = "";
   let asks = 0;
@@ -20,7 +20,7 @@ describe("the browser's mark that it held Ovis", () => {
     // the host's answer sets the mark when it arrives, and only then
     Object.defineProperty(globalThis, "fetch", { configurable: true, writable: true, value: () => {
       fetched++;
-      return new Promise((resolve) => { answer = () => { jar = "ovis-kept=1"; resolve(new Response("1\n")); }; });
+      return new Promise((resolve) => { answer = () => { jar = "pastir-kept=1"; resolve(new Response("1\n")); }; });
     } });
   });
   afterEach(() => {

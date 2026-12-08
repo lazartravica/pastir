@@ -40,11 +40,11 @@ export async function runSupervisor(root = ROOT) {
   const stateDir = updateStateDir(root, port, appStateDir);
   mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   // An update's supervisor that the TypeScript launcher of a checkout from before the Rust launcher started (this
-  // version's own managed.ts says OVIS_TS_LAUNCHER): that checkout's start and stop are its version's until herdr
+  // version's own managed.ts says PASTIR_TS_LAUNCHER): that checkout's start and stop are its version's until herdr
   // moves it, so this release's Rust launcher takes over here (scripts/plugin.ts launcherHandover) and this chain exits.
-  const ownLauncher = process.env["OVIS_TS_LAUNCHER"] === "1";
-  delete process.env["OVIS_TS_LAUNCHER"];
-  if (typeof process.send === "function" && process.env["OVIS_LAUNCHER"] === "1" && !ownLauncher && legacyStateDir === null && resolve(ROOT) !== root) {
+  const ownLauncher = process.env["PASTIR_TS_LAUNCHER"] === "1";
+  delete process.env["PASTIR_TS_LAUNCHER"];
+  if (typeof process.send === "function" && process.env["PASTIR_LAUNCHER"] === "1" && !ownLauncher && legacyStateDir === null && resolve(ROOT) !== root) {
     const handover = Bun.spawn([...entryCommand("plugin"), "launcher-handover", String(process.ppid)], {
       cwd: root, windowsHide: true, stdin: "ignore", stdout: "inherit", stderr: "inherit",
     });
@@ -88,7 +88,7 @@ export async function runSupervisor(root = ROOT) {
   async function launch(release: Release | null) {
     if (stopping) throw new Error("Server is stopping");
     const bootId = crypto.randomUUID();
-    const settings = { OVIS_MANAGED: "1", OVIS_RUNTIME_SWITCH: "1", OVIS_BOOT_ID: bootId, OVIS_STATE_DIR: appStateDir, OVIS_REVISION: release?.revision ?? "" };
+    const settings = { PASTIR_MANAGED: "1", PASTIR_RUNTIME_SWITCH: "1", PASTIR_BOOT_ID: bootId, PASTIR_STATE_DIR: appStateDir, PASTIR_REVISION: release?.revision ?? "" };
     const candidate = Bun.spawn(COMPILED ? entryCommand("serve") : [process.execPath, ENTRIES.serve], {
       cwd: release?.directory ?? root, windowsHide: true, stdin: "ignore", stdout: "inherit", stderr: "inherit",
       // a launcher from before the rename runs from a checkout from before it, where a release that
@@ -162,7 +162,7 @@ export async function runSupervisor(root = ROOT) {
   }
   function restartForRuntime(id: string) {
     return exclusive(async () => {
-      if (stopping) { console.error("Not switching the runtime: Ovis is stopping."); return; }
+      if (stopping) { console.error("Not switching the runtime: Pastir is stopping."); return; }
       switching = true;
       try {
         await stopChild();
@@ -181,13 +181,13 @@ export async function runSupervisor(root = ROOT) {
   }
   const pluginRoot = process.env["HERDR_PLUGIN_ROOT"];
   const launched = typeof process.send === "function";
-  const updater = new Updater({ root, stateDir, autoUpdate: process.env["OVIS_AUTO_UPDATE"] === "1", publish,
+  const updater = new Updater({ root, stateDir, autoUpdate: process.env["PASTIR_AUTO_UPDATE"] === "1", publish,
     channel: () => updateChannel(process.env, appStateDir),
     pluginCheckout: pluginRoot !== undefined && resolve(pluginRoot) === root,
-    // the herdr plugin's launcher runs this compiled server from its checkout's .ovis/server: herdr updates it
-    pluginBinary: pluginBinaryOf(process.env["OVIS_PLUGIN_CHECKOUT"], COMPILED),
+    // the herdr plugin's launcher runs this compiled server from its checkout's .pastir/server: herdr updates it
+    pluginBinary: pluginBinaryOf(process.env["PASTIR_PLUGIN_CHECKOUT"], COMPILED),
     installedBinary: installedBinaryAt(root, COMPILED),
-    notice: process.env["OVIS_SUPERVISOR_FALLBACK"]
+    notice: process.env["PASTIR_SUPERVISOR_FALLBACK"]
       ? "The updated supervisor failed to start, so the previous one is running this version. The next update tries again."
       : undefined,
     async afterInstall() {
@@ -252,4 +252,4 @@ export async function runSupervisor(root = ROOT) {
   }
 }
 
-if (import.meta.main) await runSupervisor(process.env["OVIS_SOURCE_ROOT"] || ROOT);
+if (import.meta.main) await runSupervisor(process.env["PASTIR_SOURCE_ROOT"] || ROOT);

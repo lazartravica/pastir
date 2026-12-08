@@ -63,8 +63,8 @@ await withDemoBrowser({ tempPrefix: "herdr-agent-skill-menu-demo-", beforeTransp
     const context = await appContext(browser, { viewport: { width, height: touch ? 844 : 800 }, hasTouch: touch, isMobile: touch, colorScheme: scheme });
     try {
       await context.addInitScript((patched) => {
-        if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: patched.scheme }));
-        if (patched.enterSends && localStorage.getItem("ovis:enter-sends") === null) localStorage.setItem("ovis:enter-sends", "true");
+        if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", theme: patched.scheme }));
+        if (patched.enterSends && localStorage.getItem("pastir:enter-sends") === null) localStorage.setItem("pastir:enter-sends", "true");
         const sentSubmits: string[] = [];
         Object.assign(window, { skillCase: patched, sentSubmits });
         let current = window.WebSocket;

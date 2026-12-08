@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { launcherPaths } from "./launcher-bin.ts";
 
-// The Rust launcher (crates/ovis-launcher) as it runs: OVIS_LAUNCHER_BIN (CI's build), else a local cargo build.
-const LAUNCHER = process.env["OVIS_LAUNCHER_BIN"] || (existsSync(launcherPaths().build) ? launcherPaths().build : null);
+// The Rust launcher (crates/pastir-launcher) as it runs: PASTIR_LAUNCHER_BIN (CI's build), else a local cargo build.
+const LAUNCHER = process.env["PASTIR_LAUNCHER_BIN"] || (existsSync(launcherPaths().build) ? launcherPaths().build : null);
 const LIMIT_MS = 20_000;
 const REVISION = "a".repeat(40);
 
@@ -18,8 +18,8 @@ type Seen = { what: string; boot?: string; pid?: number; cwd?: string; notice?: 
 const SERVER = `
 import ${JSON.stringify(join(import.meta.dir, "launcher-channel.ts"))};
 import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
-const boot = process.env.OVIS_BOOT_ID;
-const say = (what) => appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ what, boot, pid: process.pid, cwd: process.cwd(), notice: process.env.OVIS_UPDATE_NOTICE ?? null, rollback: process.env.OVIS_ROLLBACK_RELEASE ?? null }) + "\\n");
+const boot = process.env.PASTIR_BOOT_ID;
+const say = (what) => appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ what, boot, pid: process.pid, cwd: process.cwd(), notice: process.env.PASTIR_UPDATE_NOTICE ?? null, rollback: process.env.PASTIR_ROLLBACK_RELEASE ?? null }) + "\\n");
 if (existsSync("fail-once") || existsSync("fail-always")) {
   rmSync("fail-once", { force: true });
   say("start-failed");
@@ -112,7 +112,7 @@ function binaryRelease(home: string, name: string): string {
 
 async function launch({ saved, env: extra = {}, binary }: { saved?: (state: string) => string; env?: Record<string, string>; binary?: boolean } = {}): Promise<Run> {
   // the real path: a server reports its folder as the OS does (macOS's /var is /private/var)
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "ovis-launcher-")));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "pastir-launcher-")));
   const state = join(dir, "state");
   const source = join(dir, "source");
   mkdirSync(state, { recursive: true });
@@ -131,7 +131,7 @@ async function launch({ saved, env: extra = {}, binary }: { saved?: (state: stri
   const first = binary ? join(home, "releases", "a") : release ?? source;
   const plan = {
     lock: join(state, "launcher.lock"), state_dir: state, probe: `127.0.0.1:${port}`,
-    herdr: process.platform === "win32" ? "\\\\.\\pipe\\ovis-launcher-test-none" : join(dir, "no-herdr.sock"),
+    herdr: process.platform === "win32" ? "\\\\.\\pipe\\pastir-launcher-test-none" : join(dir, "no-herdr.sock"),
     argv: [process.execPath, join(dir, "server.ts")], env: { TEST_EVENTS: events, TEST_CURRENT: join(state, "current.json"), PORT: String(port) },
     release: { directory: first, revision: release ? REVISION : "" }, source: { directory: binary ? first : source, revision: "" },
     ...(binary ? { binary: { link: join(home, "bin"), releases: join(home, "releases"), name: "bun" } } : {}),
@@ -166,11 +166,11 @@ afterEach(async () => {
   }
 }, LIMIT_MS * 3);
 
-describe.skipIf(LAUNCHER === null)("ovis-launcher", () => {
+describe.skipIf(LAUNCHER === null)("pastir-launcher", () => {
   it("answers its identity probe as the installers check it", () => {
     const probe = Bun.spawnSync([LAUNCHER!], { stdin: "ignore", stdout: "ignore", stderr: "pipe" });
     expect(probe.exitCode).toBe(2);
-    expect(probe.stderr.toString()).toStartWith("Usage: ovis-launcher ");
+    expect(probe.stderr.toString()).toStartWith("Usage: pastir-launcher ");
   });
 
   it.skipIf(process.platform === "win32")("starts the server, accepts it once it answers, and stops it on SIGTERM", async () => {
@@ -208,7 +208,7 @@ describe.skipIf(LAUNCHER === null)("ovis-launcher", () => {
   it("still hears its server after a quiet spell longer than the hello's read timeout", async () => {
     const run = await launch();
     const first = await accepted(run);
-    // the launcher gives a server 5 s to say hello on its channel (crates/ovis-launcher HELLO_WITHIN): quiet past that,
+    // the launcher gives a server 5 s to say hello on its channel (crates/pastir-launcher HELLO_WITHIN): quiet past that,
     // the launcher must neither stop nor drop the channel, as it did on Windows before a runtime switch got lost
     expect(await Promise.race([run.launcher.exited.then(() => "exited"), Bun.sleep(6_500).then(() => "quiet")])).toBe("quiet");
     await send(run, { type: "runtime-restart", id: "known" });

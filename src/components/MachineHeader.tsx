@@ -14,7 +14,7 @@ import { logoutWarningText, MachineLogoutMark, machineLogoutWarning } from "./Ma
  */
 export function collapsedKey(machineId: string, page: { relayShell: boolean; pathname: string } = { relayShell: shellMode() === "relay", pathname: window.location.pathname }): string {
   const server = page.relayShell ? serverIdOfPath(page.pathname) : null;
-  return server === null ? `ovis:pc-collapsed:${machineId}` : `ovis:pc-collapsed:${server}:${machineId}`;
+  return server === null ? `pastir:pc-collapsed:${machineId}` : `pastir:pc-collapsed:${server}:${machineId}`;
 }
 
 const noSubscription = (): (() => void) => () => {};

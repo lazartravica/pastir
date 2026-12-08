@@ -979,14 +979,14 @@ describe("sidebar finish acknowledgement through React effects", () => {
   });
 
   it("removes old-format records and caps keys oldest first, never by a roster", () => {
-    page.window.localStorage.setItem("ovis:seen:local", '{"a":5}');
-    page.window.localStorage.setItem("ovis:settings", "{}");
+    page.window.localStorage.setItem("pastir:seen:local", '{"a":5}');
+    page.window.localStorage.setItem("pastir:settings", "{}");
     for (let i = 0; i <= SEEN_LIMIT; i++) page.window.localStorage.setItem(seenKey("local", "server-a", `p${i}`), JSON.stringify({ id: 1, at: i }));
     loadSeen("local", "server-a");
-    expect(page.window.localStorage.getItem("ovis:seen:local") !== null).toBe(false);
+    expect(page.window.localStorage.getItem("pastir:seen:local") !== null).toBe(false);
     expect(page.window.localStorage.getItem(seenKey("local", "server-a", "p0")) !== null).toBe(false);
     expect(page.window.localStorage.getItem(seenKey("local", "server-a", `p${SEEN_LIMIT}`)) !== null).toBe(true);
-    expect(page.window.localStorage.getItem("ovis:settings")).toBe("{}");
+    expect(page.window.localStorage.getItem("pastir:settings")).toBe("{}");
   });
 
   it("keeps SidebarActivity referentially stable when machines updates do not change seqs, epochs, or seen finishes", async () => {

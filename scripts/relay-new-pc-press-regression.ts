@@ -2,9 +2,9 @@ import { visitPcList } from "./relay-qa-list.ts";
 /**
  * A device's press on the join sheet of a PC new in its account (added in one press, inside `new_until`), in a real
  * browser at a phone's width (390, touch) and a PC's (1440). The hosted shell is dist-shell/, served as Cloudflare Pages
- * serves it and routed in for https://app.ovis.sh; the PC is a real one (createServer) behind a local Bun relay, which
+ * serves it and routed in for https://app.pastir.invalid; the PC is a real one (createServer) behind a local Bun relay, which
  * the page's relay sockets are bridged to; the account service is the in-memory fake (shared/account-service-fake.ts),
- * routed in for https://account.ovis.sh. Nothing leaves this machine.
+ * routed in for https://account.pastir.invalid. Nothing leaves this machine.
  *
  * A signed-in device's press opens the PC through the account without requesting approval.
  * Each from the PC's own address, from its row on My PCs, and from a launch, which puts up the sheet and sends nothing
@@ -31,8 +31,8 @@ import { servePagesSite } from "./pages-static.ts";
 import { relayBrowserSocket } from "./relay-browser-bridge.ts";
 import { closeMarked, whileOpen } from "./relay-qa-teardown.ts";
 
-const APP = "https://app.ovis.sh";
-const ACCOUNT_SERVICE = "https://account.ovis.sh";
+const APP = "https://app.pastir.invalid";
+const ACCOUNT_SERVICE = "https://account.pastir.invalid";
 const RELAY = "wss://relay.test";
 const PHONE = { width: 390, height: 844 } as const;
 const DESK = { width: 1440, height: 900 } as const;
@@ -51,12 +51,12 @@ cleanup.push(() => relay.stop());
 const relayUrl = (url: string): string => { const target = new URL(url); return `ws://127.0.0.1:${relay.port}${target.pathname}${target.search}`; };
 
 /**
- * A PC of `account` of its own: its relay on, then added to that account in one press, as `ovis add` and the Mac app's
+ * A PC of `account` of its own: its relay on, then added to that account in one press, as `pastir add` and the Mac app's
  * add over SSH end. One a device, so no join or row of another device is in its way (a PC asks the account service about
  * a join at most once in 10 seconds).
  */
 async function newPc(account: string) {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-relay-new-pc-press-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-relay-new-pc-press-"));
   const synced = deferred<void>();
   const relayService = new RelayService({ stateDir: dir, relay: RELAY, connect: (url) => {
     const socket = new WebSocket(relayUrl(url));
@@ -112,14 +112,14 @@ async function device(browser: Browser, site: string, size: Size, way: Way): Pro
   const mobile = size.width < 600;
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: mobile ? 3 : 1, isMobile: mobile, hasTouch: mobile, serviceWorkers: "block", locale: "en-US" });
   cleanup.push(() => closeMarked(context));
-  await context.addInitScript(() => { if (localStorage.getItem("ovis:settings") === null) localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })); });
-  await context.route(/^https:\/\/app\.ovis\.sh\//, whileOpen(context, async (route) => {
+  await context.addInitScript(() => { if (localStorage.getItem("pastir:settings") === null) localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })); });
+  await context.route(/^https:\/\/app\.pastir\.sh\//, whileOpen(context, async (route) => {
     const url = new URL(route.request().url());
     await route.fulfill({ response: await route.fetch({ url: `${site}${url.pathname}${url.search}` }) });
   }));
   const keys: string[] = [];
   let admissionPosts = 0;
-  await context.route(/^https:\/\/account\.ovis\.sh\//, async (route) => {
+  await context.route(/^https:\/\/account\.pastir\.sh\//, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const cors = { "access-control-allow-origin": APP, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" };
@@ -134,7 +134,7 @@ async function device(browser: Browser, site: string, size: Size, way: Way): Pro
     }
     const body = request.postDataBuffer();
     const answer = await fake.fetch(new Request(request.url(), { method: request.method(), headers: request.headers(), ...(body === null ? {} : { body: new Uint8Array(body) }) }));
-    // the provider's way back to the app is a new navigation, which the app.ovis.sh route serves
+    // the provider's way back to the app is a new navigation, which the app.pastir.invalid route serves
     const location = answer.headers.get("location");
     if (answer.status === 302 && location?.startsWith(`${APP}/`)) {
       return route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><meta http-equiv="refresh" content="0;url=${location.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}">` });

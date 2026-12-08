@@ -10,7 +10,7 @@ import * as facesModule from "../lib/fontFaces.ts";
 import { composerDrafts } from "../lib/composerDraft.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
-const pane = "cross-tab-pane", draftKey = `ovis:composer-draft:${pane}`, lockName = `ovis-send:${draftKey}`;
+const pane = "cross-tab-pane", draftKey = `pastir:composer-draft:${pane}`, lockName = `pastir-send:${draftKey}`;
 const globals = ["requestAnimationFrame", "cancelAnimationFrame"];
 const saved = new Map<string, PropertyDescriptor | undefined>();
 let page: Page;
@@ -18,7 +18,7 @@ let page: Page;
 let data: Map<string, string>;
 let refuseLocks = false;
 let onRead: ((key: string) => void) | null = null;
-const leaseKey = `ovis:composer-sending:${draftKey}`;
+const leaseKey = `pastir:composer-sending:${draftKey}`;
 let shortcutOverrides: ReturnType<typeof settingsModule.useSettings>["settings"]["shortcutOverrides"];
 
 /** Web Locks as the browser grants them: one holder per name, the others queued in order. */
@@ -44,7 +44,7 @@ function setGlobals(lockManager?: ReturnType<typeof locks>): void {
 }
 
 beforeEach(() => {
-  page = openPage("https://ovis.test/");
+  page = openPage("https://pastir.test/");
   for (const [key, value] of Object.entries({ ResizeObserver: page.window.ResizeObserver, HTMLElement: page.window.HTMLElement, Event: page.window.Event, CustomEvent: page.window.CustomEvent })) {
     saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, value });
@@ -241,7 +241,7 @@ it("locks what writes in a watch-only view, keeps the background tasks chip, and
 
 it("does not re-render a kept-alive sibling Composer when typing into another pane, and memoizes usage formatting across keystrokes", async () => {
   const paneA = `${pane}-a`, paneB = `${pane}-b`;
-  const keyA = `ovis:composer-draft:${paneA}`, keyB = `ovis:composer-draft:${paneB}`;
+  const keyA = `pastir:composer-draft:${paneA}`, keyB = `pastir:composer-draft:${paneB}`;
   composerDrafts.set(keyA, "", "replace");
   composerDrafts.set(keyB, "", "replace");
   const formatResetSpy = spyOn(usageModule, "formatResetIn");

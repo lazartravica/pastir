@@ -50,7 +50,7 @@ const ROUTES: [string, string, unknown][] = [
 const cleanups: (() => void)[] = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
 function manager() {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-owner-guard-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-owner-guard-"));
   const reconnect = spyOn(MachineManager.prototype as unknown as { reconnect(): Promise<void> }, "reconnect").mockImplementation(async () => {});
   const ssh = spyOn(SshConnection.prototype, "start").mockImplementation(async () => { throw new Error("isolated: no SSH"); });
   const made = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("isolated local offline"); });
@@ -77,10 +77,10 @@ describe("every change to this PC's PCs", () => {
 
 describe("this PC's own update routes", () => {
   it("take the same rule: an open-LAN visitor is refused, a sign-in on this PC is let through (install, check, herdr)", async () => {
-    const state = mkdtempSync(join(tmpdir(), "ovis-owner-guard-server-"));
+    const state = mkdtempSync(join(tmpdir(), "pastir-owner-guard-server-"));
     const open = createServer({ port: 0, hostname: "127.0.0.1", stateDir: state, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false });
     cleanups.push(() => { open.stop(); rmSync(state, { recursive: true, force: true }); });
-    // a check installs too where OVIS_AUTO_UPDATE=1, so it takes the same rule
+    // a check installs too where PASTIR_AUTO_UPDATE=1, so it takes the same rule
     for (const [path, body] of [["/api/updates/install", { expected_revision: "a".repeat(40) }], ["/api/herdr/update", undefined], ["/api/updates/check", undefined]] as const) {
       const post = (headers: Record<string, string>) => fetch(`http://127.0.0.1:${open.port}${path}`, { method: "POST", headers: { "x-herdr-update": "1", "content-type": "application/json", ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
       const visitor = await post({ "x-forwarded-for": "192.168.0.20" });

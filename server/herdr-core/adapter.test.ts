@@ -142,7 +142,7 @@ for (const method of ["call", "open"] as const) {
   });
 }
 async function setup(terminals: HcTerminal[], extra: Record<string, Handler> = {}, observeSeen?: SeenObserver, machine?: string, pc: Pick<AdapterOptions, "platform" | "processTable" | "terminalEnv" | "opencodeRoots" | "opencodeTitled"> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-hc-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-hc-"));
   const socket = join(dir, "herdr.sock");
   const cores: FakeCore[] = [];
   const handlers: Record<string, Handler> = {
@@ -238,7 +238,7 @@ describe("herdr-core adapter", () => {
     expect(await ping(socket)).toEqual({ version: "0.1.14", protocol: 22, terminal_attach: true, runtime: "herdr-core", layout: { rename: false, split: false, move: false, arrange: false, worktrees: false } });
   });
 
-  it("offers Ovis's own layout calls only on a core whose Herdr app document was never written", async () => {
+  it("offers Pastir's own layout calls only on a core whose Herdr app document was never written", async () => {
     const { socket } = await setup([terminal("t1")], { "doc.get": () => ({ value: null, version: 0 }) });
     expect((await ping(socket)).layout).toEqual({ rename: true, split: false, move: true, arrange: false, worktrees: true });
     // splits, zoom and order need a core that writes documents, as its hello says
@@ -286,7 +286,7 @@ describe("herdr-core adapter", () => {
   });
 
   // hc 0.1.20+ holds a send while the terminal has a draft typed there, up to a minute; the person cannot send or
-  // clear it from Ovis while the message holds the pane, so hc is asked to drop it, and its own answer decides
+  // clear it from Pastir while the message holds the pane, so hc is asked to drop it, and its own answer decides
   for (const [held, outcome] of [["dropped", "input_draft"], ["begun typing", "sent"]] as const) {
     it(`asks hc to drop a prompt it still holds after DRAFT_HOLD_MS, and answers as hc does: ${held}, ${outcome}`, async () => {
       const arrived = Promise.withResolvers<void>();
@@ -318,7 +318,7 @@ describe("herdr-core adapter", () => {
 
   it("refuses legacy prompts before writing to a terminal owned by an ACP keeper", async () => {
     const { socket, cores } = await setup([terminal("t1", {
-      labels: { "ovis.acp": "child" }, status: { app: "codex", state: "idle" },
+      labels: { "pastir.acp": "child" }, status: { app: "codex", state: "idle" },
     })], { "terminal.send": () => ({ turn: 1 }) });
     await expect(agentPrompt("t1", "do not silently drop this", socket)).rejects.toMatchObject({ code: "acp_prompt_required" });
     expect(cores.flatMap(core => core.calls).some(call => call.method === "terminal.send")).toBeFalse();
@@ -537,7 +537,7 @@ describe("herdr-core adapter", () => {
 
   it("replaces a socket file a killed server left behind", async () => {
     const { hc } = await setup([terminal("t1")]);
-    const dir = mkdtempSync(join(tmpdir(), "ovis-hc-dead-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-hc-dead-"));
     const dead = join(dir, "herdr.sock");
     const gone = Bun.spawn([process.execPath, "-e", `Bun.listen({ unix: ${JSON.stringify(dead)}, socket: { data() {} } }); console.log("up")`], { stdout: "pipe" });
     await gone.stdout.getReader().read();
@@ -897,7 +897,7 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
       session: { id: string; directory: string; time_created: number };
       terminal: Pick<HcTerminal, "title" | "status" | "records">[];
     };
-    const dir = mkdtempSync(join(tmpdir(), "ovis-opencode-245-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-opencode-245-"));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     const path = join(dir, "opencode.db");
     const db = new Database(path);
@@ -948,12 +948,12 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
     db.close();
   });
 
-  it("keeps an OpenCode pane's named sessions in its label, so a pane resting through a restart of Ovis still shows its session", async () => {
+  it("keeps an OpenCode pane's named sessions in its label, so a pane resting through a restart of Pastir still shows its session", async () => {
     const opencode = (state: string) => ({ app: "opencode", state });
     const reported = (value: string) => ({ agent: "opencode", source: "herdr:opencode", kind: "id", value });
     const t1 = terminal("t1", { title: "OC | first", status: opencode("working"), records: { ses_first: opencode("working") } });
-    const t2 = terminal("t2", { title: "OC | second", status: opencode("idle"), labels: { "ovis.opencode": "ses_first ses_second" } });
-    const t3 = terminal("t3", { title: "OC | third", status: null, labels: { "ovis.opencode": "ses_third" } });
+    const t2 = terminal("t2", { title: "OC | second", status: opencode("idle"), labels: { "pastir.opencode": "ses_first ses_second" } });
+    const t3 = terminal("t3", { title: "OC | third", status: null, labels: { "pastir.opencode": "ses_third" } });
     const terminals = [t1, t2, t3];
     const written: unknown[] = [];
     const waits: { count: number; resolve: () => void }[] = [];
@@ -968,13 +968,13 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
     const sessions = async () => (await sessionSnapshot(socket)).panes.map((pane) => pane.agent_session ?? null);
     expect(await sessions()).toEqual([reported("ses_first"), reported("ses_second"), null]);
     await writes(2);
-    expect(written).toEqual([{ terminal: "t1", labels: { "ovis.opencode": "ses_first" } }, { terminal: "t3", labels: { "ovis.opencode": "" } }]);
+    expect(written).toEqual([{ terminal: "t1", labels: { "pastir.opencode": "ses_first" } }, { terminal: "t3", labels: { "pastir.opencode": "" } }]);
     t1.status = null;
     expect(await sessions()).toEqual([null, reported("ses_second"), null]);
     await writes(3);
-    expect(written.at(-1)).toEqual({ terminal: "t1", labels: { "ovis.opencode": "" } });
+    expect(written.at(-1)).toEqual({ terminal: "t1", labels: { "pastir.opencode": "" } });
     t3.status = opencode("idle");
-    t3.labels = { "ovis.opencode": "ses_third" };
+    t3.labels = { "pastir.opencode": "ses_third" };
     expect((await sessions())[2]).toBeNull();
   });
 
@@ -997,7 +997,7 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
       await sessionSnapshot(socket);
     }
     await writes(9);
-    expect(written.at(-1)).toEqual({ terminal: "t1", labels: { "ovis.opencode": named.join(" ") } });
+    expect(written.at(-1)).toEqual({ terminal: "t1", labels: { "pastir.opencode": named.join(" ") } });
   });
 
   it("drops an OpenCode label write still queued once stopped, so none opens a line to hc after the server closed it", async () => {
@@ -1012,7 +1012,7 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
     labels.label("t1", "", ["ses_first"]);
     labels.label("t1", "", ["ses_first", "ses_second"]);
     await Promise.resolve();
-    expect(written).toEqual([{ terminal: "t1", labels: { "ovis.opencode": "ses_first" } }]);
+    expect(written).toEqual([{ terminal: "t1", labels: { "pastir.opencode": "ses_first" } }]);
     labels.stop();
     first.resolve();
     labels.label("t2", "", ["ses_third"]);
@@ -1025,7 +1025,7 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
     const started = Promise.withResolvers<void>();
     const first = Promise.withResolvers<void>();
     const call = async (_method: string, { labels }: { labels: Record<string, string> }) => {
-      written.push(labels["ovis.opencode"] ?? "");
+      written.push(labels["pastir.opencode"] ?? "");
       if (written.length === 1) {
         started.resolve();
         await first.promise;
@@ -1047,7 +1047,7 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
     const started = Promise.withResolvers<void>();
     const first = Promise.withResolvers<void>();
     const call = async (_method: string, { labels }: { labels: Record<string, string> }) => {
-      written.push(labels["ovis.opencode"] ?? "");
+      written.push(labels["pastir.opencode"] ?? "");
       started.resolve();
       await first.promise;
     };
@@ -1114,7 +1114,7 @@ it("asks for a fresh snapshot when a report's kind, message or progress changes,
   });
 
   it("answers connect_failed while hc cannot be started, and starts it for the next request", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ovis-hc-"));
+    const dir = mkdtempSync(join(tmpdir(), "pastir-hc-"));
     const socket = adapterAddress(dir);
     let started = false;
     const hc = new HcConnection(() => {
@@ -1195,10 +1195,10 @@ describe("herdr-core adapter, new and closed terminals", () => {
   const NO_DOC = { "doc.get": () => ({ value: null, version: 0 }) };
 
   function repository() {
-    const dir = realpathSync(mkdtempSync(join(tmpdir(), "ovis-hc-worktree-")));
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "pastir-hc-worktree-")));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     const repo = join(dir, "app");
-    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=ovis test", "-c", "user.email=test@example.invalid", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=pastir test", "-c", "user.email=test@example.invalid", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
     expect(git("init", "-q", "-b", "main", repo).exitCode).toBe(0);
     writeFileSync(join(repo, "README.md"), "worktree fixture\n");
     expect(git("-C", repo, "add", "README.md").exitCode).toBe(0);
@@ -1308,12 +1308,12 @@ describe("herdr-core adapter, new and closed terminals", () => {
     const checkout = join(dir, "misdirected");
     const { socket } = await labeling([terminal("t1", { cwd: repo, labels: { "herdr.space": "S", "herdr.tab": "T" } })]);
     await expect(herdrRpc("worktree.create", { workspace_id: "S", branch: "misdirected", path: checkout, expected_core: "other-core" }, socket))
-      .rejects.toMatchObject({ code: "worktree_other_core", message: "The Ovis server serves another core" });
+      .rejects.toMatchObject({ code: "worktree_other_core", message: "The Pastir server serves another core" });
     expect(existsSync(checkout)).toBeFalse();
     expect(git("-C", repo, "show-ref", "--verify", "--quiet", "refs/heads/misdirected").exitCode).toBe(1);
   });
 
-  it("makes, lists, opens and removes a worktree with git on a core Ovis lays out, grouped under the repository's workspace", async () => {
+  it("makes, lists, opens and removes a worktree with git on a core Pastir lays out, grouped under the repository's workspace", async () => {
     const { dir, repo } = repository();
     const { socket } = await labeling([terminal("t1", { cwd: repo, labels: { "herdr.space": "S", "herdr.tab": "T" } })]);
     expect((await ping(socket)).layout?.worktrees).toBeTrue();
@@ -1361,7 +1361,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     expect(git("-C", repo, "worktree", "add", "-q", "-b", "other", join(dir, "old")).exitCode).toBe(0);
     await expect(worktreeRemove(created.workspace.workspace_id, true, socket)).rejects.toMatchObject({ code: "worktree_not_found" });
     expect([existsSync(join(dir, "new", "README.md")), existsSync(join(dir, "old", "README.md"))]).toEqual([true, true]);
-    // removed outside Ovis and added again at the same path: git reuses the name of its git folder, not the folder
+    // removed outside Pastir and added again at the same path: git reuses the name of its git folder, not the folder
     const again = await worktreeCreate({ workspaceId: "S", branch: "first", path: join(dir, "again") }, socket);
     expect(git("-C", repo, "worktree", "remove", join(dir, "again")).exitCode).toBe(0);
     expect(git("-C", repo, "worktree", "add", "-q", "-b", "second", join(dir, "again")).exitCode).toBe(0);
@@ -1396,7 +1396,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     expect([...runs, ...empty.runs]).toEqual([]);
   });
 
-  it("nests a checkout no label claims under its repository's workspace by git, on a core Ovis lays out and on one the Herdr app arranges (#3781)", async () => {
+  it("nests a checkout no label claims under its repository's workspace by git, on a core Pastir lays out and on one the Herdr app arranges (#3781)", async () => {
     const { dir, repo, git } = repository();
     const linked = join(dir, "checkouts", "feature-x");
     expect(git("-C", repo, "worktree", "add", "-q", "-b", "feature/x", linked).exitCode).toBe(0);
@@ -1425,7 +1425,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     expect(grouped.ends).toEqual(["kill t1", "kill t2", "kill t4", "rm t1", "rm t2", "rm t4"]);
     const opening = start();
     await worktreeCreate({ workspaceId: "S", branch: "next", path: join(dir, "next") }, (await labeling(opening)).socket);
-    expect(JSON.parse(opening[0]!.labels!["ovis.worktree"]!)).toMatchObject({ checkout_path: repo, is_linked_worktree: false, git_id: expect.any(String) });
+    expect(JSON.parse(opening[0]!.labels!["pastir.worktree"]!)).toMatchObject({ checkout_path: repo, is_linked_worktree: false, git_id: expect.any(String) });
     // a checkout added again at the same path since git was asked is not the one drawn: it stays
     const replacing = await labeling(start());
     await sessionSnapshot(replacing.socket);
@@ -1444,7 +1444,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     expect(removing.ends).toEqual(["kill t2", "rm t2"]);
   });
 
-  it("keeps a workspace's checkout through a restart of Ovis: git is asked where its first terminal started, not where its shell went (#3890)", async () => {
+  it("keeps a workspace's checkout through a restart of Pastir: git is asked where its first terminal started, not where its shell went (#3890)", async () => {
     const { dir, repo, git } = repository();
     const linked = join(dir, "checkouts", "feature-x");
     expect(git("-C", repo, "worktree", "add", "-q", "-b", "feature/x", linked).exitCode).toBe(0);
@@ -1465,7 +1465,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     expect(git("-C", repo, "worktree", "add", "-q", "-b", "linked", linked).exitCode).toBe(0);
     const { socket, ends } = await labeling([
       terminal("t1", { cwd: linked, labels: { "herdr.space": "A", "herdr.tab": "T" } }),
-      terminal("t2", { cwd: linked, labels: { "herdr.space": "B", "herdr.tab": "U", "ovis.workspace": "reviewer" } }),
+      terminal("t2", { cwd: linked, labels: { "herdr.space": "B", "herdr.tab": "U", "pastir.workspace": "reviewer" } }),
     ]);
     expect((await sessionSnapshot(socket)).workspaces.map((workspace) => workspace.worktree?.checkout_path)).toEqual([linked, linked]);
     await expect(worktreeRemove("A", true, socket)).rejects.toMatchObject({ code: "worktree_in_use", message: expect.stringContaining("reviewer") });
@@ -1475,7 +1475,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     mkdirSync(join(dir, "plain"));
     const elsewhere = await labeling([
       terminal("t1", { cwd: linked, labels: { "herdr.space": "A", "herdr.tab": "T" } }),
-      terminal("t2", { cwd: join(dir, "plain"), labels: { "herdr.space": "P", "herdr.tab": "U", "ovis.workspace": "notes" } }),
+      terminal("t2", { cwd: join(dir, "plain"), labels: { "herdr.space": "P", "herdr.tab": "U", "pastir.workspace": "notes" } }),
       terminal("t3", { cwd: join(dir, "plain"), foreground: { pid: 13, name: "bash", cwd: join(linked, "src") }, labels: { "herdr.space": "P", "herdr.tab": "U" } }),
     ]);
     expect((await sessionSnapshot(elsewhere.socket)).workspaces.map((workspace) => workspace.worktree?.checkout_path ?? null)).toEqual([linked, null]);
@@ -1486,7 +1486,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
     symlinkSync(linked, join(dir, "alias"));
     const linkedTo = await labeling([
       terminal("t1", { cwd: linked, labels: { "herdr.space": "A", "herdr.tab": "T" } }),
-      terminal("t2", { cwd: join(dir, "plain"), labels: { "herdr.space": "P", "herdr.tab": "U", "ovis.workspace": "aliased" } }),
+      terminal("t2", { cwd: join(dir, "plain"), labels: { "herdr.space": "P", "herdr.tab": "U", "pastir.workspace": "aliased" } }),
       terminal("t3", { cwd: join(dir, "alias", "src"), labels: { "herdr.space": "P", "herdr.tab": "V" } }),
     ]);
     mkdirSync(join(linked, "src"));
@@ -1506,10 +1506,10 @@ describe("herdr-core adapter, new and closed terminals", () => {
       terminal("t3", { cwd: repo, labels: { "herdr.space": "R", "herdr.tab": "U" } }),
       terminal("t4", { cwd: join(dir, "plain"), foreground: { pid: 14, name: "bash", cwd: b }, labels: { "herdr.space": "P", "herdr.tab": "V" } }),
     ];
-    // Ovis's layout document, which a tab move writes
+    // Pastir's layout document, which a tab move writes
     let kept: { value: unknown; version: number } = { value: null, version: 0 };
     const { socket } = await labeling(terminals, {
-      "doc.get": (params) => params["name"] === "ovis-layout" ? kept : { value: null, version: 0 },
+      "doc.get": (params) => params["name"] === "pastir-layout" ? kept : { value: null, version: 0 },
       "doc.set": (params) => { kept = { value: params["value"], version: kept.version + 1 }; return { version: kept.version }; },
     });
     const checkoutOf = async (id: string) => (await sessionSnapshot(socket)).workspaces.find((workspace) => workspace.workspace_id === id)?.worktree?.checkout_path;
@@ -1539,7 +1539,7 @@ describe("herdr-core adapter, new and closed terminals", () => {
       "terminal.get": find,
       "terminal.kill": (params) => Object.assign(find(params), { state: "finished" }),
       "terminal.rm": (params) => { terminals.splice(terminals.indexOf(find(params)), 1); return { removed: params["terminal"] }; },
-      "doc.get": (params) => params["name"] === "ovis-layout" ? kept : { value: null, version: 0 },
+      "doc.get": (params) => params["name"] === "pastir-layout" ? kept : { value: null, version: 0 },
       "doc.set": (params) => { kept = { value: params["value"], version: kept.version + 1 }; return { version: kept.version }; },
     });
     // git answered for a's folder once, for another workspace
@@ -1707,9 +1707,9 @@ describe("herdr-core adapter, new and closed terminals", () => {
   });
 
   it("keeps a renamed workspace's name on a new tab, so it stays when the tab it was given in closes", async () => {
-    const { socket, runs } = await living([terminal("t1", { labels: { "herdr.space": "S", "herdr.tab": "T", "ovis.workspace": "Named" } })], NO_DOC);
+    const { socket, runs } = await living([terminal("t1", { labels: { "herdr.space": "S", "herdr.tab": "T", "pastir.workspace": "Named" } })], NO_DOC);
     await tabCreate({ workspaceId: "S" }, socket);
-    expect(runs[0]!["labels"]).toMatchObject({ "herdr.space": "S", "ovis.workspace": "Named" });
+    expect(runs[0]!["labels"]).toMatchObject({ "herdr.space": "S", "pastir.workspace": "Named" });
     await tabClose("T", socket);
     expect((await sessionSnapshot(socket)).workspaces.map((workspace) => workspace.label)).toEqual(["Named"]);
   });
@@ -1744,9 +1744,9 @@ describe("herdr-core adapter, new and closed terminals", () => {
     const created = await workspaceCreate({ cwd: "/work/web", label: "web" }, socket);
     const labels = runs[0]!["labels"] as Record<string, string>;
     expect(runs[0]).toMatchObject({ keep: true, cwd: "/work/web" });
-    expect(labels["herdr.space"]).toMatch(/^ovis-/);
-    expect(labels["herdr.tab"]).toMatch(/^ovis-/);
-    expect(labels["ovis.workspace"]).toBe("web");
+    expect(labels["herdr.space"]).toMatch(/^pastir-/);
+    expect(labels["herdr.tab"]).toMatch(/^pastir-/);
+    expect(labels["pastir.workspace"]).toBe("web");
     // nothing has finished in a terminal a client starts (herdr-app docs/labels.md)
     expect(labels["herdr.seen"]).toBe("0");
     expect(created.workspace).toMatchObject({ workspace_id: labels["herdr.space"], label: "web" });
@@ -1758,11 +1758,11 @@ describe("herdr-core adapter, new and closed terminals", () => {
     const { socket, runs } = await living([terminal("t1", { cwd: tmpdir() })]);
     const tab = await tabCreate({ workspaceId: "s1", label: "logs" }, socket);
     expect(runs[0]).toMatchObject({ keep: true, cwd: tmpdir() });
-    expect(runs[0]!["labels"]).toMatchObject({ "herdr.space": "s1", "ovis.tab": "logs" });
+    expect(runs[0]!["labels"]).toMatchObject({ "herdr.space": "s1", "pastir.tab": "logs" });
     expect(tab.tab).toMatchObject({ workspace_id: "s1", label: "logs" });
     expect(tab.root_pane.pane_id).toBe("t2");
     await tabCreate({ workspaceId: "hc-other" }, socket);
-    expect(runs[1]!["labels"]).toEqual({ "herdr.seen": "0", "ovis.owner": "user" });
+    expect(runs[1]!["labels"]).toEqual({ "herdr.seen": "0", "pastir.owner": "user" });
     await expect(tabCreate({ workspaceId: "nope" }, socket)).rejects.toMatchObject({ code: "workspace_not_found" });
   });
 
@@ -1848,14 +1848,14 @@ describe("herdr-core adapter, agents", () => {
     expect(methods.lastIndexOf("terminal.get")).toBeGreaterThan(methods.indexOf("terminal.attach"));
   });
 
-  it("types a launcher Ovis wrote in place of the agent's command, and answers once the agent it starts is in front", async () => {
+  it("types a launcher Pastir wrote in place of the agent's command, and answers once the agent it starts is in front", async () => {
     const shell = { pid: 10, name: "bash" };
     const record = terminal("t1", { cols: 90, rows: 20, pid: 10, argv: ["/bin/bash"], foreground: shell });
     const { socket, cores } = await posix([record], {
       "terminal.get": () => ({ ...record, foreground: cores[0]!.typed.length > 0 ? { pid: 12, name: "codex" } : shell }),
     });
-    await agentStart({ name: "codex-1", kind: "codex", paneId: "t1", args: ["--model", "m"], program: "/tmp/ovis-codex-x/launch" }, socket);
-    expect(cores[0]!.typed.map((write) => write.text).join("")).toBe("\u0015'/tmp/ovis-codex-x/launch'\r");
+    await agentStart({ name: "codex-1", kind: "codex", paneId: "t1", args: ["--model", "m"], program: "/tmp/pastir-codex-x/launch" }, socket);
+    expect(cores[0]!.typed.map((write) => write.text).join("")).toBe("\u0015'/tmp/pastir-codex-x/launch'\r");
     await expect(agentStart({ name: "codex-1", kind: "codex", paneId: "t1", program: "launch" }, socket)).rejects.toMatchObject({ code: "invalid_params" });
   });
 
@@ -1877,7 +1877,7 @@ describe("herdr-core adapter, agents", () => {
       "terminal.get": () => ({ ...record, foreground: cores[0]!.typed.length > 0 ? { pid: 12, name: "claude", argv: ["claude"] } : shell }),
     });
     await agentStart({ name: "claude-1", kind: "claude", paneId: "t1", browserDoor: { url: "http://127.0.0.1:4321", tokenFile: "/state/browser-tokens/claude-k.token" } }, socket);
-    expect(cores[0]!.typed.map((write) => write.text).join("")).toBe("\u0015'/usr/bin/env' 'OVIS_BROWSER_CDP_URL=http://127.0.0.1:4321' 'OVIS_BROWSER_TOKEN_FILE=/state/browser-tokens/claude-k.token' 'claude'\r");
+    expect(cores[0]!.typed.map((write) => write.text).join("")).toBe("\u0015'/usr/bin/env' 'PASTIR_BROWSER_CDP_URL=http://127.0.0.1:4321' 'PASTIR_BROWSER_TOKEN_FILE=/state/browser-tokens/claude-k.token' 'claude'\r");
     for (const url of ["http://192.168.1.4:4321", "http://127.0.0.1:4321/token"]) {
       await expect(agentStart({ name: "claude-1", kind: "claude", paneId: "t1", browserDoor: { url, tokenFile: "/state/t.token" } }, socket)).rejects.toMatchObject({ code: "invalid_params" });
     }
@@ -2083,7 +2083,7 @@ describe("herdr-core adapter, agents", () => {
     expect(cores[0]!.typed).toEqual([]);
   });
 
-  it("offers the agents Ovis knows by kind, leaving the ones Ovis starts itself to the server", async () => {
+  it("offers the agents Pastir knows by kind, leaving the ones Pastir starts itself to the server", async () => {
     const { socket } = await setup([terminal("t1")]);
     const kinds = (await agentManifests(socket)).manifests.map((manifest) => manifest.agent);
     expect(kinds).toContain("claude");
@@ -2134,7 +2134,7 @@ describe("herdr-core adapter, agents on Windows", () => {
     return { ...ready, typed };
   }
 
-  it("offers the agents Ovis knows by kind, leaving the ones Ovis starts itself to the server", async () => {
+  it("offers the agents Pastir knows by kind, leaving the ones Pastir starts itself to the server", async () => {
     const { socket, typed } = await windows(HC_SHELL, () => idle);
     const kinds = (await agentManifests(socket)).manifests.map((manifest) => manifest.agent);
     expect(kinds).toContain("claude");
@@ -2161,7 +2161,7 @@ describe("herdr-core adapter, agents on Windows", () => {
 
   it("starts Claude Code with Ultracode's settings file from a profile folder holding & (#3084)", async () => {
     const { socket, typed } = await windows(HC_SHELL, (line) => line ? [...idle, claude] : idle);
-    const settings = "C:\\Users\\R&D\\AppData\\Local\\ovis\\claude settings\\a.json";
+    const settings = "C:\\Users\\R&D\\AppData\\Local\\pastir\\claude settings\\a.json";
     await agentStart({ name: "claude-1", kind: "claude", paneId: "t1", args: ["--settings", settings] }, socket);
     expect(typed()).toBe(`& 'claude' '--settings' '${settings}'\r`);
   });
@@ -2266,7 +2266,7 @@ describe("herdr-core adapter, agents on Windows", () => {
 });
 });
 
-describe("herdr-core adapter, Ovis's layout document", () => {
+describe("herdr-core adapter, Pastir's layout document", () => {
   /** hc's documents: `doc.set` writes only at the version read (`conflict` otherwise), `conflicts` more writers come first */
   function documents(conflicts = 0, otherWriter?: (docs: Map<string, { value: unknown; version: number }>) => void) {
     const docs = new Map<string, { value: unknown; version: number }>();
@@ -2333,7 +2333,7 @@ describe("herdr-core adapter, Ovis's layout document", () => {
     for (const [index, held] of terminals.entries()) terminals[index] = { ...held, cols: 15 - index, rows: 1 };
     expect(await rects(socket)).toEqual(placed);
     expect(await rects(socket)).toEqual(placed);
-    expect(store.docs.get("ovis-layout")!.value).toEqual({ schema: 1, workspaces: [{ id: "S", tabs: [{ id: "T", zoomed: null,
+    expect(store.docs.get("pastir-layout")!.value).toEqual({ schema: 1, workspaces: [{ id: "S", tabs: [{ id: "T", zoomed: null,
       root: { split: "right", ratio: 0.5, first: { split: "down", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t3" } }, second: { leaf: "t2" } } }] }] });
     const layout = (await sessionSnapshot(socket)).layouts[0]!;
     expect(layout.splits.map((split) => split.id)).toEqual(["split_0_root", "split_1_0"]);
@@ -2426,7 +2426,7 @@ describe("herdr-core adapter, Ovis's layout document", () => {
     const { socket } = await core([labeled("t1")], store);
     await herdrRpc("pane.split", { target_pane_id: "t1", direction: "right" }, socket);
     expect(store.writes).toHaveLength(2);
-    expect(store.docs.get("ovis-layout")!.version).toBe(2);
+    expect(store.docs.get("pastir-layout")!.version).toBe(2);
     expect(Object.keys(await rects(socket))).toEqual(["t1", "t2"]);
   });
 
@@ -2473,9 +2473,9 @@ describe("herdr-core adapter, Ovis's layout document", () => {
   });
 
   it("brings a pane of another tab beside a pane by its labels and one edit, the rest of its tab staying, and refuses where the Herdr app arranges", async () => {
-    // the tabs as Ovis's splits left them
+    // the tabs as Pastir's splits left them
     const store = documents();
-    store.docs.set("ovis-layout", { version: 1, value: { schema: 1, workspaces: [
+    store.docs.set("pastir-layout", { version: 1, value: { schema: 1, workspaces: [
       { id: "S", tabs: [
         { id: "T", zoomed: null, root: { split: "right", ratio: 0.5, first: { leaf: "t1" }, second: { leaf: "t2" } } },
         { id: "U", zoomed: null, root: { split: "down", ratio: 0.5, first: { leaf: "t3" }, second: { leaf: "t4" } } },
@@ -2506,10 +2506,10 @@ describe("herdr-core adapter, Ovis's layout document", () => {
     const store = documents();
     let held: HcTerminal[] = [];
     const read = store.handlers["doc.get"];
-    // the first read of Ovis's document after t3 is labeled into T: another client has just labeled it back into U
+    // the first read of Pastir's document after t3 is labeled into T: another client has just labeled it back into U
     store.handlers["doc.get"] = (params) => {
       const at = held.findIndex((entry) => entry.address === "t3");
-      if (params["name"] === "ovis-layout" && at !== -1 && held[at]!.labels?.["herdr.tab"] === "T") held[at] = { ...held[at]!, labels: { ...held[at]!.labels, "herdr.tab": "U" } };
+      if (params["name"] === "pastir-layout" && at !== -1 && held[at]!.labels?.["herdr.tab"] === "T") held[at] = { ...held[at]!, labels: { ...held[at]!.labels, "herdr.tab": "U" } };
       return read(params);
     };
     const { socket, terminals } = await core([labeled("t1"), labeled("t3", "S", "U"), labeled("t4", "S", "U")], store);
@@ -2538,8 +2538,8 @@ describe("herdr-core adapter, Ovis's layout document", () => {
 
   it("keeps another client's reorder that landed first, applying this move to the order as it is then", async () => {
     const order = (ids: string[]) => ({ schema: 1, workspaces: ids.map((id) => ({ id, tabs: [{ id: `${id}1`, zoomed: null, root: { leaf: `t${id}` } }] })) });
-    const store = documents(0, (docs) => docs.set("ovis-layout", { value: order(["D", "A", "B", "C"]), version: docs.get("ovis-layout")!.version + 1 }));
-    store.docs.set("ovis-layout", { value: order(["A", "B", "C", "D"]), version: 1 });
+    const store = documents(0, (docs) => docs.set("pastir-layout", { value: order(["D", "A", "B", "C"]), version: docs.get("pastir-layout")!.version + 1 }));
+    store.docs.set("pastir-layout", { value: order(["A", "B", "C", "D"]), version: 1 });
     const { socket } = await core(["A", "B", "C", "D"].map((id) => labeled(`t${id}`, id, `${id}1`)), store);
     await herdrRpc("workspace.move", { workspace_id: "B", insert_index: 4 }, socket);
     expect((await sessionSnapshot(socket)).workspaces.map((workspace) => workspace.workspace_id)).toEqual(["D", "A", "C", "B"]);
@@ -2559,9 +2559,9 @@ describe("herdr-core adapter, Ovis's layout document", () => {
     expect(shown.tabs.filter((tab) => tab.workspace_id === "A").map((tab) => tab.tab_id)).toEqual(["A2", "A1", "A:t5"]);
   });
 
-  it("starts no shell for a split a newer Ovis's layout would refuse, and says when a split pane could not be placed", async () => {
+  it("starts no shell for a split a newer Pastir's layout would refuse, and says when a split pane could not be placed", async () => {
     const foreign = documents();
-    foreign.docs.set("ovis-layout", { value: { schema: 2 }, version: 3 });
+    foreign.docs.set("pastir-layout", { value: { schema: 2 }, version: 3 });
     const refused = await core([labeled("t1")], foreign);
     expect((await ping(refused.socket)).layout).toEqual({ rename: true, split: false, move: true, arrange: false, worktrees: true });
     await expect(herdrRpc("pane.split", { target_pane_id: "t1", direction: "down" }, refused.socket)).rejects.toMatchObject({ code: "unsupported" });
@@ -2571,14 +2571,14 @@ describe("herdr-core adapter, Ovis's layout document", () => {
     expect(Object.keys(await rects(busy.socket))).toEqual(["t1", "t2"]);
   });
 
-  it("neither reads nor overwrites a layout a newer Ovis wrote, and leaves the Herdr app's document alone", async () => {
+  it("neither reads nor overwrites a layout a newer Pastir wrote, and leaves the Herdr app's document alone", async () => {
     const store = documents();
-    store.docs.set("ovis-layout", { value: { schema: 2, anything: true }, version: 4 });
+    store.docs.set("pastir-layout", { value: { schema: 2, anything: true }, version: 4 });
     const { socket } = await core([labeled("t1"), labeled("t2")], store);
     expect(Object.keys(await rects(socket))).toEqual(["t1", "t2"]);
     await expect(herdrRpc("layout.set_split_ratio", { tab_id: "T", path: [], ratio: 0.3 }, socket)).rejects.toMatchObject({ code: "unsupported" });
     expect(store.writes).toEqual([]);
-    store.docs.delete("ovis-layout");
+    store.docs.delete("pastir-layout");
     store.docs.set("herdr-app", { value: { spaces: [] }, version: 1 });
     await expect(herdrRpc("pane.zoom", { pane_id: "t1" }, socket)).rejects.toMatchObject({ code: "unsupported" });
     expect(store.writes).toEqual([]);
@@ -2587,7 +2587,7 @@ describe("herdr-core adapter, Ovis's layout document", () => {
   it("names a pane in a label, and shows the terminal's own name once it is cleared", async () => {
     const { socket, terminals } = await core([terminal("t1", { name: "shell", labels: { "herdr.space": "S", "herdr.tab": "T" } })]);
     await herdrRpc("pane.rename", { pane_id: "t1", label: "logs" }, socket);
-    expect(terminals[0]!.labels).toMatchObject({ "ovis.pane": "logs" });
+    expect(terminals[0]!.labels).toMatchObject({ "pastir.pane": "logs" });
     expect((await paneGet("t1", socket)).label).toBe("logs");
     await herdrRpc("pane.rename", { pane_id: "t1", label: null }, socket);
     expect((await paneGet("t1", socket)).label).toBe("shell");
@@ -2608,10 +2608,10 @@ describe("herdr-core adapter, Ovis's layout document", () => {
      * code), the store, and the hc calls it made, a document's name after `doc.*`.
      */
     const callsOf = async (method: string, params: Record<string, unknown>, layout: unknown = known(), docs = documents(), adjust = (handlers: Record<string, Handler>) => handlers) => {
-      docs.docs.set("ovis-layout", { value: layout, version: 1 });
+      docs.docs.set("pastir-layout", { value: layout, version: 1 });
       const store = { ...docs, handlers: adjust({ ...docs.handlers, "terminal.kill": () => ({}), "terminal.rm": () => ({}) }) as typeof docs.handlers };
       const { socket, cores } = await core([
-        terminal("t1", { labels: { "herdr.space": "A", "herdr.tab": "A1", "ovis.pane": "logs" } }), labeled("t2", "A", "A1"), labeled("t3", "A", "A2"), labeled("t4", "B", "B1"),
+        terminal("t1", { labels: { "herdr.space": "A", "herdr.tab": "A1", "pastir.pane": "logs" } }), labeled("t2", "A", "A1"), labeled("t3", "A", "A2"), labeled("t4", "B", "B1"),
       ], store);
       const from = cores.flatMap((held) => held.calls).length;
       const answer = await herdrRpc(method, params, socket).catch((error: unknown) => ({ refused: error instanceof HerdrError ? error.code : String(error) }));
@@ -2619,13 +2619,13 @@ describe("herdr-core adapter, Ovis's layout document", () => {
       return { answer, store, steps };
     };
     /** a snapshot: the terminals and both documents at once */
-    const SNAPSHOT = ["terminal.list", "doc.get herdr-app", "doc.get ovis-layout"];
-    /** an edit: Ovis's document first, then the terminals and the app's document, then the write at the version read */
-    const EDIT = ["doc.get ovis-layout", "terminal.list", "doc.get herdr-app", "doc.set ovis-layout"];
-    const EDIT_UNCHANGED = ["doc.get ovis-layout", "terminal.list", "doc.get herdr-app"];
+    const SNAPSHOT = ["terminal.list", "doc.get herdr-app", "doc.get pastir-layout"];
+    /** an edit: Pastir's document first, then the terminals and the app's document, then the write at the version read */
+    const EDIT = ["doc.get pastir-layout", "terminal.list", "doc.get herdr-app", "doc.set pastir-layout"];
+    const EDIT_UNCHANGED = ["doc.get pastir-layout", "terminal.list", "doc.get herdr-app"];
 
     const edits: [string, Record<string, unknown>, string[]][] = [
-      ["pane.split", { target_pane_id: "t1", direction: "down" }, [...SNAPSHOT, "terminal.get", "doc.get ovis-layout", "terminal.run", ...SNAPSHOT, ...EDIT, ...SNAPSHOT]],
+      ["pane.split", { target_pane_id: "t1", direction: "down" }, [...SNAPSHOT, "terminal.get", "doc.get pastir-layout", "terminal.run", ...SNAPSHOT, ...EDIT, ...SNAPSHOT]],
       ["layout.set_split_ratio", { tab_id: "A1", path: [], ratio: 0.3 }, [...EDIT]],
       ["pane.resize", { pane_id: "t1", direction: "right", amount: 0.1 }, [...EDIT, ...SNAPSHOT]],
       ["pane.swap", { pane_id: "t1", direction: "right" }, [...EDIT, ...SNAPSHOT]],
@@ -2664,20 +2664,20 @@ describe("herdr-core adapter, Ovis's layout document", () => {
       expect(steps).toEqual([...EDIT_UNCHANGED, ...SNAPSHOT, "terminal.get", "terminal.label", ...EDIT, ...SNAPSHOT]);
     });
 
-    it("reads Ovis's document before the terminals in every edit it writes", async () => {
+    it("reads Pastir's document before the terminals in every edit it writes", async () => {
       for (const [method, params] of edits) {
         const { steps } = await callsOf(method, params);
-        const write = steps.indexOf("doc.set ovis-layout");
-        const read = steps.lastIndexOf("doc.get ovis-layout", write);
+        const write = steps.indexOf("doc.set pastir-layout");
+        const read = steps.lastIndexOf("doc.get pastir-layout", write);
         expect([method, write > -1, read > -1, read < steps.lastIndexOf("terminal.list", write)]).toEqual([method, true, true, true]);
       }
     });
 
-    it("makes the whole edit again, Ovis's document first, when one other writer came first", async () => {
+    it("makes the whole edit again, Pastir's document first, when one other writer came first", async () => {
       const { answer, steps, store } = await callsOf("layout.set_split_ratio", { tab_id: "A1", path: [], ratio: 0.3 }, known(), documents(1));
       expect(answer).toEqual({ type: "ok" });
       expect(steps).toEqual([...EDIT, ...EDIT]);
-      expect(store.docs.get("ovis-layout")!.version).toBe(3);
+      expect(store.docs.get("pastir-layout")!.version).toBe(3);
     });
 
     it("makes the edit once when the write fails for any reason but another writer", async () => {
@@ -2688,17 +2688,17 @@ describe("herdr-core adapter, Ovis's layout document", () => {
     });
 
     // FakeCore answers a call as it arrives, so an answer cannot be held: an edit whose first read fails shows
-    // instead that the terminals are asked only once Ovis's document has been answered
-    it("asks nothing more in an edit whose read of Ovis's document fails", async () => {
+    // instead that the terminals are asked only once Pastir's document has been answered
+    it("asks nothing more in an edit whose read of Pastir's document fails", async () => {
       const { answer, steps } = await callsOf("layout.set_split_ratio", { tab_id: "A1", path: [], ratio: 0.3 }, known(), documents(), (handlers) => ({
         ...handlers,
         "doc.get": (params) => {
-          if (params["name"] === "ovis-layout") throw Object.assign(new Error("busy"), { kind: "unavailable" });
+          if (params["name"] === "pastir-layout") throw Object.assign(new Error("busy"), { kind: "unavailable" });
           return handlers["doc.get"]!(params);
         },
       }));
       expect(answer).toEqual({ refused: "server_unavailable" });
-      expect(steps).toEqual(["doc.get ovis-layout"]);
+      expect(steps).toEqual(["doc.get pastir-layout"]);
     });
 
     it("asks hc nothing for an edit on a core that writes no documents", async () => {
@@ -2743,8 +2743,8 @@ describe("herdr-core adapter, Ovis's layout document", () => {
       it(`${method} to where it already is writes the same document again`, async () => {
         const { answer, steps, store } = await callsOf(method, params);
         expect(answer).toMatchObject(answered);
-        expect(steps.filter((step) => step.startsWith("doc.set"))).toEqual(["doc.set ovis-layout"]);
-        expect(store.docs.get("ovis-layout")).toEqual({ value: known(), version: 2 });
+        expect(steps.filter((step) => step.startsWith("doc.set"))).toEqual(["doc.set pastir-layout"]);
+        expect(store.docs.get("pastir-layout")).toEqual({ value: known(), version: 2 });
       });
     }
   });

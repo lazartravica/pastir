@@ -2,7 +2,7 @@
  * What this PC does with one join whose digits were compared and that brought no card for the account's list (that one
  * is the list's to decide, session.ts allowIntoList), decided in one place and read without writing anything: the
  * session acts on it once both sides confirmed (session.ts admitCompared), and GET /api/relay/joins and the answer to
- * POST /api/relay/join show what an approval in this PC's own window or at `ovis approve` meets. `pairRelayApproved`
+ * POST /api/relay/join show what an approval in this PC's own window or at `pastir approve` meets. `pairRelayApproved`
  * stays the last gate: its rate limit and the relay's refusal of a new device are known only in the turn that writes
  * the row.
  */

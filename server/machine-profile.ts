@@ -24,7 +24,7 @@ export class MachineProfileError extends Error {}
 
 /**
  * The profile makes a pairing code only for an account (POST /api/relay/offer and POST /api/relay/code with
- * `x-ovis-expect-account`), for every caller: a device that pairs with any other code would be on this machine in no
+ * `x-pastir-expect-account`), for every caller: a device that pairs with any other code would be on this machine in no
  * account. Refused by RelayService.offer and pairCode, and by server/relay/routes.ts before the relay's state is read,
  * so nothing is made and the code pending stays as it was, whatever that state. POST /api/devices/pair/start is one of the routes
  * the profile refuses (machineRouteRestricted).
@@ -32,7 +32,7 @@ export class MachineProfileError extends Error {}
 export class MachineCodeForAccountError extends Error {
   readonly code = "machine_profile";
   constructor() {
-    super("This machine takes new devices through its account: add one with `ovis add`.");
+    super("This machine takes new devices through its account: add one with `pastir add`.");
   }
 }
 
@@ -41,7 +41,7 @@ export function ownerSocketPath(stateDir: string): string { return join(stateDir
 /** The longest socket path served: a longer one Bun would listen on, while curl's --unix-socket cannot reach it. */
 const SOCKET_PATH_MAX = 100;
 export function machineEngine(stateDir: string, port: number): string {
-  const named = process.env["OVIS_RUNTIME"];
+  const named = process.env["PASTIR_RUNTIME"];
   if (named) return named;
   try {
     const saved: unknown = JSON.parse(readFileSync(join(stateDir, `runtime-${port}.json`), "utf8"));
@@ -91,23 +91,23 @@ export function stateDirRefusal(stateDir: string): string | null {
 /**
  * A lease per canonical state folder, across checkouts and ports of the machine profile. Never on a
  * folder the ordinary server uses by default, one whose path another account could change, nor one an
- * Ovis's supervisor or an ordinary server started with the same preview holds: a second responder there
- * would answer with that Ovis's relay key. Nothing is written before these are ruled out. The state folder
+ * Pastir's supervisor or an ordinary server started with the same preview holds: a second responder there
+ * would answer with that Pastir's relay key. Nothing is written before these are ruled out. The state folder
  * is held exclusively for the life of the process (`serve.own`, which an ordinary server holds shared when
- * it runs with OVIS_PREVIEW=fleet, and not at all without it), and its owner's socket is `serve.sock` in it.
+ * it runs with PASTIR_PREVIEW=fleet, and not at all without it), and its owner's socket is `serve.sock` in it.
  * The folder is the profile's own: it was empty when the profile first held it and marked it (MARKER), as
  * it holds nothing else. Another server's files there and no mark refuse it: a server without a hold would
  * keep its own copy of the paired devices beside the profile's.
  */
 export function claimServerState(told: string | undefined) {
-  const own = "name a folder of its own with OVIS_STATE_DIR";
+  const own = "name a folder of its own with PASTIR_STATE_DIR";
   const { legacy, next } = stateDirNames(process.env);
   if (!told || [legacy, next].some((dir) => canonical(dir) === canonical(told))) {
-    throw new MachineProfileError(`The machine profile does not run on a default Ovis state folder, so no server was started; ${own}`);
+    throw new MachineProfileError(`The machine profile does not run on a default Pastir state folder, so no server was started; ${own}`);
   }
   const named = ownerSocketPath(canonical(told));
   if (Buffer.byteLength(named) > SOCKET_PATH_MAX) {
-    throw new MachineProfileError(`The machine profile's socket ${named} would be longer than ${SOCKET_PATH_MAX} bytes, so no server was started; name a shorter folder with OVIS_STATE_DIR`);
+    throw new MachineProfileError(`The machine profile's socket ${named} would be longer than ${SOCKET_PATH_MAX} bytes, so no server was started; name a shorter folder with PASTIR_STATE_DIR`);
   }
   const stateDir = walkedStateDir(told);
   const updates = join(stateDir, "updates");
@@ -116,7 +116,7 @@ export function claimServerState(told: string | undefined) {
   catch (error) { if (!(error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR"))) throw error; }
   for (const id of ids) {
     const holder = id.isDirectory() ? liveOwner(join(updates, id.name, "supervisor.lock")) : null;
-    if (holder !== null) throw new MachineProfileError(`An Ovis already runs on this state folder (${holder}), so no second server was started; ${own}`);
+    if (holder !== null) throw new MachineProfileError(`An Pastir already runs on this state folder (${holder}), so no second server was started; ${own}`);
   }
   const marker = join(stateDir, MARKER);
   const look = () => {
@@ -125,11 +125,11 @@ export function claimServerState(told: string | undefined) {
     return { marked, foreign: !marked && entries.length > 0, wrongMarker: !marked && entries.includes(MARKER) };
   };
   const foreign = (found: ReturnType<typeof look>) => new MachineProfileError(found.wrongMarker
-    ? `The state folder's ${marker} is not the machine profile's own, so no server was started; name an empty folder or the profile's own with OVIS_STATE_DIR`
-    : `The state folder ${stateDir} holds files that are not the machine profile's and no ${MARKER}, so no server was started; name an empty folder or the profile's own with OVIS_STATE_DIR`);
+    ? `The state folder's ${marker} is not the machine profile's own, so no server was started; name an empty folder or the profile's own with PASTIR_STATE_DIR`
+    : `The state folder ${stateDir} holds files that are not the machine profile's and no ${MARKER}, so no server was started; name an empty folder or the profile's own with PASTIR_STATE_DIR`);
   const first = look();
   if (first.foreign) throw foreign(first);
-  const running = "Another server already owns this Ovis state directory, so no second server was started";
+  const running = "Another server already owns this Pastir state directory, so no second server was started";
   const hold = join(stateDir, "serve.own");
   const cannotHold = (error: unknown) => new MachineProfileError(`The machine profile cannot hold its state folder, so no server was started (${error instanceof Error ? error.message : String(error)})`);
   let made = false;
@@ -157,7 +157,7 @@ export function claimServerState(told: string | undefined) {
   if (!held.marked) writePrivateState(marker, { profile: "machine" });
   const lease = acquireOwnerDirectory(join(stateDir, "serve.lock"), {
     running,
-    starting: "Another server is claiming this Ovis state directory, so no second server was started",
+    starting: "Another server is claiming this Pastir state directory, so no second server was started",
   }, {}, { wait: false });
   const socket = ownerSocketPath(stateDir);
   rmSync(socket, { force: true });
@@ -166,8 +166,8 @@ export function claimServerState(told: string | undefined) {
 }
 
 export function machineHerdrBinary(): string {
-  const named = process.env["OVIS_HERDR_BIN"];
-  if (named) return `herdr binary: ${named} (from OVIS_HERDR_BIN)`;
+  const named = process.env["PASTIR_HERDR_BIN"];
+  if (named) return `herdr binary: ${named} (from PASTIR_HERDR_BIN)`;
   return `herdr binary: ${Bun.which("herdr") ?? "herdr, not found"} (from PATH)`;
 }
 

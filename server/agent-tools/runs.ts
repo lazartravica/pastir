@@ -15,13 +15,13 @@ export const PEER_RUN = "pc";
 const digest = (token: string) => createHash("sha256").update(token).digest();
 /**
  * Whether a Linux process is the one the pane's shell (`shell`, the terminal's own pid) started with this token file in
- * its environment, as both launch paths set it (`OVIS_AGENT_TOKEN_FILE`). pi, OmO and Claude Code set process.title,
+ * its environment, as both launch paths set it (`PASTIR_AGENT_TOKEN_FILE`). pi, OmO and Claude Code set process.title,
  * which leaves only their name in /proc/<pid>/cmdline and hides the launch argv; the environment stays. A process the
  * agent started inherits it too, so only the shell's own child counts. What cannot be read proves nothing.
  */
 function launchedWith(pid: number | undefined, shell: number | null | undefined, tokenFile: string): boolean {
   if (process.platform !== "linux" || pid === undefined || !shell) return false;
-  const entry = `OVIS_AGENT_TOKEN_FILE=${tokenFile}`;
+  const entry = `PASTIR_AGENT_TOKEN_FILE=${tokenFile}`;
   try {
     const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
     // pid (comm) state ppid …: comm may hold spaces and parentheses
@@ -132,9 +132,9 @@ export class RunStore {
     this.panes.clear();
     this.save("panes");
   }
-  /** Whether Ovis launched this pane's program with a token of its own: such a pane is never also a tokenless one. */
+  /** Whether Pastir launched this pane's program with a token of its own: such a pane is never also a tokenless one. */
   tokenManaged(self: string): boolean { return this.tokenRuns(self).length > 0; }
-  /** the token runs in a pane: the agents Ovis launched there and the children it started there */
+  /** the token runs in a pane: the agents Pastir launched there and the children it started there */
   tokenRuns(self: string): Run[] { return [...this.entries.values()].filter(({ run }) => run.self === self).map(({ run }) => run); }
   reserve(depth = 0, harness?: string) {
     const id = randomBytes(8).toString("hex");
@@ -244,10 +244,10 @@ export class RunStore {
       const birth = foreground && t?.foreground?.pid === foreground.pid ? readProcessBirth(foreground.pid) : null;
       const verified = run.started_by === null
         ? birth?.state === "identified" && birth.birth.value === foreground?.birth && (launchedWith(foreground?.pid, t?.pid, tokenFile) || argv.some((word, i) => (word === "--mcp-config" && argv[i + 1] === config) || (word === "-e" && argv[i + 1] === extension) || (word === "--additional-mcp-config" && argv[i + 1] === `@${config}`)
-          || (word.startsWith("mcp_servers.ovis-agent.args=") && argv[i - 1] === "-c" && word.includes(`'${tokenFile}'`))))
-        : !!id && t?.labels["ovis.acp"] === id && t.labels["ovis.run"] === run.id
+          || (word.startsWith("mcp_servers.pastir-agent.args=") && argv[i - 1] === "-c" && word.includes(`'${tokenFile}'`))))
+        : !!id && t?.labels["pastir.acp"] === id && t.labels["pastir.run"] === run.id
           // a child on the terminal wire (agent-tools/drivers/terminal.ts) carries its run as a label of its own
-          || !id && !!t?.labels["ovis.fap"] && t.labels["ovis.fap-run"] === run.id;
+          || !id && !!t?.labels["pastir.fap"] && t.labels["pastir.fap-run"] === run.id;
       if (!verified) this.revoke(run.id);
     }
   }

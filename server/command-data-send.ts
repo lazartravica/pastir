@@ -2,7 +2,7 @@
  * Commands sent through an agent's own API instead of typed into its terminal, where the agent has a route for that
  * command and the pane's own session can be reached (docs/agent-commands.md, "The three contracts"). Everything else
  * is typed as before. Once a request may have reached the agent, the command is never typed as well. A Codex on the
- * server Ovis started for it also takes a plain message at rest this way (sendCodexTextAsData).
+ * server Pastir started for it also takes a plain message at rest this way (sendCodexTextAsData).
  */
 import type { HerdrPane, SlashCommand } from "../shared/protocol.ts";
 import { servedPlan, servedStatus, servedTurn, servesCommands } from "./approvals/codex.ts";
@@ -17,7 +17,7 @@ import { openCodeTuiCommand } from "./skills/opencode.ts";
 
 /**
  * A command a data route can carry: OpenCode 2's `/compact` or one of its server commands by name, the bare `/plan`
- * of a Codex on the server Ovis started for it, or OmO's `/efforts <level>` on its control socket.
+ * of a Codex on the server Pastir started for it, or OmO's `/efforts <level>` on its control socket.
  */
 export type CommandDataRoute = { agent: "opencode"; kind: "compact" } | { agent: "opencode"; kind: "command"; name: string; text: string }
   | { agent: "codex"; kind: "plan" } | { agent: "omo"; kind: "effort"; level: string };
@@ -27,7 +27,7 @@ export function commandDataRoute(command: CommandSend, text: string): CommandDat
   if (!["codex", "opencode", "omo", "pi"].includes(command.agent) || command.invocations.length !== 1) return null;
   if (command.agent === "codex") {
     // the slash first, as Codex's composer reads a command
-    // Codex's /compact stays typed: compacting through its server aborts a turn Ovis may not have heard of yet
+    // Codex's /compact stays typed: compacting through its server aborts a turn Pastir may not have heard of yet
     return /^\/plan\s*$/u.test(text) && command.invocations[0]!.name === "plan" ? { agent: "codex", kind: "plan" } : null;
   }
   if (command.agent === "omo" || command.agent === "pi") {
@@ -48,7 +48,7 @@ export function commandDataRoute(command: CommandSend, text: string): CommandDat
 
 /**
  * A pane's catalog with the rows Chat leaves out of its palette for want of a result (`chatPaletteHidden`) offered again
- * where their command goes as data and its answer is the result: `/plan` of a Codex on Ovis's own server.
+ * where their command goes as data and its answer is the result: `/plan` of a Codex on Pastir's own server.
  */
 export function withDataRoutes(agent: string | null, paneId: string, commands: SlashCommand[]): SlashCommand[] {
   if (agent !== "codex" || !servesCommands(paneId)) return commands;
@@ -122,7 +122,7 @@ export type CodexTextSent = { readonly turn: "started"; readonly at: number; rea
   | { readonly turn: "running"; readonly over: Promise<boolean> };
 
 /**
- * A plain chat message for a Codex on the server Ovis started for it, as a new turn of the thread the pane shows
+ * A plain chat message for a Codex on the server Pastir started for it, as a new turn of the thread the pane shows
  * (Connection.startTurn) rather than typed. Null when nothing reached Codex and its server names no turn in the way
  * (no such thread, a question waiting, another thread loaded): the caller types it. Throws when it went without an
  * answer, so it is not typed again. `clientId` comes back on the thread's user message.

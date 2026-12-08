@@ -794,7 +794,7 @@ it("keeps a held receipt's ten-minute expiry after a resend that typed nothing p
 
 it.each(["before close", "after close", "overlapping reload", "same live browser", "no device", "read-only", "detach", "wrong browser", "wrong device", "revoked", "expired", "pending cap", "completed cap", "confirmation budget"] as const)(
   "resumes only exact, authorized Pi presentation receipts: %s", async (when) => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-pi-resume-")); roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), "pastir-pi-resume-")); roots.push(root);
     const path = join(root, "session.jsonl"); paths.set("p", path);
     writeFileSync(path, JSON.stringify({ type: "session", version: 3, id: "session" }) + "\n"
       + JSON.stringify({ type: "message", id: "base", parentId: null, message: { role: "assistant", content: [] } }) + "\n");
@@ -914,7 +914,7 @@ it.each(["before close", "after close", "overlapping reload", "same live browser
   });
 
 it.each(["identity", "transcript"] as const)("does not release another pane's slot after invalidation during %s lookup", async (at) => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-pending-capacity-")); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), "pastir-pending-capacity-")); roots.push(root);
   for (const pane of ["p", "q"]) {
     const path = join(root, `${pane}.jsonl`);
     writeFileSync(path, JSON.stringify({ type: "session", version: 3, id: pane }) + "\n"
@@ -1139,7 +1139,7 @@ it("keeps the owner's held row sendable when its own Send now fails before anyth
 
 it.skipIf(Boolean(process.env["CLAUDE_CONFIG_DIR"]))("holds a message queued for a claude attach job's session once that job's state cannot be read before Send now (#2125)", async () => {
   const JOB = "dc5643bd", SESSION_A = "0b8e6f0e-8d3f-4c1a-9a53-6c2b7a1d9e42";
-  const home = mkdtempSync(join(tmpdir(), "ovis-pending-attach-")); roots.push(home);
+  const home = mkdtempSync(join(tmpdir(), "pastir-pending-attach-")); roots.push(home);
   const state = join(home, ".claude", "jobs", JOB, "state.json");
   mkdirSync(join(home, ".claude", "jobs", JOB), { recursive: true });
   writeFileSync(state, JSON.stringify({ sessionId: `${JOB}-6228-4376-a66c-ad9820b26f37`, resumeSessionId: SESSION_A }));

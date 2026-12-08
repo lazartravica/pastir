@@ -31,7 +31,7 @@ export function useTailnetNodes(enabled: boolean, again = 0, machineSessions?: M
         // an older refusal must not shut out a newer read that is still in flight
         if (!live || seq !== issued) return;
         if (error instanceof ApiError && (error.status === 403 || error.status === 404 || error.status === 405)) refused = true;
-        else console.warn("Ovis: the Tailscale devices could not be read", error instanceof Error ? error.name : error);
+        else console.warn("Pastir: the Tailscale devices could not be read", error instanceof Error ? error.name : error);
       });
     };
     read();

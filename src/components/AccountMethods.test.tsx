@@ -28,7 +28,7 @@ const shell = (extra: Partial<Shell> = {}): Shell => ({
 describe("the hosted Manage account's ways to sign in", () => {
   let page: Page;
 
-  beforeEach(() => { page = openPage("https://app.ovis.sh/pc/abc"); });
+  beforeEach(() => { page = openPage("https://app.pastir.invalid/pc/abc"); });
   afterEach(async () => {
     await page.close();
     jest.restoreAllMocks();
@@ -99,12 +99,12 @@ describe("the hosted Manage account's ways to sign in", () => {
   });
 
   it.each([
-    { does: "add", provider: "apple", error: "in_use", says: "This Apple account is linked to another Ovis account. Take Apple off that account first, then you can add it here.", steps: true },
+    { does: "add", provider: "apple", error: "in_use", says: "This Apple account is linked to another Pastir account. Take Apple off that account first, then you can add it here.", steps: true },
     { does: "add", provider: "apple", error: "identity_exists", says: "Your account already signs in with Apple.", steps: false },
     { does: "add", provider: "apple", error: "failed", says: "The sign-in did not finish. Try again.", steps: false },
     { does: "remove", provider: "google", error: "last_identity", says: "Add another way to sign in before removing this one.", steps: false },
     { does: "remove", provider: "google", error: "failed", says: "The sign-in method could not be removed. Try again.", steps: false },
-  ] as const)("says under the row why the shell refused to $does a way in ($error), with the steps link only for a provider account another Ovis account holds", async ({ does, provider, error, says, steps }) => {
+  ] as const)("says under the row why the shell refused to $does a way in ($error), with the steps link only for a provider account another Pastir account holds", async ({ does, provider, error, says, steps }) => {
     let outcome: Outcome;
     const refuse = async (asked: AccountProvider): Promise<void> => { outcome = { account: session.account, provider: asked, error }; };
     await show(shell({ addMethod: refuse, removeMethod: refuse, methodsChange: () => outcome }));

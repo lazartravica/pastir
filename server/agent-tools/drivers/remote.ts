@@ -11,14 +11,14 @@ const ANSWER_MAX = 1024 * 1024;
 const CALL_MS = 50_000;
 
 export interface RemoteDriverOptions {
-  /** how this PC reaches that PC's own Ovis now (machines.ts endpoint), or undefined while it is not connected */
+  /** how this PC reaches that PC's own Pastir now (machines.ts endpoint), or undefined while it is not connected */
   readonly reach: (machine: string) => { url: string; token: string } | undefined;
   readonly now: () => number;
   readonly fetch?: typeof fetch;
 }
 
 /**
- * A child another PC's own Ovis runs (FAP stage 5): the driver there, on the PC that has the agent's files and hooks,
+ * A child another PC's own Pastir runs (FAP stage 5): the driver there, on the PC that has the agent's files and hooks,
  * keeps its turns and every rule of its wire; this one carries the five calls there for the run that opened it, as the
  * `pc` principal (`caller`), with this PC's access to that one. Its session is `<PC id>/<address there>` here. What
  * that PC answers comes back as it is, its receipts included, with its addresses written as this PC's.
@@ -43,8 +43,8 @@ export class RemoteDriver implements SessionDriver {
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(CALL_MS)]) : AbortSignal.timeout(CALL_MS),
       });
     } catch { return refuse("unavailable", "That PC did not answer: it may or may not have acted. Read before trying again."); }
-    // an Ovis older than FAP, or one where agent tools do not run, has no such route
-    if (response.status === 404) { await response.body?.cancel(); return refuse("unsupported", "That PC's Ovis does not take agent calls: update it, or open the agent there yourself."); }
+    // an Pastir older than FAP, or one where agent tools do not run, has no such route
+    if (response.status === 404) { await response.body?.cancel(); return refuse("unsupported", "That PC's Pastir does not take agent calls: update it, or open the agent there yourself."); }
     let body: unknown;
     try { body = await readCappedJson(response, ANSWER_MAX); } catch { return refuse("unavailable", "That PC's answer could not be read: it may or may not have acted. Read before trying again."); }
     if (!isRecord(body)) return refuse("unavailable", "That PC's answer could not be read.");

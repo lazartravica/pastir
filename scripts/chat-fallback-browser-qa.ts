@@ -64,7 +64,7 @@ try {
   } });
   browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: ["--no-sandbox"] });
   const page = await browser.newPage(); page.setDefaultTimeout(10_000);
-  await page.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+  await page.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.port}`);
@@ -120,7 +120,7 @@ try {
   assert.equal(await fold.locator("> summary").innerText(), "Details", "the rest is folded");
   assert.equal(await fold.evaluate((node: HTMLDetailsElement) => node.open), false, "and folded until asked");
   await fold.locator("> summary").click();
-  assert.ok((await fold.innerText()).includes("Try again; if it keeps failing, restart Ovis on the PC."), "opened, Details holds the advice");
+  assert.ok((await fold.innerText()).includes("Try again; if it keeps failing, restart Pastir on the PC."), "opened, Details holds the advice");
   assert.equal(await fold.locator("code").innerText(), "Terminal output unavailable", "and the server's words, selectable, beside it");
   assert.equal(await page.locator(".chat-empty").count(), 0, "a fallback failure is not an empty structured conversation");
   await page.evaluate(() => window.chatFallbackQA.pane("empty"));
@@ -363,7 +363,7 @@ try {
   // under load it can pass the pause time before pauseAt arrives ("Cannot fast-forward to the past")
   await polling.clock.pauseAt(new Date());
   await polling.addInitScript(() => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
   });
   await polling.goto(`http://127.0.0.1:${server.port}/?pushes`);
   await polling.locator(".chat-terminal-fallback summary").waitFor();
@@ -399,7 +399,7 @@ try {
     let reads = 0;
     paused.on("request", (request) => { if (new URL(request.url()).pathname === "/api/pane/conversation") reads += 1; });
     await paused.clock.pauseAt(new Date());
-    await paused.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+    await paused.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
     await paused.goto(`http://127.0.0.1:${server.port}/?pushes`);
     await paused.evaluate(() => window.chatFallbackQA.agent("copilot"));
     await paused.getByText("Copilot turn before the wait", { exact: true }).waitFor();
@@ -459,7 +459,7 @@ try {
       if (url.pathname === "/api/pane/conversation" && url.searchParams.get("pane_id") === "screen") screenReads += 1;
     });
     await screen.clock.pauseAt(new Date());
-    await screen.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
+    await screen.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" })));
     await screen.goto(`http://127.0.0.1:${server.port}/?pushes`);
     await screen.locator(".chat-terminal-fallback summary").waitFor();
     const within = async (what: string, until: Promise<void>): Promise<void> => {

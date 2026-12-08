@@ -48,8 +48,8 @@ function relay(keyId = "KEY1234567", options: { fcm?: boolean } = {}) {
     }) }) },
     REGISTER_LIMITER: perAddress,
     REGISTER_GLOBAL_LIMITER: global,
-    APNS_KEY: apnsPem, APNS_KEY_ID: keyId, APNS_TEAM_ID: "TEAM123456", APNS_TOPIC: "sh.ovis.app",
-    ...(options.fcm === false ? {} : { FCM_SERVICE_ACCOUNT: JSON.stringify({ type: "service_account", project_id: "ovis-test", client_email: `relay-${++accounts}@ovis-test.iam.gserviceaccount.com`, private_key: googlePem }) }),
+    APNS_KEY: apnsPem, APNS_KEY_ID: keyId, APNS_TEAM_ID: "TEAM123456", APNS_TOPIC: "sh.pastir.app",
+    ...(options.fcm === false ? {} : { FCM_SERVICE_ACCOUNT: JSON.stringify({ type: "service_account", project_id: "pastir-test", client_email: `relay-${++accounts}@pastir-test.iam.gserviceaccount.com`, private_key: googlePem }) }),
   };
   const calls: ApnsCall[] = [];
   const tokenCalls: { body: string }[] = [];
@@ -86,7 +86,7 @@ const idOf = (endpoint: string) => endpoint.split("/").at(-1)!;
 function pushRequest(endpoint: string, options: { key?: { publicKey: string; privateKey: string }; payload?: string; urgency?: "normal" | "high"; TTL?: number; topic?: string; to?: string } = {}) {
   const key = options.key ?? pcKey;
   const details = webpush.generateRequestDetails({ endpoint, keys: device }, options.payload ?? message, {
-    vapidDetails: { subject: "https://github.com/ovis-sh/ovis", publicKey: key.publicKey, privateKey: key.privateKey },
+    vapidDetails: { subject: "https://github.com/lazartravica/pastir", publicKey: key.publicKey, privateKey: key.privateKey },
     TTL: options.TTL ?? 43_200, urgency: options.urgency ?? "high", contentEncoding: "aes128gcm",
     ...(options.topic ? { topic: options.topic } : {}),
   });
@@ -225,12 +225,12 @@ describe("push relay: pushes", () => {
     expect(call.url).toBe(`https://api.push.apple.com/3/device/${TOKEN}`);
     const nowSeconds = Math.floor(now.getTime() / 1000);
     expect(call.headers).toMatchObject({
-      "apns-topic": "sh.ovis.app", "apns-push-type": "alert", "apns-priority": "10",
+      "apns-topic": "sh.pastir.app", "apns-push-type": "alert", "apns-priority": "10",
       "apns-expiration": String(nowSeconds + 43_200), "apns-collapse-id": "pane-w1-1",
     });
-    const payload = JSON.parse(call.body) as { aps: unknown; ovis: string };
+    const payload = JSON.parse(call.body) as { aps: unknown; pastir: string };
     expect(payload.aps).toEqual({ alert: { body: FALLBACK_BODY }, "mutable-content": 1 });
-    expect(new Uint8Array(Buffer.from(payload.ovis, "base64"))).toEqual(body);
+    expect(new Uint8Array(Buffer.from(payload.pastir, "base64"))).toEqual(body);
     expect(call.body).not.toMatch(/secret-project|Needs your input|w1-1"/);
     // the provider token is Apple's ES256 JWT, signed with the APNs key
     const jwt = decodeJwt(call.headers["authorization"]!.replace(/^bearer /, ""));
@@ -492,17 +492,17 @@ describe("push relay: Android (FCM)", () => {
     const nowSeconds = Math.floor(now.getTime() / 1000);
     expect(jwt.header).toEqual({ alg: "RS256", typ: "JWT" });
     expect(jwt.claims).toMatchObject({ scope: "https://www.googleapis.com/auth/firebase.messaging", aud: GOOGLE_TOKEN_URL, iat: nowSeconds, exp: nowSeconds + 3600 });
-    expect(jwt.claims["iss"]).toMatch(/@ovis-test\.iam\.gserviceaccount\.com$/);
+    expect(jwt.claims["iss"]).toMatch(/@pastir-test\.iam\.gserviceaccount\.com$/);
     expect(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", googlePair.publicKey, jwt.signature, new TextEncoder().encode(jwt.signed))).toBe(true);
 
     expect(r.calls).toHaveLength(1);
     const call = r.calls[0]!;
-    expect(call.url).toBe("https://fcm.googleapis.com/v1/projects/ovis-test/messages:send");
+    expect(call.url).toBe("https://fcm.googleapis.com/v1/projects/pastir-test/messages:send");
     expect(call.headers["authorization"]).toBe("Bearer ya29.test-1");
     const sent = JSON.parse(call.body) as { message: { token: string; data: Record<string, string>; android: Record<string, string>; notification?: unknown } };
     expect(sent.message.token).toBe(FCM_TOKEN);
-    expect(Object.keys(sent.message.data)).toEqual(["ovis"]);
-    expect(new Uint8Array(Buffer.from(sent.message.data["ovis"]!, "base64"))).toEqual(body);
+    expect(Object.keys(sent.message.data)).toEqual(["pastir"]);
+    expect(new Uint8Array(Buffer.from(sent.message.data["pastir"]!, "base64"))).toEqual(body);
     expect(sent.message.android).toEqual({ priority: "HIGH", ttl: "43200s", collapse_key: "pane-w1-1" });
     // a data message only: a notification part would be shown by Android without the app decrypting it
     expect(sent.message.notification).toBeUndefined();

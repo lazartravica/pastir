@@ -63,7 +63,7 @@ export function agentRows(catalog: readonly AgentCatalogRow[] | null, ready: rea
 }
 
 /**
- * Which way the guide's Connect your phone box leads with: the Ovis relay where it is offered here (a
+ * Which way the guide's Connect your phone box leads with: the Pastir relay where it is offered here (a
  * server with the route, a direct page, not the hosted shell), this browser may control it (not a
  * watching device, not a Portal visitor: the server refuses both) and nothing blocks it (a serve-only
  * install, an unreadable identity); else the other ways (phoneBoxMode). It waits for the relay's first
@@ -193,7 +193,7 @@ export function autoOpen(facts: FreshFacts): boolean {
   return facts.workspaces === 0 && !facts.savedSettings && facts.sharedRevision === 0 && facts.pairingGate !== "closed";
 }
 
-export const GUIDE_STORAGE_KEY = "ovis:setup-guide";
+export const GUIDE_STORAGE_KEY = "pastir:setup-guide";
 
 export type GuideRecord = { status: "open"; state: GuideState } | { status: "closed" };
 

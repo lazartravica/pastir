@@ -27,7 +27,7 @@ const PID = 2 ** 22 + 41000;
  * own directory places them.
  */
 function omoPane(holderPids: number[]) {
-  const root = mkdtempSync(join(tmpdir(), "ovis-outcome-omo-holder-")); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), "pastir-outcome-omo-holder-")); roots.push(root);
   const cwd = join(root, "project");
   const agentDir = join(root, "agent");
   mkdirSync(cwd, { recursive: true });

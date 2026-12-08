@@ -185,7 +185,7 @@ it.each(["blocked", "working", "queue held", "foreground changed", "foreground d
    "Pi retry session still unknown", "Pi retry session changes during paste", "Pi owner closed during enqueue proof",
    "Pi owner detached during enqueue proof"] as const)(
   "rechecks queued Pi delivery when capture retries and the pane becomes %s", async (change) => {
-    const root = mkdtempSync(join(tmpdir(), "ovis-pi-capture-race-"));
+    const root = mkdtempSync(join(tmpdir(), "pastir-pi-capture-race-"));
     try {
       const path = join(root, "session.jsonl");
       writeFileSync(path, JSON.stringify({ type: "session", version: 3, id: "session" }) + "\n"

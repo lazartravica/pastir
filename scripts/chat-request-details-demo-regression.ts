@@ -55,10 +55,10 @@ async function check(browser: Browser, origin: string, width: number, theme: "li
   try {
     // the demo's other agents finish turns now and then: their in-app alerts stay off over the transcript
     await context.addInitScript(([settings, pane, stored]) => {
-      localStorage.setItem("ovis:settings", settings!);
-      localStorage.setItem("ovis:phone-tabs", JSON.stringify("header"));
-      localStorage.setItem(`ovis:view:${pane}`, "chat");
-      if (stored === "true") localStorage.setItem("ovis:chat-request-details", "false");
+      localStorage.setItem("pastir:settings", settings!);
+      localStorage.setItem("pastir:phone-tabs", JSON.stringify("header"));
+      localStorage.setItem(`pastir:view:${pane}`, "chat");
+      if (stored === "true") localStorage.setItem("pastir:chat-request-details", "false");
     }, [JSON.stringify({ language: "en", alertsOn: false, theme }), PANE, String(storedOff)]);
     const page = await context.newPage();
     const errors: string[] = [];

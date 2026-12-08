@@ -1,4 +1,4 @@
-# Ovis
+# Pastir
 
 Browser UI for the herdr terminal multiplexer: a React 19 + libghostty client (`src/`), a Bun
 backend (`server/`) that bridges herdr's unix-socket API, and the wire contract both import
@@ -13,7 +13,7 @@ or stated in a comment at the code they bind.
 ## Tests and QA
 - Tests, screenshots and recordings never touch the user's herdr session or real state: they use
   the demo or the isolated test session.
-- An Ovis server an agent starts for someone to open binds to this PC's Tailscale address
+- An Pastir server an agent starts for someone to open binds to this PC's Tailscale address
   (`HOST=$(tailscale ip -4) PORT=<free port> bun run server`), never `0.0.0.0`. Moving a port that
   `tailscale serve` already fronts to the Tailscale address breaks that HTTPS address.
 - The maintainer's "herdr main" test app (`https://home-server.tail1e211e.ts.net:17421`, user unit
@@ -26,10 +26,10 @@ or stated in a comment at the code they bind.
   `ssh winvm "pwsh -File C:\ProgramData\winvm\Invoke-InSession.ps1 -Command '& C:\ProgramData\winvm\pr-check.ps1 -Pr <N>'"`.
   When a run leaves state behind, `winvm reset`, then `winvm start`.
   CI's runner holds the VM's lease while it runs (`winvm status` says `ci-winvm-runner`): stop it
-  with `systemctl --user stop ovis-winvm-runner` (it finishes a job in progress), take the lease,
-  and `systemctl --user start ovis-winvm-runner` after `winvm release`.
+  with `systemctl --user stop pastir-winvm-runner` (it finishes a job in progress), take the lease,
+  and `systemctl --user start pastir-winvm-runner` after `winvm release`.
 - On this PC `/tmp` runs out of files (inodes): give checks and review checkouts
-  `TMPDIR=$HOME/.cache/ovis-tmp/<name>` (create it first, delete it when done).
+  `TMPDIR=$HOME/.cache/pastir-tmp/<name>` (create it first, delete it when done).
 
 ## Maintainer workflow
 - A merge goes through `pr-merge <PR>` only (`pr-merge --help`; `--check` prints the gates and

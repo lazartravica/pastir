@@ -73,7 +73,7 @@ export async function leaveAccount(options: {
   }
   // the removes are queued: the sign-in ends here whatever the service answers to the sign-out
   try { await service.signOut(); }
-  catch (error) { console.warn("Ovis: the account service did not confirm the sign-out", error instanceof Error ? error.name : error); }
+  catch (error) { console.warn("Pastir: the account service did not confirm the sign-out", error instanceof Error ? error.name : error); }
   // the account's PCs tombstone this key: never sign in with it again (a kept pairing holds its own copy of the key)
   // unsent blocks stay: only the service's answer takes one away (S32-1)
   // and only while the store still holds the key that left: a key another tab made since, for a sign-in of its own, stays

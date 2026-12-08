@@ -8,7 +8,7 @@ import { herdrRpc, paneSplit, workspaceClose, workspaceCreate } from "./herdr/cl
 import type { RuntimeService } from "./herdr-core/runtime-choice.ts";
 import { createServer } from "./index.ts";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-runtime-move-")));
+const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-runtime-move-")));
 const SECRET = "test-runtime-move-secret";
 const ENDED = "00000000-0000-4000-8000-000000000002";
 const fixture = join(import.meta.dir, "fixtures", "session-history", "codex", "dot-codex", "sessions", "2026", "10", "02", `rollout-2026-10-02T09-00-00-${ENDED}.jsonl`);

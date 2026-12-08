@@ -30,7 +30,7 @@ describe("the sign-ins a service offers", () => {
     expect(await offeredProviders(SERVICE, ["github"], { fetch: fake.fetch })).toEqual({ providers: ["github"], listed: ["github"], device: ["github"], page: [] });
   });
 
-  it("names the sign-ins the Ovis link page offers, only among those set up", async () => {
+  it("names the sign-ins the Pastir link page offers, only among those set up", async () => {
     const fake = new FakeAccountService();
     fake.offerSignIns(["github", "google"], ["github"]);
     fake.offerLinkPage(["github", "google", "apple"]);

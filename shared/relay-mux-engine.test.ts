@@ -176,10 +176,10 @@ async function download(e: ReturnType<typeof endpoint>, method: "GET" | "HEAD" =
   return stream;
 }
 async function socket(p: ReturnType<typeof pair>, target = "/ws") {
-  const local = p.client.openWs({ target, headers: [], protocols: ["ovis"] });
+  const local = p.client.openWs({ target, headers: [], protocols: ["pastir"] });
   await p.flush();
   const remote = required(p.ws.at(-1));
-  remote.accept("ovis");
+  remote.accept("pastir");
   await p.flush();
   return { local, remote };
 }

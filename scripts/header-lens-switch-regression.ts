@@ -12,10 +12,10 @@ const TOUCH_TARGET = 44;
 const CLEARANCE = 6;
 
 export async function checkHeaderLensSwitch(browser: Browser, origin: string, evidence?: string | null): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-lens-switch-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-lens-switch-")));
   let workspaceId: string | null = null;
   try {
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-lens-switch" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-lens-switch" });
     workspaceId = created.workspace.workspace_id;
     for (const size of [
       { label: "folded 412x915", width: 412, height: 915, inset: 0 },
@@ -142,5 +142,5 @@ export async function checkHeaderLensSwitch(browser: Browser, origin: string, ev
 }
 
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-lens-switch-state-" }, ({ browser, origin, evidence }) => checkHeaderLensSwitch(browser, origin, evidence));
+  await withLiveBrowser({ tempPrefix: "pastir-lens-switch-state-" }, ({ browser, origin, evidence }) => checkHeaderLensSwitch(browser, origin, evidence));
 }

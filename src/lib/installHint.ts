@@ -1,5 +1,5 @@
 /**
- * Whether a phone's browser tab shows the line that says how to add Ovis to the home screen
+ * Whether a phone's browser tab shows the line that says how to add Pastir to the home screen
  * (components/InstallHint.tsx): installed, the page gets alerts and keeps its storage. Desktop
  * browsers, the desktop app and the phone apps never see it, nor does a page served over plain
  * http, which gets no alerts installed either.
@@ -24,7 +24,7 @@ export function installHintKind(env: InstallHintEnvironment): InstallHintKind | 
   return null;
 }
 
-const KEY = "ovis:install-hint-dismissed";
+const KEY = "pastir:install-hint-dismissed";
 
 export function readHintDismissed(): boolean {
   try { return window.localStorage.getItem(KEY) === "1"; } catch { return false; }

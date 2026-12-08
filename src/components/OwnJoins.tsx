@@ -31,7 +31,7 @@ export function useOwnJoins(enabled: boolean, again = 0, machineSessions?: Machi
           if (error.status === 403 && error.code === "locked") return;
           if (error.status === 403 || error.status === 404 || error.status === 405) { refused = true; return; }
         }
-        console.warn("Ovis: local pairing requests could not be read", error instanceof Error ? error.name : error);
+        console.warn("Pastir: local pairing requests could not be read", error instanceof Error ? error.name : error);
       });
     };
     read();

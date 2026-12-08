@@ -59,7 +59,7 @@ function rememberRelayWinner(winners: Set<string>, serverId: string): void {
     winners.delete(oldest);
   }
 }
-/** Direct carriers tried at once: the apps' plugins open at most two sockets (OvisDirectPlugin MAX_SOCKETS). */
+/** Direct carriers tried at once: the apps' plugins open at most two sockets (PastirDirectPlugin MAX_SOCKETS). */
 export const DIRECT_SOCKETS = 2;
 const DIRECT_PROBE_EVERY_MS = 5 * 60_000;
 const DIRECT_IDLE_CHECK_MS = 5_000;
@@ -166,7 +166,7 @@ function tooLarge(): TypeError {
 }
 
 function target(url: string): string {
-  const parsed = new URL(url, "https://relay.ovis.invalid");
+  const parsed = new URL(url, "https://relay.pastir.invalid");
   return parsed.pathname + parsed.search;
 }
 
@@ -754,7 +754,7 @@ export class RelayTransport implements Transport {
   }
 
   /**
-   * While a relay carries `channel` and the PC named more than one of Ovis's relays: pings each of them (nothing reaches
+   * While a relay carries `channel` and the PC named more than one of Pastir's relays: pings each of them (nothing reaches
    * the PC), and when another one's pong comes back in at most half this relay's time and RERACE_MARGIN_MS sooner, closes
    * `channel` once it is idle so the reconnect races again from that relay. At most once per RERACE_EVERY_MS, unless the
    * PC just named a relay this connection did not race (`learned`); never to the relay the PC did not answer on when this
@@ -933,14 +933,14 @@ export class RelayTransport implements Transport {
   }
 
   async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    const address = input instanceof Request ? input : new URL(String(input), "https://relay.ovis.invalid").href;
+    const address = input instanceof Request ? input : new URL(String(input), "https://relay.pastir.invalid").href;
     // The request belongs to the carrier up when it was made: if that one is gone before it is sent, it fails
     // and is never sent on a later one (nothing typed is sent automatically after a disconnect).
     const mux = this.mux();
     const connected = (): void => { if (this.stopped || !mux.active) throw new CarrierDownError(); };
     // Firefox has no Request.body (undefined, where a request without one has null): its body is buffered below,
     // so one over the PC's request limit is refused before Request copies it, when its size is known
-    const buffered = new Request("https://relay.ovis.invalid/").body === undefined;
+    const buffered = new Request("https://relay.pastir.invalid/").body === undefined;
     if (buffered && (knownSize(init?.body) ?? 0) > LIMITS_V1.max_request_body_bytes) throw tooLarge();
     // These are browser networking policies, not properties of an encrypted mux request.
     const request = new Request(address, { ...init, credentials: "omit", mode: "cors" });
@@ -1282,7 +1282,7 @@ export class RelayEventSource extends EventTarget implements EventSourceLike {
     let skipLf = false;
     const consume = (): void => {
       if (!line) {
-        if (data) this.emit(new MessageEvent(type || "message", { data: data.slice(0, -1), lastEventId: id, origin: new URL(url, "https://relay.ovis.invalid").origin }));
+        if (data) this.emit(new MessageEvent(type || "message", { data: data.slice(0, -1), lastEventId: id, origin: new URL(url, "https://relay.pastir.invalid").origin }));
         data = ""; type = "";
       } else {
         const colon = line.indexOf(":");

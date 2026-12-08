@@ -87,7 +87,7 @@ function transcript(id: string, store = join(root, ".claude"), answer = `Answer 
 }
 
 async function pane(id: string, configDir?: string): Promise<{ pane: string; pid: number }> {
-  const created = await herdrRpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd: root, label: "ovis-test-claude-session", focus: false });
+  const created = await herdrRpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd: root, label: "pastir-test-claude-session", focus: false });
   workspaces.push(created.workspace.workspace_id);
   const paneId = created.root_pane.pane_id;
   let ready: (pid: number) => void = () => {};
@@ -482,7 +482,7 @@ function jobState(job: string, state: Record<string, unknown>): void {
  * renamed Node runs `attach` in the workspace folder as its script, so the arguments stay as typed.
  */
 async function attachPane(args: readonly string[], before?: (pane: string) => Promise<void>): Promise<{ pane: string; pid: number }> {
-  const created = await herdrRpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd: root, label: "ovis-test-claude-attach", focus: false });
+  const created = await herdrRpc<Awaited<ReturnType<typeof workspaceCreate>>>("workspace.create", { cwd: root, label: "pastir-test-claude-attach", focus: false });
   workspaces.push(created.workspace.workspace_id);
   const paneId = created.root_pane.pane_id;
   await before?.(paneId);

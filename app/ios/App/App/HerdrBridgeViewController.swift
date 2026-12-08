@@ -1,25 +1,25 @@
 import UIKit
 import WebKit
 import Capacitor
-import OvisHomeCore
-import OvisSshCore
+import PastirHomeCore
+import PastirSshCore
 
 /// The PCs this app knows, kept in UserDefaults. The WebView's cookies (a paired device's
 /// sign-in) live in WebKit's own store, not here.
 enum PCStore {
     private static let defaults = UserDefaults.standard
 
-    /// The hosted shell's origin: OvisAppOrigin in Info.plist, the build's (hosted-origin.xcconfig), https://app.ovis.sh
+    /// The hosted shell's origin: PastirAppOrigin in Info.plist, the build's (hosted-origin.xcconfig), https://app.pastir.invalid
     /// in a store build. Without it nothing is the hosted shell.
-    static let appOrigin = (Bundle.main.object(forInfoDictionaryKey: "OvisAppOrigin") as? String).flatMap { URL(string: $0) }
+    static let appOrigin = (Bundle.main.object(forInfoDictionaryKey: "PastirAppOrigin") as? String).flatMap { URL(string: $0) }
 
-    /// Whether this build serves the shell from inside the app (OvisAppShell in Info.plist, `bundled` in a build made
-    /// with OVIS_APP_SHELL=bundled) instead of loading it from `appOrigin`.
-    static let shellBundled = appOrigin != nil && (Bundle.main.object(forInfoDictionaryKey: "OvisAppShell") as? String) == "bundled"
+    /// Whether this build serves the shell from inside the app (PastirAppShell in Info.plist, `bundled` in a build made
+    /// with PASTIR_APP_SHELL=bundled) instead of loading it from `appOrigin`.
+    static let shellBundled = appOrigin != nil && (Bundle.main.object(forInfoDictionaryKey: "PastirAppShell") as? String) == "bundled"
 
     /// Where the shell's pages are, which every gate that asks "is this page the shell's" compares with: `appOrigin`
     /// in a build that loads the shell from there, and in one that serves it itself that origin's host on the app's
-    /// own scheme (`capacitor://app.ovis.sh`), while it is served (ShellHost.origin, and no web view found without
+    /// own scheme (`capacitor://app.pastir.invalid`), while it is served (ShellHost.origin, and no web view found without
     /// ShellHost in front of its handler): never the network's copy.
     static var shellOrigin: URL? { shellBundled ? (ShellHost.failed ? nil : ShellHost.origin) : appOrigin }
 
@@ -72,7 +72,7 @@ enum PCStore {
             let kept = Home.withoutHosted(saved: saved, names: names, ids: ids, current: current, last: last, hosted: appOrigin)
             guard !kept.dead.isEmpty else { return }
             setAside(kept.dead, as: "herdr.hosted")
-            moveAlerts = kept.dead.contains { defaults.object(forKey: "ovis.push.endpoint." + $0) != nil }
+            moveAlerts = kept.dead.contains { defaults.object(forKey: "pastir.push.endpoint." + $0) != nil }
             (saved, names, ids, current, last) = (kept.saved, kept.names, kept.ids, kept.current, kept.last)
             moveNotice = true
         } else {
@@ -108,8 +108,8 @@ enum PCStore {
     }
 
     /// PCs opened before, the latest first, each by its key: the origin of a PC opened at its own
-    /// address, or the scope of one opened through the Ovis relay (`https://app.ovis.sh/s/<server_id>/`,
-    /// `capacitor://app.ovis.sh/s/<server_id>/` in a build that serves the shell itself),
+    /// address, or the scope of one opened through the Pastir relay (`https://app.pastir.invalid/s/<server_id>/`,
+    /// `capacitor://app.pastir.invalid/s/<server_id>/` in a build that serves the shell itself),
     /// as every relay PC shares the shell's origin.
     static var saved: [String] {
         get { defaults.stringArray(forKey: "herdr.saved") ?? [] }
@@ -164,9 +164,9 @@ enum PCStore {
         failureCommand = command
     }
 
-    /// Whether the app's first screen is the hosted Connect a PC screen (Home): OvisAppHome in Info.plist, the build's
-    /// (hosted-origin.xcconfig), `bundled` in a build made with OVIS_APP_HOME=bundled, which keeps the app's own page.
-    static var homeHosted: Bool { shellOrigin != nil && (Bundle.main.object(forInfoDictionaryKey: "OvisAppHome") as? String) != "bundled" }
+    /// Whether the app's first screen is the hosted Connect a PC screen (Home): PastirAppHome in Info.plist, the build's
+    /// (hosted-origin.xcconfig), `bundled` in a build made with PASTIR_APP_HOME=bundled, which keeps the app's own page.
+    static var homeHosted: Bool { shellOrigin != nil && (Bundle.main.object(forInfoDictionaryKey: "PastirAppHome") as? String) != "bundled" }
 
     /// The shell inside the app did not open this time: home never drew and the person asked for the app's own page
     /// instead (the cover's Open the connect page). The app's own page says so in place of "no internet", until the
@@ -246,7 +246,7 @@ enum PCStore {
     /// The PC is left (Change PC): none is current. Where an SSH PC did not open (`unopened`), the app's own page
     /// comes for it (`manage`).
     static func leave(unopened: Bool) {
-        manage = unopened && OvisSsh.pc(current) != nil
+        manage = unopened && PastirSsh.pc(current) != nil
         current = nil
         choosing = false
     }
@@ -258,12 +258,12 @@ enum PCStore {
         choosing = false
         current = appOrigin
         last = appOrigin
-        if names[appOrigin] == nil { names[appOrigin] = "Ovis" }
+        if names[appOrigin] == nil { names[appOrigin] = "Pastir" }
     }
 
     /// Opens the SSH PC `origin` the setup screen just added or set up again.
     /// Saved at once (not only once its page loads, as other PCs are), so a first load that fails never leaves it to
-    /// be forgotten with its host key and keys (OvisSshPlugin.forgetRemoved).
+    /// be forgotten with its host key and keys (PastirSshPlugin.forgetRemoved).
     static func openSsh(_ origin: String) {
         remember(origin)
         current = origin
@@ -285,7 +285,7 @@ enum PCStore {
 
     static let bridgeProtocols: ClosedRange<Int64> = 1...1
 
-    /// The first origin of `path`, the way from the address being opened (`from`) to an Ovis server,
+    /// The first origin of `path`, the way from the address being opened (`from`) to an Pastir server,
     /// that went over plain http the app should not switch to on its own: a public address (the
     /// connect screen warns before one, as `publicHttp` in app/web/shell.js) or any http after https.
     /// Nil when the whole way is fine.
@@ -337,7 +337,7 @@ enum PCStore {
     }
 
     static func forget(_ key: String) {
-        OvisPushPlugin.forgetEndpoint(key)
+        PastirPushPlugin.forgetEndpoint(key)
         saved = saved.filter { $0 != key }
         names[key] = nil
         ids[key] = nil
@@ -345,7 +345,7 @@ enum PCStore {
         if last == key { last = nil }
     }
 
-    /// The key of a PC opened through the Ovis relay: `scope`, when it is an http or https origin with
+    /// The key of a PC opened through the Pastir relay: `scope`, when it is an http or https origin with
     /// a path ending in `/` and `url` is on that origin within that path; nil otherwise.
     static func scopeKey(_ scope: String, for url: URL) -> String? {
         guard let scopeURL = URL(string: scope), let scopeOrigin = origin(of: scopeURL), scopeOrigin == origin(of: url),
@@ -375,19 +375,19 @@ enum PCStore {
 
     /// The key of the origin a page at `url` belongs to, or nil for an address that is no PC's (Home.pcOrigin):
     /// `scheme://host[:port]` of an http or https URL, the host in lowercase as WebKit reports it. In a build that
-    /// serves the shell itself, also the shell's origin for a page of it (`capacitor://app.ovis.sh`), and there no web
+    /// serves the shell itself, also the shell's origin for a page of it (`capacitor://app.pastir.invalid`), and there no web
     /// address at the hosted origin's host is a PC, on any port, so nothing opens the network's copy of the shell.
     static func origin(of url: URL) -> String? {
         Home.pcOrigin(url, hosted: appOrigin, shell: shellOrigin, bundled: shellBundled)
     }
 
-    /// The origin of the Ovis server that `target` leads to, or nil. Asks `/api/health?scope=bridge`,
-    /// which Ovis answers to anyone so a client can find its gate, and follows at most `maxRedirects`
-    /// redirects of that request: a sign-in page, another site, a loop or no answer is not Ovis. Only
+    /// The origin of the Pastir server that `target` leads to, or nil. Asks `/api/health?scope=bridge`,
+    /// which Pastir answers to anyone so a client can find its gate, and follows at most `maxRedirects`
+    /// redirects of that request: a sign-in page, another site, a loop or no answer is not Pastir. Only
     /// such an origin may become the PC: Capacitor gives its bridge to every page the web view keeps.
     /// Gives up after `probeBudget` in all, however slowly the answers come, and reads at most 64 KB.
     /// `path` is each origin it asked, in order.
-    static func ovisOrigin(leadingTo target: URL) async -> (ovis: String?, path: [String]) {
+    static func pastirOrigin(leadingTo target: URL) async -> (pastir: String?, path: [String]) {
         let deadline = Date().addingTimeInterval(probeBudget)
         var next = origin(of: target)
         var path: [String] = []
@@ -420,17 +420,17 @@ enum PCStore {
             } catch {
                 return (nil, path)
             }
-            return (answersAsOvis(data) ? current : nil, path)
+            return (answersAsPastir(data) ? current : nil, path)
         }
         return (nil, path)
     }
 
-    /// Whether `data` is /api/health?scope=bridge as Ovis gives it: `ok` true, an `auth` object and a
+    /// Whether `data` is /api/health?scope=bridge as Pastir gives it: `ok` true, an `auth` object and a
     /// bridge protocol this app knows, in strict JSON (JSONSerialization lets a trailing comma pass and
     /// keeps the first of two equal names). JSON true and numbers both come as NSNumber: only a
     /// boolean true is ok, and only an integer a protocol (a boolean is a CFBoolean, a number too large
     /// for one a decimal number).
-    static func answersAsOvis(_ data: Data) -> Bool {
+    static func answersAsPastir(_ data: Data) -> Bool {
         guard StrictJSON.valid(data), let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let ok = answer["ok"] as? NSNumber, CFGetTypeID(ok) == CFBooleanGetTypeID(), ok.boolValue,
               answer["auth"] is [String: Any],
@@ -673,7 +673,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
         (() => {
           const root = document.getElementById('root');
           return JSON.stringify({
-            shell: document.querySelector('meta[name="ovis-shell"]') !== null,
+            shell: document.querySelector('meta[name="pastir-shell"]') !== null,
             root: root !== null,
             boot: root !== null && root.querySelector(':scope > .boot') !== null,
             children: root === null ? 0 : root.childElementCount,
@@ -815,10 +815,10 @@ class HerdrBridgeViewController: CAPBridgeViewController {
             // after it (a relay PC's scope keeps a pairing offer's `#offer=` fragment through here).
             // The hosted screen is the hosted app's front page as the app's own way there (#pcs), not a
             // launch that goes on to the PC opened last. In a build that serves the shell itself these
-            // are addresses on the app's own scheme (capacitor://app.ovis.sh/…), which ShellHost answers
+            // are addresses on the app's own scheme (capacitor://app.pastir.invalid/…), which ShellHost answers
             descriptor.serverURL = screen == .home ? origin + "/" + homeStart : PCStore.pendingStart ?? PCStore.firstPage(origin)
             // the whole PC is the app: its own links stay in the WebView, others go to Safari. For a
-            // relay PC that host is the hosted shell's (app.ovis.sh), the one the app then allows; where
+            // relay PC that host is the hosted shell's (app.pastir.invalid), the one the app then allows; where
             // the shell is inside the app, a link to that host over https is turned to its page there
             // (NavigationFailureProxy), never loaded from the network
             descriptor.allowedNavigationHostnames = descriptor.allowedNavigationHostnames + [host]
@@ -857,12 +857,12 @@ class HerdrBridgeViewController: CAPBridgeViewController {
             DispatchQueue.main.async { HerdrBridgeViewController.reopen() }
         }
         bridge?.registerPluginInstance(HerdrShellPlugin())
-        bridge?.registerPluginInstance(OvisPushPlugin())
-        bridge?.registerPluginInstance(OvisAuthPlugin())
-        bridge?.registerPluginInstance(OvisClipboardPlugin())
-        bridge?.registerPluginInstance(OvisDirectPlugin())
-        bridge?.registerPluginInstance(OvisLayoutPlugin())
-        if OvisSsh.supported { bridge?.registerPluginInstance(OvisSshPlugin()) }
+        bridge?.registerPluginInstance(PastirPushPlugin())
+        bridge?.registerPluginInstance(PastirAuthPlugin())
+        bridge?.registerPluginInstance(PastirClipboardPlugin())
+        bridge?.registerPluginInstance(PastirDirectPlugin())
+        bridge?.registerPluginInstance(PastirLayoutPlugin())
+        if PastirSsh.supported { bridge?.registerPluginInstance(PastirSshPlugin()) }
         // on the web view's own content controller (Capacitor puts its own in the configuration it is given), before
         // the first page loads
         if let rules = Self.loopbackRules { webView?.configuration.userContentController.add(rules) }
@@ -872,7 +872,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     }
 
     /// In a build that serves the shell itself, every main-frame document of the shell is told so before its first
-    /// script runs (`window.__ovisAppShell`, Home.appShellScript): the main frame alone, as a page drawn in a frame
+    /// script runs (`window.__pastirAppShell`, Home.appShellScript): the main frame alone, as a page drawn in a frame
     /// (the render host, on the shell's own origin) is no client, and nothing it reads or writes there counts for
     /// anything. A build that loads the shell from the network says nothing.
     private func tellShell() {
@@ -897,7 +897,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     private static let barsScript = """
         (() => {
           if (window !== window.top) return;
-          const bars = window.webkit.messageHandlers.ovisBars;
+          const bars = window.webkit.messageHandlers.pastirBars;
           bars.postMessage(null);
           let last = null;
           const send = () => {
@@ -932,7 +932,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
             guard let self else { return }
             self.pageIcons = Bars.page(self.pageIcons, said: body)
             self.applyBars()
-        }, name: "ovisBars")
+        }, name: "pastirBars")
     }
 
     /// Sets the icons for what is on screen now: a cover over the page by its own colour, as the page under it does
@@ -1165,9 +1165,9 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     static let accentColor = look(0x3a83f7, 0x3a83f7)
     private static let borderColor = look(0xe5e5e5, 0x2e2e2e)
 
-    /// The cover until the first page shows. `home`: over the hosted screen, which is no PC: "Opening Ovis…", and no Change PC.
+    /// The cover until the first page shows. `home`: over the hosted screen, which is no PC: "Opening Pastir…", and no Change PC.
     private func showOpening(_ origin: String, home: Bool) {
-        let host = home ? "Ovis" : PCStore.names[origin] ?? URL(string: origin)?.host ?? origin
+        let host = home ? "Pastir" : PCStore.names[origin] ?? URL(string: origin)?.host ?? origin
         let cover = UIView(frame: view.bounds)
         cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         cover.backgroundColor = Self.pageColor
@@ -1267,8 +1267,8 @@ class HerdrBridgeViewController: CAPBridgeViewController {
                 : "\n\nThis is a Tailscale address, and Tailscale may be off on this phone. Turn it on in the Tailscale app, then tap Try again."
         } else {
             text += Self.korean
-                ? "\n\nPC가 켜져 있는지, 거기서 Ovis가 실행 중인지, 이 휴대폰이 PC에 닿을 수 있는지 확인하세요."
-                : "\n\nCheck that the PC is on, that Ovis runs there, and that this phone can reach it."
+                ? "\n\nPC가 켜져 있는지, 거기서 Pastir가 실행 중인지, 이 휴대폰이 PC에 닿을 수 있는지 확인하세요."
+                : "\n\nCheck that the PC is on, that Pastir runs there, and that this phone can reach it."
         }
         openingSpinner?.stopAnimating()
         openingSpinner?.isHidden = true
@@ -1322,7 +1322,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
 
     /// Run in a PC's page the app is about to replace: the client keeps the pane state it holds in memory alone in
     /// storage for the next page of its address (src/lib/paneLifetime.ts carry), never sending it.
-    private static let leavingScript = "window.dispatchEvent(new Event('ovis-page-leaving'))"
+    private static let leavingScript = "window.dispatchEvent(new Event('pastir-page-leaving'))"
     private static let leavingWait: TimeInterval = 1
 
     /// The alert whose PC opens once the page on screen has kept what it holds in memory alone (carryThenOpen): a later
@@ -1332,7 +1332,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     /// Only the most recent tap may fall back to loading an address if its JavaScript did not run.
     private static var alertAttempt: UUID?
 
-    /// A tapped alert (OvisPushPlugin.tapped, `stored` the key its endpoint was kept under): its pane on the saved PC
+    /// A tapped alert (PastirPushPlugin.tapped, `stored` the key its endpoint was kept under): its pane on the saved PC
     /// that sent it (Alert.link). The page of that PC on screen and up is handed the pane, nothing loaded; otherwise that
     /// PC opens at the alert's address, as a PC picked does, after a PC's page on screen kept what it holds in memory
     /// alone. Nothing happens for an alert that names no pane or no saved PC, nor while a sheet is over the page (an
@@ -1373,22 +1373,22 @@ class HerdrBridgeViewController: CAPBridgeViewController {
         shown.carryThenOpen(link, from: webView)
     }
 
-    /// A tapped ring of the account's doorbell (OvisPushPlugin.tapped): the shell answers it (src/lib/account/doorbell.ts)
+    /// A tapped ring of the account's doorbell (PastirPushPlugin.tapped): the shell answers it (src/lib/account/doorbell.ts)
     /// by opening the PC where a join waits, read from the account service, never from the ring. A page of the shell on
     /// screen is told at once; any other screen (a PC at its own address, the app's own page) gives way to the shell's
-    /// first screen, the current PC kept to go back to. The shell's page also takes the ring as it starts (OvisPush
+    /// first screen, the current PC kept to go back to. The shell's page also takes the ring as it starts (PastirPush
     /// takeRing), so before the app's first screen is made (a tap that launched the app) the app starts at that first
     /// screen too, never at the current PC's page, which would open the PC it opened last by itself. While a sheet is
     /// over the page nothing changes on screen, and the ring is not kept for a later page. A PC's page gives way once it
     /// kept what it holds in memory alone (leavingThen), as for an alert.
     static func openRing() {
         guard let root = window?.rootViewController else {
-            OvisPushPlugin.ringTapped = true
+            PastirPushPlugin.ringTapped = true
             PCStore.homeAttempt("#pcs")
             return
         }
         if root.presentedViewController != nil { return }
-        OvisPushPlugin.ringTapped = true
+        PastirPushPlugin.ringTapped = true
         let shown = root as? HerdrBridgeViewController
         if let shown, !shown.replaced, let webView = shown.webView, Home.sameOrigin(webView.url, PCStore.shellOrigin) {
             webView.evaluateJavaScript(ringScript)
@@ -1409,7 +1409,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     }
 
     /// ACCOUNT_RING_EVENT in src/lib/account/doorbell.ts.
-    private static let ringScript = "window.dispatchEvent(new Event('ovis-account-ring')); true"
+    private static let ringScript = "window.dispatchEvent(new Event('pastir-account-ring')); true"
 
     /// Opens `link`'s PC once the page in `webView` kept what it holds in memory alone, or a second on, whichever comes
     /// first: a page that does not answer keeps the alert waiting no longer.
@@ -1440,7 +1440,7 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     /// Replaces the app's view controller, so the next page (a PC, or the connect screen) is a
     /// first load. The old one goes with its web view and the page in it (the barcode scanner
     /// plugin, which kept it alive, is patched in app/patches). An SSH PC first listens on its
-    /// address on this phone with its gate in the cookie store (OvisSsh.prepare); one whose address
+    /// address on this phone with its gate in the cookie store (PastirSsh.prepare); one whose address
     /// another app holds is not opened, and the connect screen says why.
     static func reopen() {
         carrying = nil
@@ -1451,10 +1451,10 @@ class HerdrBridgeViewController: CAPBridgeViewController {
         // the view controller that goes may stay a moment longer (an SSH PC's tunnel is made first): nothing its
         // page still does counts from here on
         (window.rootViewController as? HerdrBridgeViewController)?.leave()
-        open(OvisSsh.pc(PCStore.shown), in: window)
+        open(PastirSsh.pc(PCStore.shown), in: window)
     }
 
-    /// The rule list in force for the next web view (OvisSsh.loopbackRules), made before it is built.
+    /// The rule list in force for the next web view (PastirSsh.loopbackRules), made before it is built.
     private static var loopbackRules: WKContentRuleList?
 
     /// An SSH preparation may finish after another PC has been chosen.
@@ -1465,8 +1465,8 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     static func first() -> UIViewController {
         if PCStore.moveNotice { return ShellMovedViewController() }
         // with no SSH PC there is no gate to keep from other ports, nor a tunnel to start: the page opens at once
-        guard OvisSsh.supported, !OvisSsh.store.list().isEmpty else { return HerdrBridgeViewController() }
-        let pc = OvisSsh.pc(PCStore.shown)
+        guard PastirSsh.supported, !PastirSsh.store.list().isEmpty else { return HerdrBridgeViewController() }
+        let pc = PastirSsh.pc(PCStore.shown)
         let waiting = UIViewController()
         waiting.view.backgroundColor = pageColor
         let previous = openingID
@@ -1482,17 +1482,17 @@ class HerdrBridgeViewController: CAPBridgeViewController {
     private static func open(_ pc: SshPcs.Pc?, in window: UIWindow) {
         let attempt = UUID()
         openingID = attempt
-        guard OvisSsh.supported, !OvisSsh.store.list().isEmpty else {
+        guard PastirSsh.supported, !PastirSsh.store.list().isEmpty else {
             loopbackRules = nil
             window.rootViewController = HerdrBridgeViewController()
             return
         }
         Task { @MainActor in
-            let rules = await OvisSsh.loopbackRules()
+            let rules = await PastirSsh.loopbackRules()
             guard openingID == attempt else { return }
             if let pc {
                 do {
-                    try await OvisSsh.prepare(pc)
+                    try await PastirSsh.prepare(pc)
                 } catch {
                     guard openingID == attempt else { return }
                     if let failure = error as? SshFailure {
@@ -1583,7 +1583,7 @@ final class NavigationFailureProxy: NSObject, WKNavigationDelegate {
         inner?.responds(to: aSelector) == true ? inner : nil
     }
 
-    /// A main-frame HTTP error (tailscale serve's 502 while Ovis is stopped on the PC, a 404) is
+    /// A main-frame HTTP error (tailscale serve's 502 while Pastir is stopped on the PC, a 404) is
     /// not a PC worth keeping, and its page would leave the app no way back: the error page shows
     /// instead. Capacitor's delegate does not decide responses; WebKit allows all of them.
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
@@ -1596,7 +1596,7 @@ final class NavigationFailureProxy: NSObject, WKNavigationDelegate {
         // the cancelled load ends in WebKit's "frame load interrupted", which is not reported
         decisionHandler(.cancel)
         if onSignal?(.httpError) == true { return }
-        // an SSH PC's tunnel said why itself (OvisSsh), in more words than its 503; the header alone is not enough,
+        // an SSH PC's tunnel said why itself (PastirSsh), in more words than its 503; the header alone is not enough,
         // as the PC's own servers can send it through the tunnel
         let tunnel = response.value(forHTTPHeaderField: SshTunnel.failureHeader) != nil && PCStore.failureKind?.hasPrefix("ssh-") == true
         onFailure(webView, tunnel ? nil : "HTTP \(response.statusCode) \(HTTPURLResponse.localizedString(forStatusCode: response.statusCode).capitalized)", nil)
@@ -1610,13 +1610,13 @@ final class NavigationFailureProxy: NSObject, WKNavigationDelegate {
     /// choose the PC.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         // this phone's loopback at a port no SSH PC listens on would get the SSH PCs' gate cookies (SshPcs.otherLoopbackPort)
-        if let url = navigationAction.request.url, SshPcs.otherLoopbackPort(url.absoluteString, sshPorts: OvisSsh.tunnels.ports()) {
+        if let url = navigationAction.request.url, SshPcs.otherLoopbackPort(url.absoluteString, sshPorts: PastirSsh.tunnels.ports()) {
             decisionHandler(.cancel)
             return
         }
         // where the shell is inside the app, no web address at the hosted origin's host loads in the main frame, a
         // redirect to one included: behind it is the network's copy of the shell, with the keys the update set aside.
-        // A shell page's own link to the hosted origin (a pairing link written for https://app.ovis.sh) is that page
+        // A shell page's own link to the hosted origin (a pairing link written for https://app.pastir.invalid) is that page
         // inside the app instead; from any other page it goes nowhere
         if PCStore.shellBundled, navigationAction.targetFrame?.isMainFrame == true, let url = navigationAction.request.url,
            Home.hostedHost(url, hosted: PCStore.appOrigin) {
@@ -1657,7 +1657,7 @@ final class NavigationFailureProxy: NSObject, WKNavigationDelegate {
         }
     }
 
-    /// A redirect of the address being opened to another origin: when that origin answers as Ovis it
+    /// A redirect of the address being opened to another origin: when that origin answers as Pastir it
     /// becomes the PC and opens as the first page (http to https, an IP address to the PC's name,
     /// another port). Anything else, such as a sign-in page, gets no bridge and the error page names
     /// it: a PC address that leads elsewhere is not a PC. A way that goes over public plain http, or
@@ -1666,21 +1666,21 @@ final class NavigationFailureProxy: NSObject, WKNavigationDelegate {
     private func follow(_ target: URL, from: String, in webView: WKWebView) {
         let tooMany = PCStore.redirects >= PCStore.maxRedirects
         Task { @MainActor [weak self, weak webView] in
-            let probe: (ovis: String?, path: [String]) = tooMany ? (nil, []) : await PCStore.ovisOrigin(leadingTo: target)
-            let ovis = probe.ovis
+            let probe: (pastir: String?, path: [String]) = tooMany ? (nil, []) : await PCStore.pastirOrigin(leadingTo: target)
+            let pastir = probe.pastir
             // a web view no longer on screen (the user changed PC meanwhile) decides nothing
             guard let self, !self.left, let webView, webView.window != nil else { return }
-            if let ovis, let insecure = PCStore.insecureHop(from: from, path: probe.path) {
-                self.onFailure(webView, "It redirected over plain http to \(insecure), which the app does not follow on its own. If \(ovis) is your PC, open it itself.", nil)
-            } else if let ovis {
+            if let pastir, let insecure = PCStore.insecureHop(from: from, path: probe.path) {
+                self.onFailure(webView, "It redirected over plain http to \(insecure), which the app does not follow on its own. If \(pastir) is your PC, open it itself.", nil)
+            } else if let pastir {
                 PCStore.redirects += 1
-                PCStore.current = ovis
-                PCStore.last = ovis
-                PCStore.pendingStart = PCStore.start(on: ovis, for: target)
+                PCStore.current = pastir
+                PCStore.last = pastir
+                PCStore.pendingStart = PCStore.start(on: pastir, for: target)
                 HerdrBridgeViewController.reopen()
             } else {
                 let place = PCStore.origin(of: target) ?? target.absoluteString
-                let reason = tooMany ? "Too many redirects" : "It redirected to \(place), which did not answer as Ovis. If that is your PC, open \(place) itself."
+                let reason = tooMany ? "Too many redirects" : "It redirected to \(place), which did not answer as Pastir. If that is your PC, open \(place) itself."
                 self.onFailure(webView, reason, nil)
             }
         }
@@ -1694,7 +1694,7 @@ final class NavigationFailureProxy: NSObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         provisional = false
         pageShown = true
-        NotificationCenter.default.post(name: .ovisPageCommitted, object: nil)
+        NotificationCenter.default.post(name: .pastirPageCommitted, object: nil)
         inner?.webView?(webView, didCommit: navigation)
         onCommitted?(webView)
     }

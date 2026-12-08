@@ -20,7 +20,7 @@ if (bundled && "serviceWorker" in navigator) {
 
 window.addEventListener("load", () => {
   if (bundled || !("serviceWorker" in navigator)) return;
-  const desktopPc = desktopShellPage({ pathname: window.location.pathname, ovisAccount: (window as { ovisAccount?: unknown }).ovisAccount });
+  const desktopPc = desktopShellPage({ pathname: window.location.pathname, pastirAccount: (window as { pastirAccount?: unknown }).pastirAccount });
   const worker = desktopPc ? null : shellMode() === "relay" ? shellServiceWorker(window.location.pathname) : { script: "/sw.js", scope: "/" };
   if (worker === null) return;
   navigator.serviceWorker.register(worker.script, { scope: worker.scope }).catch((err) => {

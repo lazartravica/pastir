@@ -8,13 +8,13 @@
     "itemId": "call_8d60739379f24ffc9d9bd280",
     "startedAtMs": 1796517299574,
     "environmentId": "local",
-    "reason": "The read-only sandbox blocked touch; allow creating ovis-probe.txt in the workspace?",
-    "command": "/bin/bash -lc 'touch ovis-probe.txt'",
+    "reason": "The read-only sandbox blocked touch; allow creating pastir-probe.txt in the workspace?",
+    "command": "/bin/bash -lc 'touch pastir-probe.txt'",
     "cwd": "/home/user/work",
     "commandActions": [
       {
         "type": "unknown",
-        "command": "touch ovis-probe.txt"
+        "command": "touch pastir-probe.txt"
       }
     ],
     "proposedExecpolicyAmendment": [

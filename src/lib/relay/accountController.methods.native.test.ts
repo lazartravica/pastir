@@ -9,7 +9,7 @@ it.each(["unchanged", "same account", "another account", "cancelled"] as const)(
   const page = controller();
   const capacitor = Object.getOwnPropertyDescriptor(globalThis, "Capacitor");
   Object.defineProperty(globalThis, "Capacitor", { configurable: true, value: {
-    isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "OvisAuth" }],
+    isNativePlatform: () => true, getPlatform: () => "ios", PluginHeaders: [{ name: "PastirAuth" }],
     nativePromise: async (_plugin: string, _method: string, { url }: { url: string }) => {
       if (change === "cancelled") throw new DOMException("Closed", "AbortError");
       if (change === "another account") fake.signInAs("github", "acct_other");

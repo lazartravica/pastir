@@ -10,10 +10,10 @@ import { ensureEvidenceDir, saveEvidence, withBrowserPage } from "./browser-page
 import { type ptyFrameText, ptyFrameTextInPage } from "./pty-frame-text.ts";
 
 export async function checkTakeOver(browser: Browser, origin: string): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "ovis-take-over-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-take-over-"));
   const cwd = join(root, "pane");
   mkdirSync(cwd);
-  const created = await workspaceCreate({ cwd, label: "ovis-test-take-over" });
+  const created = await workspaceCreate({ cwd, label: "pastir-test-take-over" });
   const paneId = created.root_pane.pane_id;
   const other = createServer({ port: 0, hostname: "127.0.0.1", token: "", stateDir: join(root, "state"), usage: new UsageService(undefined, []) });
   const evidence = ensureEvidenceDir();

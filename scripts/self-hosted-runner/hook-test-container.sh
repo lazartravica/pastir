@@ -9,7 +9,7 @@ usage="usage: hook-test-container.sh <image> <checkout with node_modules> <empty
 image=${1:?$usage}
 src=$(cd "${2:?$usage}" && pwd)
 out=$(cd "${3:?$usage}" && pwd)
-name=ovis-hook-kill-tests
+name=pastir-hook-kill-tests
 expected="0 fail;8 pass;"
 gone() { [ -z "$(docker ps -a --filter "name=^/$name\$" --format '{{.Names}}')" ]; }
 test -d "$src/node_modules" || { echo "STOP: $src has no node_modules: run bun install --frozen-lockfile --ignore-scripts there first"; exit 1; }

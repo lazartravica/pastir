@@ -62,7 +62,7 @@ captures/
 .cxx/
 
 # Google Services (e.g. APIs or Firebase): the owner's own Firebase config for push
-# (ovis-push/README.md), never committed
+# (pastir-push/README.md), never committed
 app/google-services.json
 
 # Freeline

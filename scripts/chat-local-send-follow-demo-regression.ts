@@ -164,8 +164,8 @@ const swapHoldsPlace = async (page: Page, send: (text: string) => Promise<void>,
 
 const openChat = async (context: BrowserContext, url: string): Promise<{ page: Page; errors: string[] }> => {
   await context.addInitScript((ids) => {
-    localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
-    for (const id of ids) localStorage.setItem(`ovis:view:${id}`, "chat");
+    localStorage.setItem("pastir:settings", JSON.stringify({ language: "en" }));
+    for (const id of ids) localStorage.setItem(`pastir:view:${id}`, "chat");
   }, [PANE, OTHER]);
   // The demo's other agent finishing raises an alert droplet over the top of the chat for a few
   // seconds, at a moment the script does not control: on a loaded runner it was there when the

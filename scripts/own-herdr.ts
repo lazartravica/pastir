@@ -11,8 +11,8 @@ export async function runOnOwnHerdr(what: string, run: () => Promise<unknown>): 
   if (process.env.HERDR_TEST_LIVE === "1") throw new Error(`Cannot run live ${what} with HERDR_TEST_LIVE=1`);
   if (process.env.HERDR_TEST_MODE === "unit") throw new Error(`HERDR_TEST_MODE=unit cannot run live ${what}`);
 
-  const herdr = process.env.OVIS_HERDR_BIN || Bun.which("herdr");
-  if (!herdr) throw new Error(`${what} require OVIS_HERDR_BIN or a herdr binary on PATH`);
+  const herdr = process.env.PASTIR_HERDR_BIN || Bun.which("herdr");
+  if (!herdr) throw new Error(`${what} require PASTIR_HERDR_BIN or a herdr binary on PATH`);
 
   // CHECK_DIR belongs to the caller: never reuse its config, socket or state files.
   const isolation = isolate({ ...process.env, CHECK_DIR: undefined });
@@ -24,7 +24,7 @@ export async function runOnOwnHerdr(what: string, run: () => Promise<unknown>): 
   const session = isolation.env.HERDR_TEST_SESSION!;
   const socket = join(isolation.sessions, session, "herdr.sock");
   process.env.HERDR_SOCKET = socket;
-  process.env.OVIS_HERDR_BIN = herdr;
+  process.env.PASTIR_HERDR_BIN = herdr;
 
   let failed = false;
   let failure: unknown;

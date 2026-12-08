@@ -177,7 +177,7 @@ function isDemoWatch(): boolean {
   if (typeof window === "undefined") return false;
   const params = new URLSearchParams(window.location.search);
   if (params.get("demo_security") === "watch" || params.get("demo_devices") === "watch") return true;
-  try { return window.sessionStorage.getItem("ovis:demo-security") === "watch"; } catch { return false; }
+  try { return window.sessionStorage.getItem("pastir:demo-security") === "watch"; } catch { return false; }
 }
 
 /** Chat's own key row (Settings, off by default): what picking from an agent's menu or stopping it takes */
@@ -634,7 +634,7 @@ export function PaneTerminal({
   }, [active, presented, keyboardOwner]);
   useEffect(() => {
     if (!paneId || draftState.owner !== paneStorageId(machineId, paneId)) return;
-    const key = `ovis:terminal-draft:${draftState.owner}`;
+    const key = `pastir:terminal-draft:${draftState.owner}`;
     // held text that looks like a key stays on screen only: never written down, as the input line's (#2523)
     try { if (draftIsEmpty(draft) || looksLikeKey(draft.text)) paneLifetimes.paneStorage.removeItem(key); else paneLifetimes.paneStorage.setItem(key, JSON.stringify({ ...draft, at: Date.now(), v: HELD_RECORD_VERSION })); } catch {}
   }, [draftState, paneId, machineId, draft]);
@@ -648,7 +648,7 @@ export function PaneTerminal({
     // input held a moment ago may not be saved yet (the effect above saves it after paint): to recovery with the rest
     if (paneId && draftState.owner === paneStorageId(machineId, paneId) && draft.text.trim() !== "" && !looksLikeKey(draft.text)) paneLifetimes.keep(machineId, paneId, "held", draft.text);
     let saved = EMPTY_DRAFT;
-    try { saved = paneId ? restoreDraft(paneLifetimes.paneStorage.getItem(`ovis:terminal-draft:${paneStorageId(machineId, paneId)}`), Date.now()) : EMPTY_DRAFT; } catch {}
+    try { saved = paneId ? restoreDraft(paneLifetimes.paneStorage.getItem(`pastir:terminal-draft:${paneStorageId(machineId, paneId)}`), Date.now()) : EMPTY_DRAFT; } catch {}
     setDraft(saved);
   }, [lifetime]);
   const [clipboardNote, setClipboardNote] = useState<string | null>(null);
@@ -781,7 +781,7 @@ export function PaneTerminal({
   const { pressKey, toggleModifier, abortTurn: abortTyped, dropSecondEscape } = useTypedKeys({ agent, agentStatus, barKeyRef, coarseRef, commitPendingText: commitComposing, compositionCommitPendingRef, composingRef, inputLineRef, modifiersRef, lockedRef, setLatch, consumeModifiers, paneId, reassertIfStaleRef, setInputError, socketRef, stopKeyRef, tRef, termRef });
   const { sendDraft, discardDraft, submitComposerMessage, sendComposerText, sendTerminalLine, insertTerminalText, reassertGrid, pressEnter, toggleDirect } = useTerminalSends({ activeRef, agent, cancelTouchRef, chatView, coarse, composingRef, directTyping, draft, draftHeldForRef, followCursorRef, heldRef, hostRef, inputLine, inputRowNow, keyboardHeld, keyboardOwnerRef, keyboardToggleFocusRef, lineFocus: lineRef, knownOutcomes, lineComposingRef, machineId, modifiersRef, consumeModifiers, onChatSuggestion, onImmediateSubmit: dropSecondEscape, paneId, paneRef, pendingEpochRef, pendingSubmissionsRef, reassertIfStaleRef, redrawGreeting, releaseRef, secretRef, sessionRef, setChatRefresh, setChatSent, setChatUnsent, setDraft, showSentCommand, socketRef, stillOpenNote, stillOpenRef, submitRetention, tRef, termRef, updateSettings });
   // an ACP child's Stop is a person's hold (server/dispatch.ts): its turn is cancelled and the agent that called it gets no new turn
-  // a PC whose Ovis has no hold yet, or a child whose real TUI has the conversation, takes the Stop key instead
+  // a PC whose Pastir has no hold yet, or a child whose real TUI has the conversation, takes the Stop key instead
   const [acpError, setAcpError] = useState<string | null>(null);
   useEffect(() => { setAcpError(null); }, [paneId, acpHold?.child_id, acpHold?.generation]);
   // an agent the terminal driver knows (its description has a terminal wire) stops through FAP, on a PC that has it:
@@ -1083,7 +1083,7 @@ export function PaneTerminal({
     if (acpHold) noticeItems.push({
       id: `${owner}:acp-hold:${acpHold.child_id}:${acpHold.generation}`, priority: "activity", revision: "", warning: acpError !== null, mark: <Pause />,
       text: acpError ?? t("Stopped by you. The agent that called it cannot give it new work."),
-      actions: <button type="button" className="composer-notice-action" disabled={viewOnly} onClick={() => { setAcpError(null); void releaseAcpChild(paneId, acpHold, machineId).catch(() => setAcpError(t("Not handed back: Ovis could not reach this agent. Try again."))); }}>{t("Hand back")}</button>,
+      actions: <button type="button" className="composer-notice-action" disabled={viewOnly} onClick={() => { setAcpError(null); void releaseAcpChild(paneId, acpHold, machineId).catch(() => setAcpError(t("Not handed back: Pastir could not reach this agent. Try again."))); }}>{t("Hand back")}</button>,
     });
     if (held) noticeItems.push({
       id: `${owner}:held`, priority: "urgent", revision: takeOver ? "open-here" : "", warning: true, mark: <Unplug />,
@@ -1334,7 +1334,7 @@ export function PaneTerminal({
         )}
         {paneId !== null && !chatView && !ended && !connectionShown && (
           <div className="terminal-banner terminal-banner-warning" role="status">
-            {t(connectedBefore ? "Reconnecting to Ovis…" : "Connecting to Ovis…")}
+            {t(connectedBefore ? "Reconnecting to Pastir…" : "Connecting to Pastir…")}
             {draft.text.length > 0 && <span className="draft-held" title={draft.text}> {t("Input held:")} <code>“{draft.text}”</code></span>}
           </div>
         )}
@@ -1389,7 +1389,7 @@ export function PaneTerminal({
                   }
                   const block = formatTerminalQuote({ label: title?.trim() || paneId, range: selectionQuote.range, text: selectionQuote.text });
                   if (block === null) return;
-                  const key = `ovis:composer-draft:${paneStorageId(machineId, paneId)}`;
+                  const key = `pastir:composer-draft:${paneStorageId(machineId, paneId)}`;
                   const next = appendQuote(composerDrafts.read(key).text, block, MAX_COMPOSER_CHARS);
                   if (next === null) { noteClipboard(t("Too long for the message draft")); return; }
                   composerDrafts.set(key, next, "append");

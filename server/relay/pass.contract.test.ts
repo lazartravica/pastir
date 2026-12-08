@@ -35,7 +35,7 @@ async function fixture(mode: "off" | "grace" | "enforce" = "enforce", extra: Par
   const allow = { async limit() { return { success: true }; } };
   const relay = startBunRelay({ port: 0, pass, limiters: { perAddress: allow, global: allow } });
   cleanup.push(() => relay.stop());
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-pass-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-relay-pass-"));
   cleanup.push(() => rmSync(stateDir, { recursive: true, force: true }));
   const origin = `wss://127.0.0.1:${relay.port}`;
   const challenges = new Map<string, string>();
@@ -110,7 +110,7 @@ async function fixture(mode: "off" | "grace" | "enforce" = "enforce", extra: Par
     }
     return socket;
   };
-  const options = { stateDir, relay: origin, regionalRelays: [], connect, accountService: "https://account.test" as string | Error, accountFetch, ovisRelays: [origin], pairCodeRelay: origin, ...extra };
+  const options = { stateDir, relay: origin, regionalRelays: [], connect, accountService: "https://account.test" as string | Error, accountFetch, pastirRelays: [origin], pairCodeRelay: origin, ...extra };
   let service = new RelayService(options);
   let app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, sidecar: false, relay: service });
   cleanup.push(async () => { await service.shutdown(); app.stop(); });
@@ -223,8 +223,8 @@ test("a pass saved before the account service's address stopped parsing still le
   expect((await f.nameAccount("acct_1")).status).toBe(204);
   await f.start();
   await bounded(f.synced);
-  // restarted with an OVIS_ACCOUNT_SERVICE_URL that does not parse: no new pass can be asked for, the saved one still holds
-  await f.restart({ accountService: new Error("Invalid OVIS_ACCOUNT_SERVICE_URL") });
+  // restarted with an PASTIR_ACCOUNT_SERVICE_URL that does not parse: no new pass can be asked for, the saved one still holds
+  await f.restart({ accountService: new Error("Invalid PASTIR_ACCOUNT_SERVICE_URL") });
   await f.start();
   expect(await bounded(Promise.race([f.synced.then((sync) => sync["relay_pass"]), f.refused]))).toEqual({ state: "ok", enforce_at: "2099-01-01T00:00:00.000Z", mode: "enforce" });
   expect((await f.nameAccount("acct_2")).status).toBe(204);
@@ -237,7 +237,7 @@ test("a staging pass kept from before goes to no production relay while the acco
   const stale = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]) as CryptoKeyPair;
   mkdirSync(join(f.stateDir, "relay"), { recursive: true });
   writeFileSync(join(f.stateDir, "relay", "pass.json"), JSON.stringify({ pass: await signRelayPass(stale.privateKey, KID, identity.server_id, Math.floor(Date.now() / 1000)), server_id: identity.server_id, service: STAGING_ACCOUNT_SERVICE, expires_at: Date.now() + 3_600_000, refresh_at: Date.now() + 3_600_000 }));
-  await f.restart({ relay: GLOBAL_RELAY, ovisRelays: undefined, accountService: new Error("Invalid OVIS_ACCOUNT_SERVICE_URL") });
+  await f.restart({ relay: GLOBAL_RELAY, pastirRelays: undefined, accountService: new Error("Invalid PASTIR_ACCOUNT_SERVICE_URL") });
   await f.start();
   expect(await bounded(f.refused)).toEqual({ code: 4402, reason: "relay pass required" });
   expect(f.dialed.every((socket) => socket.pass === null)).toBe(true);
@@ -251,7 +251,7 @@ test("a staging pass kept from before goes to the global relay through pairing n
   const stale = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]) as CryptoKeyPair;
   mkdirSync(join(f.stateDir, "relay"), { recursive: true });
   writeFileSync(join(f.stateDir, "relay", "pass.json"), JSON.stringify({ pass: await signRelayPass(stale.privateKey, KID, identity.server_id, Math.floor(Date.now() / 1000)), server_id: identity.server_id, service: STAGING_ACCOUNT_SERVICE, expires_at: Date.now() + 3_600_000, refresh_at: Date.now() + 3_600_000 }));
-  await f.restart({ relay: GLOBAL_RELAY, ovisRelays: undefined, pairCodeRelay: GLOBAL_RELAY, accountService: new Error("Invalid OVIS_ACCOUNT_SERVICE_URL") });
+  await f.restart({ relay: GLOBAL_RELAY, pastirRelays: undefined, pairCodeRelay: GLOBAL_RELAY, accountService: new Error("Invalid PASTIR_ACCOUNT_SERVICE_URL") });
   await f.start();
   await bounded(f.synced);
   await bounded(f.service.pairCode());
@@ -260,10 +260,10 @@ test("a staging pass kept from before goes to the global relay through pairing n
   expect(hosts.map((socket) => [socket.origin, socket.pass])).toEqual(hosts.map(() => [GLOBAL_RELAY, null]));
 });
 
-test("a relay that is not Ovis's gets no pass, and the account service is never asked", async () => {
+test("a relay that is not Pastir's gets no pass, and the account service is never asked", async () => {
   const f = await fixture();
   expect((await f.nameAccount("acct_1")).status).toBe(204);
-  await f.restart({ ovisRelays: [] });
+  await f.restart({ pastirRelays: [] });
   await f.start();
   await bounded(f.refused);
   expect(f.headers.every((sent) => sent === undefined)).toBe(true);
@@ -271,25 +271,25 @@ test("a relay that is not Ovis's gets no pass, and the account service is never 
   expect(f.service.status().pass).toBeUndefined();
 });
 
-test("a test PC on a staging copy of Ovis's relay (OVIS_RELAY_STAGING=1 with OVIS_RELAY_URL) sends it the pass as to Ovis's own", async () => {
+test("a test PC on a staging copy of Pastir's relay (PASTIR_RELAY_STAGING=1 with PASTIR_RELAY_URL) sends it the pass as to Pastir's own", async () => {
   const f = await fixture();
   expect((await f.nameAccount("acct_1")).status).toBe(204);
-  withEnv({ OVIS_RELAY_STAGING: "1", OVIS_RELAY_URL: f.origin });
-  // the relay from the environment, no list of Ovis's relays named by the test, and Ovis's staging account service (as
-  // written by hand: any case, a trailing dot): the relay counts as Ovis's for the setting alone
-  await f.restart({ relay: undefined, ovisRelays: undefined, accountService: "https://Account-Staging.devswha.workers.dev." });
+  withEnv({ PASTIR_RELAY_STAGING: "1", PASTIR_RELAY_URL: f.origin });
+  // the relay from the environment, no list of Pastir's relays named by the test, and Pastir's staging account service (as
+  // written by hand: any case, a trailing dot): the relay counts as Pastir's for the setting alone
+  await f.restart({ relay: undefined, pastirRelays: undefined, accountService: "https://pastir.invalid." });
   await f.start();
   expect((await bounded(f.synced))["relay_pass"]).toEqual({ state: "ok", enforce_at: "2099-01-01T00:00:00.000Z", mode: "enforce" });
   expect(f.headers.at(-1)?.[RELAY_PASS_HEADER]).toStartWith("ovp1.");
 });
 
-test("the staging setting does nothing with any account service but Ovis's staging one: the relay it names gets no pass", async () => {
+test("the staging setting does nothing with any account service but Pastir's staging one: the relay it names gets no pass", async () => {
   const f = await fixture();
   expect((await f.nameAccount("acct_1")).status).toBe(204);
-  withEnv({ OVIS_RELAY_STAGING: "1", OVIS_RELAY_URL: f.origin });
-  for (const accountService of [DEFAULT_ACCOUNT_SERVICE, "https://account.ovis.sh.", "https://ACCOUNT.ovis.sh", "https://account.test"]) {
+  withEnv({ PASTIR_RELAY_STAGING: "1", PASTIR_RELAY_URL: f.origin });
+  for (const accountService of [DEFAULT_ACCOUNT_SERVICE, "https://account.pastir.invalid.", "https://ACCOUNT.pastir.invalid", "https://account.test"]) {
     const before = f.dialed.length;
-    await f.restart({ relay: undefined, ovisRelays: undefined, accountService });
+    await f.restart({ relay: undefined, pastirRelays: undefined, accountService });
     await f.start();
     // a relay of anyone's: no pass is asked for or sent to it
     expect([accountService, f.service.status().pass]).toEqual([accountService, undefined]);
@@ -298,12 +298,12 @@ test("the staging setting does nothing with any account service but Ovis's stagi
   }
 });
 
-test("with the staging setting the PC uses the one relay OVIS_RELAY_URL names, a regional Ovis one included, and sends its pass there only", async () => {
+test("with the staging setting the PC uses the one relay PASTIR_RELAY_URL names, a regional Pastir one included, and sends its pass there only", async () => {
   const regional = REGIONAL_RELAYS[0]!;
   const f = await fixture();
   expect((await f.nameAccount("acct_1")).status).toBe(204);
-  withEnv({ OVIS_RELAY_STAGING: "1", OVIS_RELAY_URL: regional });
-  await f.restart({ relay: undefined, ovisRelays: undefined, accountService: STAGING_ACCOUNT_SERVICE });
+  withEnv({ PASTIR_RELAY_STAGING: "1", PASTIR_RELAY_URL: regional });
+  await f.restart({ relay: undefined, pastirRelays: undefined, accountService: STAGING_ACCOUNT_SERVICE });
   await f.start();
   expect((await bounded(f.synced))["relay_pass"]).toEqual({ state: "ok", enforce_at: "2099-01-01T00:00:00.000Z", mode: "enforce" });
   expect(f.dialed.map((socket) => socket.origin)).toEqual(f.dialed.map(() => regional));

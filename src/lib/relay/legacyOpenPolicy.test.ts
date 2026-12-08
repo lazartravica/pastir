@@ -8,7 +8,7 @@ it("imports an old hold alongside a current hold written by another tab", async 
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: page.window.localStorage });
   try {
     const old = "a".repeat(32), current = "b".repeat(32), until = Date.now() + 3600000;
-    localStorage.setItem(`ovis-new-pc:${old}`, String(until));
+    localStorage.setItem(`pastir-new-pc:${old}`, String(until));
     const db = memoryAccountStore();
     const read = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
     // Another tab publishes a fresh hold after the migrator's first snapshot, before its write.
@@ -39,7 +39,7 @@ it("caps merged admissions and does not start another write on the same refusal"
     const endpoint = (n: number) => n.toString(16).padStart(64, "0");
     const kept = Array.from({ length: 256 }, (_, i) => endpoint(i));
     const newer = endpoint(256), seen = { since: 1, last: 2, how: "paired" };
-    localStorage.setItem("ovis:seen-pcs:acct", JSON.stringify({ v: 1, account: "acct", pcs: { [kept[0]!]: seen, [newer]: seen } }));
+    localStorage.setItem("pastir:seen-pcs:acct", JSON.stringify({ v: 1, account: "acct", pcs: { [kept[0]!]: seen, [newer]: seen } }));
     const db = memoryAccountStore();
     await db.set("admitted_pcs", { acct: kept });
     let writes = 0;

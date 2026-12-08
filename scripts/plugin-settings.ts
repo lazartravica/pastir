@@ -1,6 +1,6 @@
 /**
- * Ovis's own settings files, as the plugin reads them: `env` and `.env` in its config dir. scripts/plugin.ts reads them
- * at import, and `ovis tui` reads them without that import (scripts/plugin-tui.ts).
+ * Pastir's own settings files, as the plugin reads them: `env` and `.env` in its config dir. scripts/plugin.ts reads them
+ * at import, and `pastir tui` reads them without that import (scripts/plugin-tui.ts).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,19 +11,19 @@ import { mergeEnvLayers } from "../server/legacy-env.ts";
  * plugin docs suggest, and a user who edits `.env` from those docs must not be overridden by an old `env`.
  */
 export const ENV_FILES = ["env", ".env"];
-export const PLUGIN_ID = "devswha.ovis";
+export const PLUGIN_ID = "devswha.pastir";
 export const LEGACY_PLUGIN_ID = "devswha.herdr-web-ui";
 
 /** An installed launcher from before the app's first start after an upgrade has only its config directory. */
 export function desktopCommandRecord(env: Readonly<Record<string, string | undefined>>): string | undefined {
   const config = env["HERDR_PLUGIN_CONFIG_DIR"];
-  return env["OVIS_DESKTOP_COMMAND_RECORD"] ?? (config && join(dirname(config), "desktop.json"));
+  return env["PASTIR_DESKTOP_COMMAND_RECORD"] ?? (config && join(dirname(config), "desktop.json"));
 }
 
-/** the dir under its Ovis name, or under the name before the rename while only that one exists */
+/** the dir under its Pastir name, or under the name before the rename while only that one exists */
 export function ownDir(parent: string): string {
   const legacy = join(parent, "herdr-web-ui");
-  const next = join(parent, "ovis");
+  const next = join(parent, "pastir");
   return existsSync(next) || !existsSync(legacy) ? next : legacy;
 }
 
@@ -62,7 +62,7 @@ export function pluginConfigDir(env: Record<string, string | undefined>, home: s
   return ownDir(join(home, ".config"));
 }
 
-/** Ovis's settings files, read without copying any legacy files. */
+/** Pastir's settings files, read without copying any legacy files. */
 export function readPluginSettings(env: Record<string, string | undefined>, home: string): Record<string, string | undefined> {
   const dir = pluginConfigDir(env, home);
   return mergeEnvLayers(ENV_FILES.map((name) => join(dir, name)).filter((file) => existsSync(file)).map(readEnvFile));

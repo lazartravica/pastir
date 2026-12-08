@@ -1,4 +1,4 @@
-# ovis-pty-sidecar
+# pastir-pty-sidecar
 
 The PTY host of every terminal the server runs itself (`server/pty/session.ts`), written in Rust. It
 takes `<cols> <rows> <command> [args...]` as argv and newline-delimited JSON control frames on stdin
@@ -20,7 +20,7 @@ up to 15 s.
 
 On Linux and macOS this is the only PTY host. Each release ships it (`.github/workflows/pty-sidecar.yml`),
 and the plugin's build, each update installed from the app and `install.sh` put the binary for the
-PC in `bin/ovis-pty-sidecar` beside the server, checked against the release's SHA-256
+PC in `bin/pastir-pty-sidecar` beside the server, checked against the release's SHA-256
 (`scripts/pty-sidecar.ts`). Without that binary, the server takes a local build:
 
 ```bash
@@ -28,9 +28,9 @@ cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml
 bun run server
 ```
 
-`OVIS_PTY_SIDECAR_BIN` points at a binary elsewhere (a leading `~/` is expanded, as the plugin's
+`PASTIR_PTY_SIDECAR_BIN` points at a binary elsewhere (a leading `~/` is expanded, as the plugin's
 `env` file is not a shell). Name the binary itself, or a wrapper that `exec`s it, so that the
-server sees how the host ended. The Node sidecar was removed: an `OVIS_PTY_SIDECAR=node` left from
+server sees how the host ended. The Node sidecar was removed: an `PASTIR_PTY_SIDECAR=node` left from
 an older setup is reported once and changes nothing.
 
 ## When it cannot run

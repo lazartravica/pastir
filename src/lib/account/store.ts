@@ -1,7 +1,7 @@
 /**
  * This client's account state (docs/account.md, rule 2): its one account key, made by WebCrypto as
  * non-extractable, its sign-in with the account service, and a sign-in on its way through the
- * provider's pages. In an IndexedDB database of its own, `ovis-account`: the shell's `ovis-relay`
+ * provider's pages. In an IndexedDB database of its own, `pastir-account`: the shell's `pastir-relay`
  * (relay/device.ts) is shared with the service worker at a fixed version, and the worker never
  * opens this one.
  */
@@ -238,7 +238,7 @@ export type AccountLock = <T>(work: () => Promise<T>) => Promise<T>;
 
 export const accountLock: AccountLock = (work) => {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
-  return locks ? locks.request("ovis-account-session", work) : work();
+  return locks ? locks.request("pastir-account-session", work) : work();
 };
 
 export function memoryLock(): AccountLock {
@@ -250,7 +250,7 @@ export function memoryLock(): AccountLock {
   };
 }
 
-const DATABASE = "ovis-account";
+const DATABASE = "pastir-account";
 const STORE = "account";
 
 function open(): Promise<IDBDatabase> {
@@ -278,7 +278,7 @@ async function transact<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore
  * Fired on this page's window once a write that may change the stored sign-in is done (a sign-in, a refresh, a sign-out,
  * one ended by the service): what reads the sign-in reads it again. Another tab's write is read again on focus.
  */
-export const ACCOUNT_SESSION_EVENT = "ovis:account-session";
+export const ACCOUNT_SESSION_EVENT = "pastir:account-session";
 
 function sessionWritten<T>(written: Promise<T>): Promise<T> {
   return written.finally(() => { globalThis.window?.dispatchEvent?.(new Event(ACCOUNT_SESSION_EVENT)); });

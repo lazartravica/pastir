@@ -3,12 +3,12 @@
  * manifest's signature by the committed key (RELEASE_PUBLIC_KEY), its version, and the size and SHA-256 of every file
  * it names have been checked; then one rename makes the new release the one that runs:
  *
- *   <home>/bin -> releases/<version>-<id>   the release that runs: ovis-server(.exe), dist/, the manifest and its
+ *   <home>/bin -> releases/<version>-<id>   the release that runs: pastir-server(.exe), dist/, the manifest and its
  *                                           signature as checked, and the optional native binaries and records in bin/
  *   <home>/releases/.stage-<id>             a download in progress; one an interrupted run left is removed first
  *
  * An in-app update (server/binary-updates.ts, `stage`) stops before the rename: the release waits in
- * releases/<version>-<id> for the launcher (crates/ovis-launcher) to point bin at it once it answers.
+ * releases/<version>-<id> for the launcher (crates/pastir-launcher) to point bin at it once it answers.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { accessSync, constants, chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -23,7 +23,7 @@ import type { LauncherAsset } from "./release-assets.ts";
 
 const launcherAssetFor = (platform: ServerPlatform): LauncherAsset => ptyAssetFor(platform) ?? "windows-x64";
 
-export const DEFAULT_RELEASES = "https://github.com/ovis-sh/ovis/releases/download";
+export const DEFAULT_RELEASES = "https://github.com/lazartravica/pastir/releases/download";
 const MANIFEST_LIMIT = 64 * 1024;
 const SIGNATURE_LIMIT = 1024;
 const WINDOWS = process.platform === "win32";
@@ -31,7 +31,7 @@ const WINDOWS = process.platform === "win32";
 export function releasesBase(value: string | undefined): string {
   const base = (value === undefined || value === "" ? DEFAULT_RELEASES : value).replace(/\/+$/, "");
   if (/^https:\/\/[^/]/.test(base) || base.startsWith("file:///")) return base;
-  throw new Error(`OVIS_RELEASES_URL must be an https:// address or a file:// folder (file:///path); ${base} is neither`);
+  throw new Error(`PASTIR_RELEASES_URL must be an https:// address or a file:// folder (file:///path); ${base} is neither`);
 }
 
 export function hostPlatform(): ServerPlatform | null {
@@ -42,7 +42,7 @@ export function hostPlatform(): ServerPlatform | null {
 const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
 /**
- * The release of this version ships no compiled server: its ovis-server.json is not there (HTTP 404, or no such file in
+ * The release of this version ships no compiled server: its pastir-server.json is not there (HTTP 404, or no such file in
  * a file:// folder). Only this, never a manifest that exists and fails a check, a server error or a network failure,
  * lets a caller fall back to building from source.
  */
@@ -224,12 +224,12 @@ export interface InstallResult { installed: boolean; message: string; binary: st
 export async function installServer(options: InstallServerOptions): Promise<InstallResult> {
   const platform = options.platform ?? hostPlatform();
   if (!platform) throw new Error(`no release has a server binary for ${process.platform}-${process.arch}`);
-  const base = releasesBase(options.releases ?? process.env["OVIS_RELEASES_URL"]);
+  const base = releasesBase(options.releases ?? process.env["PASTIR_RELEASES_URL"]);
   const { home, version } = options;
   const publicKey = options.publicKey ?? RELEASE_PUBLIC_KEY;
   const current = join(home, "bin");
   const binary = join(current, binaryName(platform));
-  if ((options.repairKeeper === false || (options.sources && "error" in options.sources)) && verifiedInstall(home, version, platform, publicKey)) return { installed: false, message: `Ovis ${version} is installed already in ${current}; nothing to do`, binary, release: realpathSync(current) };
+  if ((options.repairKeeper === false || (options.sources && "error" in options.sources)) && verifiedInstall(home, version, platform, publicKey)) return { installed: false, message: `Pastir ${version} is installed already in ${current}; nothing to do`, binary, release: realpathSync(current) };
   return await withInstallLock(home, () => installLocked(options, platform, base, publicKey), options.lockWaitMs, options.onLockWait);
 }
 
@@ -286,7 +286,7 @@ async function installLocked(options: InstallServerOptions, platform: ServerPlat
       }
       notes.push(await installLauncher(join(current, "bin"), launcherAssetFor(platform), release));
     }
-    return { installed: false, message: "Ovis " + version + " is installed already; nothing to do for the server" + notes.map((note) => "; " + note).join(""), binary, release: realpathSync(current) };
+    return { installed: false, message: "Pastir " + version + " is installed already; nothing to do for the server" + notes.map((note) => "; " + note).join(""), binary, release: realpathSync(current) };
   }
   // sources nothing ties to a release (no git, no checkout, changes not committed) take no binary whatever the release
   // holds: it is not asked, so one out of reach does not stop them
@@ -352,5 +352,5 @@ async function installLocked(options: InstallServerOptions, platform: ServerPlat
     try { rmSync(join(releases, old), { recursive: true, force: true }); } catch {}
   }
   const where = options.stage ? join(releases, name) : current;
-  return { installed: true, message: `installed Ovis ${version} (${releaseFile(platform)}, sha256 ${manifest.assets[platform].sha256}) in ${where}; ${native.join("; ")}`, binary, release: join(releases, name) };
+  return { installed: true, message: `installed Pastir ${version} (${releaseFile(platform)}, sha256 ${manifest.assets[platform].sha256}) in ${where}; ${native.join("; ")}`, binary, release: join(releases, name) };
 }

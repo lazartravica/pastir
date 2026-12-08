@@ -218,7 +218,7 @@ describe("the start probe on a pseudo-terminal", () => {
   }
 
   // On macOS the Node PTY host this first ran on could wedge while writing the paste and stop servicing
-  // the probe (not yet rechecked on the Rust host). See .omo/evidence/task-39-macos.txt and .omo/evidence/task-68-ovis-tui-own.txt.
+  // the probe (not yet rechecked on the Rust host). See .omo/evidence/task-39-macos.txt and .omo/evidence/task-68-pastir-tui-own.txt.
   it.skipIf(process.platform === "darwin")("1 MiB of text during the probe: the probe ends at its limit and every byte is input", async () => {
     const run = start("exit", { HOST_FIXTURE_HASH_INPUT: "1" });
     const paste = "A".repeat(1024 * 1024);
@@ -309,7 +309,7 @@ describe("not a terminal", () => {
 });
 
 /**
- * `ovis tui`'s launcher (tui/testing/launcher-fixture.ts) with the host fixture as its screen, on a pseudo-terminal, in a
+ * `pastir tui`'s launcher (tui/testing/launcher-fixture.ts) with the host fixture as its screen, on a pseudo-terminal, in a
  * scratch home with no core: what the launcher does when the screen cannot give the terminal back itself, and a stop of
  * the whole job from an interactive shell.
  */
@@ -367,13 +367,13 @@ describe("the launcher and the screen together", () => {
     expect(run.output().endsWith(`${ESC}[?2031l${LEAVE}`)).toBe(true);
   }, TEST_MS);
 
-  // `ovis tui` hands itself over to the shell waiter; the launcher stays itself where it cannot
+  // `pastir tui` hands itself over to the shell waiter; the launcher stays itself where it cannot
   it.skipIf(process.platform === "win32").each(["waiter", "launcher"])("comes back after an interactive shell stopped the whole job and `fg` continued it: the screen takes keys again (the %s waits)", async (via) => {
-    const env = { ...scratch(), PS1: "$ ", SHELL: "/bin/bash", OVIS_TEST_BUN: process.execPath, OVIS_TEST_LAUNCHER: LAUNCHER };
+    const env = { ...scratch(), PS1: "$ ", SHELL: "/bin/bash", PASTIR_TEST_BUN: process.execPath, PASTIR_TEST_LAUNCHER: LAUNCHER };
     // the shell leads the pty's session with every stream on it, so its prompt shows and its job control works
     const run = runOnPty({ command: ["bash", "--norc", "--noprofile", "-i"], env, cols: 80, rows: 24 });
-    const jobMark = /OVIS_TEST_JOB (\d+)\r/;
-    const screenMark = /OVIS_TEST_SCREEN (\d+)\r/;
+    const jobMark = /PASTIR_TEST_JOB (\d+)\r/;
+    const screenMark = /PASTIR_TEST_SCREEN (\d+)\r/;
     const pid = (mark: RegExp) => Number(run.output().match(mark)?.[1]);
     const birth = (id: number) => {
       const reading = readProcessBirth(id);
@@ -407,7 +407,7 @@ describe("the launcher and the screen together", () => {
     try {
       await run.until("$ ");
       // Bash gives this foreground command a process group of its own.
-      run.type(`"$OVIS_TEST_BUN" "$OVIS_TEST_LAUNCHER" job ${via === "waiter" ? "waiter" : ""}\r`);
+      run.type(`"$PASTIR_TEST_BUN" "$PASTIR_TEST_LAUNCHER" job ${via === "waiter" ? "waiter" : ""}\r`);
       await run.until(jobMark);
       const group = keep(jobMark);
       await run.until(PROBE);

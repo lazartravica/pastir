@@ -1,9 +1,9 @@
 {
-  "recorded": "Codex 0.171.0 TUI on `codex app-server --listen unix://...` (codex --remote), a second client as Ovis connects; isolated CODEX_HOME, 2026-11-27",
+  "recorded": "Codex 0.171.0 TUI on `codex app-server --listen unix://...` (codex --remote), a second client as Pastir connects; isolated CODEX_HOME, 2026-11-27",
   "initialize": {
     "id": 1,
     "result": {
-      "userAgent": "codex-tui/0.171.0 (Ubuntu 26.4.0; x86_64) ghostty (ovis; 0)",
+      "userAgent": "codex-tui/0.171.0 (Ubuntu 26.4.0; x86_64) ghostty (pastir; 0)",
       "codexHome": "<codex-home>",
       "platformFamily": "unix",
       "platformOs": "linux"

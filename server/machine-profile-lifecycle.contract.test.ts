@@ -32,10 +32,10 @@ async function refused(server: ReturnType<typeof launch>): Promise<string> {
 it("binds the machine profile only to IPv4 loopback despite publishing settings", async () => {
   const dir = state();
   const herdr = join(dir, "bin", "herdr");
-  const server = launch(dir, { HOST: "0.0.0.0", OVIS_IPV6_LOOPBACK: "1", OVIS_LAN_HTTPS: "1", OVIS_TAILSCALE_SERVE_ONLY: "1", OVIS_HERDR_BIN: herdr });
+  const server = launch(dir, { HOST: "0.0.0.0", PASTIR_IPV6_LOOPBACK: "1", PASTIR_LAN_HTTPS: "1", PASTIR_TAILSCALE_SERVE_ONLY: "1", PASTIR_HERDR_BIN: herdr });
   const base = await bounded(server.ready, 20_000);
   expect(new URL(base).hostname).toBe("127.0.0.1");
-  expect(server.output()).toContain(`herdr binary: ${herdr} (from OVIS_HERDR_BIN)\n`);
+  expect(server.output()).toContain(`herdr binary: ${herdr} (from PASTIR_HERDR_BIN)\n`);
   const response = await owner(dir, "/api/health", { headers });
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({ ok: true, machine_profile: { engine: "herdr" } });
@@ -53,9 +53,9 @@ it.each(["environment", "saved"])("refuses herdr-core selected by %s in its heal
   if (source === "saved") { marked(dir); writeFileSync(join(dir, "runtime-0.json"), JSON.stringify({ runtime: "herdr-core", previous: "herdr" })); }
   // the core's own folders are this test's: no core of the user's is ever looked at. Under root's sticky
   // /tmp: a core socket is taken only on a path that no other account can write
-  const core = mkdtempSync("/tmp/ovis-machine-core-absent-");
+  const core = mkdtempSync("/tmp/pastir-machine-core-absent-");
   cleanup.push(() => rmSync(core, { recursive: true, force: true }));
-  const server = launch(dir, { OVIS_RUNTIME: source === "environment" ? "herdr-core" : "", OVIS_HC_BIN: hc, HC_SOCKET: join(core, "absent.sock"),
+  const server = launch(dir, { PASTIR_RUNTIME: source === "environment" ? "herdr-core" : "", PASTIR_HC_BIN: hc, HC_SOCKET: join(core, "absent.sock"),
     XDG_RUNTIME_DIR: core, XDG_STATE_HOME: core, XDG_CONFIG_HOME: core });
   await bounded(server.ready, 20_000);
   for (const path of ["/api/health", "/api/health?scope=bridge"]) {
@@ -82,14 +82,14 @@ it("a second machine start on another port and canonical spelling leaves the fir
   const second = launch(alias, { PORT: String(port) });
   const outcome = await bounded(Promise.race([second.exited.then((code) => ({ code })), second.ready.then(() => ({ code: 0 }), () => second.exited.then((code) => ({ code })))]), 20_000);
   expect(outcome.code).toBe(1);
-  expect(await refused(second)).toContain("already owns this Ovis state directory");
+  expect(await refused(second)).toContain("already owns this Pastir state directory");
   expect((await owner(dir, "/api/health?scope=bridge")).status).toBe(200);
 });
 
-it("refuses the machine profile without OVIS_PREVIEW=fleet before its state folder is touched, and starts it with the preview on", async () => {
+it("refuses the machine profile without PASTIR_PREVIEW=fleet before its state folder is touched, and starts it with the preview on", async () => {
   const dir = state();
   // a HOME of its own: Bun keeps its transpiler cache there, which is not the server's writing
-  expect(await refused(launch(dir, { OVIS_PREVIEW: undefined, HOME: scratch() }))).toContain("OVIS_PREVIEW=fleet");
+  expect(await refused(launch(dir, { PASTIR_PREVIEW: undefined, HOME: scratch() }))).toContain("PASTIR_PREVIEW=fleet");
   expect(readdirSync(dir)).toEqual([]);
   await bounded(launch(dir).ready, 20_000);
   const health = await (await owner(dir, "/api/health")).json() as Record<string, unknown>;
@@ -102,9 +102,9 @@ test.if(process.platform === "win32")("refuses the machine profile on Windows be
   expect(readdirSync(dir)).toEqual([]);
 });
 
-it("keeps an ordinary server's health free of the profile's facts, with OVIS_PREVIEW set or not", async () => {
+it("keeps an ordinary server's health free of the profile's facts, with PASTIR_PREVIEW set or not", async () => {
   for (const preview of [undefined, "fleet"]) {
-    const base = await bounded(launch(state(), { OVIS_PROFILE: "", OVIS_PREVIEW: preview }).ready, 20_000);
+    const base = await bounded(launch(state(), { PASTIR_PROFILE: "", PASTIR_PREVIEW: preview }).ready, 20_000);
     const answer = await fetch(`${base}/api/health`, { headers });
     expect(answer.status).toBe(200);
     const body = await answer.json() as Record<string, unknown>;
@@ -116,19 +116,19 @@ it("keeps an ordinary server's health free of the profile's facts, with OVIS_PRE
   }
 });
 
-it("has an ordinary server hold its state folder only with OVIS_PREVIEW=fleet", async () => {
+it("has an ordinary server hold its state folder only with PASTIR_PREVIEW=fleet", async () => {
   for (const [preview, held] of [[undefined, false], ["fleet", true]] as const) {
     const dir = state();
-    await bounded(launch(dir, { OVIS_PROFILE: "", OVIS_PREVIEW: preview, HOME: scratch() }).ready, 20_000);
+    await bounded(launch(dir, { PASTIR_PROFILE: "", PASTIR_PREVIEW: preview, HOME: scratch() }).ready, 20_000);
     expect(existsSync(join(dir, "serve.own"))).toBe(held);
   }
 });
 
 it("ordinary servers on one state folder and different ports both answer without a lease", async () => {
   const dir = state();
-  const first = launch(dir, { OVIS_PROFILE: "" });
+  const first = launch(dir, { PASTIR_PROFILE: "" });
   const one = await bounded(first.ready, 20_000);
-  const second = launch(dir, { OVIS_PROFILE: "" });
+  const second = launch(dir, { PASTIR_PROFILE: "" });
   const two = await bounded(second.ready, 20_000);
   expect(one).not.toBe(two);
   for (const base of [one, two]) {
@@ -165,7 +165,7 @@ setInterval(() => {}, 60_000);`], { cwd: root, stdin: "ignore", stdout: "pipe", 
   await bounded(held.promise, 20_000);
 }
 
-it("refuses a state folder where an Ovis supervisor alive records itself, and starts once that owner is gone", async () => {
+it("refuses a state folder where an Pastir supervisor alive records itself, and starts once that owner is gone", async () => {
   const dir = state();
   marked(dir);
   const lock = join(updateStateDir(root, 7317, dir), "supervisor.lock");
@@ -173,7 +173,7 @@ it("refuses a state folder where an Ovis supervisor alive records itself, and st
   const before = readdirSync(dir).sort();
   // a HOME of its own: Bun itself writes into HOME, which the state folder is in the other launches
   const server = launch(dir, { HOME: scratch() });
-  expect(await refused(server)).toContain(`An Ovis already runs on this state folder (lock ${lock}, owner pid ${holder.pid} generation `);
+  expect(await refused(server)).toContain(`An Pastir already runs on this state folder (lock ${lock}, owner pid ${holder.pid} generation `);
   expect(readdirSync(dir).sort()).toEqual(before);
   holder.kill();
   await bounded(holder.exited, 15_000);
@@ -184,23 +184,23 @@ it("refuses a state folder where an Ovis supervisor alive records itself, and st
 });
 
 const spellings: [string, (home: string) => string | undefined][] = [
-  ["OVIS_STATE_DIR unset", () => undefined],
-  ["the default folder", (home) => join(home, ".config", "ovis")],
+  ["PASTIR_STATE_DIR unset", () => undefined],
+  ["the default folder", (home) => join(home, ".config", "pastir")],
   ["the older default folder", (home) => join(home, ".config", "herdr-web-ui")],
-  ["a trailing slash", (home) => `${join(home, ".config", "ovis")}/`],
-  ["a path through ..", (home) => join(home, ".config", "herdr-web-ui", "..", "ovis")],
-  ["a relative path", (home) => relative(root, join(home, ".config", "ovis"))],
-  ["a symlink", (home) => { const alias = join(home, "alias"); symlinkSync(join(home, ".config", "ovis"), alias, "junction"); return alias; }],
+  ["a trailing slash", (home) => `${join(home, ".config", "pastir")}/`],
+  ["a path through ..", (home) => join(home, ".config", "herdr-web-ui", "..", "pastir")],
+  ["a relative path", (home) => relative(root, join(home, ".config", "pastir"))],
+  ["a symlink", (home) => { const alias = join(home, "alias"); symlinkSync(join(home, ".config", "pastir"), alias, "junction"); return alias; }],
 ];
-it.each(spellings)("refuses a default Ovis state folder named by %s and writes nothing there", async (_, spelling) => {
+it.each(spellings)("refuses a default Pastir state folder named by %s and writes nothing there", async (_, spelling) => {
   const home = scratch();
-  for (const name of ["ovis", "herdr-web-ui"]) {
+  for (const name of ["pastir", "herdr-web-ui"]) {
     mkdirSync(join(home, ".config", name), { recursive: true });
     writeFileSync(join(home, ".config", name, "devices.json"), "{}");
   }
-  const server = launch(home, { HOME: home, XDG_CONFIG_HOME: undefined, OVIS_STATE_DIR: spelling(home) });
-  expect(await refused(server)).toContain("default Ovis state folder");
-  for (const name of ["ovis", "herdr-web-ui"]) expect(readdirSync(join(home, ".config", name))).toEqual(["devices.json"]);
+  const server = launch(home, { HOME: home, XDG_CONFIG_HOME: undefined, PASTIR_STATE_DIR: spelling(home) });
+  expect(await refused(server)).toContain("default Pastir state folder");
+  for (const name of ["pastir", "herdr-web-ui"]) expect(readdirSync(join(home, ".config", name))).toEqual(["devices.json"]);
 });
 
 it("removes its lease, its socket and the recorded listener when stopped cleanly", async () => {
@@ -224,13 +224,13 @@ it("takes a state folder holding only an unheld serve.own, as a start killed bef
 it("refuses a state folder whose serve.own an ordinary server holds shared, as owned by another server", async () => {
   const dir = state();
   await sharedHold(join(dir, "serve.own"));
-  expect(await refused(launch(dir))).toContain("already owns this Ovis state directory");
+  expect(await refused(launch(dir))).toContain("already owns this Pastir state directory");
   expect(readdirSync(dir)).toEqual(["serve.own"]);
 });
 
 it("refuses a state folder an ordinary server has used, and leaves it as it was", async () => {
   const dir = state();
-  const ordinary = launch(dir, { OVIS_PROFILE: "", OVIS_PREVIEW: undefined });
+  const ordinary = launch(dir, { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined });
   await bounded(ordinary.ready, 20_000);
   ordinary.child.kill("SIGKILL");
   await bounded(ordinary.exited, 15_000);
@@ -287,9 +287,9 @@ function fakeCore(onVersion = ""): Record<string, string> {
   const bin = scratch();
   const hc = join(bin, "hc");
   writeFileSync(hc, `#!/bin/sh\nif [ "$1" = --version ]; then ${onVersion} echo 'hc 0.1.18'; else exit 1; fi\n`, { mode: 0o700 });
-  const core = mkdtempSync("/tmp/ovis-machine-core-absent-");
+  const core = mkdtempSync("/tmp/pastir-machine-core-absent-");
   cleanup.push(() => rmSync(core, { recursive: true, force: true }));
-  return { OVIS_PROFILE: "", OVIS_PREVIEW: "", OVIS_RUNTIME: "herdr-core", OVIS_HC_BIN: hc, HC_SOCKET: join(core, "absent.sock"), XDG_RUNTIME_DIR: core, XDG_STATE_HOME: core, XDG_CONFIG_HOME: core };
+  return { PASTIR_PROFILE: "", PASTIR_PREVIEW: "", PASTIR_RUNTIME: "herdr-core", PASTIR_HC_BIN: hc, HC_SOCKET: join(core, "absent.sock"), XDG_RUNTIME_DIR: core, XDG_STATE_HOME: core, XDG_CONFIG_HOME: core };
 }
 
 it("refuses an ordinary server whose folder a profile marked while its herdr-core started, before it names its runtime or writes there, and stops that runtime", async () => {
@@ -304,7 +304,7 @@ it("names the runtime it serves after a herdr-core chosen in Settings falls back
   const dir = state();
   writeFileSync(join(dir, "runtime-0.json"), JSON.stringify({ runtime: "herdr-core", previous: "herdr" }));
   // no hc at all, and nothing in the environment choosing a runtime: the saved choice falls back
-  const server = launch(dir, { ...fakeCore(), OVIS_RUNTIME: "", OVIS_HC_BIN: join(scratch(), "hc-absent") });
+  const server = launch(dir, { ...fakeCore(), PASTIR_RUNTIME: "", PASTIR_HC_BIN: join(scratch(), "hc-absent") });
   await bounded(server.ready, 20_000);
   expect(server.output()).toContain("serving herdr.");
   expect(server.output()).toMatch(/^Runtime: herdr \(/m);
@@ -348,16 +348,16 @@ it("takes an empty state folder and marks it as its own, and starts again on the
   expect((await owner(dir, "/api/health")).status).toBe(200);
 });
 
-it("ignores OVIS_TOKEN and says so once at its start, and names the devices paired at its own address that cannot reach it", async () => {
+it("ignores PASTIR_TOKEN and says so once at its start, and names the devices paired at its own address that cannot reach it", async () => {
   const dir = state();
   const secret = "machine-contract-cookie";
   marked(dir);
   const id = cookieRow(dir, secret);
   const server = launch(dir);
   const base = await bounded(server.ready, 20_000);
-  expect(server.output().split("\n").filter((line) => line.includes("OVIS_TOKEN"))).toHaveLength(1);
+  expect(server.output().split("\n").filter((line) => line.includes("PASTIR_TOKEN"))).toHaveLength(1);
   expect(server.output()).toContain(id);
-  for (const shape of [headers, { cookie: `ovis_device=${secret}` }]) {
+  for (const shape of [headers, { cookie: `pastir_device=${secret}` }]) {
     expect((await fetch(`${base}/api/session`, { headers: shape })).status).toBe(401);
     expect(await (await fetch(`${base}/api/health`, { headers: shape })).text()).toBe('{"ok":true}');
   }
@@ -402,7 +402,7 @@ it.skipIf(process.getuid?.() === 0)("refuses a state folder that root owns", asy
 });
 
 it("starts in a folder of a mktemp -d under /tmp", async () => {
-  const dir = mkdtempSync("/tmp/ovis-machine-walk-");
+  const dir = mkdtempSync("/tmp/pastir-machine-walk-");
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   await bounded(launch(join(dir, "state"), { HOME: scratch() }).ready, 20_000);
   expect((await owner(join(dir, "state"), "/api/health")).status).toBe(200);
@@ -413,7 +413,7 @@ it("refuses a state folder whose socket path would be longer than 100 bytes, and
   const dir = join(above, "x".repeat(Math.max(1, 110 - above.length)));
   mkdirSync(dir, { mode: 0o700 });
   expect(Buffer.byteLength(join(dir, "serve.sock"))).toBeGreaterThan(100);
-  expect(await refused(launch(dir, { HOME: scratch() }))).toContain("OVIS_STATE_DIR");
+  expect(await refused(launch(dir, { HOME: scratch() }))).toContain("PASTIR_STATE_DIR");
   expect(readdirSync(dir)).toEqual([]);
 });
 
@@ -444,14 +444,14 @@ it("keeps an ordinary server with the preview off a folder a profile marked, run
   const profile = launch(dir, { HOME: scratch() });
   await bounded(profile.ready, 20_000);
   const before = readdirSync(dir).sort();
-  expect(await refused(launch(dir, { OVIS_PROFILE: "", HOME: scratch() }))).toContain(join(dir, "machine-profile.json"));
+  expect(await refused(launch(dir, { PASTIR_PROFILE: "", HOME: scratch() }))).toContain(join(dir, "machine-profile.json"));
   expect(readdirSync(dir).sort()).toEqual(before);
   profile.child.kill("SIGKILL");
   await bounded(profile.exited, 15_000);
   // a killed profile holds nothing, but the folder it marked is still its own
-  expect(await refused(launch(dir, { OVIS_PROFILE: "", HOME: scratch() }))).toContain(join(dir, "machine-profile.json"));
+  expect(await refused(launch(dir, { PASTIR_PROFILE: "", HOME: scratch() }))).toContain(join(dir, "machine-profile.json"));
   const other = state();
-  const ordinary = launch(other, { OVIS_PROFILE: "", HOME: scratch() });
+  const ordinary = launch(other, { PASTIR_PROFILE: "", HOME: scratch() });
   const base = await bounded(ordinary.ready, 20_000);
   await refused(launch(other, { HOME: scratch() }));
   expect((await fetch(`${base}/api/health`, { headers })).status).toBe(200);
@@ -462,7 +462,7 @@ it("refuses an ordinary server without the preview on a folder a profile runs on
   const profile = launch(dir);
   await bounded(profile.ready, 20_000);
   const before = contents(dir);
-  const ordinary = launch(dir, { OVIS_PROFILE: "", OVIS_PREVIEW: undefined });
+  const ordinary = launch(dir, { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined });
   expect(await bounded(ordinary.ready.then(() => "started", () => ordinary.exited), 20_000)).toBe(1);
   expect(await refused(ordinary)).toContain(join(dir, "machine-profile.json"));
   expect(contents(dir)).toEqual(before);
@@ -477,7 +477,7 @@ it("refuses an ordinary server without the preview on a folder a stopped profile
   expect(await bounded(profile.exited, 20_000)).toBe(0);
   const before = contents(dir);
   expect(before.map(([name]) => name)).toContain("machine-profile.json");
-  const ordinary = launch(dir, { OVIS_PROFILE: "", OVIS_PREVIEW: undefined });
+  const ordinary = launch(dir, { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined });
   expect(await bounded(ordinary.ready.then(() => "started", () => ordinary.exited), 20_000)).toBe(1);
   expect(await refused(ordinary)).toContain(join(dir, "machine-profile.json"));
   expect(contents(dir)).toEqual(before);
@@ -487,21 +487,21 @@ it("starts an ordinary server without the preview on a folder whose machine-prof
   const dir = state();
   // opened for reading, a FIFO would wait for a writer that never comes
   expect(Bun.spawnSync(["mkfifo", join(dir, "machine-profile.json")]).exitCode).toBe(0);
-  const base = await bounded(launch(dir, { OVIS_PROFILE: "", OVIS_PREVIEW: undefined }).ready, 20_000);
+  const base = await bounded(launch(dir, { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined }).ready, 20_000);
   expect((await fetch(`${base}/api/health`, { headers })).status).toBe(200);
 });
 
 it("starts an ordinary server without the preview beside a machine-profile.json that is not a profile's marker", async () => {
   const dir = state();
   writeFileSync(join(dir, "machine-profile.json"), '{"profile":"other"}', { mode: 0o600 });
-  const base = await bounded(launch(dir, { OVIS_PROFILE: "", OVIS_PREVIEW: undefined }).ready, 20_000);
+  const base = await bounded(launch(dir, { PASTIR_PROFILE: "", PASTIR_PREVIEW: undefined }).ready, 20_000);
   expect((await fetch(`${base}/api/health`, { headers })).status).toBe(200);
 });
 
 it("lets exactly one of a profile and an ordinary server started at the same moment on one folder run", async () => {
   const pairs = Array.from({ length: 5 }, () => {
     const dir = state();
-    return [launch(dir, { HOME: scratch() }), launch(dir, { OVIS_PROFILE: "", HOME: scratch() })];
+    return [launch(dir, { HOME: scratch() }), launch(dir, { PASTIR_PROFILE: "", HOME: scratch() })];
   });
   const outcomes = await Promise.all(pairs.map((started) => Promise.all(started.map((server) => bounded(server.ready.then(() => "ready", () => server.exited), 30_000)))));
   await Promise.all(pairs.flat().map((server) => { server.child.kill("SIGKILL"); return bounded(server.exited, 15_000); }));
@@ -511,7 +511,7 @@ it("lets exactly one of a profile and an ordinary server started at the same mom
 it("starts an ordinary server whose hold cannot be taken for another reason, and refuses a profile there", async () => {
   const dir = state();
   mkdirSync(join(dir, "serve.own"));
-  const ordinary = launch(dir, { OVIS_PROFILE: "", HOME: scratch() });
+  const ordinary = launch(dir, { PASTIR_PROFILE: "", HOME: scratch() });
   await bounded(ordinary.ready, 20_000);
   expect(ordinary.errors()).toContain(join(dir, "serve.own"));
   ordinary.child.kill("SIGTERM");

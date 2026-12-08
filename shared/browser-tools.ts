@@ -1,7 +1,7 @@
 /**
- * An external browser tool an agent Ovis starts may be given (Settings → Browser → Browser tool): an MCP server the agent
+ * An external browser tool an agent Pastir starts may be given (Settings → Browser → Browser tool): an MCP server the agent
  * runs itself, pinned to one version, whose browser keeps its profile only for the session (`--isolated`), so
- * none of the user's sign-ins goes with it. Ovis neither sees nor limits that browser.
+ * none of the user's sign-ins goes with it. Pastir neither sees nor limits that browser.
  *
  * Only agents that take an MCP server on their command line are offered one: the server adds it to the launch
  * (server/agent-launch.ts) and never writes the agent's own settings. Checked 2026-11-21 with each CLI's
@@ -17,14 +17,14 @@ export const BROWSER_TOOLS = {
 /**
  * The desktop app's own built-in browser: the agent's browser tool drives tabs of its own there, through a Chrome
  * DevTools Protocol endpoint of this PC (127.0.0.1) the app answers with that launch's tabs only, by the launch's token
- * (app/electron/src/browserCdp.ts). The agent drives it with the browser calls of its `ovis-agent` door
- * (server/agent-tools/browser-calls.ts), which Ovis serves over that endpoint itself; only where this PC has no agent
+ * (app/electron/src/browserCdp.ts). The agent drives it with the browser calls of its `pastir-agent` door
+ * (server/agent-tools/browser-calls.ts), which Pastir serves over that endpoint itself; only where this PC has no agent
  * tool socket (Windows, the herdr runtime) does it get Playwright MCP pointed at it instead, through npx and the
  * server's `browser-cdp` entry (server/browser-cdp.ts), which reads the token from its file so it is never on a command
- * line or typed into the pane. Where Ovis types its start, BROWSER_CDP_ENV for a browser tool of its own. Offered only
- * where the app or the server runs the browser and its Built-in browser setting is on; Ovis's block list applies.
+ * line or typed into the pane. Where Pastir types its start, BROWSER_CDP_ENV for a browser tool of its own. Offered only
+ * where the app or the server runs the browser and its Built-in browser setting is on; Pastir's block list applies.
  */
-export const BUILT_IN_BROWSER_TOOL = "ovis";
+export const BUILT_IN_BROWSER_TOOL = "pastir";
 /** what the launch of an agent given the built-in browser needs from this PC's server */
 export interface BuiltInBrowserLaunch {
   /** the server's own program and the arguments that run its `browser-cdp` entry */
@@ -34,7 +34,7 @@ export interface BuiltInBrowserLaunch {
   tokenFile: string;
 }
 /** what an agent given the built-in browser finds in its environment: the endpoint, and the file its token (a Bearer token) is in */
-export const BROWSER_CDP_ENV = { url: "OVIS_BROWSER_CDP_URL", tokenFile: "OVIS_BROWSER_TOKEN_FILE" } as const;
+export const BROWSER_CDP_ENV = { url: "PASTIR_BROWSER_CDP_URL", tokenFile: "PASTIR_BROWSER_TOKEN_FILE" } as const;
 /** where the server keeps each launch's token, in its state folder: `<key>.token`, and beside it `<key>.pane`, the pane that owns it now */
 export const BROWSER_TOKENS_DIR = "browser-tokens";
 export const BROWSER_TOKEN_FILE = /^([A-Za-z0-9_-]{1,120})\.token$/;
@@ -63,7 +63,7 @@ export type BrowserToolChoices = Partial<Record<BrowserToolAgent, BrowserToolCho
 export const TERMINAL_GRANT = "terminal";
 
 /** the name the tool's MCP server has in the agent, so the user's own servers of the same tool keep theirs */
-export const BROWSER_TOOL_SERVER = "ovis-browser";
+export const BROWSER_TOOL_SERVER = "pastir-browser";
 
 export const isBrowserToolAgent = (kind: string): kind is BrowserToolAgent => (BROWSER_TOOL_AGENTS as readonly string[]).includes(kind);
 export const takesMcpArgs = (kind: string): kind is McpArgsAgent => isBrowserToolAgent(kind) && kind !== "omo";
@@ -88,7 +88,7 @@ function npx(name: string, version: string, platform: string, ...args: string[])
 
 /**
  * The choices once the built-in browser is turned on: an agent with no browser tool yet gets the built-in browser, so a new
- * one started from Ovis browses where the person watches; a tool chosen before is kept. Unchanged where agents have no way
+ * one started from Pastir browses where the person watches; a tool chosen before is kept. Unchanged where agents have no way
  * into the built-in browser (`offered` false: the desktop app on Windows, or neither the app nor a browser of the server's own).
  */
 export function withBuiltInBrowserTool(choices: BrowserToolChoices, offered: boolean): BrowserToolChoices {
@@ -105,7 +105,7 @@ export function withBuiltInBrowserTool(choices: BrowserToolChoices, offered: boo
 export function browserToolCommand(tool: BrowserToolId, platform: string, builtIn?: BuiltInBrowserLaunch): [string, ...string[]] {
   if (tool === BUILT_IN_BROWSER_TOOL) {
     const playwright = npx(BROWSER_TOOLS.playwright.package, BROWSER_TOOLS.playwright.version, platform);
-    return builtIn === undefined ? ["ovis-server", "browser-cdp", "--", ...playwright] : [...builtIn.command, "--endpoint", builtIn.url, "--token-file", builtIn.tokenFile, "--", ...playwright];
+    return builtIn === undefined ? ["pastir-server", "browser-cdp", "--", ...playwright] : [...builtIn.command, "--endpoint", builtIn.url, "--token-file", builtIn.tokenFile, "--", ...playwright];
   }
   const { package: name, version } = BROWSER_TOOLS[tool];
   return npx(name, version, platform, "--isolated");

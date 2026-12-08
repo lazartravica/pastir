@@ -1,7 +1,7 @@
 /**
- * `ovis join` against this PC's own server (server/index.ts on a state folder of its own and a free port) and the test
+ * `pastir join` against this PC's own server (server/index.ts on a state folder of its own and a free port) and the test
  * account service it uses: the invite is redeemed with the PC's own proof (POST /api/account/pc-proof), and the PC binds
- * itself through the same one press as `ovis add` (POST /api/account/one-press, which asks POST /v1/pc/admission). The
+ * itself through the same one press as `pastir add` (POST /api/account/one-press, which asks POST /v1/pc/admission). The
  * relay of that harness never comes online, so the command alone is told it is once the PC is in the account (GET
  * /api/relay). No test sleeps: the waits between asks end at once.
  */
@@ -39,7 +39,7 @@ async function inviteFor(made: Pc, auto = false): Promise<string> {
 
 /** The private key the line carries, as it spells it, and the line's base64url after its prefix. */
 const secrets = (line: string): string[] => {
-  const payload = line.slice("ovis-join:1:".length);
+  const payload = line.slice("pastir-join:1:".length);
   return [payload, (JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { secret: string }).secret];
 };
 
@@ -49,7 +49,7 @@ function stateFiles(dir: string): string[] {
 }
 
 /**
- * `ovis join --account OWNER --json` as an agent runs it, with no terminal. `heard` sees each line it says on stderr, and
+ * `pastir join --account OWNER --json` as an agent runs it, with no terminal. `heard` sees each line it says on stderr, and
  * may press Add on a device of the account (`press`) or stop the run (`stop`).
  */
 async function joining(made: Pc, line: string, heard: (text: string, act: { press: () => void; stop: () => void }) => void = () => undefined, pressAt?: number) {
@@ -140,7 +140,7 @@ test("past a plain invite's ten minutes this PC answers one press with listing_e
   const line = await inviteFor(made);
   const identity = made.app.context.services.relay.currentIdentity()!;
   const proof = await made.local("/api/account/pc-proof", { method: "POST", headers: { "x-herdr-machine": "1", "x-herdr-update": "1" }, body: {} });
-  const offer = await made.local("/api/relay/link", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-local-only": "1" } });
+  const offer = await made.local("/api/relay/link", { method: "POST", headers: { "x-herdr-update": "1", "x-pastir-local-only": "1" } });
   expect(offer.status).toBe(200);
   const read = await readJoinLine(line, { service: SERVICE });
   const publicKey = bytesToHex(importPublicKey(identity.public_key));

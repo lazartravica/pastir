@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Published release to attach Ovis.dmg to (vX.Y.Z)'
+        description: 'Published release to attach Pastir.dmg to (vX.Y.Z)'
         required: true
         type: string
 permissions:
@@ -55,7 +55,7 @@ jobs:
             has="HAS_$name"; [ "${!has}" = true ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
-            echo "::notice title=Ovis.dmg skipped::$RELEASE_TAG gets no Ovis.dmg: these repository secrets are not set:$missing. Set them (app/mac/README.md), then run the Mac app workflow with tag $RELEASE_TAG; it marks the release latest once Ovis.dmg and Ovis.exe are attached."
+            echo "::notice title=Pastir.dmg skipped::$RELEASE_TAG gets no Pastir.dmg: these repository secrets are not set:$missing. Set them (app/mac/README.md), then run the Mac app workflow with tag $RELEASE_TAG; it marks the release latest once Pastir.dmg and Pastir.exe are attached."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -82,7 +82,7 @@ jobs:
           MAC_DEVELOPER_ID_P12: ${{ secrets.MAC_DEVELOPER_ID_P12 }}
           MAC_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.MAC_DEVELOPER_ID_P12_PASSWORD }}
         run: |
-          keychain="$RUNNER_TEMP/ovis-signing.keychain-db"
+          keychain="$RUNNER_TEMP/pastir-signing.keychain-db"
           password=$(openssl rand -base64 32)
           printf '%s' "$MAC_DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
           # the intermediate the Developer ID certificate chains to, in case the .p12 lacks it
@@ -102,30 +102,30 @@ jobs:
           fi
           echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
           echo "identity=$identity" >> "$GITHUB_OUTPUT"
-      - name: Build, sign, notarize and staple Ovis.dmg
+      - name: Build, sign, notarize and staple Pastir.dmg
         env:
           MAC_NOTARY_KEY_P8: ${{ secrets.MAC_NOTARY_KEY_P8 }}
-          OVIS_SIGN_IDENTITY: ${{ steps.keychain.outputs.identity }}
-          OVIS_KEYCHAIN: ${{ steps.keychain.outputs.keychain }}
-          OVIS_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
-          OVIS_NOTARY_ISSUER: ${{ secrets.MAC_NOTARY_ISSUER }}
+          PASTIR_SIGN_IDENTITY: ${{ steps.keychain.outputs.identity }}
+          PASTIR_KEYCHAIN: ${{ steps.keychain.outputs.keychain }}
+          PASTIR_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
+          PASTIR_NOTARY_ISSUER: ${{ secrets.MAC_NOTARY_ISSUER }}
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          export OVIS_NOTARY_KEY="$RUNNER_TEMP/notary-key.p8"
-          (umask 077 && printf '%s' "$MAC_NOTARY_KEY_P8" | base64 --decode > "$OVIS_NOTARY_KEY")
-          export OVIS_MAC_VERSION="${RELEASE_TAG#v}" OVIS_MAC_BUILD="${RELEASE_TAG#v}"
+          export PASTIR_NOTARY_KEY="$RUNNER_TEMP/notary-key.p8"
+          (umask 077 && printf '%s' "$MAC_NOTARY_KEY_P8" | base64 --decode > "$PASTIR_NOTARY_KEY")
+          export PASTIR_MAC_VERSION="${RELEASE_TAG#v}" PASTIR_MAC_BUILD="${RELEASE_TAG#v}"
           app/mac/build.sh
-          xcrun stapler validate app/mac/build/Ovis.dmg
-      - name: Attach Ovis.dmg to the release
+          xcrun stapler validate app/mac/build/Pastir.dmg
+      - name: Attach Pastir.dmg to the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          gh release upload "$RELEASE_TAG" app/mac/build/Ovis.dmg --clobber
+          gh release upload "$RELEASE_TAG" app/mac/build/Pastir.dmg --clobber
           git fetch --quiet --tags origin
           if [ "$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)" = "$RELEASE_TAG" ] &&
-             [ "$(gh release view "$RELEASE_TAG" --json assets --jq '[.assets[].name] | (index("Ovis.dmg") != null and index("Ovis.exe") != null)')" = true ]; then
+             [ "$(gh release view "$RELEASE_TAG" --json assets --jq '[.assets[].name] | (index("Pastir.dmg") != null and index("Pastir.exe") != null)')" = true ]; then
             gh release edit "$RELEASE_TAG" --latest
           fi
       - name: Remove the keychain and the keys

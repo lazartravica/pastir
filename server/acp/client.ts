@@ -1,6 +1,6 @@
 /**
- * Ovis's client of one ACP keeper (crates/acp-keeper): it reads the keeper's numbered log on `<root>/acp.sock` and keeps
- * what Ovis needs of it (the session, the permission requests nobody answered yet, the turn), and sends requests and
+ * Pastir's client of one ACP keeper (crates/acp-keeper): it reads the keeper's numbered log on `<root>/acp.sock` and keeps
+ * what Pastir needs of it (the session, the permission requests nobody answered yet, the turn), and sends requests and
  * answers. The keeper is the agent's only ACP client and every client of the keeper sees every row, so this client
  * rebuilds its state from the log alone: a first attach replays it from the start, a reconnect from the row after the
  * last one it read. Its answer to a permission request is one of many a keeper may get: the keeper's `_keeper/resolved`

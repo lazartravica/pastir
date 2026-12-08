@@ -29,7 +29,7 @@ const DAEMON_RECORD_FAILURE_CLOSE_CODE = 1011;
 
 let handshakeInboundBytes = 0;
 
-const BINDING_DOMAIN = utf8ToBytes("ovis-relay-channel-binding/1");
+const BINDING_DOMAIN = utf8ToBytes("pastir-relay-channel-binding/1");
 
 /**
  * The two Noise handshake messages one end of a channel sent and accepted, as the carrier saw them.

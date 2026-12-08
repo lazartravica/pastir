@@ -7,7 +7,7 @@ import { ACCOUNT_SERVICE, ACCOUNT_SIGN_IN, APP_HOME, APP_ORIGIN, barsForScreen, 
  * build), this page stands in for it when it does not load and takes what only the app can do (an SSH PC to manage, a
  * pairing link): one column of what works with no internet, the address field, QR, SSH and every PC this
  * phone saved, with no sign-in, which needs the internet and the hosted page. Where this page is the app's first screen
- * (OVIS_APP_HOME=bundled, or a build without the account), the three tabs of Connect a PC.
+ * (PASTIR_APP_HOME=bundled, or a build without the account), the three tabs of Connect a PC.
  */
 const COLUMN = APP_HOME === "hosted" && ACCOUNT_SIGN_IN;
 const screen = document.getElementById("connect-screen");
@@ -66,32 +66,32 @@ function feedbackAt(anchor, focus = null) {
 /** PCs that loaded before (an origin, or a relay PC's scope), and the public http address the user was just warned about. */
 let savedOrigins = [];
 let warned = "";
-/** The PCs added over SSH (the app's OvisSsh plugin), by their loopback origin on this phone. */
+/** The PCs added over SSH (the app's PastirSsh plugin), by their loopback origin on this phone. */
 let sshPcs = {};
 
-/** Calls the app's OvisSsh plugin (app/android/.../OvisSshPlugin.java, app/ios/App/App/OvisSshPlugin.swift). */
+/** Calls the app's PastirSsh plugin (app/android/.../PastirSshPlugin.java, app/ios/App/App/PastirSshPlugin.swift). */
 function ssh(method, options = {}) {
-  return window.Capacitor.nativePromise("OvisSsh", method, options);
+  return window.Capacitor.nativePromise("PastirSsh", method, options);
 }
 
 const appHost = new URL(APP_ORIGIN).host;
 const relayErrors = {
   "foreign-offer": () => t(
-    `This pairing link is not on the Ovis app's address (${appHost}), so the app does not open it. Scan the QR code your PC shows.`,
-    `이 페어링 링크는 Ovis 앱 주소(${appHost})가 아니어서 열지 않아요. PC에 표시된 QR 코드를 스캔하세요.`,
+    `This pairing link is not on the Pastir app's address (${appHost}), so the app does not open it. Scan the QR code your PC shows.`,
+    `이 페어링 링크는 Pastir 앱 주소(${appHost})가 아니어서 열지 않아요. PC에 표시된 QR 코드를 스캔하세요.`,
   ),
   "bad-offer": () => t(
     "This pairing link is damaged or names another PC. Show the QR code on your PC again and scan it.",
     "이 페어링 링크가 손상되었거나 다른 PC를 가리켜요. PC에서 QR 코드를 다시 띄워 스캔하세요.",
   ),
   "not-a-pc": () => t(
-    `That is a page of the Ovis app (${appHost}), not a PC. Scan the QR code your PC shows.`,
-    `Ovis 앱(${appHost})의 페이지이지 PC가 아니에요. PC에 표시된 QR 코드를 스캔하세요.`,
+    `That is a page of the Pastir app (${appHost}), not a PC. Scan the QR code your PC shows.`,
+    `Pastir 앱(${appHost})의 페이지이지 PC가 아니에요. PC에 표시된 QR 코드를 스캔하세요.`,
   ),
   // the hosted page's own words (RelayAddPc.tsx useAddressOpen)
   "sign-in-code": () => t(
-    "That QR code signs a PC in to an Ovis account, and adds no PC here. To finish that sign-in, scan it with the phone's camera app.",
-    "이 QR 코드는 PC를 Ovis 계정에 로그인시키는 코드라서 여기서 PC를 추가하지 않아요. 그 로그인을 마치려면 휴대폰 카메라 앱으로 스캔하세요.",
+    "That QR code signs a PC in to an Pastir account, and adds no PC here. To finish that sign-in, scan it with the phone's camera app.",
+    "이 QR 코드는 PC를 Pastir 계정에 로그인시키는 코드라서 여기서 PC를 추가하지 않아요. 그 로그인을 마치려면 휴대폰 카메라 앱으로 스캔하세요.",
   ),
 };
 
@@ -125,11 +125,11 @@ async function open(text) {
   // screen, the app takes this as an attempt at it (Home.homeStart): nothing becomes the current PC before it loaded
   if (url.origin === new URL(APP_ORIGIN).origin && url.pathname === "/" && url.hash === "") {
     error.textContent = "";
-    try { await shell("open", { url: `${APP_ORIGIN}/#pcs`, name: "Ovis" }); }
+    try { await shell("open", { url: `${APP_ORIGIN}/#pcs`, name: "Pastir" }); }
     catch (err) { error.textContent = String(err?.message ?? err); }
     return;
   }
-  // a PC paired over the Ovis relay opens at its scope on the app's origin, saved under that scope
+  // a PC paired over the Pastir relay opens at its scope on the app's origin, saved under that scope
   const relay = relayLink(url);
   if (relay?.error) { error.textContent = relayErrors[relay.error](); focusField(); return; }
   if (relay) {
@@ -152,7 +152,7 @@ async function open(text) {
     );
     return;
   }
-  // the Android app first asks the address whether it is Ovis (PCStore.check), for up to 20 s:
+  // the Android app first asks the address whether it is Pastir (PCStore.check), for up to 20 s:
   // until it answers the screen says what it opens, with Cancel. The iOS app opens it at once.
   error.textContent = "";
   const mine = ++attempt;
@@ -164,14 +164,14 @@ async function open(text) {
 
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const tailnetInput = document.getElementById("tailnet-address");
-// a build without the account (OVIS_APP_ACCOUNT=0, build-web.ts) has no relay tab and opens on Tailscale
+// a build without the account (PASTIR_APP_ACCOUNT=0, build-web.ts) has no relay tab and opens on Tailscale
 if (!COLUMN && !ACCOUNT_SIGN_IN) document.getElementById("tab-relay").hidden = true;
 let tab = COLUMN ? null : ACCOUNT_SIGN_IN ? "relay" : "tailscale";
 
 /** The field of the tab that is up (none on the relay's tab), or in the column the one whose open did not go. */
 function focusField() {
   if (COLUMN) { field?.focus(); return; }
-  // the SSH field only where it is drawn (an app without OvisSsh hides it), the address field once Add by address opened it
+  // the SSH field only where it is drawn (an app without PastirSsh hides it), the address field once Add by address opened it
   if (tab === "ssh") (!addressForm.hidden ? webInput : sshAdd.hidden ? null : input)?.focus();
   else if (tab === "tailscale" && !tailnetInput.closest("[hidden]")) tailnetInput.focus();
 }
@@ -211,11 +211,11 @@ if (!COLUMN) {
   pick(tab);
 }
 
-// a machine reached over SSH from this phone: the app's OvisSsh plugin asks the rest on a screen of its own. An app
+// a machine reached over SSH from this phone: the app's PastirSsh plugin asks the rest on a screen of its own. An app
 // without it (an Android or iOS build before it) has no SSH to offer: the SSH tab's field takes addresses alone, and the
 // column has no SSH row
 // the plugins the app announces to the page before its first script runs (src/lib/nativeApp.ts, hasNativePlugin)
-const sshOffered = (window.Capacitor?.PluginHeaders ?? []).some((header) => header.name === "OvisSsh");
+const sshOffered = (window.Capacitor?.PluginHeaders ?? []).some((header) => header.name === "PastirSsh");
 if (COLUMN) sshWay.hidden = !sshOffered;
 else sshAdd.hidden = !sshOffered;
 
@@ -323,7 +323,7 @@ if (account !== null && ACCOUNT_SIGN_IN) {
   for (const button of buttons) button.addEventListener("click", async () => {
     error.textContent = "";
     for (const each of buttons) each.disabled = true;
-    try { await shell("open", { url: `${APP_ORIGIN}/#sign-in=${button.dataset.provider}`, name: "Ovis" }); }
+    try { await shell("open", { url: `${APP_ORIGIN}/#sign-in=${button.dataset.provider}`, name: "Pastir" }); }
     catch (err) {
       error.textContent = String(err?.message ?? err);
       for (const each of buttons) each.disabled = false;
@@ -338,7 +338,7 @@ for (const scan of document.querySelectorAll("[data-scan]")) scan.addEventListen
     // the Android app asks for the camera itself first (HerdrShell camera): the scanner's own refusal is in English alone
     const cameraCheck = (window.Capacitor?.PluginHeaders ?? []).some((header) => header.name === "HerdrShell" && (header.methods ?? []).some((each) => each.name === "camera"));
     if (cameraCheck && (await shell("camera")).granted !== true) {
-      error.textContent = t("Ovis cannot use the camera. Allow it in the phone's Settings, under Apps, Ovis, Permissions.", "Ovis가 카메라를 쓸 수 없어요. 휴대폰 설정의 앱 → Ovis → 권한에서 허용하세요.");
+      error.textContent = t("Pastir cannot use the camera. Allow it in the phone's Settings, under Apps, Pastir, Permissions.", "Pastir가 카메라를 쓸 수 없어요. 휴대폰 설정의 앱 → Pastir → 권한에서 허용하세요.");
       return;
     }
     // the plugin's own JS fills these defaults; this page calls the bridge without it. The hosted page's own words (RelayAddPc.tsx scanQr)
@@ -440,7 +440,7 @@ const KNOWN_SOURCES = { tailscale: () => "Tailscale", ssh_config: () => t("SSH c
 
 /**
  * After the first PC: the PCs an SSH PC on this phone knows (its ssh config's hosts, its Tailscale login's PCs, the PCs
- * it added), as its own Ovis answers over its tunnel (OvisSsh known), each with Add, which opens the SSH setup screen
+ * it added), as its own Pastir answers over its tunnel (PastirSsh known), each with Add, which opens the SSH setup screen
  * filled in. Asked of the PC last opened (else the first saved), once per screen; one that does not answer shows nothing.
  */
 async function showKnown(state) {
@@ -574,7 +574,7 @@ function managePanel(origin, label) {
         await load();
         // said under the list the PC was in, where the person is, not under the address field at the top
         feedbackAt(document.getElementById("pcs-section"));
-        if (remote === "failed") error.textContent = t(`${label} was removed from this phone, but its key could not be taken out of the PC (${reason}). Remove the line whose comment starts with ovis-phone: from ~/.ssh/authorized_keys there yourself.`, `이 PC(${label})를 이 휴대폰에서 지웠지만 PC에서 키를 빼지 못했어요(${reason}). 그쪽 ~/.ssh/authorized_keys에서 주석이 ovis-phone:으로 시작하는 줄을 직접 지우세요.`);
+        if (remote === "failed") error.textContent = t(`${label} was removed from this phone, but its key could not be taken out of the PC (${reason}). Remove the line whose comment starts with pastir-phone: from ~/.ssh/authorized_keys there yourself.`, `이 PC(${label})를 이 휴대폰에서 지웠지만 PC에서 키를 빼지 못했어요(${reason}). 그쪽 ~/.ssh/authorized_keys에서 주석이 pastir-phone:으로 시작하는 줄을 직접 지우세요.`);
       } catch (err) { fail(err); }
     }, "primary");
     extra.replaceChildren(paragraph(t(`Remove ${label} from this phone? Its host key and the key saved for it go too.`, `이 휴대폰에서 이 PC(${label})를 지울까요? 호스트 키와 이 PC용으로 저장한 키도 함께 지워져요.`)), boxLabel, yes);
@@ -623,7 +623,7 @@ function showFallback(state) {
   const stuck = state.stuck === true;
   const fallback = state.fallback === true;
   document.getElementById("offline").hidden = !(fallback || stuck);
-  if (stuck) document.getElementById("offline-title").textContent = t("Ovis's own screens did not open here", "Ovis 화면이 열리지 않았어요");
+  if (stuck) document.getElementById("offline-title").textContent = t("Pastir's own screens did not open here", "Pastir 화면이 열리지 않았어요");
   // Try again asks for the hosted screen again, which a copy the app will not serve cannot give
   document.getElementById("try-home").hidden = stuck && !fallback;
   if (!COLUMN) return;
@@ -678,7 +678,7 @@ async function load() {
     renderPcs(["ssh"], document.getElementById("ssh-pcs"), document.getElementById("ssh-section"), state);
   }
   void showKnown(state);
-  // an SSH PC whose address on this phone another app took first is not opened (OvisSshPlugin.listen)
+  // an SSH PC whose address on this phone another app took first is not opened (PastirSshPlugin.listen)
   if (state.kind === "ssh-port") {
     error.textContent = t(
       `Another app on this phone took the address the SSH PC opens on (${state.failure}), so the app did not open it: that app would have answered in its place. Close or uninstall the app you do not know, or restart the phone, then open the PC again.`,

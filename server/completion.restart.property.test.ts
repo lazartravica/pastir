@@ -7,7 +7,7 @@ import { CompletionTracker } from "./completion.ts";
 test("a restart keeps recorded finishes but never promotes old work to a finish (commit 8131345c8c)", () => {
   const root = process.env["TMPDIR"];
   if (!root) throw new Error("Set TMPDIR for the isolated completion fixture");
-  const dir = mkdtempSync(join(root, "ovis-property-completion-"));
+  const dir = mkdtempSync(join(root, "pastir-property-completion-"));
   try {
     const path = join(dir, "completions.json");
     const panes = fc.uniqueArray(fc.nat(), { minLength: 1, maxLength: 8 });

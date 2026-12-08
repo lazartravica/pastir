@@ -16,7 +16,7 @@ export async function checkCommandArrows(browser: Browser, origin: string, paneI
     await withBrowserPage(browser, {
       viewport: { width: 1100, height: 650 },
       language: "en",
-      storage: { [`ovis:view:${paneId}`]: "terminal" },
+      storage: { [`pastir:view:${paneId}`]: "terminal" },
       url: `${origin}/?pane=${encodeURIComponent(paneId)}`,
       beforeGoto: async (page, context) => {
         await context.addInitScript((p) => { Object.defineProperty(navigator, "platform", { get: () => p }); }, platform);
@@ -148,7 +148,7 @@ process.stdin.on("data", (data) => {
 
 if (import.meta.main) {
   await withLiveBrowser({ tempPrefix: "herdr-command-arrows-qa-" }, async ({ root, browser, origin, createWorkspace }) => {
-    const made = await createWorkspace({ cwd: root, label: "ovis-test-command-arrows" });
+    const made = await createWorkspace({ cwd: root, label: "pastir-test-command-arrows" });
     await checkCommandArrows(browser, origin, made.root_pane.pane_id);
   });
 }

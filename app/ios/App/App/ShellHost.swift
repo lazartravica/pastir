@@ -1,11 +1,11 @@
 import Capacitor
 import Foundation
 import ObjectiveC
-import OvisHomeCore
+import PastirHomeCore
 import UIKit
 import WebKit
 
-/// The shell inside the app (docs/native-app.md, The shell inside the app): a build made with OVIS_APP_SHELL=bundled
+/// The shell inside the app (docs/native-app.md, The shell inside the app): a build made with PASTIR_APP_SHELL=bundled
 /// carries the hosted app's files (app/bundled-shell, app/scripts/bundled-shell.ts, copied in by carry-shell.sh) and
 /// answers `capacitor://<the hosted origin's host>/…` from them, as the hosted app's host answers the same paths
 /// (ShellRoute, ShellAnswer), with the policy that host sends as a response header: the shell's on every answer, the
@@ -39,19 +39,19 @@ enum ShellHost {
     /// Where the shell's pages are in a build that serves them itself, once this stands in front of Capacitor's
     /// handler; nil in a build that loads the shell from the network, and in one that cannot serve its own.
     static let origin: URL? = {
-        guard (Bundle.main.object(forInfoDictionaryKey: "OvisAppShell") as? String) == "bundled",
+        guard (Bundle.main.object(forInfoDictionaryKey: "PastirAppShell") as? String) == "bundled",
               let origin = Home.shellOrigin(hosted: PCStore.appOrigin, bundled: true), policies != nil, let folder,
               FileManager.default.fileExists(atPath: folder.appendingPathComponent(ShellRoute.pageFile).path),
               FileManager.default.fileExists(atPath: folder.appendingPathComponent(ShellRoute.renderFile).path) else { return nil }
         let handler: AnyClass = WebViewAssetHandler.self
         guard let stock = class_getInstanceMethod(handler, #selector(WebViewAssetHandler.webView(_:start:))),
-              let own = class_getInstanceMethod(handler, #selector(WebViewAssetHandler.ovisWebView(_:start:))) else { return nil }
+              let own = class_getInstanceMethod(handler, #selector(WebViewAssetHandler.pastirWebView(_:start:))) else { return nil }
         wrapper = method_getImplementation(own)
         method_exchangeImplementations(stock, own)
         return origin
     }()
 
-    /// Whether this build carries the shell (OvisAppShell `bundled`) and is not serving it: its files or policies
+    /// Whether this build carries the shell (PastirAppShell `bundled`) and is not serving it: its files or policies
     /// are missing from the app, the exchange could not be made, or a web view failed `verify`. The app's own page
     /// then says the app's own screens did not open, from the first start on (Home.shellStuck).
     static var unavailable: Bool { PCStore.shellBundled && (origin == nil || failed) }
@@ -128,14 +128,14 @@ enum ShellHost {
 extension WebViewAssetHandler {
     /// Capacitor's `webView(_:start:)` once ShellHost.origin has put this in its place; the call to itself below is
     /// then Capacitor's own. Hosts are compared as they are written, with no port: another spelling is another origin.
-    @objc fileprivate func ovisWebView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+    @objc fileprivate func pastirWebView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url else {
             task.didFailWithError(URLError(.badURL))
             return
         }
         if url.host == Home.bundledHost, url.port == nil {
             if Home.ownPagePath(URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? "/..") {
-                ovisWebView(webView, start: task)
+                pastirWebView(webView, start: task)
             } else {
                 ShellHost.refuse(task)
             }

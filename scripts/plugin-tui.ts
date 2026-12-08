@@ -1,5 +1,5 @@
 /**
- * `ovis tui`: Ovis's own screen of herdr-core's terminals (tui/main.ts, the entry `tui`) in this terminal.
+ * `pastir tui`: Pastir's own screen of herdr-core's terminals (tui/main.ts, the entry `tui`) in this terminal.
  * scripts/plugin.ts hands the command here before its own work at import, so this launcher only reads the settings
  * it needs and never migrates config or opens lifecycle state. Its `--help` is the command line's own.
  *
@@ -29,27 +29,27 @@ import { desktopCommandRecord, readPluginSettings } from "./plugin-settings.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-/** The setting that named the old hc-tui program: the screen is part of Ovis now. */
-const TUI_BIN_VARIABLE = "OVIS_TUI_BIN";
+/** The setting that named the old hc-tui program: the screen is part of Pastir now. */
+const TUI_BIN_VARIABLE = "PASTIR_TUI_BIN";
 
-/** Ovis's own names, and the names they had before (server/legacy-env.ts): the server's settings, its tokens and keys. */
-const OVIS_OWN = /^(?:OVIS_|HERDR_WEB_)/;
+/** Pastir's own names, and the names they had before (server/legacy-env.ts): the server's settings, its tokens and keys. */
+const PASTIR_OWN = /^(?:PASTIR_|HERDR_WEB_)/;
 
 /**
- * The Ovis names the screen reads itself: where it keeps its state (tui/start.ts), and the switch of the guard that
+ * The Pastir names the screen reads itself: where it keeps its state (tui/start.ts), and the switch of the guard that
  * keeps a test off the user's own core (server/herdr/test-session.ts). The folder and the hold file it is handed are
  * the launcher's to name, never the caller's.
  */
-const SCREEN_READS: ReadonlySet<string> = new Set(["OVIS_TUI_STATE_DIR", "OVIS_ALLOW_LIVE_HERDR"]);
+const SCREEN_READS: ReadonlySet<string> = new Set(["PASTIR_TUI_STATE_DIR", "PASTIR_ALLOW_LIVE_HERDR"]);
 
 /**
- * The screen's environment: the caller's (with the chosen core), without any of Ovis's own names but the ones the
- * screen reads, without another core's scope and without Ovis's SSH askpass.
+ * The screen's environment: the caller's (with the chosen core), without any of Pastir's own names but the ones the
+ * screen reads, without another core's scope and without Pastir's SSH askpass.
  */
 export function tuiEnv(caller: Env): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(withoutAskpass(caller))) {
-    if (value !== undefined && key !== "HC_SCOPE" && (SCREEN_READS.has(key) || !OVIS_OWN.test(key))) env[key] = value;
+    if (value !== undefined && key !== "HC_SCOPE" && (SCREEN_READS.has(key) || !PASTIR_OWN.test(key))) env[key] = value;
   }
   return env;
 }
@@ -95,7 +95,7 @@ export function callerEnv(from: { kernel: () => string | null; env: Env; cwd: st
   return shellEnv({ kernel, env: from.env, dotenv });
 }
 
-export const WINDOWS_MESSAGE = "ovis tui: the terminal client runs on Linux and macOS only.\n";
+export const WINDOWS_MESSAGE = "pastir tui: the terminal client runs on Linux and macOS only.\n";
 
 /**
  * The question, and the space that follows it once what was typed up to the question is thrown away: from that space
@@ -122,7 +122,7 @@ export async function answersWithin(probe: (socket: string) => Promise<Probe>, s
 
 /**
  * The core the screen joins, as the environment the screen and a core it starts get: a `--session` flag (it clears an
- * inherited HC_SOCKET), else HC_SOCKET or HC_SESSION of the caller, else the ones Ovis's settings files name (the
+ * inherited HC_SOCKET), else HC_SOCKET or HC_SESSION of the caller, else the ones Pastir's settings files name (the
  * installer writes them there), else hc's own `default`.
  */
 function coreChoice(session: string | null, caller: Env, settings: Env): Record<string, string | undefined> {
@@ -142,11 +142,11 @@ function startCommand(chosen: Env, caller: Env): string {
 }
 
 /**
- * What says which hc runs: OVIS_HC_BIN and the app's mark on its own, as Ovis's settings files name them, else the
- * caller. They are all of the settings and of Ovis's own names that the search for hc is given.
+ * What says which hc runs: PASTIR_HC_BIN and the app's mark on its own, as Pastir's settings files name them, else the
+ * caller. They are all of the settings and of Pastir's own names that the search for hc is given.
  */
 function hcSelector(caller: Env, settings: Env): Record<string, string> {
-  return Object.fromEntries(["OVIS_HC_BIN", "OVIS_HC_BIN_BUNDLED"].flatMap((name) => {
+  return Object.fromEntries(["PASTIR_HC_BIN", "PASTIR_HC_BIN_BUNDLED"].flatMap((name) => {
     const value = settings[name] ?? caller[name];
     return value === undefined ? [] : [[name, value]];
   }));
@@ -206,10 +206,10 @@ export interface LaunchParts {
   readonly caller: Env;
   /** the account's home, even when the caller's HOME was withheld */
   readonly home?: string;
-  /** Ovis's settings files (`env`, `.env`) */
+  /** Pastir's settings files (`env`, `.env`) */
   readonly settings: Env;
   readonly screen: ScreenStart;
-  /** the folder `ovis tui` was typed in: a new workspace starts there, the first one too */
+  /** the folder `pastir tui` was typed in: a new workspace starts there, the first one too */
   readonly folder: string;
   probe(socket: string): Promise<Probe>;
   /** whether the core that was just started answers at `socket` within `ms` (`answersWithin`) */
@@ -240,7 +240,7 @@ export interface LaunchParts {
 }
 
 /**
- * `ovis tui [--session NAME]`: the screen on the chosen core, with a yes asked before a core is started; `-h`, `-V` and
+ * `pastir tui [--session NAME]`: the screen on the chosen core, with a yes asked before a core is started; `-h`, `-V` and
  * a wrong argument go to the screen's entry as they are, which answers them. The exit code is the screen's, 128 + the
  * signal that ended it, or 1 when it did not start.
  */
@@ -250,14 +250,14 @@ export function launchTui(argv: readonly string[], parts: LaunchParts): Promise<
 
 export const isBareTui = (argv: readonly string[]): boolean => argv[0] === undefined || argv[0] === "--session" || argv[0].startsWith("--session=");
 
-/** A bare invocation only joins a core that already answers. Null leaves the invocation to `ovis status`. */
+/** A bare invocation only joins a core that already answers. Null leaves the invocation to `pastir status`. */
 export function launchBareTui(argv: readonly string[], parts: LaunchParts): Promise<number | null> {
   if (!isBareTui(argv) || !parts.isTty || parts.platform === "win32") return Promise.resolve(null);
   return launch(argv, parts, "bare");
 }
 
 async function launch(argv: readonly string[], parts: LaunchParts, mode: "bare" | "explicit"): Promise<number | null> {
-  const say = (code: string, text: string) => parts.err(`ovis tui: ${code}: ${text}\n`);
+  const say = (code: string, text: string) => parts.err(`pastir tui: ${code}: ${text}\n`);
   if (parts.platform === "win32") {
     parts.err(WINDOWS_MESSAGE);
     return EXIT_FAILED;
@@ -265,7 +265,7 @@ async function launch(argv: readonly string[], parts: LaunchParts, mode: "bare" 
   const args = parseArgs(argv);
   if (args.kind !== "run") return mode === "bare" ? null : runScreen([...argv], tuiEnv(parts.caller), parts);
   const warnOldBinary = () => {
-    if (parts.caller[TUI_BIN_VARIABLE] || parts.settings[TUI_BIN_VARIABLE]) say("tui_bin_unused", `${TUI_BIN_VARIABLE} is no longer used: the screen is part of Ovis now`);
+    if (parts.caller[TUI_BIN_VARIABLE] || parts.settings[TUI_BIN_VARIABLE]) say("tui_bin_unused", `${TUI_BIN_VARIABLE} is no longer used: the screen is part of Pastir now`);
   };
   if (mode === "explicit") warnOldBinary();
   const selected = coreChoice(args.session, parts.caller, parts.settings);
@@ -291,11 +291,11 @@ async function launch(argv: readonly string[], parts: LaunchParts, mode: "bare" 
     // question is written, for a key that came in between. Where either fails, no answer is read and nothing started.
     if (!parts.discard() || !parts.show(QUESTION) || !parts.discard() || !parts.show(ANSWER_FROM_HERE)) return refused();
     if (!saidYes(parts.line())) return refused();
-    // hc is looked for, asked its version and started in one environment: the caller's without Ovis's own names
+    // hc is looked for, asked its version and started in one environment: the caller's without Pastir's own names
     const launch = coreLaunchEnv(chosen);
     const hc = await parts.findHc(launch, hcSelector(parts.caller, parts.settings));
     if (hc === null) {
-      say("no_hc", "no herdr-core (hc) program was found on this PC; install it, or name it with OVIS_HC_BIN");
+      say("no_hc", "no herdr-core (hc) program was found on this PC; install it, or name it with PASTIR_HC_BIN");
       return EXIT_FAILED;
     }
     const started = await parts.startCore(hc, launch);
@@ -315,7 +315,7 @@ async function launch(argv: readonly string[], parts: LaunchParts, mode: "bare" 
   const home = parts.home ?? (parts.caller["HOME"] || accountHome());
   const screenEnv: Record<string, string> = { ...tuiEnv(chosen), [SCREEN_FOLDER]: parts.folder };
   let origin: string | null;
-  if (parts.caller["OVIS_DESKTOP_COMMAND"] === "1") {
+  if (parts.caller["PASTIR_DESKTOP_COMMAND"] === "1") {
     const record = desktopCommandRecord(parts.caller);
     const listener = record ? await (await import("../shared/desktop-command-listener.ts")).desktopCommandListener(record) : null;
     screenEnv[SCREEN_DESKTOP_RECORD] = record ?? "";
@@ -347,7 +347,7 @@ async function runScreen(argv: string[], env: Record<string, string>, parts: Lau
   try {
     // Bun's own "Module not found" would be all a user saw of an install that lost the screen's file
     if (parts.screen.file !== null && !existsSync(parts.screen.file)) {
-      parts.err(`ovis tui: screen_missing: the screen's file ${parts.screen.file} is missing; reinstall Ovis\n`);
+      parts.err(`pastir tui: screen_missing: the screen's file ${parts.screen.file} is missing; reinstall Pastir\n`);
       return EXIT_FAILED;
     }
     hold = parts.holdFile();
@@ -364,7 +364,7 @@ async function runScreen(argv: string[], env: Record<string, string>, parts: Lau
       if (undo !== "") parts.terminal.write(undo);
       return 128 + (constants.signals[end.signal] ?? 0);
     } catch (error) {
-      parts.err(`ovis tui: start_failed: the screen could not be started: ${error instanceof Error ? error.message : String(error)}\n`);
+      parts.err(`pastir tui: start_failed: the screen could not be started: ${error instanceof Error ? error.message : String(error)}\n`);
       return EXIT_FAILED;
     }
   } finally {
@@ -423,7 +423,7 @@ function systemHoldFile(temps: readonly string[]): HoldFile | null {
   for (const temp of temps) {
     if (!isAbsolute(temp)) continue;
     let dir: string;
-    try { dir = mkdtempSync(join(temp, "ovis-tui-")); } catch { continue; }
+    try { dir = mkdtempSync(join(temp, "pastir-tui-")); } catch { continue; }
     const path = join(dir, "held");
     const remove = () => { rmSync(dir, { recursive: true, force: true }); };
     if (makeHold(path)) return { path, held: () => readHold(path), remove };
@@ -434,7 +434,7 @@ function systemHoldFile(temps: readonly string[]): HoldFile | null {
 
 /**
  * The launcher's parts on this system for a caller's environment and home: the process's terminal and signals,
- * Bun.spawn, hc. `home` is where Ovis's settings and hc's usual folders are looked for.
+ * Bun.spawn, hc. `home` is where Pastir's settings and hc's usual folders are looked for.
  */
 export function systemParts(caller: Env, home: string): LaunchParts {
   let settings: Env | undefined;
@@ -497,7 +497,7 @@ function accountHome(): string {
 }
 
 /**
- * `ovis tui <args>`, for scripts/plugin.ts before its own work: the exit code. The home is the shell's HOME, else
+ * `pastir tui <args>`, for scripts/plugin.ts before its own work: the exit code. The home is the shell's HOME, else
  * `account`'s: os.homedir() would read this process's HOME, which a `.env` of the working folder may have set.
  */
 export async function runTui(args: readonly string[], kernel: () => string | null = kernelEnv, account: () => string = accountHome): Promise<number> {

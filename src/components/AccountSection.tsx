@@ -2,7 +2,7 @@
  * The desktop app signs in through the system browser (lib/account/desktop.ts), and the PC's own window in a
  * browser on the PC through the loopback redirect (lib/account/ownWindow.ts); any other browser on the PC's
  * address, which no sign-in can be sent back to, signs in with a code (lib/account/deviceSignIn.ts): one button
- * and the Ovis link page where the service has it, else the provider's device flow.
+ * and the Pastir link page where the service has it, else the provider's device flow.
  */
 import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Check } from "lucide-react";
@@ -109,7 +109,7 @@ export const linkAddress = (uri: string): string => { const url = new URL(uri); 
 
 /** The directory entry this screen keeps is listed anew a minute before the account's devices stop showing it. */
 const RELIST_MS = 9 * 60_000;
-/** The pairing window is opened again this often while the screen waits: a restart of Ovis closes it for no longer. */
+/** The pairing window is opened again this often while the screen waits: a restart of Pastir closes it for no longer. */
 export const REOPEN_MS = 30_000;
 export const ADDED_POLL_MS = 3_000;
 /** How long one press keeps this PC waiting: after it nothing is reopened until the person asks again. */
@@ -164,7 +164,7 @@ function resumable(kept: AddPcWaiting, now: number): boolean {
  */
 function closeWindow(windowId?: string): void {
   closeAddWindow(windowId).catch((error: unknown) => {
-    if (!(error instanceof ApiError && error.status === 404)) console.warn("Ovis: this PC's pairing window was not closed", error instanceof Error ? error.name : error);
+    if (!(error instanceof ApiError && error.status === 404)) console.warn("Pastir: this PC's pairing window was not closed", error instanceof Error ? error.name : error);
   });
 }
 
@@ -310,7 +310,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
           }
           // a device that only watches this PC lists nothing (the PC refuses it the window): no listing, and no button that could only fail
           const watching = await within(ANSWER_MS, fetchBridgeHealth()).then(({ auth }) => auth?.role === "watch", (error: unknown) => {
-            warned("Ovis: what this browser may do on this PC could not be read")(error);
+            warned("Pastir: what this browser may do on this PC could not be read")(error);
             return null;
           });
           if (!live || watching === true) return;
@@ -350,7 +350,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
         // the screen was waiting when its tab reloaded: it goes on, within the thirty minutes of its press
         setState({ kind: "waiting", name: running.name, until: running.until, mark: running, resumed: true });
       }).catch((error: unknown) => {
-        console.warn("Ovis: this PC's account could not be read", error instanceof Error ? error.name : error);
+        console.warn("Pastir: this PC's account could not be read", error instanceof Error ? error.name : error);
         if (!live) return;
         const signedIn = takeFresh();
         const stored = readAddPcWaiting();
@@ -385,7 +385,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
         // only under the sign-in the wait was begun in, and only while it is still the wait the tab keeps
         if (!live || session?.account !== kept.account || now === null || now.until !== kept.until) return;
         setState((current) => offering(current) ? { kind: "waiting", name: now.name, until: now.until, mark: now, resumed: false } : current);
-      }, warned("Ovis: the account's sign-in could not be read"));
+      }, warned("Pastir: the account's sign-in could not be read"));
     });
     return () => { live = false; off(); };
   }, [idle, accountService]);
@@ -471,7 +471,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
         if (live) stopped();
         // Release the window on the other PC if this tab did not start another wait meanwhile.
         if (!closed && windowId !== undefined && starts.current === startsThen && !waitKept()) closeWindow(windowId);
-      })()).catch(warned("Ovis: this PC's pairing window was not reopened")).finally(() => { reopening = false; });
+      })()).catch(warned("Pastir: this PC's pairing window was not reopened")).finally(() => { reopening = false; });
     };
     let asking = false;
     const ask = (): void => {
@@ -482,7 +482,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
         if (!live) return;
         if (account !== null) await joined(account, enrolling);
         else if (withdrawn()) left();
-      })()).catch(warned("Ovis: this PC's account could not be read")).finally(() => { asking = false; });
+      })()).catch(warned("Pastir: this PC's account could not be read")).finally(() => { asking = false; });
     };
     let relisting: ReturnType<typeof setTimeout> | null = null;
     const due = (): number => Math.min(RELIST_MS, Math.max(0, (mark?.listedAt ?? Date.now()) + RELIST_MS - Date.now()));
@@ -548,7 +548,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
           if (withdrawn()) { left(); return true; }
           return false;
         }
-        console.warn("Ovis: this PC was not listed in the account again", error instanceof Error ? error.name : error);
+        console.warn("Pastir: this PC was not listed in the account again", error instanceof Error ? error.name : error);
         return false;
       }).then((ok) => {
         over = true;
@@ -587,7 +587,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
         // its first member left before enrolling it: the PC is in no account again
         if (account !== settling) setState(account === null ? { kind: "offer" } : { kind: "hidden" });
         else if (!enrolling) setState({ kind: "done", account, enrolling: false });
-      }, warned("Ovis: this PC's account could not be read")).finally(() => { asking = false; });
+      }, warned("Pastir: this PC's account could not be read")).finally(() => { asking = false; });
     };
     const timer = setInterval(ask, ADDED_POLL_MS);
     document.addEventListener("visibilitychange", ask);
@@ -669,7 +669,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
       over();
       if (!current()) return;
       attempt.current++;
-      console.warn("Ovis: this PC was not listed in the account", error instanceof Error ? error.name : error);
+      console.warn("Pastir: this PC was not listed in the account", error instanceof Error ? error.name : error);
       // nobody waits on the window a listing no press began opened
       closeOpened();
       // nothing was listed: the person names this PC, and the same listing goes on with that name
@@ -678,19 +678,19 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
       if (as !== null && error instanceof AddPcWaitOver) { setState({ kind: "offer" }); return; }
       const relayOff = error instanceof ApiError && error.code === "relay_off";
       if (as !== null && relayOff) { setState({ kind: "relay-off", account: as, error: null }); return; }
-      // the PC left the account (`ovis logout`) and gave no proof of its own here: only a sign-in on the PC lists it again
+      // the PC left the account (`pastir logout`) and gave no proof of its own here: only a sign-in on the PC lists it again
       const left = error instanceof AccountServiceError && error.code === "pc_left";
       // an old sign-in with no registered key to prove (docs/account.md, "In one press"): a new sign-in lists it
       const stale = error instanceof AccountServiceError && error.code === "session_not_fresh";
       const shown: AddThisPcState = { kind: "error", message: left ? t("Sign in on this PC to add it again") : stale ? t("Sign in again to add it: your sign-in is more than ten minutes old.") : relayOff
-        ? relayAbove ? t("Turn on remote access through the Ovis relay above first.") : t("Turn on remote access through the Ovis relay in Settings → PCs & devices first.")
+        ? relayAbove ? t("Turn on remote access through the Pastir relay above first.") : t("Turn on remote access through the Pastir relay in Settings → PCs & devices first.")
         // its entry was already on the way to the directory when the screen gave up: it may be listed all the same
         : writing ? t("This PC may not have been listed in your account. Try again.") : t("This PC could not be listed in your account. Try again.") };
       setState(shown);
       // the same press goes on after this page's own sign-in again, offered here for the sign-in stored now
       if (stale && signInAgain !== undefined) void accountService().session().then((from) => {
         if (from !== undefined) setState((now) => now === shown ? { ...shown, again: { from, step: "offered", link: null } } : now);
-      }, warned("Ovis: the sign-in could not be read"));
+      }, warned("Pastir: the sign-in could not be read"));
     });
   };
   /**
@@ -703,7 +703,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
     const drop = (): void => { if (current()) attempt.current++; };
     dropped.current = drop;
     within(ANSWER_MS, fetchRelay()).then((relay) => relay.phase === "off", (error: unknown) => {
-      warned("Ovis: this PC's relay could not be read")(error);
+      warned("Pastir: this PC's relay could not be read")(error);
       return false;
     }).then((off) => {
       if (dropped.current === drop) dropped.current = null;
@@ -718,7 +718,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
     let live = true;
     accountService().session().then((session) => {
       if (live && session !== undefined) setState((current) => current.kind === "offer" ? { kind: "relay-off", account: session.account, error: null } : current);
-    }, warned("Ovis: the sign-in could not be read"));
+    }, warned("Pastir: the sign-in could not be read"));
     return () => { live = false; };
   }, [relayOn, accountService]);
   const [closesGate, setClosesGate] = useState(false);
@@ -727,7 +727,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
     let live = true;
     // a relay that may not start (serve-only) closes nothing: no note about turning it on
     Promise.all([fetchBridgeHealth(), fetchRelay()]).then(([{ security }, relay]) => { if (live) setClosesGate(relay.blocked === null && security !== undefined && security.pairing_gate === "open" && !security.token_configured); },
-      warned("Ovis: this PC's access facts could not be read"));
+      warned("Pastir: this PC's access facts could not be read"));
     return () => { live = false; };
   }, [relayOff]);
   /**
@@ -773,7 +773,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
       over();
       if (!current()) return;
       attempt.current++;
-      console.warn("Ovis: the relay was not turned on", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the relay was not turned on", error instanceof Error ? error.name : error);
       setState({ kind: "relay-off", account, error: error instanceof UnconfirmedPairing
         ? t("Could not confirm this browser is paired. Check that cookies are enabled, then try again.")
         : t("The relay could not be turned on. Try again.") });
@@ -781,7 +781,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
   };
   /**
    * Stops waiting, in every copy of this screen, and closes the window on the PC so nothing more is taken;
-   * an older Ovis has no such route and lets it run out. A reopen or a listing still on its way to the PC may
+   * an older Pastir has no such route and lets it run out. A reopen or a listing still on its way to the PC may
    * open the window again after that close: the wait's own effect closes it once more when they answer (`closeLate`),
    * also a listing that was given up for getting no answer in time.
    */
@@ -830,12 +830,12 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
         const next = await joinedAs(mark.account, false);
         setState((current) => current.kind === "waiting" && current.until === until ? next : current);
       } catch (error) {
-        warned("Ovis: this PC was not added in one press")(error);
+        warned("Pastir: this PC was not added in one press")(error);
         over(null);
       }
     }, (error: unknown) => {
       if (!running() || (error instanceof DOMException && error.name === "AbortError")) { over(null); return; }
-      console.warn("Ovis: the sign-in did not finish", error instanceof SignInError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: the sign-in did not finish", error instanceof SignInError ? error.code : error instanceof Error ? error.name : error);
       over({ until, step: "failed", message: t("The sign-in did not finish. Try again.") });
     });
   };
@@ -863,7 +863,7 @@ export function AddThisPc({ relayAbove = true, gateNote = true, relayOn, service
     }, (error: unknown) => {
       if (!running()) return;
       if (error instanceof DOMException && error.name === "AbortError") { offered(message); return; }
-      console.warn("Ovis: the sign-in did not finish", error instanceof SignInError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: the sign-in did not finish", error instanceof SignInError ? error.code : error instanceof Error ? error.name : error);
       offered(t("The sign-in did not finish. Try again."));
     });
   };
@@ -1064,7 +1064,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
         const offered = await offeredProviders(service, fallbackKey.split(",") as AccountProvider[], { fetch: probe });
         if (live()) setOffer(offered);
       } catch (error) {
-        console.warn("Ovis: the account service's sign-ins could not be read", error instanceof Error ? error.name : error);
+        console.warn("Pastir: the account service's sign-ins could not be read", error instanceof Error ? error.name : error);
       }
       return reachable;
     });
@@ -1154,7 +1154,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
         addable = facts;
         return facts && relay.phase !== "off";
       })()).then((adds) => { if (live) setAddsPc(adds); }, (error: unknown) => {
-        warned("Ovis: whether a sign-in adds this PC could not be read")(error);
+        warned("Pastir: whether a sign-in adds this PC could not be read")(error);
         if (live) setAddsPc(false);
       }).finally(() => { reading = false; });
     };
@@ -1176,7 +1176,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       const mine = ++latest;
       indexedAccountService.forSignIn(shownSession).identities().then((methods) => {
         if (live && mine === latest) setView((current) => current.kind === "signed-in" && sameSignIn(current.session, shownSession) ? { ...current, methods } : current);
-      }, (error: unknown) => console.warn("Ovis: the ways to sign in could not be read", error instanceof Error ? error.name : error));
+      }, (error: unknown) => console.warn("Pastir: the ways to sign in could not be read", error instanceof Error ? error.name : error));
     };
     window.addEventListener("focus", read);
     document.addEventListener("visibilitychange", read);
@@ -1200,8 +1200,8 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       case "expired": return t("The code expired. Sign in again to get a new one.");
       case "unsupported": return t("This account service can't sign in a browser on this PC yet.");
       case "in_use": return name === null
-        ? t("This sign-in already belongs to another Ovis account. Nothing was changed.")
-        : t("This {provider} account is linked to another Ovis account. Take {provider} off that account first, then you can add it here.", { provider: name });
+        ? t("This sign-in already belongs to another Pastir account. Nothing was changed.")
+        : t("This {provider} account is linked to another Pastir account. Take {provider} off that account first, then you can add it here.", { provider: name });
       case "no_sign_in": return t("The sign-in did not finish. Try again.");
       case "email_unavailable": return t("Could not check your email. Try again.");
     }
@@ -1215,7 +1215,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
     startedProvider.current = null;
     return (async () => {
       const requester = { label: thisDeviceLabel(), os: deviceOs(navigator.userAgent, navigator.maxTouchPoints ?? 0) };
-      const started = provider === "ovis"
+      const started = provider === "pastir"
         ? await startLinkPageSignIn({ service: pcServiceOrigin, store, requester, emailLink: offer?.emailLink === true }, offer?.device[0] ?? "github")
         : await startDeviceSignIn({ service: pcServiceOrigin, store, provider, requester, emailLink: offer?.emailLink === true });
       controller.signal.throwIfAborted();
@@ -1249,7 +1249,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
               await AccountService.revokeSession(session);
             } catch (error) {
               if (!controller.signal.aborted) throw error;
-              console.warn("Ovis: the cancelled sign-in could not be revoked");
+              console.warn("Pastir: the cancelled sign-in could not be revoked");
             }
             controller.signal.throwIfAborted();
             throw new SignedOutError();
@@ -1258,7 +1258,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
         })
         .finally(() => { if (deviceSignIn.current === controller) deviceSignIn.current = null; });
     }
-    if (viaLinkPage) return signInWithCode(pcService, "ovis", store);
+    if (viaLinkPage) return signInWithCode(pcService, "pastir", store);
     return isDeviceProvider(provider) ? signInWithCode(pcService, provider, store) : null;
   };
 
@@ -1280,13 +1280,13 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       // the account's PCs with it (desktopPcs.ts). The service takes it only within ten minutes of the sign-in; a key
       // that could not be kept (storage full) leaves the sign-in as it is, and the sidebar's next read asks again
       if (bridge !== null) await trySignInKey(indexedAccountStore, indexedAccountService, session, thisDeviceLabel())
-        .catch((error: unknown) => { console.warn("Ovis: this sign-in's key was not registered", error instanceof Error ? error.name : error); });
+        .catch((error: unknown) => { console.warn("Pastir: this sign-in's key was not registered", error instanceof Error ? error.name : error); });
       return load();
     }, (error: unknown) => {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      console.warn("Ovis: the sign-in did not finish", error instanceof SignInError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: the sign-in did not finish", error instanceof SignInError ? error.code : error instanceof Error ? error.name : error);
       const started = startedProvider.current;
-      const named = bridge === null && pcService !== null && linkPage ? (started === null || started === "ovis" ? null : started) : provider;
+      const named = bridge === null && pcService !== null && linkPage ? (started === null || started === "pastir" ? null : started) : provider;
       setView({ kind: "signed-out", error: failureText(error, named) });
     });
   };
@@ -1307,7 +1307,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       signal: controller.signal, blocked: (link) => setView({ kind: "signing-in", link }) })
       .then(() => load(), async (error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        console.warn("Ovis: the sign-in method was not added", error instanceof SignInError || error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+        console.warn("Pastir: the sign-in method was not added", error instanceof SignInError || error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
         await load();
         if (needsReauth(error)) { setReauth({ action: "add", provider, session }); return; }
         if (error instanceof SignedOutError) return;
@@ -1320,7 +1320,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
   const removeMethod = (provider: AccountProvider, session = view.kind === "signed-in" ? view.session : undefined): void => {
     if (session === undefined) return;
     indexedAccountService.forSignIn(session).removeIdentity(provider).then(() => load(), (error: unknown) => {
-      console.warn("Ovis: the sign-in method was not removed", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: the sign-in method was not removed", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
       if (needsReauth(error)) { setReauth({ action: "remove", provider, session }); return; }
       if (error instanceof SignedOutError) { void load(); return; }
       const message = error instanceof AccountServiceError && error.code === "last_identity"
@@ -1361,7 +1361,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       }
     }).catch(async (error: unknown) => {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      console.warn("Ovis: the sign-in did not finish", error instanceof SignInError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: the sign-in did not finish", error instanceof SignInError ? error.code : error instanceof Error ? error.name : error);
       await load();
       if (error instanceof SignedOutError) return;
       setView((now) => now.kind === "signed-in" && sameSignIn(now.session, from) ? { ...now, error: failureText(error, current) } : now);
@@ -1379,7 +1379,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       // another tab signed out, or in as someone else: the section reads what is stored now instead of asking
       if (session === undefined || view.kind !== "signed-in" || session.account !== view.account) { void load(); return; }
       setDeleteAsked(session);
-    }, (error: unknown) => console.warn("Ovis: the sign-in could not be read", error instanceof Error ? error.name : error));
+    }, (error: unknown) => console.warn("Pastir: the sign-in could not be read", error instanceof Error ? error.name : error));
   };
 
   /**
@@ -1419,7 +1419,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
       }, () => { void load(); });
     }, (error: unknown) => {
       if (deletion.current !== mine) return;
-      console.warn("Ovis: the account was not deleted", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: the account was not deleted", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
       // the delete goes on only through the prompt to sign in again, which carries it
       if (needsReauth(error)) { setReauth({ action: "delete", provider: session.provider, deletion: mine }); return; }
       deletion.current = null;
@@ -1446,7 +1446,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
     signedInHere.current = null;
     loads.current++;
     void (asked === undefined ? indexedAccountService : indexedAccountService.forSignIn(asked)).signOut()
-      .catch((error: unknown) => console.warn("Ovis: the account service did not confirm the sign-out", error instanceof Error ? error.name : error))
+      .catch((error: unknown) => console.warn("Pastir: the account service did not confirm the sign-out", error instanceof Error ? error.name : error))
       .finally(() => setView({ kind: "signed-out", error: null }));
   };
 
@@ -1460,7 +1460,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
           {linkPage
             ? (
               <div className="account-sign-in">
-                <button type="button" className="btn btn-primary account-provider" data-provider="ovis" onClick={() => signIn("github", addsPc)}>{addsPc ? t("Sign in and add this PC") : t("Sign in")}</button>
+                <button type="button" className="btn btn-primary account-provider" data-provider="pastir" onClick={() => signIn("github", addsPc)}>{addsPc ? t("Sign in and add this PC") : t("Sign in")}</button>
                 {view.notice !== undefined && view.error === null && <p className="account-fineprint account-notice" role="status">{view.notice}</p>}
                 {view.error !== null && <p className="account-error" role="alert">{view.error}</p>}
               </div>
@@ -1487,7 +1487,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
         <div className="settings-item account-device">
           {view.userCode === null
             ? <p className="settings-description" role="status">{t("Signing in…")}</p>
-            : view.provider === "ovis"
+            : view.provider === "pastir"
               ? (
                 <>
                   <p className="settings-description">{t("On any device, open {address} and enter this code, then continue with {providers}. Enter it only if you started this sign-in on this page.", { address: linkAddress(view.verificationUri), providers: providerChoice(currentLocale(), offer !== null && offer.page.length > 0 ? offer.page : offer?.device ?? ["github"]) })}</p>
@@ -1506,7 +1506,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
           <div className="account-device-actions">
             {view.userCode !== null && (
               <ExternalLink kind="sign-in" className="btn btn-primary" href={view.verificationUri}>
-                {view.provider === "ovis" ? t("Open the sign-in page") : t("Open {provider}", { provider: PROVIDER_NAMES[view.provider] })}
+                {view.provider === "pastir" ? t("Open the sign-in page") : t("Open {provider}", { provider: PROVIDER_NAMES[view.provider] })}
               </ExternalLink>
             )}
             <button type="button" className="btn" onClick={() => { cancelDeviceSignIn(); void load(); }}>{t("Cancel")}</button>
@@ -1516,9 +1516,9 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
     </>
   );
 
-  const whereToDelete = t("To delete your account, use the Ovis phone app, the desktop app or app.ovis.sh.");
+  const whereToDelete = t("To delete your account, use the Pastir phone app, the desktop app or app.pastir.invalid.");
   const deleteSays = asked !== null
-    ? <span role="status" data-testid="delete-account-says">{t("This deletes your Ovis account for good: your sign-in methods, your list of PCs and your plan. It cannot be undone. Devices stay paired with your PCs until you revoke them on each PC. A subscription that still renews has to be cancelled first.")}</span>
+    ? <span role="status" data-testid="delete-account-says">{t("This deletes your Pastir account for good: your sign-in methods, your list of PCs and your plan. It cannot be undone. Devices stay paired with your PCs until you revoke them on each PC. A subscription that still renews has to be cancelled first.")}</span>
     : null;
   const deleteActions = (
     <>
@@ -1566,7 +1566,7 @@ export function AccountSection({ onAccount, recheck = 0, opensAll, withdrawn, si
   const errorLine = view.kind === "signed-in" && view.error !== null && <p className="settings-condition" role="alert">{view.error}{view.error === inUseShown && <> <InUseSteps /></>}</p>;
   const methodsPart = view.kind === "signed-in" && view.methods !== null && (
     <AccountMethods methods={view.methods.identities} history={view.methods.history} current={view.provider}
-      offered={bridge === null ? [] : providers} hint={bridge === null ? t("Add another way to sign in from the Ovis desktop app.") : undefined}
+      offered={bridge === null ? [] : providers} hint={bridge === null ? t("Add another way to sign in from the Pastir desktop app.") : undefined}
       onAdd={(provider) => addMethod(provider)} onRemove={(provider) => removeMethod(provider)}>
       {reauthShown !== null && reauthShown.action !== "delete" && (
         <div className="account-reauth" role="alert">

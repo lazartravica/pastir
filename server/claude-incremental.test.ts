@@ -298,7 +298,7 @@ describe("a subagent's hand-back through the page reader (#3658)", () => {
       const records = order === "notification first" ? [enqueue(ended), handback, user(ended)]
         : order === "hand-back first" ? [handback, user(ended)]
         : [handback, assistant([{ type: "text", text: "Summary of the report" }], "end_turn"), user(ended)];
-      const root = mkdtempSync(join(tmpdir(), "ovis-handback-page-")); roots.push(root);
+      const root = mkdtempSync(join(tmpdir(), "pastir-handback-page-")); roots.push(root);
       const path = join(root, "session.jsonl");
       writeFileSync(path, `${jsonl(user("Price it"), assistant([{ type: "text", text: "Started." }], "end_turn"), ...records)}\n`);
       const cold = transcriptPage("claude-transcript", path).turns;
@@ -316,7 +316,7 @@ describe("a subagent's hand-back through the page reader (#3658)", () => {
   for (const [order, between] of [["a prompt", () => [user("next"), assistant([{ type: "text", text: "On it." }], "end_turn")]], ["another session's message", () => [peerSays]]] as const) {
     it(`pairs a hand-back with its notification only within one turn, warm as cold, with ${order} between them`, () => {
       const { handback, ended, pointer } = handbackRecords();
-      const root = mkdtempSync(join(tmpdir(), "ovis-handback-page-")); roots.push(root);
+      const root = mkdtempSync(join(tmpdir(), "pastir-handback-page-")); roots.push(root);
       const path = join(root, "session.jsonl");
       const head = [user("Price it"), assistant([{ type: "text", text: "Started." }], "end_turn")];
       for (const [first, second] of [[[handback], [user(ended)]], [[enqueue(ended), user(ended)], [handback]]] as const) {
@@ -342,7 +342,7 @@ describe("a subagent's hand-back through the page reader (#3658)", () => {
   it("leaves a report longer than a card holds as the message it came as, whole", () => {
     const lines = [...Array.from({ length: 2_000 }, (_, index) => `line ${index} of the report`), "TAIL"];
     const { handback, ended, pointer } = handbackRecords(lines);
-    const root = mkdtempSync(join(tmpdir(), "ovis-handback-page-")); roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), "pastir-handback-page-")); roots.push(root);
     const path = join(root, "session.jsonl");
     writeFileSync(path, `${jsonl(user("Price it"), enqueue(ended), handback, user(ended))}\n`);
     const turns = transcriptPage("claude-transcript", path).turns;

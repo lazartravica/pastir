@@ -1,7 +1,7 @@
-; The desktop app replaces Ovis for Windows (app/windows, the one-file setup app):
+; The desktop app replaces Pastir for Windows (app/windows, the one-file setup app):
 ; replace-old-setup.ps1 closes that app's windows and takes its shortcuts off the PC, and its copy and
-; sign-in start too unless herdr says the Ovis plugin is installed (then they keep starting herdr's server
-; at sign-in). herdr, the Ovis server and their state stay as they are. customInstall runs after this app's Start
+; sign-in start too unless herdr says the Pastir plugin is installed (then they keep starting herdr's server
+; at sign-in). herdr, the Pastir server and their state stay as they are. customInstall runs after this app's Start
 ; menu shortcut is made; when that shortcut was one of that app's (an update keeps the shortcut it
 ; finds) and the script removed it, it is made again here. One the user deleted stays deleted.
 
@@ -40,7 +40,7 @@ Var pid
 !macroend
 
 ; Removing the app (not the old version's uninstall an update runs) stops the herdr-core server the
-; app started (HC_SESSION=ovis, from its copy in the app's data folder, README.md): quitting the app
+; app started (HC_SESSION=pastir, from its copy in the app's data folder, README.md): quitting the app
 ; leaves it running on purpose, but with the app gone nothing could stop or update it. Best effort,
 ; at most 15 seconds, and the removal goes on whatever it answers. Then the folder electron-builder
 ; keeps the installer's copy in for later updates (about 170 MB) goes, with any update downloaded
@@ -50,22 +50,22 @@ Var pid
     ${if} ${FileExists} "$APPDATA\${PRODUCT_NAME}\bin\herdr-core.exe"
       ; the session alone names the core, as the app starts it (children.ts coreEnv drops HC_SOCKET):
       ; an HC_SOCKET left in this process's environment would point the stop at another core
-      System::Call 'kernel32::SetEnvironmentVariable(t "HC_SESSION", t "ovis")'
+      System::Call 'kernel32::SetEnvironmentVariable(t "HC_SESSION", t "pastir")'
       System::Call 'kernel32::SetEnvironmentVariable(t "HC_SOCKET", p 0)'
       nsExec::ExecToLog /TIMEOUT=15000 '"$APPDATA\${PRODUCT_NAME}\bin\herdr-core.exe" server stop'
       Pop $0
       DetailPrint "Stopping the herdr-core server: $0"
     ${endIf}
     RMDir /r "$LOCALAPPDATA\${APP_PACKAGE_NAME}-updater"
-    ; the ovis:// links the app registered for itself as it started (src/main.ts setAsDefaultProtocolClient),
-    ; only when they still start this install: its command is "$INSTDIR\Ovis.exe" -- "%1". Another
+    ; the pastir:// links the app registered for itself as it started (src/main.ts setAsDefaultProtocolClient),
+    ; only when they still start this install: its command is "$INSTDIR\Pastir.exe" -- "%1". Another
     ; program's registration, or another install's, stays (NSIS compares strings without case)
-    ReadRegStr $0 HKCU "Software\Classes\ovis\shell\open\command" ""
+    ReadRegStr $0 HKCU "Software\Classes\pastir\shell\open\command" ""
     StrCpy $1 '"$INSTDIR\'
     StrLen $2 $1
     StrCpy $0 $0 $2
     ${if} $0 == $1
-      DeleteRegKey HKCU "Software\Classes\ovis"
+      DeleteRegKey HKCU "Software\Classes\pastir"
     ${endIf}
   ${endIf}
 !macroend
@@ -80,7 +80,7 @@ Var pid
   nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\replace-old-setup.ps1" -NewExe "$appExe"'
   Pop $0
   ; a failed step leaves that app's rest as it was: nothing of this app's depends on it
-  DetailPrint "Replacing Ovis for Windows: $0"
+  DetailPrint "Replacing Pastir for Windows: $0"
   !ifndef DO_NOT_CREATE_START_MENU_SHORTCUT
     ${if} $1 == "1"
     ${andIfNot} ${FileExists} "$newStartMenuLink"

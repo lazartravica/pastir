@@ -21,11 +21,11 @@ export type DraftWrite = "box" | "append" | "replace";
  * is still legitimately on its way is never seconded by a second tab.
  */
 export const SEND_LEASE_MS = 120_000;
-const SENDING_PREFIX = "ovis:composer-sending:";
-const DRAFT_PREFIX = "ovis:composer-draft:";
+const SENDING_PREFIX = "pastir:composer-sending:";
+const DRAFT_PREFIX = "pastir:composer-draft:";
 export const composerDraftKey = (paneKey: string): string => DRAFT_PREFIX + paneKey;
 /** a draft that holds an agent-only message put back by Edit (#511): it is sent `agent_only` until the box is emptied */
-export const AGENT_ONLY_PREFIX = "ovis:composer-agent-only:";
+export const AGENT_ONLY_PREFIX = "pastir:composer-agent-only:";
 const agentOnlyKey = (key: string): string => AGENT_ONLY_PREFIX + (key.startsWith(DRAFT_PREFIX) ? key.slice(DRAFT_PREFIX.length) : key);
 export function sendLease(storage: Pick<Storage, "getItem">, key: string): InFlight | null {
   try {
@@ -327,7 +327,7 @@ export function underSendLock(key: string, section: () => boolean | void): boole
   if (!locks) return section() !== false;
   let ran = false;
   // a lock manager that refuses the request (the spec allows a SecurityError) leaves the lease alone guarding, as plain HTTP does
-  void locks.request(`ovis-send:${key}`, () => { ran = true; section(); }).catch((error: unknown) => {
+  void locks.request(`pastir-send:${key}`, () => { ran = true; section(); }).catch((error: unknown) => {
     if (ran) throw error;
     section();
   });
@@ -337,7 +337,7 @@ paneLifetimes.onRetire((machineId) => composerDrafts.forget(machineId));
 export function storageEventDraft(key: string | null): string | null {
   if (key === null) return null;
   if (key.startsWith(SENDING_PREFIX)) return key.slice(SENDING_PREFIX.length);
-  return key.startsWith("ovis:composer-draft:") ? key : null;
+  return key.startsWith("pastir:composer-draft:") ? key : null;
 }
 /** Another tab's storage event: a draft's own key is a write of it, counted even when its text came back the same; a send's lease only refreshes it. */
 export function onDraftStorage(eventKey: string | null): void {

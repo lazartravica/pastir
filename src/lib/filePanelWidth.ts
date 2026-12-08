@@ -1,4 +1,4 @@
-const KEY = "ovis:file-panel-width";
+const KEY = "pastir:file-panel-width";
 
 export const FILE_PANEL_DOCK_QUERY = "(min-width: 980px)";
 export const FILE_PANEL_MIN_WIDTH = 320;

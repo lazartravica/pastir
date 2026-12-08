@@ -8,7 +8,7 @@ const cleanup: (() => void)[] = [];
 afterEach(() => { for (const close of cleanup.splice(0).reverse()) close(); });
 
 function server() {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-own-window-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-own-window-"));
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, machines: false, sidecar: false });
   cleanup.push(() => { app.stop(); rmSync(stateDir, { recursive: true, force: true }); });
   return { app, stateDir, base: `http://127.0.0.1:${app.port}` };

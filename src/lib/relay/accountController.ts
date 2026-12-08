@@ -270,7 +270,7 @@ export function createAccountController(mount: RelayShellMount, view: {
         listedFor = { epoch, projection, at, openKey };
         accountView = { kind: "signed-in", provider: session.provider, error: null, pcs: myPcs(listed, devices, { now: at, ...projection, outdated: view.outdated() }) };
         keepKnownPcs(session.account, accountView.pcs ?? []);
-        sendQueuedAdds({ service: account, store: accountStore, account: session.account }).catch((error: unknown) => console.warn("Ovis: kept adds could not be sent", error instanceof Error ? error.name : error));
+        sendQueuedAdds({ service: account, store: accountStore, account: session.account }).catch((error: unknown) => console.warn("Pastir: kept adds could not be sent", error instanceof Error ? error.name : error));
       } catch (error) {
         if (!live()) return;
         if (error instanceof SignedOutError) {
@@ -287,13 +287,13 @@ export function createAccountController(mount: RelayShellMount, view: {
           } else {
             // Storage read failed while checking whether another session replaced this one: preserve any pending
             // fresh-sign-in retry and keep the signed-in view so the next refresh can recover once storage answers.
-            console.warn("Ovis: could not confirm whether the sign-in ended because session storage could not be read");
+            console.warn("Pastir: could not confirm whether the sign-in ended because session storage could not be read");
             if (accountView?.kind === "signed-in") {
               accountView = { ...accountView, error: t("The account service could not be reached. The PCs this device is paired with still work.") };
             }
           }
         } else {
-          console.warn("Ovis: the account's PCs could not be read", error instanceof Error ? error.name : error);
+          console.warn("Pastir: the account's PCs could not be read", error instanceof Error ? error.name : error);
           let devGen = deviceGeneration;
           let devices = await store.list();
           // another tab may have stored another sign-in after the service's own check of this one: its heading, not these rows
@@ -401,9 +401,9 @@ export function createAccountController(mount: RelayShellMount, view: {
         if (epoch === generation) await refresh(true);
         return;
       }
-      if (session !== undefined) await account.forSignIn(session).signOut(locallyEnded).catch((error: unknown) => console.warn("Ovis: the account service did not confirm the sign-out", error instanceof Error ? error.name : error));
+      if (session !== undefined) await account.forSignIn(session).signOut(locallyEnded).catch((error: unknown) => console.warn("Pastir: the account service did not confirm the sign-out", error instanceof Error ? error.name : error));
       locallyEnded();
-    }).catch((error: unknown) => console.warn("Ovis: this device did not forget its account", error instanceof Error ? error.name : error)).finally(locallyEnded);
+    }).catch((error: unknown) => console.warn("Pastir: this device did not forget its account", error instanceof Error ? error.name : error)).finally(locallyEnded);
   };
   /** This device leaves the account; the outcome is the asking page's to show (hostedSignIn.ts, LeaveOutcome). */
   const leave = (shown?: Shown): Promise<LeaveOutcome> => {
@@ -435,7 +435,7 @@ export function createAccountController(mount: RelayShellMount, view: {
       if (epoch === generation) { accountView = { kind: "signed-out", error: message }; await changed(); }
       return { left: true, message };
     }, async (error: unknown): Promise<LeaveOutcome> => {
-      console.warn("Ovis: this device did not leave the account", error instanceof Error ? error.name : error);
+      console.warn("Pastir: this device did not leave the account", error instanceof Error ? error.name : error);
       if (changedSince) {
         // the page reads the sign-in that took the place of the one the question was drawn for: once this leave no
         // longer holds `leaving`, which a refresh waits on
@@ -506,7 +506,7 @@ export function createAccountController(mount: RelayShellMount, view: {
       return null;
     })().catch(async (error: unknown): Promise<string | null> => {
       if (!current()) return null;
-      console.warn("Ovis: every device was not signed out", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: every device was not signed out", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
       if (error instanceof SignedOutError || error instanceof AnotherAccountError) await refresh(true);
       if (error instanceof SignedOutError) return null;
       if (error instanceof AnotherAccountError) return t("You signed in to another account. No device was signed out.");
@@ -576,7 +576,7 @@ export function createAccountController(mount: RelayShellMount, view: {
       await changed();
     }, async (error: unknown) => {
       if (!current()) return;
-      console.warn("Ovis: the account was not deleted", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+      console.warn("Pastir: the account was not deleted", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
       if (error instanceof SignedOutError || error instanceof AnotherAccountError) await refresh(true);
       if (!current()) return;
       let sessionReadOk = true;
@@ -660,7 +660,7 @@ export function createAccountController(mount: RelayShellMount, view: {
         else if (pendingFreshRegistration !== null && sameSignIn(pendingFreshRegistration.session, session)) pendingFreshRegistration = null;
         settle(registered);
         void applyRegisteredKey(session, registered).catch((error: unknown) => {
-          console.warn("Ovis: could not apply registered sign-in key", error instanceof Error ? error.name : error);
+          console.warn("Pastir: could not apply registered sign-in key", error instanceof Error ? error.name : error);
         });
         return;
       }
@@ -677,7 +677,7 @@ export function createAccountController(mount: RelayShellMount, view: {
       settle(null);
     }, (error: unknown) => {
       if (!finished && !abort.signal.aborted) {
-        console.warn("Ovis: the sign-in key could not be registered", error instanceof Error ? error.name : error);
+        console.warn("Pastir: the sign-in key could not be registered", error instanceof Error ? error.name : error);
       }
       settle(null);
     }).finally(() => {
@@ -738,7 +738,7 @@ export function createAccountController(mount: RelayShellMount, view: {
     const started = signingOutLocally === undefined ? start() : signingOutLocally.then(() => epoch === generation ? start() : undefined);
     started.catch(async (error: unknown) => {
       if (epoch !== generation) return;
-      console.warn("Ovis: the sign-in did not start", error);
+      console.warn("Pastir: the sign-in did not start", error);
       accountView = { kind: "signed-out", error: signInFailure(error), provider };
       await changed();
     });
@@ -780,7 +780,7 @@ export function createAccountController(mount: RelayShellMount, view: {
         // back from a sign-in again for Sign out every device
         else if (pending?.sign_out_everywhere === session.account && await signedOutEverywhere(session).then(() => true, (error: unknown) => {
           // still signed in, with a fresh sign-in now: pressing again in Manage account goes through
-          console.warn("Ovis: every device was not signed out after the sign-in again", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+          console.warn("Pastir: every device was not signed out after the sign-in again", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
           return false;
         })) {
           if (pending.pc !== undefined) outcome = { refused: null, provider: pending.provider };
@@ -837,7 +837,7 @@ export function createAccountController(mount: RelayShellMount, view: {
         } catch (error) {
           if (error instanceof SignedOutError) throw new ConsentChangedError();
           signal.throwIfAborted();
-          console.warn("Ovis: this PC could not be listed in the account before pairing", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+          console.warn("Pastir: this PC could not be listed in the account before pairing", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
           // refused for the sign-in itself (an old one with no key to prove, docs/account.md "In one press"): the failure
           // screen signs in again right there, and the same pairing goes on after it
           if (error instanceof AccountServiceError && error.code === "session_not_fresh") throw new AdmissionRefusedError("sign-in");
@@ -851,7 +851,7 @@ export function createAccountController(mount: RelayShellMount, view: {
         // asked again (shell.tsx)
         if (error instanceof SignedOutError) throw new ConsentChangedError();
         signal.throwIfAborted();
-        console.warn("Ovis: the account service did not take the admission", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+        console.warn("Pastir: the account service did not take the admission", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
         if (!(error instanceof AccountServiceError)) throw new AdmissionRefusedError("unanswered");
         throw new AdmissionRefusedError(error.code === "session_not_fresh" ? "sign-in" : error.code === "unknown_pc" ? "unlisted" : error.status === 429 ? "busy" : error.status >= 500 ? "unanswered" : "refused");
       }
@@ -986,7 +986,7 @@ export function createAccountController(mount: RelayShellMount, view: {
             await account.forSignIn(session).postAdmission(serverId, label.slice(0, 48), key.public_spki, deviceOs(navigator.userAgent, navigator.maxTouchPoints ?? 0), signal ? AbortSignal.any([signal, AbortSignal.timeout(ADMISSION_WAIT_MS)]) : AbortSignal.timeout(ADMISSION_WAIT_MS), { quiet: true });
           } catch (error) {
             signal?.throwIfAborted();
-            console.warn("Ovis: the account service did not take the admission of the new key", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
+            console.warn("Pastir: the account service did not take the admission of the new key", error instanceof AccountServiceError ? error.code : error instanceof Error ? error.name : error);
             throw new AdmissionRefusedError("new-key");
           }
         }

@@ -253,8 +253,8 @@ async function withPage(browser: Browser, settings: object, run: (page: Page) =>
   });
   try {
     await context.addInitScript((stored) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "chat", ...stored }));
-      localStorage.setItem("ovis:agents-resting-open", "1");
+      localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "chat", ...stored }));
+      localStorage.setItem("pastir:agents-resting-open", "1");
     }, settings);
     const page = await context.newPage();
     const errors: string[] = [];
@@ -618,7 +618,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
       await page.evaluate((id) => window.sidebarFixture.finish(id, "done", 101), panes.omp);
       await waitStatus(page, INFRA, "done");
       assert.equal(await page.evaluate((id) => Object.keys(localStorage).some((key) =>
-        key.startsWith("ovis:finish:") && key.endsWith(`:${encodeURIComponent(id)}`)), panes.omp), false,
+        key.startsWith("pastir:finish:") && key.endsWith(`:${encodeURIComponent(id)}`)), panes.omp), false,
       `${kind}: content not presented must leave no seen record`);
       const evidence = process.env["UI_EVIDENCE_DIR"];
       if (evidence) { mkdirSync(evidence, { recursive: true }); await page.screenshot({ path: join(evidence, `finish-${kind}.png`) }); }
@@ -648,7 +648,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
       }), panes.omp);
       await agent(page, INFRA).locator('.sidebar-status[data-status="done"]').waitFor({ state: "attached" });
       assert.equal(await page.evaluate((id) => Object.keys(localStorage).some((key) =>
-        key.startsWith("ovis:finish:") && key.endsWith(`:${encodeURIComponent(id)}`)), panes.omp), false);
+        key.startsWith("pastir:finish:") && key.endsWith(`:${encodeURIComponent(id)}`)), panes.omp), false);
       const evidence = process.env["UI_EVIDENCE_DIR"];
       if (evidence) { mkdirSync(evidence, { recursive: true }); await page.screenshot({ path: join(evidence, `finish-${kind}-phone.png`) }); }
       await input.fill("");
@@ -690,7 +690,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
     await withPage(browser, {}, async (page) => {
       await page.evaluate(({ a, b }) => window.sidebarFixture.split(b, a), { a: panes.omp, b: panes.api });
       // This case owns the sibling's finish. The demo's timed finish can claim it first.
-      await page.addInitScript(() => Reflect.set(window, "__ovisDemoHoldTurn", true));
+      await page.addInitScript(() => Reflect.set(window, "__pastirDemoHoldTurn", true));
       await page.goto(`${url}?pane=${encodeURIComponent(panes.omp)}`);
       await page.getByRole("textbox", { name: "Message", exact: true }).fill("/");
       await page.locator(".menu.composer-menu").waitFor();
@@ -732,11 +732,11 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
       }, { hidden: panes.omp, focused: panes.api });
       await page.goto(`${url}?pane=${encodeURIComponent(panes.omp)}`);
       await page.locator(`[data-layout-pane="${panes.api}"]:not(.is-hidden)`).waitFor();
-      await page.waitForFunction((id) => JSON.parse(sessionStorage.getItem("ovis:selection") ?? "{}").pane_id === id, panes.api);
+      await page.waitForFunction((id) => JSON.parse(sessionStorage.getItem("pastir:selection") ?? "{}").pane_id === id, panes.api);
       assert.equal(await page.locator(`[data-layout-pane="${panes.omp}"].is-hidden`).count(), 1);
       await waitStatus(page, INFRA, "done");
       const recorded = await page.evaluate((id) => Object.keys(localStorage).some((key) =>
-        key.startsWith("ovis:finish:local:") && key.endsWith(`:${encodeURIComponent(id)}`)), panes.omp);
+        key.startsWith("pastir:finish:local:") && key.endsWith(`:${encodeURIComponent(id)}`)), panes.omp);
       assert.equal(recorded, false, "a redirected deep link never acknowledges the hidden pane");
     });
     console.log("PASS a deep link into a zoomed tab acknowledges only the presented pane");
@@ -751,7 +751,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
       await agent(page, INFRA).locator(".agent-select").click();
       await waitStatus(page, INFRA, "idle");
       await page.locator(`.workspace-select[data-pane="${panes.hermes}"]`).click();
-      await page.waitForFunction((id) => JSON.parse(sessionStorage.getItem("ovis:selection") ?? "{}").pane_id === id, panes.hermes);
+      await page.waitForFunction((id) => JSON.parse(sessionStorage.getItem("pastir:selection") ?? "{}").pane_id === id, panes.hermes);
       await waitStatus(page, INFRA, "idle");
       await waitStatus(page, API, "done");
       await page.reload();
@@ -768,7 +768,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
       assert.equal(await agent(page, INFRA).locator(".agent-select").getAttribute("aria-current"), null,
         "reload does not reopen the finish to acknowledge it again");
       await page.evaluate(() => {
-        for (const key of Object.keys(localStorage)) if (key.startsWith("ovis:finish:")) localStorage.removeItem(key);
+        for (const key of Object.keys(localStorage)) if (key.startsWith("pastir:finish:")) localStorage.removeItem(key);
       });
       await page.reload();
       await waitStatus(page, INFRA, "done");
@@ -785,7 +785,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
       await page.locator(".file-viewer").waitFor();
       await page.evaluate((id) => window.sidebarFixture.finish(id, "done", 101), panes.omp);
       await agent(page, INFRA).locator('.sidebar-status[data-status="done"]').waitFor({ state: "attached" });
-      const key = `ovis:finish:local:${encodeURIComponent("sidebar-fixture:local:1")}:${encodeURIComponent(panes.omp)}`;
+      const key = `pastir:finish:local:${encodeURIComponent("sidebar-fixture:local:1")}:${encodeURIComponent(panes.omp)}`;
       assert.equal(await page.evaluate((key) => localStorage.getItem(key), key), null,
         "a phone file viewer does not acknowledge the finish underneath");
       const evidence = process.env["UI_EVIDENCE_DIR"];
@@ -837,7 +837,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
       await statusIs("done");
       await page.waitForFunction(([id, count]) => (window.sidebarFixture.reads[id as string] ?? 0) > (count as number), [panes.omp, before] as const);
       await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-      const key = `ovis:finish:local:${encodeURIComponent("sidebar-fixture:local:1")}:${encodeURIComponent(panes.omp)}`;
+      const key = `pastir:finish:local:${encodeURIComponent("sidebar-fixture:local:1")}:${encodeURIComponent(panes.omp)}`;
       assert.equal(await page.evaluate((key) => localStorage.getItem(key), key), null,
         "a finish whose end is scrolled out of view is not recorded as seen");
       assert.equal(await agent(page, INFRA).locator(".sidebar-status").getAttribute("data-status"), "done");
@@ -997,7 +997,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
   console.log("PASS a repository pin keeps only its row in the card; its worktrees stay outside, fixed and ordered, and regroup on unpin, on desktop and phone");
 
   await withPage(browser, {}, async (page) => {
-    const selected = await page.evaluate(() => sessionStorage.getItem("ovis:selection"));
+    const selected = await page.evaluate(() => sessionStorage.getItem("pastir:selection"));
     await page.locator(".header-more-button").focus();
     const workspace = page.locator(`.workspace-group[data-workspace="${panes.api.split(":")[0]}"] > .workspace-header .workspace-select`);
     const bounds = (await workspace.boundingBox())!;
@@ -1007,7 +1007,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
     assert.deepEqual(await menu.getByRole("menuitem").allTextContents(), ["Pin workspace", "New tab with agent…", "Rename workspace", "Earlier sessions…", "Close group", "New worktree", "Open worktree…", "Collapse"], "right-click on a repository uses its group scope");
     const opened = (await menu.boundingBox())!;
     assert.ok(Math.abs(opened.x - bounds.x - 32) <= 1 && Math.abs(opened.y - bounds.y - bounds.height / 2) <= 1, "the menu opens at the pointer");
-    assert.equal(await page.evaluate(() => sessionStorage.getItem("ovis:selection")), selected, "right-click leaves the selected pane alone");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("pastir:selection")), selected, "right-click leaves the selected pane alone");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".header-more-button").evaluate((button) => document.activeElement === button), true, "dismissal returns the prior keyboard focus");
     await workspace.focus();
@@ -1015,7 +1015,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
     await menu.waitFor();
     assert.deepEqual(await menu.getByRole("menuitem").allTextContents(), ["Pin workspace", "New tab with agent…", "Rename workspace", "Earlier sessions…", "Close group", "New worktree", "Open worktree…", "Collapse"], "the context-menu key and right-click have identical items");
     await page.keyboard.press("Escape");
-    const pins = () => page.evaluate(() => JSON.parse(localStorage.getItem("ovis:sidebar-agent-pins") ?? "[]") as string[]);
+    const pins = () => page.evaluate(() => JSON.parse(localStorage.getItem("pastir:sidebar-agent-pins") ?? "[]") as string[]);
     const workspaceTitles = () => page.locator(".machine-workspaces .workspace-name").allTextContents();
     const herdrOrder = await workspaceTitles();
     const infraWorkspace = page.locator(`.workspace-select[data-pane="${panes.omp}"]`);
@@ -1044,9 +1044,9 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
     const tabItems = ["Move to workspace…", "New tab with agent…", "Rename tab", "Close tab"];
     assert.deepEqual(await agentMenu.getByRole("menuitem").allTextContents(), ["Pin agent", ...tabItems], "an agent's right-click menu offers its pin, then its tab's items");
     await agentMenu.getByRole("menuitem", { name: "Pin agent" }).click();
-    await page.waitForFunction((key) => JSON.parse(localStorage.getItem("ovis:sidebar-agent-pins") ?? "[]").includes(key), `local:${panes.omp}`);
+    await page.waitForFunction((key) => JSON.parse(localStorage.getItem("pastir:sidebar-agent-pins") ?? "[]").includes(key), `local:${panes.omp}`);
     assert.deepEqual(await agentTitles(page), [INFRA, ...AGENTS_LIST_ORDER.filter((title) => title !== INFRA)], "a pinned agent moves to the top, the rest keep the list's order");
-    assert.equal(await page.evaluate(() => sessionStorage.getItem("ovis:selection")), selected, "pinning does not select the agent");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("pastir:selection")), selected, "pinning does not select the agent");
     assert.equal(await page.locator(".header-more-button").evaluate((button) => document.activeElement === button), true, "the menu hands focus back where it was");
     await page.reload();
     await page.locator(".conn-live").waitFor({ state: "attached" });
@@ -1058,7 +1058,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
     assert.deepEqual(await agentMenu.getByRole("menuitem").allTextContents(), ["Unpin agent", ...tabItems], "a pinned agent's menu offers Unpin");
     await page.waitForFunction(() => document.activeElement?.textContent === "Unpin agent", undefined, { timeout: 5_000 });
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:sidebar-agent-pins") ?? "[]").length === 0);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:sidebar-agent-pins") ?? "[]").length === 0);
     assert.deepEqual(await pins(), []);
     assert.deepEqual(await agentTitles(page), AGENTS_LIST_ORDER, "unpin restores the source order");
     assert.equal(await infraSelect.evaluate((button) => document.activeElement === button), true, "focus returns to the row as it moves back");
@@ -1067,12 +1067,12 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
     const apiMenu = page.getByRole("menu", { name: API, exact: true });
     await apiMenu.waitFor();
     await apiMenu.getByRole("menuitem", { name: "Pin agent" }).click();
-    await page.waitForFunction((key) => JSON.parse(localStorage.getItem("ovis:sidebar-agent-pins") ?? "[]").includes(key), `local:${panes.api}`);
+    await page.waitForFunction((key) => JSON.parse(localStorage.getItem("pastir:sidebar-agent-pins") ?? "[]").includes(key), `local:${panes.api}`);
     assert.equal(await page.getByRole("list", { name: "Pinned", exact: true }).count(), 1, "the pinned list is named Pinned");
     assert.deepEqual(await page.locator(".agents-sidebar .agent-list-pinned .agent-title").allTextContents(), [API], "the pinned list holds the pinned agent");
     await agentSelect.click({ button: "right" });
     await apiMenu.getByRole("menuitem", { name: "Unpin agent" }).click();
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem("ovis:sidebar-agent-pins") ?? "[]").length === 0);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("pastir:sidebar-agent-pins") ?? "[]").length === 0);
     assert.equal(await page.locator(".agents-sidebar .agent-list-pinned").count(), 0, "the pinned list goes with the last pin");
     assert.deepEqual(await agentTitles(page), AGENTS_LIST_ORDER);
     console.log("PASS workspace right-click scope, pointer anchor and focus; the context-menu key opens the same menu; a workspace pins into a card and returns to herdr's order; an agent pins and unpins from its right-click menu and the key");
@@ -1080,7 +1080,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
     assert.ok(await agent(page, API).locator('.sidebar-status[data-status="done"] .sidebar-status-dot').isVisible(), "an unread finish keeps its dot");
     assert.deepEqual(await agentTitles(page), AGENTS_LIST_ORDER, "a finish does not move an agent");
     await agentSelect.click();
-    await page.waitForFunction((paneId) => JSON.parse(sessionStorage.getItem("ovis:selection") ?? "{}").pane_id === paneId, panes.api, { timeout: 5_000 });
+    await page.waitForFunction((paneId) => JSON.parse(sessionStorage.getItem("pastir:selection") ?? "{}").pane_id === paneId, panes.api, { timeout: 5_000 });
     assert.equal(await agentSelect.getAttribute("aria-current"), "true", "ordinary click still selects the agent");
     assert.equal(await page.locator(".row-menu, .row-sheet").count(), 0, "selecting the agent does not open a menu");
     await waitStatus(page, API, "idle");
@@ -1109,13 +1109,13 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
       return sheet !== null && sheet.getAnimations().length === 0;
     });
     await sheet.getByRole("button", { name: "Pin agent" }).tap();
-    await page.waitForFunction((key) => JSON.parse(localStorage.getItem("ovis:sidebar-agent-pins") ?? "[]").includes(key), `local:${panes.api}`);
+    await page.waitForFunction((key) => JSON.parse(localStorage.getItem("pastir:sidebar-agent-pins") ?? "[]").includes(key), `local:${panes.api}`);
     await sheet.waitFor({ state: "detached" });
     const pinnedSelect = agentSelect.and(page.locator(".agent-list-pinned .agent-select"));
     await pinnedSelect.waitFor();
     assert.deepEqual(await page.locator(".agents-sidebar .agent-list-pinned .agent-title").allTextContents(), [API], "the pinned row stands in the pinned list");
     await pinnedSelect.tap();
-    await page.waitForFunction((paneId) => JSON.parse(sessionStorage.getItem("ovis:selection") ?? "{}").pane_id === paneId, panes.api, { timeout: 5_000 });
+    await page.waitForFunction((paneId) => JSON.parse(sessionStorage.getItem("pastir:selection") ?? "{}").pane_id === paneId, panes.api, { timeout: 5_000 });
     assert.equal(await agentSelect.getAttribute("aria-current"), "true", "a tap still selects the agent");
     assert.equal(await page.locator(".row-menu, .row-sheet").count(), 0, "a tap opens no agent action sheet");
     assert.equal(await drawerToggle.getAttribute("aria-expanded"), "false", "selecting an agent closes the phone drawer");
@@ -1141,7 +1141,7 @@ await withDemoBrowser({ tempPrefix: "herdr-sidebar-activity-demo-", afterTranspo
     assert.equal((await agentTitles(page))[1], INFRA, "the agent just worked in stays on top after it finishes");
 
     await agent(page, INFRA).locator(".agent-select").click();
-    await page.waitForFunction((paneId) => JSON.parse(sessionStorage.getItem("ovis:selection") ?? "{}").pane_id === paneId, panes.omp, { timeout: 5_000 });
+    await page.waitForFunction((paneId) => JSON.parse(sessionStorage.getItem("pastir:selection") ?? "{}").pane_id === paneId, panes.omp, { timeout: 5_000 });
     await waitStatus(page, INFRA, "idle");
     assert.equal((await agentTitles(page))[1], INFRA, "reading a finish does not move it");
     await page.locator(".machine-workspaces .workspace-select", { hasText: "flaky-retry-test" }).first().click();

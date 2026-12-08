@@ -12,7 +12,7 @@ import type { ConversationResponse, InteractivePrompt } from "../shared/protocol
 
 // omp names its session file when it starts and writes it with the first message (seen on a
 // fresh omp pane: herdr held the path, the file was not there). A fake omp stands in.
-const root = mkdtempSync(join(tmpdir(), "ovis-omp-contract-"));
+const root = mkdtempSync(join(tmpdir(), "pastir-omp-contract-"));
 const slug = join(root, ".omp", "agent", "sessions", "-omp-contract");
 const fresh = join(slug, "2026-10-06T00-00-00-000Z_omp-fresh.jsonl");
 const originalHome = process.env["HOME"];
@@ -69,7 +69,7 @@ beforeAll(async () => {
   const fakeOmp = join(bin, "omp");
   writeFileSync(fakeOmp, "#!/bin/sh\nsleep 600\n");
   chmodSync(fakeOmp, 0o755);
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-omp-contract" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-omp-contract" });
   workspaceId = created.workspace.workspace_id;
   paneId = created.root_pane.pane_id;
   await herdrAfter([{ type: "pane.agent_status_changed", pane_id: paneId }], () => herdrRpc("pane.send_text", { pane_id: paneId, text: `${fakeOmp}\n` }),
@@ -96,7 +96,7 @@ beforeAll(async () => {
   writeFileSync(askSession, readFileSync(new URL("./fixtures/omp-ask-18.13.2-md-open.jsonl", import.meta.url), "utf8").split("\n").filter(Boolean)
     .map((line) => JSON.parse(line).type === "session" ? JSON.stringify({ ...JSON.parse(line), cwd: root }) : line).join("\n") + "\n");
   writeFileSync(join(root, "ask.js"), ASK);
-  const asking = await workspaceCreate({ cwd: root, label: "ovis-test-omp-ask-contract" });
+  const asking = await workspaceCreate({ cwd: root, label: "pastir-test-omp-ask-contract" });
   askWorkspaceId = asking.workspace.workspace_id;
   askPaneId = asking.root_pane.pane_id;
   const askScreen = fileURLToPath(new URL("./fixtures/omp-ask-18.13.2-md-single-60.txt", import.meta.url));
@@ -244,7 +244,7 @@ it("offers no card and sends no key while omp is stopped behind its shell, over 
     writeFileSync(stale, tail === null ? shown : `${shown.trimEnd().split("\n").slice(0, -2).join("\n")}\n${tail}`);
     const ompKeys = join(root, `${fixture}-omp-keys`);
     const shellKeys = join(root, `${fixture}-shell-keys`);
-    const created = await workspaceCreate({ cwd: root, label: `ovis-test-omp-stopped-${fixture}` });
+    const created = await workspaceCreate({ cwd: root, label: `pastir-test-omp-stopped-${fixture}` });
     let pid: number | undefined;
     try {
       const pane = created.root_pane.pane_id;
@@ -293,7 +293,7 @@ libc.symbols.prctl(15, ptr(Buffer.from("omp\\0")), 0n, 0n, 0n);
 ${ASK}`);
   const screen = fileURLToPath(new URL("./fixtures/omp-approval-18.13.2-unicode-narrow.txt", import.meta.url));
   const keys = join(root, "npm-entry-keys");
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-omp-npm-entry" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-omp-npm-entry" });
   try {
     const pane = created.root_pane.pane_id;
     await herdrAfter([drawnOn(pane, "Allow tool: bash"), { type: "pane.agent_status_changed", pane_id: pane }],

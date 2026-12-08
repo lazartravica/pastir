@@ -242,11 +242,11 @@ describe("an account signed in on two PCs", () => {
     answer = { percent: 25, readAt: now - 10 * MINUTE, serverTime: now };
     await openOn({ id: "pc-b", name: "Laptop" });
     expect(shown()).toEqual([25, undefined]);
-    page.window.localStorage.setItem("ovis.usage.readings", JSON.stringify({
+    page.window.localStorage.setItem("pastir.usage.readings", JSON.stringify({
       "claude:acct-1": { pc: "pc-a", name: "Desk", at: now - 5_000, usage: { id: "claude", plan: "max", windows: [{ kind: "session", scope: null, used_percent: 93, resets_at: null, starts_at: null }] } },
     }));
     await act(async () => {
-      page.window.dispatchEvent(new page.window.StorageEvent("storage", { key: "ovis.usage.readings" }));
+      page.window.dispatchEvent(new page.window.StorageEvent("storage", { key: "pastir.usage.readings" }));
     });
     expect(shown()).toEqual([93, "Desk"]);
   });
@@ -258,11 +258,11 @@ describe("an account signed in on two PCs", () => {
     expect(shown()).toEqual([12, undefined]);
 
     // Sibling tab on the SAME PC refreshes and writes 88% to localStorage
-    page.window.localStorage.setItem("ovis.usage.readings", JSON.stringify({
+    page.window.localStorage.setItem("pastir.usage.readings", JSON.stringify({
       "claude:acct-1": { pc: "pc-a", name: "Desk", at: now - 1_000, usage: { id: "claude", plan: "max", windows: [{ kind: "session", scope: null, used_percent: 88, resets_at: null, starts_at: null }] } },
     }));
     await act(async () => {
-      page.window.dispatchEvent(new page.window.StorageEvent("storage", { key: "ovis.usage.readings" }));
+      page.window.dispatchEvent(new page.window.StorageEvent("storage", { key: "pastir.usage.readings" }));
     });
     expect(shown()).toEqual([88, undefined]);
   });

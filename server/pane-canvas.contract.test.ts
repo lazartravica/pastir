@@ -7,7 +7,7 @@ import { paneFocus, paneProcessInfo, paneSplit, sessionSnapshot, tabCreate, work
 import type { ApiError, PaneLayoutSnapshot, PaneMoved, PaneSwapped, ServerMessage } from "../shared/protocol.ts";
 
 describe("pane canvas: focus, explicit swap and dragged split ratio", () => {
-  const state = mkdtempSync(join(tmpdir(), "ovis-canvas-contract-"));
+  const state = mkdtempSync(join(tmpdir(), "pastir-canvas-contract-"));
   let server: ReturnType<typeof createServer>;
   let workspaceId: string;
   let tabId: string;
@@ -37,7 +37,7 @@ describe("pane canvas: focus, explicit swap and dragged split ratio", () => {
   beforeAll(async () => {
     server = createServer({ port: 0, stateDir: state });
     await within(server.focusReady);
-    const created = await workspaceCreate({ cwd: state, label: "ovis-test-canvas" });
+    const created = await workspaceCreate({ cwd: state, label: "pastir-test-canvas" });
     workspaceId = created.workspace.workspace_id;
     root = created.root_pane.pane_id;
     tabId = created.root_pane.tab_id;
@@ -84,7 +84,7 @@ describe("pane canvas: focus, explicit swap and dragged split ratio", () => {
   });
 
   it("keeps herdr focused in another workspace after an explicit swap, including refusals", async () => {
-    const elsewhere = await workspaceCreate({ cwd: state, label: "ovis-test-canvas-focus" });
+    const elsewhere = await workspaceCreate({ cwd: state, label: "pastir-test-canvas-focus" });
     try {
       await paneFocus(elsewhere.root_pane.pane_id);
       const focused = await sessionSnapshot();
@@ -156,7 +156,7 @@ describe("pane canvas: focus, explicit swap and dragged split ratio", () => {
 });
 
 describe("pane canvas: a pane moved beside another, of its tab (#1819) or another", () => {
-  const state = mkdtempSync(join(tmpdir(), "ovis-canvas-move-"));
+  const state = mkdtempSync(join(tmpdir(), "pastir-canvas-move-"));
   let server: ReturnType<typeof createServer>;
   const owned: string[] = [];
   let tabId: string;
@@ -170,13 +170,13 @@ describe("pane canvas: a pane moved beside another, of its tab (#1819) or anothe
 
   beforeAll(async () => {
     server = createServer({ port: 0, stateDir: state });
-    const created = await workspaceCreate({ cwd: state, label: "ovis-test-canvas-move" });
+    const created = await workspaceCreate({ cwd: state, label: "pastir-test-canvas-move" });
     owned.push(created.workspace.workspace_id);
     moved = created.root_pane.pane_id;
     tabId = created.root_pane.tab_id;
     target = (await paneSplit(moved, "right", false)).pane_id;
     anotherTab = (await tabCreate({ workspaceId: created.workspace.workspace_id })).root_pane.pane_id;
-    const other = await workspaceCreate({ cwd: state, label: "ovis-test-canvas-move-focus" });
+    const other = await workspaceCreate({ cwd: state, label: "pastir-test-canvas-move-focus" });
     owned.push(other.workspace.workspace_id);
     elsewhere = other.root_pane.pane_id;
   });

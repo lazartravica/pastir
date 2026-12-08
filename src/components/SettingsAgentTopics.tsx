@@ -42,13 +42,13 @@ function CatalogFailed({ retry }: { retry: () => void }) {
   return <p className="settings-item settings-hint" role="alert">{t("Could not read this PC's agents.")} <button type="button" className="btn btn-ghost" onClick={retry}>{t("Try again")}</button></p>;
 }
 
-/** Ovis's own saved settings: Claude Code's mode, Codex's sandbox and approvals, pi's ask before shell commands */
+/** Pastir's own saved settings: Claude Code's mode, Codex's sandbox and approvals, pi's ask before shell commands */
 const SAVED = new Set(["claude", "codex", "pi"]);
 const OWN_NAMES: Readonly<Record<string, string>> = { claude: "Claude Code", codex: "Codex", pi: "pi" };
 
 /**
- * Settings → Permissions: every agent Ovis supports, one row each with what its launch really takes, and one action
- * that sets them all to skip asking. Ovis adds launch flags only; the agents' own config files are never written.
+ * Settings → Permissions: every agent Pastir supports, one row each with what its launch really takes, and one action
+ * that sets them all to skip asking. Pastir adds launch flags only; the agents' own config files are never written.
  */
 export function PermissionsPage({ watching }: { watching: boolean }) {
   const t = useT();
@@ -89,7 +89,7 @@ export function PermissionsPage({ watching }: { watching: boolean }) {
     );
     return null;
   };
-  // Ovis's own three are drawn whatever the catalog answers: a failed read must not hide what Ovis keeps
+  // Pastir's own three are drawn whatever the catalog answers: a failed read must not hide what Pastir keeps
   const own: AgentCatalogRow[] = (["claude", "codex", "pi"] as const).map((id) => agents?.find((agent) => agent.id === id) ?? ({ id, name: OWN_NAMES[id] } as AgentCatalogRow));
   const ordered = [...own, ...listed(agents, Object.keys(settings.agentPermissions)).filter((agent) => !SAVED.has(agent.id))].sort((a, b) => rank(a.id) - rank(b.id));
   return (
@@ -102,13 +102,13 @@ export function PermissionsPage({ watching }: { watching: boolean }) {
         {ordered.filter((agent) => rank(agent.id) < 2).map(row)}
         {failed ? <CatalogFailed retry={retry} /> : agents === null && <p className="settings-item settings-hint" role="status">{t("Loading…")}</p>}
       </SettingsGroup>
-      {confirming && <ConfirmDialog title={t("Skip confirmations for every agent")} body={t("Every agent started from Ovis will run commands without asking. Each row's reset puts it back.")}
+      {confirming && <ConfirmDialog title={t("Skip confirmations for every agent")} body={t("Every agent started from Pastir will run commands without asking. Each row's reset puts it back.")}
         confirmLabel={t("Apply")} onConfirm={async () => { skipAll(); setConfirming(false); }} onClose={() => setConfirming(false)} />}
     </SettingsBare.Provider>
   );
 }
 
-/** Ovis's own settings first, then the agents with a flag; one whose launch takes none is not listed */
+/** Pastir's own settings first, then the agents with a flag; one whose launch takes none is not listed */
 function rank(id: string): number {
   return SAVED.has(id) ? 0 : Object.hasOwn(AGENT_PERMISSIONS, id) ? 1 : 2;
 }
@@ -154,8 +154,8 @@ export function ModelsPage() {
 }
 
 /**
- * Settings → Usage: each plan account Ovis reads, with its plan, how much of its limit is used, when it resets and the
- * PC that read it (the device keeps every PC's latest reading of an account, #4997), then each agent Ovis has no usage
+ * Settings → Usage: each plan account Pastir reads, with its plan, how much of its limit is used, when it resets and the
+ * PC that read it (the device keeps every PC's latest reading of an account, #4997), then each agent Pastir has no usage
  * source for, greyed. The meters' own settings (Plan limits) head the page.
  */
 export function UsagePage({ watching }: { watching: boolean }) {

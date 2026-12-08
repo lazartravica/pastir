@@ -9,10 +9,10 @@ import { connectCoreSocket } from "./socket-transport.ts";
 
 /**
  * The socket transport against a real hc, in a core of its own (isolatedHcEnv) found without
- * HC_SOCKET, as hc finds it from HC_SESSION and XDG_RUNTIME_DIR. Runs only where OVIS_TEST_HC_BIN
+ * HC_SOCKET, as hc finds it from HC_SESSION and XDG_RUNTIME_DIR. Runs only where PASTIR_TEST_HC_BIN
  * names an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 
 const WAIT_MS = 5000;
 /** each test and hook outlasts its own bounded waits and calls, so a failure names the wait that ran out */
@@ -50,7 +50,7 @@ describe.skipIf(!bin || process.platform === "win32")("the socket transport agai
   );
 
   beforeAll(async () => {
-    root = mkdtempSync(join(tmpdir(), "ovis-hc-"));
+    root = mkdtempSync(join(tmpdir(), "pastir-hc-"));
     for (const sub of ["state", "config", "run", "home"]) mkdirSync(join(root, sub), { mode: 0o700 });
     const { HC_SOCKET: _named, ...env } = isolatedHcEnv(root);
     plain = env;

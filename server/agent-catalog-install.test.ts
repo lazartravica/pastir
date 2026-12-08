@@ -248,7 +248,7 @@ describe("POST /api/agent-catalog/install and /sign-in", () => {
     let root: string;
     const url = (path: string) => `http://127.0.0.1:${server.port}${path}`;
     beforeAll(() => {
-      root = mkdtempSync(join(tmpdir(), "ovis-install-route-"));
+      root = mkdtempSync(join(tmpdir(), "pastir-install-route-"));
       const state = join(root, "state");
       mkdirSync(state);
       writeFileSync(join(state, "devices.json"), JSON.stringify({ gate_closed_at: new Date().toISOString(), devices: [{ id: "0123456789abcdef", label: "Watch fixture", role: "watch", token_hash: createHash("sha256").update(WATCH_TOKEN).digest("hex"), created_at: new Date().toISOString(), last_seen_at: null }] }), { mode: 0o600 });
@@ -257,7 +257,7 @@ describe("POST /api/agent-catalog/install and /sign-in", () => {
     afterAll(() => { server.stop(); rmSync(root, { recursive: true, force: true }); });
 
     it("refuses a watching device, and starts an install for another PC through the PC proxy", async () => {
-      const watched = await fetch(url("/api/agent-catalog/install"), { method: "POST", body: JSON.stringify({ agent: "claude" }), headers: { cookie: `ovis_device=${WATCH_TOKEN}`, "x-forwarded-for": "100.64.0.9", origin: url("") } });
+      const watched = await fetch(url("/api/agent-catalog/install"), { method: "POST", body: JSON.stringify({ agent: "claude" }), headers: { cookie: `pastir_device=${WATCH_TOKEN}`, "x-forwarded-for": "100.64.0.9", origin: url("") } });
       expect([watched.status, ((await watched.json()) as { error: { code: string } }).error.code]).toEqual([403, "read_only"]);
       expect(tab).not.toHaveBeenCalled();
       const manager = { endpoint: (id: string) => id === "remote" ? { url: url(""), token: BRIDGE_TOKEN } : null, trackTerminal: () => () => {} } as unknown as MachineManager;

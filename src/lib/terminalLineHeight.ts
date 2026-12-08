@@ -8,7 +8,7 @@ import type { GhosttyTerminal } from "./ghostty/terminal.ts";
  * whose line is already that tall (JetBrains Mono, Noto Sans Mono) keeps its rows as they are.
  */
 
-/** The ink of the terminal's Hangul, Ovis Hangul Mono (D2Coding's outlines): 0.78em above the baseline to 0.133em below. */
+/** The ink of the terminal's Hangul, Pastir Hangul Mono (D2Coding's outlines): 0.78em above the baseline to 0.133em below. */
 export const HANGUL_INK_EM = 0.913;
 /** The gap left between two Korean rows: 4.6px at 13px, Menlo's 16.5px row on a 2x screen. */
 const HANGUL_GAP_EM = 0.35;

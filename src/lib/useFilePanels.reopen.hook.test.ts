@@ -15,7 +15,7 @@ beforeEach(() => {
   page = openPage("http://localhost:7317/");
   savedHTMLElement = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
   Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: page.window.HTMLElement });
-  entries = [{ "ovis:nav": true }];
+  entries = [{ "pastir:nav": true }];
   index = 0;
   const go = (steps: number): void => {
     index += steps;
@@ -50,8 +50,8 @@ const fileOn = (pane: string, path = `/r/${pane}.md`) => ({ path, paneId: pane, 
 const fileOf = (state: unknown): unknown => (state as Record<string, unknown> | undefined)?.[FILE_PREVIEW_KEY];
 async function moveTo(pane: string, kept: boolean): Promise<void> {
   await act(async () => {
-    if (kept) window.history.pushState({ "ovis:nav": true }, "");
-    else window.history.replaceState({ "ovis:nav": true }, "");
+    if (kept) window.history.pushState({ "pastir:nav": true }, "");
+    else window.history.replaceState({ "pastir:nav": true }, "");
     panels.restoreFile("local", pane);
   });
 }

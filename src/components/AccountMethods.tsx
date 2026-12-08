@@ -10,7 +10,7 @@ import { useLocale, useT, type Translate } from "../lib/i18n.ts";
 import { PROVIDER_NAMES, ProviderMark } from "./AccountPcs.tsx";
 import "./AccountMethods.css";
 
-const IN_USE_HELP = "https://github.com/ovis-sh/ovis/blob/main/docs/guide.md#a-sign-in-method-that-belongs-to-another-account";
+const IN_USE_HELP = "https://github.com/lazartravica/pastir/blob/main/docs/guide.md#a-sign-in-method-that-belongs-to-another-account";
 const RECENT_CHANGES = 3;
 
 function changeText(t: Translate, kind: AccountIdentityChange["kind"], provider: string, how: AccountIdentityChange["how"]): string {
@@ -27,7 +27,7 @@ function changeLine(t: Translate, locale: string, { kind, provider, at, device_n
   return [day, changeText(t, kind, PROVIDER_NAMES[provider], how), ...(device_no === null ? [] : [t("Device {n}", { n: device_no })])].join(" · ");
 }
 
-/** The link to the steps for a provider account that another Ovis account holds, after the line that says so. */
+/** The link to the steps for a provider account that another Pastir account holds, after the line that says so. */
 export function InUseSteps() {
   const t = useT();
   return <ExternalLink kind="link" className="settings-link" href={IN_USE_HELP}>{t("See how")}</ExternalLink>;
@@ -134,15 +134,15 @@ export function methodRefusalText(t: Translate, { action, provider, code, until 
   if (code === "method_settling" && until !== undefined) return availableFrom(t, locale, until);
   switch (code) {
     case "identity_in_use":
-    case "in_use": return t("This {provider} account is linked to another Ovis account. Take {provider} off that account first, then you can add it here.", { provider: name });
+    case "in_use": return t("This {provider} account is linked to another Pastir account. Take {provider} off that account first, then you can add it here.", { provider: name });
     case "two_step_required": return t("Turn on two-step sign-in before adding another method.");
-    case "two_step_unknown": return t("Ovis could not confirm two-step sign-in. Check it with your sign-in provider.");
+    case "two_step_unknown": return t("Pastir could not confirm two-step sign-in. Check it with your sign-in provider.");
     case "reauth_required": return t("Sign in again before adding another method.");
     case "identity_exists": return t("Your account already signs in with {provider}.", { provider: name });
     case "last_identity": return t("Add another way to sign in before removing this one.");
     case "denied": return t("{provider} refused the sign-in.", { provider: name });
     // a sign-in made with a code takes back only its own way in
-    case "web_sign_in_required": return t("Use Not me in the Ovis app or at app.ovis.sh.");
+    case "web_sign_in_required": return t("Use Not me in the Pastir app or at app.pastir.invalid.");
     default: return action === "add" ? t("The sign-in did not finish. Try again.") : t("The sign-in method could not be removed. Try again.");
   }
 }
@@ -172,7 +172,7 @@ export function HostedAccountMethods({ signIn, onSettling }: {
       const now = await signIn.methods(shown);
       if (reads.current === mine) setList(now);
     } catch (error) {
-      console.warn("Ovis: the ways to sign in could not be read", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the ways to sign in could not be read", error instanceof Error ? error.name : error);
       // a read again that fails keeps what the last one said: a way in still settling stays so until one says otherwise
       if (reads.current === mine) setList((shown) => shown === null ? "failed" : shown);
     }
@@ -182,7 +182,7 @@ export function HostedAccountMethods({ signIn, onSettling }: {
     const back = untaken(signIn);
     if (back !== null && back.error !== null) setRefusal({ action: "add", provider: back.provider, code: back.error });
     void read();
-    void signIn.offered?.().then(setOffered, (error: unknown) => console.warn("Ovis: the account service's sign-ins could not be read", error instanceof Error ? error.name : error));
+    void signIn.offered?.().then(setOffered, (error: unknown) => console.warn("Pastir: the account service's sign-ins could not be read", error instanceof Error ? error.name : error));
   });
   useEffect(() => {
     opened();
@@ -212,7 +212,7 @@ export function HostedAccountMethods({ signIn, onSettling }: {
       // A successful phone Add installed a new sign-in; its session event reads the new methods.
       if (outcome?.error !== "signed_out" && (action !== "add" || outcome?.error != null)) return read(shown);
     }).catch((error: unknown) => {
-      console.warn("Ovis: the way to sign in was not changed", error instanceof Error ? error.name : error);
+      console.warn("Pastir: the way to sign in was not changed", error instanceof Error ? error.name : error);
       setRefusal({ action, provider, code: "failed" });
     }).finally(() => { changing.current = false; });
   };
@@ -225,7 +225,7 @@ export function HostedAccountMethods({ signIn, onSettling }: {
       : fresh(from, () => {}).then((renewed) => {
         if (renewed?.account === from.account) change(waiting.action, waiting.provider, renewed);
       });
-    void again?.catch((error: unknown) => console.warn("Ovis: the sign-in again did not finish", error instanceof Error ? error.name : error));
+    void again?.catch((error: unknown) => console.warn("Pastir: the sign-in again did not finish", error instanceof Error ? error.name : error));
   };
 
   useSettlingDeadline(list === null || list === "failed" ? undefined : list.identities);

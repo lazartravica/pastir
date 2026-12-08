@@ -1,5 +1,5 @@
 // Copyright (c) The xterm.js authors. MIT License.
-// Adapted for Ovis.
+// Adapted for Pastir.
 import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import { CompositionHelper } from "./composition.ts";
 import { fixture, dispatch, rect, type EventFields } from "./testDom.test.ts";

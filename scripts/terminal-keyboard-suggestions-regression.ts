@@ -14,10 +14,10 @@ import { openLens } from "./header-lens.ts";
 import { withLiveBrowser } from "./live-browser-harness.ts";
 
 export async function checkTerminalKeyboardSuggestions(browser: Browser, origin: string): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ovis-suggestions-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pastir-suggestions-")));
   let workspaceId: string | null = null;
   try {
-    const created = await workspaceCreate({ cwd: root, label: "ovis-test-suggestions" });
+    const created = await workspaceCreate({ cwd: root, label: "pastir-test-suggestions" });
     workspaceId = created.workspace.workspace_id;
     await withBrowserPage(browser, {
       viewport: { width: 412, height: 915 },
@@ -45,5 +45,5 @@ export async function checkTerminalKeyboardSuggestions(browser: Browser, origin:
 }
 
 if (import.meta.main) {
-  await withLiveBrowser({ tempPrefix: "ovis-suggestions-state-" }, ({ browser, origin }) => checkTerminalKeyboardSuggestions(browser, origin));
+  await withLiveBrowser({ tempPrefix: "pastir-suggestions-state-" }, ({ browser, origin }) => checkTerminalKeyboardSuggestions(browser, origin));
 }

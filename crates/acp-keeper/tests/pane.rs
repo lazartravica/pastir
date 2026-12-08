@@ -41,7 +41,7 @@ impl Pane {
         let slave = unsafe { OwnedFd::from_raw_fd(slave) };
         let mut initial = unsafe { std::mem::zeroed::<libc::termios>() };
         assert_eq!(unsafe { libc::tcgetattr(master, &mut initial) }, 0);
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_ovis-acp-keeper"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_pastir-acp-keeper"));
         cmd.arg(&root.0)
             .arg("--resume")
             .arg(resume.to_string())

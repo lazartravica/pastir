@@ -40,7 +40,7 @@ say() {
   if [[ -d $proc/1 ]]; then
     echo "[job-started] $1" 2>/dev/null >"$proc/1/fd/2"
   else
-    logger -t ovis-runner-guard "$1" 2>/dev/null
+    logger -t pastir-runner-guard "$1" 2>/dev/null
   fi
 }
 

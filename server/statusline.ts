@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { CONTEXT_STALE_MS, contextDirectorySafe, contextFilename, contextProfile, readContextFile } from "./statusline-context.ts";
 
 /**
- * The limits Claude Code hands its status line, kept by the line of a Claude Ovis starts
+ * The limits Claude Code hands its status line, kept by the line of a Claude Pastir starts
  * (server/approvals/statusline.ts) and by the wrapper that server/statusline-install.ts installs when the user turns it
  * on in Settings. Read here instead of asking
  * Anthropic: these are the numbers Claude's own line draws from, they need no token, and they

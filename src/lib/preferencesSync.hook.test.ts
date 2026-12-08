@@ -158,7 +158,7 @@ describe("preferences sync real send path", () => {
 
   async function open(raw: object = DEFAULT_SETTINGS, again = false): Promise<Client> {
     if (!again) page.window.localStorage.clear();
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify(raw));
+    page.window.localStorage.setItem("pastir:settings", JSON.stringify(raw));
     const unmounted = () => { throw new Error("not mounted"); };
     const client: Client = { known: false, settings: sanitizeSettings(raw), rendered: { id: "amber", mode: "dark" }, update: unmounted, receive: unmounted, saveError: null, paused: false, retrying: false, retry: unmounted, resubscribed: unmounted, disconnected: unmounted, closed: unmounted, rerender: unmounted };
     function Probe() {
@@ -216,7 +216,7 @@ describe("preferences sync real send path", () => {
     const storage = page.window.localStorage;
     return bounded("the answer's pins were not stored", (arrived) => {
       const { setItem, removeItem } = storage;
-      const told = (key: string): void => { if (key === "ovis:sidebar-pins-shared") arrived(); };
+      const told = (key: string): void => { if (key === "pastir:sidebar-pins-shared") arrived(); };
       Object.defineProperties(storage, {
         setItem: { configurable: true, value: (key: string, value: string) => { setItem(key, value); told(key); } },
         removeItem: { configurable: true, value: (key: string) => { removeItem(key); told(key); } },
@@ -395,7 +395,7 @@ describe("preferences sync real send path", () => {
     await act(async () => { store.set({ settings: { palette } }); });
     await windows(3);
     expect(client.settings.darkTheme).toBe(palette);
-    expect(JSON.parse(page.window.localStorage.getItem("ovis:themes") ?? "{}").darkTheme).toBe(palette);
+    expect(JSON.parse(page.window.localStorage.getItem("pastir:themes") ?? "{}").darkTheme).toBe(palette);
     expect(revisions).toEqual([1, 2]);
   });
 
@@ -473,7 +473,7 @@ describe("preferences sync real send path", () => {
     expect(store.get().settings.showUsage).toBe(on);
     if (savedElsewhere) store.set({ settings: { showUsage: on } });
 
-    const reloaded = await open(JSON.parse(page.window.localStorage.getItem("ovis:settings")!), true);
+    const reloaded = await open(JSON.parse(page.window.localStorage.getItem("pastir:settings")!), true);
     await windows(3);
 
     expect(store.get().settings.showUsage).toBe(savedElsewhere ? on : !on);
@@ -500,7 +500,7 @@ describe("preferences sync real send path", () => {
     });
 
     expect(bodies.map((body) => [body.settings.darkTheme, body.settings.showUsage])).toEqual([["gruvbox", on]]);
-    expect(JSON.parse(window.sessionStorage.getItem("ovis:preferences-unsent")!).settings).toMatchObject({ darkTheme: "gruvbox", showUsage: on });
+    expect(JSON.parse(window.sessionStorage.getItem("pastir:preferences-unsent")!).settings).toMatchObject({ darkTheme: "gruvbox", showUsage: on });
   });
 
   it.each([["drawn", true], ["not drawn yet", false]] as const)("a pick taken back as its send wait ends, %s, is not sent", async (_name, drawn) => {
@@ -642,7 +642,7 @@ describe("preferences sync real send path", () => {
     clients.splice(clients.indexOf(b), 1);
     await act(async () => { a.update({ markdownStyle: "tinted" }); });
     await send();
-    await act(async () => { page.window.dispatchEvent(new page.window.StorageEvent("storage", { key: "ovis:markdown-style", storageArea: page.window.localStorage })); });
+    await act(async () => { page.window.dispatchEvent(new page.window.StorageEvent("storage", { key: "pastir:markdown-style", storageArea: page.window.localStorage })); });
     clients.splice(clients.indexOf(a), 1);
     store.set({ settings: { markdownStyle: "colorful" } });
     clients.push(b);
@@ -673,7 +673,7 @@ describe("preferences sync real send path", () => {
     mounted.set(key, createElement(SettingsProvider, { key, children: createElement(OtherTab) }));
     await draw();
     await act(async () => { pick({ darkTheme: "gruvbox" }); });
-    const storedTheme = (): unknown => JSON.parse(page.window.localStorage.getItem("ovis:settings")!).darkTheme;
+    const storedTheme = (): unknown => JSON.parse(page.window.localStorage.getItem("pastir:settings")!).darkTheme;
     expect(storedTheme()).toBe("gruvbox");
 
     const absorbed = nextAbsorbed();
@@ -715,7 +715,7 @@ describe("preferences sync real send path", () => {
     refusing = null;
     const gate = Promise.withResolvers<void>();
     releaseAnswer = () => gate.promise;
-    const reloaded = await open(JSON.parse(page.window.localStorage.getItem("ovis:settings")!), true);
+    const reloaded = await open(JSON.parse(page.window.localStorage.getItem("pastir:settings")!), true);
     await windows();
     expect(keepalives).toEqual([true, false]);
     expect(bodies[1]?.settings).toMatchObject({ darkTheme: "tokyo-night" });
@@ -748,7 +748,7 @@ describe("preferences sync real send path", () => {
     refusing = null;
     const gate = Promise.withResolvers<void>();
     releaseGet = () => gate.promise;
-    const reloaded = await open(JSON.parse(page.window.localStorage.getItem("ovis:settings")!), true);
+    const reloaded = await open(JSON.parse(page.window.localStorage.getItem("pastir:settings")!), true);
     await act(async () => { reloaded.update({ darkTheme: "gruvbox" }); });
     if (drawn) await act(async () => { reloaded.update({ darkTheme: "tokyo-night" }); });
 
@@ -798,7 +798,7 @@ describe("preferences sync real send path", () => {
     refusing = null;
     const gate = Promise.withResolvers<void>();
     releaseGet = () => gate.promise;
-    const reloaded = await open(JSON.parse(page.window.localStorage.getItem("ovis:settings")!), true);
+    const reloaded = await open(JSON.parse(page.window.localStorage.getItem("pastir:settings")!), true);
     const first = async (): Promise<void> => {
       const absorbed = nextAbsorbed();
       gate.resolve();
@@ -1933,7 +1933,7 @@ describe("preferences sync real send path", () => {
     expect(keepalives).toEqual([true]);
     expect(bodies.map((body) => body.settings.darkTheme)).toEqual(["gruvbox"]);
     expect(store.get().settings.darkTheme).toBe("gruvbox");
-    expect(JSON.parse(page.window.sessionStorage.getItem("ovis:preferences-unsent")!).settings).toMatchObject({ darkTheme: "gruvbox" });
+    expect(JSON.parse(page.window.sessionStorage.getItem("pastir:preferences-unsent")!).settings).toMatchObject({ darkTheme: "gruvbox" });
     await windows(3);
     expect(bodies).toHaveLength(1);
   });

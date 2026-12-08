@@ -82,23 +82,23 @@ it("keeps a line that holds an API key or token in this page alone, never in sto
   herdr("keys", "keys-herdr");
   const owner = paneStorageId("keys", "w1:p1");
   writeTerminalDraft(owner, "git status");
-  expect(data.get("ovis:terminal-line:" + owner)).toBe("git status");
+  expect(data.get("pastir:terminal-line:" + owner)).toBe("git status");
   for (const key of [SK, "sk-ant-api03-Zx9_yQ7wV5uT3sR1qP-oN8mL6kJ4", "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8", "AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6",
     "AKIAIOSFODNN7EXAMPLE", "export AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfGhIjKlMn", "Xq7Lm2Pz9Rt4Vb8Nc3Kd6Wf1Hs5Jg0Ya", "Xq7Lm2Pz9Rt4Vb8N_c3Kd6Wf1Hs5Jg0Ya"]) {
     writeTerminalDraft(owner, "git status");
     writeTerminalDraft(owner, key);
     expect(readTerminalDraft(owner)).toBe(key);
     expect([...data.values()].some((value) => value.includes(key))).toBe(false);
-    expect(data.has("ovis:terminal-line:" + owner)).toBe(false);
+    expect(data.has("pastir:terminal-line:" + owner)).toBe(false);
   }
   // typed a character at a time, storage holds no more of a vendor's key than its first few characters
   written.length = 0;
   for (const key of [SK, "AKIAIOSFODNN7EXAMPLE"]) for (let end = 1; end <= key.length; end++) writeTerminalDraft(owner, key.slice(0, end));
   expect(written.some((value) => value.includes("sk-0f3c") || value.includes("AKIAIOSF"))).toBe(false);
-  for (const line of ["git checkout fix/input-line-key-storage", "cat /home/devswha/projects/ovis/src/lib/terminalDraft.ts", "echo 123e4567-e89b-12d3-a456-426614174000",
+  for (const line of ["git checkout fix/input-line-key-storage", "cat /home/devswha/projects/pastir/src/lib/terminalDraft.ts", "echo 123e4567-e89b-12d3-a456-426614174000",
     "skip-worktree", "git clone https://github.com/VeryLongOrganizationName123/SomeRepository", "git clone https://github.com/SomeOrg123/SomeRepoName", "cd ~/Src/MyApp2/Lib/UiKit/Views3", "python manage.py runserver --settings=MyApp_Settings2_Production", "git show 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "docker pull image@sha256:abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"]) {
     writeTerminalDraft(owner, line);
-    expect(data.get("ovis:terminal-line:" + owner)).toBe(line);
+    expect(data.get("pastir:terminal-line:" + owner)).toBe(line);
   }
   // nor does a herdr replacement leave a key to recovery
   writeTerminalDraft(owner, SK);
@@ -123,10 +123,10 @@ it("takes a key an earlier release stored out of storage, and never leaves it to
   herdr("legacy", "legacy-herdr");
   const read = paneStorageId("legacy", "w1:p1");
   const unread = paneStorageId("legacy", "w1:p2");
-  data.set("ovis:terminal-line:" + read, SK);
-  data.set("ovis:terminal-line:" + unread, "export DEEPSEEK_API_KEY=" + SK);
+  data.set("pastir:terminal-line:" + read, SK);
+  data.set("pastir:terminal-line:" + unread, "export DEEPSEEK_API_KEY=" + SK);
   expect(readTerminalDraft(read)).toBe(SK);
-  expect(data.has("ovis:terminal-line:" + read)).toBe(false);
+  expect(data.has("pastir:terminal-line:" + read)).toBe(false);
   expect(readTerminalDraft(read)).toBe(SK);
   // unread when its herdr is replaced: it goes, and not to recovery
   herdr("legacy", "legacy-herdr-2");
@@ -134,19 +134,19 @@ it("takes a key an earlier release stored out of storage, and never leaves it to
   expect(paneLifetimes.unsent().some((item) => item.text.includes(SK))).toBe(false);
   // unread, or already kept for recovery, when the page starts: both go, and ordinary text stays
   herdr("legacy", "legacy-herdr-3");
-  data.set("ovis:terminal-line:" + unread, SK);
-  data.set("ovis:terminal-line:" + paneStorageId("legacy", "w1:p3"), "make release");
-  data.set("ovis:unsent:old-key", JSON.stringify({ machine_id: "legacy", pane_id: "w1:p4", kind: "line", text: SK, at: 1 }));
-  data.set("ovis:unsent:old-line", JSON.stringify({ machine_id: "legacy", pane_id: "w1:p5", kind: "line", text: "make test", at: 1 }));
+  data.set("pastir:terminal-line:" + unread, SK);
+  data.set("pastir:terminal-line:" + paneStorageId("legacy", "w1:p3"), "make release");
+  data.set("pastir:unsent:old-key", JSON.stringify({ machine_id: "legacy", pane_id: "w1:p4", kind: "line", text: SK, at: 1 }));
+  data.set("pastir:unsent:old-line", JSON.stringify({ machine_id: "legacy", pane_id: "w1:p5", kind: "line", text: "make test", at: 1 }));
   paneLifetimes.forgetLineKeys();
   expect([...data.values()].some((value) => value.includes(SK))).toBe(false);
-  expect(data.get("ovis:terminal-line:" + paneStorageId("legacy", "w1:p3"))).toBe("make release");
-  expect(data.has("ovis:unsent:old-line")).toBe(true);
+  expect(data.get("pastir:terminal-line:" + paneStorageId("legacy", "w1:p3"))).toBe("make release");
+  expect(data.has("pastir:unsent:old-line")).toBe(true);
 }));
 
 it("leaves a key storage refused out of recovery too, unlike an ordinary line (#2523)", () => withStorage((data, _written, refuse) => {
   herdr("private", "private-herdr");
-  refuse("ovis:terminal-line:");
+  refuse("pastir:terminal-line:");
   writeTerminalDraft(paneStorageId("private", "w1:p1"), SK);
   writeTerminalDraft(paneStorageId("private", "w1:p2"), "make release");
   refuse(null);
@@ -157,13 +157,13 @@ it("leaves a key storage refused out of recovery too, unlike an ordinary line (#
 }));
 
 it("keeps a key typed while storage refused the herdr's record once storage takes it for that same herdr (#2523)", () => withStorage((data, _written, refuse) => {
-  refuse("ovis:pane-lifetime:");
+  refuse("pastir:pane-lifetime:");
   herdr("late", "late-herdr");
   const owner = paneStorageId("late", "w1:p1");
   writeTerminalDraft(owner, SK);
   refuse(null);
   herdr("late", "late-herdr");
-  expect(data.get("ovis:pane-lifetime:late")).toBe("late-herdr");
+  expect(data.get("pastir:pane-lifetime:late")).toBe("late-herdr");
   expect(readTerminalDraft(owner)).toBe(SK);
   expect([...data.values()].some((value) => value.includes(SK))).toBe(false);
 }));
@@ -185,31 +185,31 @@ it("takes held terminal input without the stamp out of storage on every load, re
   const pane = paneStorageId("held", "w1:p1");
   const stamped = (text: string) => JSON.stringify({ text, truncated: false, leftOut: false, at: Date.now(), v: HELD_RECORD_VERSION });
   const unstamped = (text: string) => JSON.stringify({ text, truncated: false, leftOut: false, at: Date.now() });
-  data.set("ovis:terminal-draft:" + pane, unstamped("hunter2"));
+  data.set("pastir:terminal-draft:" + pane, unstamped("hunter2"));
   const keptDraft = stamped("echo held-once");
-  data.set("ovis:terminal-draft:" + paneStorageId("held", "w1:p7"), keptDraft);
-  data.set("ovis:unsent:old-held", JSON.stringify({ machine_id: "held", pane_id: "w1:p2", kind: "held", text: "hunter2", at: 1 }));
-  data.set("ovis:unsent:new-held", JSON.stringify({ machine_id: "held", pane_id: "w1:p8", kind: "held", text: "make lint", at: 1, v: HELD_RECORD_VERSION }));
-  data.set("ovis:unsent:old-line", JSON.stringify({ machine_id: "held", pane_id: "w1:p3", kind: "line", text: "make test", at: 1 }));
-  data.set("ovis:pane-carried:", JSON.stringify({ ["ovis:terminal-draft:" + paneStorageId("held", "w1:p4")]: unstamped("hunter2"), ["ovis:terminal-line:" + paneStorageId("held", "w1:p5")]: "make release" }));
-  data.set("ovis:pane-carried:relay", JSON.stringify({ ["ovis:terminal-draft:" + paneStorageId("held", "w1:p6")]: unstamped("hunter2") }));
+  data.set("pastir:terminal-draft:" + paneStorageId("held", "w1:p7"), keptDraft);
+  data.set("pastir:unsent:old-held", JSON.stringify({ machine_id: "held", pane_id: "w1:p2", kind: "held", text: "hunter2", at: 1 }));
+  data.set("pastir:unsent:new-held", JSON.stringify({ machine_id: "held", pane_id: "w1:p8", kind: "held", text: "make lint", at: 1, v: HELD_RECORD_VERSION }));
+  data.set("pastir:unsent:old-line", JSON.stringify({ machine_id: "held", pane_id: "w1:p3", kind: "line", text: "make test", at: 1 }));
+  data.set("pastir:pane-carried:", JSON.stringify({ ["pastir:terminal-draft:" + paneStorageId("held", "w1:p4")]: unstamped("hunter2"), ["pastir:terminal-line:" + paneStorageId("held", "w1:p5")]: "make release" }));
+  data.set("pastir:pane-carried:relay", JSON.stringify({ ["pastir:terminal-draft:" + paneStorageId("held", "w1:p6")]: unstamped("hunter2") }));
   paneLifetimes.forgetUncheckedHeldInput();
   expect([...data.values()].some((value) => value.includes("hunter2"))).toBe(false);
-  expect(data.get("ovis:terminal-draft:" + paneStorageId("held", "w1:p7"))).toBe(keptDraft);
-  expect(data.has("ovis:unsent:new-held")).toBe(true);
-  expect(data.has("ovis:unsent:old-line")).toBe(true);
-  expect(data.get("ovis:pane-carried:")).toBe(JSON.stringify({ ["ovis:terminal-line:" + paneStorageId("held", "w1:p5")]: "make release" }));
-  expect(data.has("ovis:pane-carried:relay")).toBe(false);
+  expect(data.get("pastir:terminal-draft:" + paneStorageId("held", "w1:p7"))).toBe(keptDraft);
+  expect(data.has("pastir:unsent:new-held")).toBe(true);
+  expect(data.has("pastir:unsent:old-line")).toBe(true);
+  expect(data.get("pastir:pane-carried:")).toBe(JSON.stringify({ ["pastir:terminal-line:" + paneStorageId("held", "w1:p5")]: "make release" }));
+  expect(data.has("pastir:pane-carried:relay")).toBe(false);
   // an unstamped record a tab of an earlier release writes back later goes at the next load too
-  data.set("ovis:terminal-draft:" + pane, unstamped("hunter2"));
+  data.set("pastir:terminal-draft:" + pane, unstamped("hunter2"));
   paneLifetimes.forgetUncheckedHeldInput();
-  expect(data.has("ovis:terminal-draft:" + pane)).toBe(false);
+  expect(data.has("pastir:terminal-draft:" + pane)).toBe(false);
 }));
 
 it("stamps held input it keeps for recovery, so the load-time sweep leaves it", () => withStorage((data) => {
   herdr("stamp", "stamp-herdr");
   paneLifetimes.keep("stamp", "w1:p1", "held", "make release");
-  const record = [...data.entries()].find(([key]) => key.startsWith("ovis:unsent:"));
+  const record = [...data.entries()].find(([key]) => key.startsWith("pastir:unsent:"));
   expect(record).toBeDefined();
   expect(JSON.parse(record![1]).v).toBe(HELD_RECORD_VERSION);
   paneLifetimes.forgetUncheckedHeldInput();

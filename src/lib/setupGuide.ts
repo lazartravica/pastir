@@ -1,6 +1,6 @@
 import type { GuideState } from "./setupGuideFlow.ts";
 
-const OPEN_EVENT = "ovis:open-setup-guide";
+const OPEN_EVENT = "pastir:open-setup-guide";
 
 export function openSetupGuide(at?: GuideState["at"]): void {
   window.dispatchEvent(new CustomEvent<GuideState["at"]>(OPEN_EVENT, { detail: at }));

@@ -77,7 +77,7 @@ function silentSessions() {
     }
     now = end;
   };
-  pcs.setCandidates([{ server_id: "pc1", name: "Desk", relay: "wss://relay.ovis.sh" }]);
+  pcs.setCandidates([{ server_id: "pc1", name: "Desk", relay: "wss://relay.pastir.invalid" }]);
   pcs.setInUse(otherPcId("pc1"));
   const setHidden = (hidden: boolean) => { hiddenNow = hidden; visibility?.(); };
   return { pcs, sessions, attached, advance, setHidden, row: () => pcs.rows().find((row) => row.id === otherPcId("pc1")) };
@@ -109,7 +109,7 @@ it("closes a session that sends no roster in time, tries twice more with longer 
     expect({ row: row(), failure: pcs.failure("pc1") }).toEqual({ row: undefined, failure: "pc-unresponsive" });
     // nothing opens it again by itself: not time, nor a newer check that it answered (it answers its checks)
     await advance(60_000);
-    pcs.setCandidates([{ server_id: "pc1", name: "Desk", relay: "wss://relay.ovis.sh", check: { kind: "answered" } }]);
+    pcs.setCandidates([{ server_id: "pc1", name: "Desk", relay: "wss://relay.pastir.invalid", check: { kind: "answered" } }]);
     expect({ sessions: sessions.length, failure: pcs.failure("pc1") }).toEqual({ sessions: 3, failure: "pc-unresponsive" });
 
     // Check again: a session that sends its roster in time keeps it

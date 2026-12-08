@@ -1,6 +1,6 @@
 /**
  * The phone app's own copy of the client (docs/native-app.md, "The app carries its client"). The app sets
- * `window.__ovisAppShell = { bundled: true, platform, appVersion, build }` at document start, before any page
+ * `window.__pastirAppShell = { bundled: true, platform, appVersion, build }` at document start, before any page
  * script, on every page it serves from its own files. A browser, an installed web app, and an app build that
  * loads the hosted or a preview shell set nothing, and nothing here changes for them. This is the one place
  * that reads it: such a copy registers no service worker, never reloads for a newer copy, and is held to the
@@ -18,7 +18,7 @@ export interface AppShell {
 
 export const STORE_PAGES: Readonly<Record<AppPlatform, string>> = {
   ios: "https://apps.apple.com/app/id6824664162",
-  android: "https://play.google.com/store/apps/details?id=sh.ovis.app",
+  android: "https://play.google.com/store/apps/details?id=sh.pastir.app",
 };
 
 /** `bundled: true` alone makes it the app's copy; a field it cannot read is null rather than making it a hosted page. */
@@ -34,5 +34,5 @@ export function appShellOf(value: unknown): AppShell | null {
 }
 
 export function appShell(): AppShell | null {
-  return appShellOf((globalThis as { __ovisAppShell?: unknown }).__ovisAppShell);
+  return appShellOf((globalThis as { __pastirAppShell?: unknown }).__pastirAppShell);
 }

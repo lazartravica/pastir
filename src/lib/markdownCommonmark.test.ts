@@ -69,14 +69,14 @@ describe("parsePreviewMarkdown", () => {
   });
 
   it("links a bare web or file address whole, and no bare domain or mail address", () => {
-    expect(parsePreviewMarkdown("https://a.dev/a*b*c, www.ovis.sh/a_b_c_, file:///tmp/a_b.md, ovis.sh, me@ovis.sh")).toEqual([
+    expect(parsePreviewMarkdown("https://a.dev/a*b*c, www.pastir.invalid/a_b_c_, file:///tmp/a_b.md, pastir.invalid, me@pastir.invalid")).toEqual([
       { type: "paragraph", lines: [[
         { type: "link", href: "https://a.dev/a*b*c", children: [{ type: "text", value: "https://a.dev/a*b*c" }] },
         { type: "text", value: ", " },
-        { type: "link", href: "https://www.ovis.sh/a_b_c_", children: [{ type: "text", value: "www.ovis.sh/a_b_c_" }] },
+        { type: "link", href: "https://www.pastir.invalid/a_b_c_", children: [{ type: "text", value: "www.pastir.invalid/a_b_c_" }] },
         { type: "text", value: ", " },
         { type: "file", path: "/tmp/a_b.md", children: [{ type: "text", value: "file:///tmp/a_b.md" }] },
-        { type: "text", value: ", ovis.sh, me@ovis.sh" },
+        { type: "text", value: ", pastir.invalid, me@pastir.invalid" },
       ]] },
     ]);
   });
@@ -138,10 +138,10 @@ describe("parsePreviewMarkdown", () => {
   });
 
   it("reads task boxes, list numbers and bare web addresses", () => {
-    expect(parsePreviewMarkdown("3. [x] done\n1. see www.ovis.sh.")).toEqual([
+    expect(parsePreviewMarkdown("3. [x] done\n1. see www.pastir.invalid.")).toEqual([
       { type: "list", ordered: true, start: 3, items: [
         { content: [{ type: "text", value: "done" }], checked: true, number: 3 },
-        { content: [{ type: "text", value: "see " }, { type: "link", href: "https://www.ovis.sh", children: [{ type: "text", value: "www.ovis.sh" }] }, { type: "text", value: "." }], number: 1 },
+        { content: [{ type: "text", value: "see " }, { type: "link", href: "https://www.pastir.invalid", children: [{ type: "text", value: "www.pastir.invalid" }] }, { type: "text", value: "." }], number: 1 },
       ] },
     ]);
   });

@@ -79,7 +79,7 @@ await withDemoBrowser({ tempPrefix: "herdr-mirror-scroll-demo-", afterTransport:
     const pane = kind === "pi" ? panes.cli : kind === "native" ? panes.shell : panes.web;
     const context = await newContext({ viewport: { width: 1280, height: 1000 }, hasTouch: true });
     try {
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", terminalWheelSpeed: 2, alertsOn: false })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", terminalWheelSpeed: 2, alertsOn: false })));
       const page = await context.newPage();
       if (kind === "native") await installClock(page);
       page.setDefaultTimeout(10000);

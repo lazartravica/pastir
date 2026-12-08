@@ -1,6 +1,6 @@
 /**
  * Client address bucketing, ephemeral source hashing, trusted-proxy extraction, and public-origin
- * Host checks for the Ovis relay (shared by Bun and Cloudflare adapters).
+ * Host checks for the Pastir relay (shared by Bun and Cloudflare adapters).
  *
  * IPv6 /64 source bucketing and pre-upgrade 421 Misdirected Request host validation are adapted
  * from GOAT 2 (`goat-si/goat`, MIT).

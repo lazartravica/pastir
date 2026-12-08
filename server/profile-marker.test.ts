@@ -8,7 +8,7 @@ import { MARKER, markedByProfile } from "./profile-marker.ts";
 const folders: string[] = [];
 afterEach(() => { for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 function folder() {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-profile-marker-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-profile-marker-"));
   folders.push(dir);
   return dir;
 }

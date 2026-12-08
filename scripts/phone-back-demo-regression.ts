@@ -29,7 +29,7 @@ async function open(browser: Browser, origin: string, screen: Screen, run: (page
   try {
     if (!navigationApi) await context.addInitScript(() => { delete (window as unknown as { navigation?: unknown }).navigation; });
     // the blank page the app is reached from, and left for, has no storage
-    await context.addInitScript((saved) => { if (location.protocol !== "about:") localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", ...saved })); }, settings);
+    await context.addInitScript((saved) => { if (location.protocol !== "about:") localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", ...saved })); }, settings);
     await context.exposeBinding("entryAdded", (_source, entry: Entry) => { entries.push(entry); });
     await context.addInitScript(() => {
       let taps = 0;
@@ -66,7 +66,7 @@ async function open(browser: Browser, origin: string, screen: Screen, run: (page
   } finally { await context.close(); }
 }
 
-const entryHeld = (page: Page): Promise<unknown> => page.waitForFunction(() => typeof (history.state as Record<string, unknown> | null)?.["ovis:sheet"] === "string");
+const entryHeld = (page: Page): Promise<unknown> => page.waitForFunction(() => typeof (history.state as Record<string, unknown> | null)?.["pastir:sheet"] === "string");
 const drawerOpen = (page: Page): Promise<unknown> => page.locator("#workspace-drawer.is-open").waitFor();
 const drawerClosed = (page: Page): Promise<unknown> => page.locator("#workspace-drawer.is-open").waitFor({ state: "detached" });
 const paneShown = (page: Page): Promise<string | null> => page.evaluate(() => new URLSearchParams(location.search).get("pane"));
@@ -80,7 +80,7 @@ async function stillHere(page: Page, origin: string, shown: string | null, label
   assert.equal(await paneShown(page), shown, `${label}: the pane shown is the one it was`);
 }
 
-await withDemoBrowser({ tempPrefix: "ovis-phone-back-demo-", prefix: "/" }, async ({ browser, origin }) => {
+await withDemoBrowser({ tempPrefix: "pastir-phone-back-demo-", prefix: "/" }, async ({ browser, origin }) => {
   const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("<!doctype html><title>Report</title><h1>Report</h1>", { headers: { "content-type": "text/html; charset=utf-8" } }) });
   try {
     await open(browser, origin, UPRIGHT, async (page) => {
@@ -350,7 +350,7 @@ await withDemoBrowser({ tempPrefix: "ovis-phone-back-demo-", prefix: "/" }, asyn
       const report = page.locator(".file-panel.web-panel");
       await page.frameLocator(".web-panel-page").getByRole("heading", { name: "Report" }).waitFor();
       await palette.waitFor({ state: "detached" });
-      await page.waitForFunction(() => (history.state as Record<string, unknown> | null)?.["ovis:sheet"] === undefined);
+      await page.waitForFunction(() => (history.state as Record<string, unknown> | null)?.["pastir:sheet"] === undefined);
 
       await page.locator('.sidebar [aria-label="More for checkout-api"]').tap();
       const menu = page.locator(".row-menu");

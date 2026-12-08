@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "ovis-desktop",
+      "name": "pastir-desktop",
       "devDependencies": {
         "@types/bun": "^1.1.14",
         "electron": "45.2.2",

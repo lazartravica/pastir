@@ -102,7 +102,7 @@ const MAX_PAGES = 20;
 
 export class AccountServiceOff extends Error {
   constructor() {
-    super("The account service is turned off (OVIS_ACCOUNT_SERVICE_URL=off)");
+    super("The account service is turned off (PASTIR_ACCOUNT_SERVICE_URL=off)");
     this.name = "AccountServiceOff";
   }
 }
@@ -114,7 +114,7 @@ export function passAccountService(value?: string): string | Error | undefined {
   }
 }
 
-export function accountServiceUrl(value = process.env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE): string {
+export function accountServiceUrl(value = process.env["PASTIR_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE): string {
   if (accountServiceOff(value)) throw new AccountServiceOff();
   const url = new URL(value);
   const loopback = url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]";
@@ -200,7 +200,7 @@ function listingChanged(error: unknown): boolean {
   return error instanceof AccountServiceRefusal && error.path === "/v1/pc/complete" && error.status === 409 && error.code === "listing_changed";
 }
 
-/** The completion receipt kept on disk. What an Ovis that followed a signed list owed for its join by the list is no receipt. */
+/** The completion receipt kept on disk. What an Pastir that followed a signed list owed for its join by the list is no receipt. */
 function readCompletion(path: string | undefined): CompletionScope | null {
   if (!path) return null;
   try {
@@ -221,7 +221,7 @@ export interface AccountMailboxOptions {
   readonly holds?: AccountHolds;
   /**
    * The account's whole snapshot read (Step 2, S2-24), run after each pull: the account it reads and the ports that
-   * apply it, or null for none now. The server gives it only while OVIS_ACCOUNT_OPENS_ALL is on.
+   * apply it, or null for none now. The server gives it only while PASTIR_ACCOUNT_OPENS_ALL is on.
    */
   readonly snapshot?: { account(): string | null; ports(): SnapshotPorts | null; used?(): UsedReport };
 }
@@ -1130,7 +1130,7 @@ export class AccountMailbox {
 
   /**
    * This PC's own proof for its listing (`PUT /v1/pcs/{server_id}` with `challenge_id` and `proof`): only a PUT that carries
-   * it lists the PC again within 30 days of its leave (`ovis logout`). Handed to this PC's own window or CLI alone
+   * it lists the PC again within 30 days of its leave (`pastir logout`). Handed to this PC's own window or CLI alone
    * (POST /api/account/pc-proof), which sends it at once: it is spent by that PUT and lapses after a minute.
    */
   async listingProof(): Promise<{ server_id: string; challenge_id: string; proof: string }> {
@@ -1140,7 +1140,7 @@ export class AccountMailbox {
   }
 
   /**
-   * One page of the account's snapshot (Step 2, G1; only with OVIS_ACCOUNT_OPENS_ALL): page 0 asks for a new snapshot,
+   * One page of the account's snapshot (Step 2, G1; only with PASTIR_ACCOUNT_OPENS_ALL): page 0 asks for a new snapshot,
    * every later page names the first page's id. The page is checked by readSnapshot, never here.
    */
   async snapshotPage(account: string, cursor: { snapshot: string | null; page: number }, used?: UsedReport): Promise<PageAnswer> {

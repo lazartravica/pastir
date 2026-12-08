@@ -4,7 +4,7 @@ import { fetchDevices } from "./api.ts";
 import { apiFetch } from "./api-request-id.ts";
 
 /**
- * Who is vouched for is decided here as `ovis add` decides it (scripts/plugin-link.ts): only a member of the PC's
+ * Who is vouched for is decided here as `pastir add` decides it (scripts/plugin-link.ts): only a member of the PC's
  * account is named as the one that added it, and every other device that came since the code is asked about.
  */
 
@@ -33,7 +33,7 @@ export type AccountQrNotice =
   /** the PC joined `account`; `device` is the member of that account that added it, null when no row is one */
   | { readonly kind: "joined"; readonly account: string; readonly device: string | null; readonly strays: readonly AccountQrStray[]; readonly checking: readonly AccountQrStray[]; readonly known: AccountQrBaseline };
 
-export const ACCOUNT_QR_WATCH_EVENT = "ovis:account-qr-watch";
+export const ACCOUNT_QR_WATCH_EVENT = "pastir:account-qr-watch";
 
 const newest = (devices: readonly PairedDevice[]): PairedDevice | null => devices.reduce<PairedDevice | null>((latest, device) => latest === null || device.created_at > latest.created_at ? device : latest, null);
 
@@ -41,7 +41,7 @@ const newest = (devices: readonly PairedDevice[]): PairedDevice | null => device
  * Who put the PC in `account`: a member of that account (its row carries the account, whose key signed its link), never
  * a device that only holds the code. The newest member that came since `known` was read; without one, the account's
  * newest member on the PC (a device paired before that linked itself meanwhile). Null when no row is a member: then
- * nobody is named. The same rule as `ovis add` (scripts/plugin-link.ts `addedBy`).
+ * nobody is named. The same rule as `pastir add` (scripts/plugin-link.ts `addedBy`).
  */
 export function addedBy(devices: readonly PairedDevice[], known: ReadonlySet<string>, account: string): PairedDevice | null {
   const members = devices.filter((device) => device.account === account);

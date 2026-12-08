@@ -22,7 +22,7 @@ export async function reloadPage(serverId: string | null): Promise<void> {
     const registration = await navigator.serviceWorker?.getRegistration();
     // a worker check that hangs must not keep the stale shell up: the reload goes on without it
     await Promise.race([registration?.update(), wait(5000)]);
-  } catch (error) { console.warn("Ovis: the service worker did not check for a newer shell", error); }
+  } catch (error) { console.warn("Pastir: the service worker did not check for a newer shell", error); }
   if (serverId !== null) await freshShellNext(serverId);
   window.location.reload();
 }
@@ -30,7 +30,7 @@ export async function reloadPage(serverId: string | null): Promise<void> {
 /** The hosted shell's worker is asked to fetch its copy anew; the app's own copy has no worker to ask. */
 export async function freshShellNext(serverId: string): Promise<void> {
   if (appShell() !== null) return;
-  try { await requestFreshShell(caches, serverId); } catch (error) { console.warn("Ovis: the worker was not asked for a fresh shell", error); }
+  try { await requestFreshShell(caches, serverId); } catch (error) { console.warn("Pastir: the worker was not asked for a fresh shell", error); }
 }
 
 function tabMemory(): ReloadMemory | null {
@@ -39,7 +39,7 @@ function tabMemory(): ReloadMemory | null {
 
 
 /** Where older shells kept the observed versions; web storage holds no relay data now (scripts/relay-e2e-regression.ts). */
-const LEGACY_VERSION_KEY = "ovis-relay-versions";
+const LEGACY_VERSION_KEY = "pastir-relay-versions";
 
 let observed: ReadonlyMap<string, ObservedVersion> = new Map();
 export function observedVersions(): ReadonlyMap<string, ObservedVersion> { return observed; }
@@ -75,14 +75,14 @@ async function keepVersion(store: RelayDeviceStore, serverId: string, version: O
     });
   } catch (error) {
     if (error instanceof UnsavedPcError) return;
-    console.warn("Ovis: the PC's version was not saved", error);
+    console.warn("Pastir: the PC's version was not saved", error);
   }
 }
 
 export async function loadObservedVersions(store: RelayDeviceStore = indexedDeviceStore): Promise<void> {
   const legacy = takeLegacyVersions();
   const devices = await store.list().catch((error: unknown) => {
-    console.warn("Ovis: the saved PCs' versions could not be read", error);
+    console.warn("Pastir: the saved PCs' versions could not be read", error);
     return null;
   });
   if (devices === null) return;
@@ -151,7 +151,7 @@ export function createUpdateFlow(shellVersion: string, view: {
   const offerUpdate = async (on: NonNullable<typeof outdated>): Promise<void> => {
     showUpdate(on, { phase: "reading" });
     let status: UpdateStatus | null = null;
-    try { status = await fetchUpdateStatus(); } catch (error) { console.warn("Ovis: the PC's update status could not be read", error); }
+    try { status = await fetchUpdateStatus(); } catch (error) { console.warn("Pastir: the PC's update status could not be read", error); }
     showUpdate(on, status?.managed === true ? { phase: "offer" } : { phase: "manual" });
   };
 

@@ -108,7 +108,7 @@ await withDemoBrowser({ tempPrefix: "herdr-core-kept-grid-demo-", afterTransport
   for (const kind of ["core", "herdr"] as const) {
     const context = await newContext({ viewport: { width: 1280, height: 900 } });
     try {
-      await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false })));
+      await context.addInitScript(() => localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", defaultView: "terminal", terminalInputMode: "direct", alertsOn: false })));
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
       const errors: string[] = [];

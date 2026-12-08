@@ -40,7 +40,7 @@ import { CopyView } from "./view/copy.ts";
 import { type DeferredMouse, type PaneLook, type PanePicture, Pointer, type PointerAct, type PointerScene, rowsAboveBottom } from "./view/mouse.ts";
 import { type HitMap, Painter, type PaneScene } from "./view/paint.ts";
 import { layOut, paneScene, type PaneSpot, type ScreenShape } from "./view/screen.ts";
-import { ovisServer, type OvisServer } from "./core/ovis-server.ts";
+import { pastirServer, type PastirServer } from "./core/pastir-server.ts";
 import type { ViewStore } from "./view-store.ts";
 
 /** The caller's clock and its one timer: `arm` sets the timer for `at` (on the same clock) and answers its cancel. */
@@ -70,8 +70,8 @@ export interface LoopOptions {
   views?: ViewStore;
   /** the wall clock in ms, shared by every screen on this PC (tui/core/layout.ts `wall`); unset: the system's */
   wall?: () => number;
-  /** the Ovis server the launcher named, for herdr's New worktree and Delete worktree checkout...; none: they say to start it */
-  server?: OvisServer;
+  /** the Pastir server the launcher named, for herdr's New worktree and Delete worktree checkout...; none: they say to start it */
+  server?: PastirServer;
 }
 
 export type { LoopEnd } from "./loop-end.ts";
@@ -271,7 +271,7 @@ export function startLoop(options: LoopOptions): Loop {
     folder: options.cwd,
     home: options.home,
     wall: options.wall,
-    server: options.server ?? ovisServer(null),
+    server: options.server ?? pastirServer(null),
     answer: (answer) => {
       guard(() => dispatch({ ...answer, at: clock.now() }));
       arm();

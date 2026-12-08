@@ -5,7 +5,7 @@
 import { ApiError } from "./api.ts";
 import { browserStorage } from "./firstHints.ts";
 
-export const PUSH_CONFIRM_KEY = "ovis:push-confirmed";
+export const PUSH_CONFIRM_KEY = "pastir:push-confirmed";
 
 type ConfirmStorage = Pick<Storage, "getItem" | "setItem">;
 

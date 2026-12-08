@@ -49,14 +49,14 @@ const section = () => page.container.querySelector('[data-section="preview-app-u
 
 describe("the Android app's own updates in About", () => {
   it("shows the Nightly by its name with Get beta updates on by default", async () => {
-    await mount(androidApp({ name: "Ovis Nightly", feed: true, nightly: true }).capacitor);
-    expect(section()?.getAttribute("aria-label")).toBe("Ovis Nightly");
+    await mount(androidApp({ name: "Pastir Nightly", feed: true, nightly: true }).capacitor);
+    expect(section()?.getAttribute("aria-label")).toBe("Pastir Nightly");
     expect(page.container.textContent).toContain("Running v1.0.12-nightly.5540");
     expect(betaSwitch()?.getAttribute("aria-checked")).toBe("true");
   });
 
   it("turns Get beta updates off and on in the app, and follows the app's answer", async () => {
-    const { capacitor, calls } = androidApp({ name: "Ovis Nightly", feed: true, nightly: true });
+    const { capacitor, calls } = androidApp({ name: "Pastir Nightly", feed: true, nightly: true });
     await mount(capacitor);
     await act(async () => { betaSwitch()!.click(); });
     expect(calls.at(-1)).toEqual({ action: "channel", channel: "stable" });
@@ -67,18 +67,18 @@ describe("the Android app's own updates in About", () => {
   });
 
   it("has no switch in the preview build, which an app from before the name is", async () => {
-    await mount(androidApp({ name: "Ovis Preview", feed: true, nightly: false }).capacitor);
-    expect(section()?.getAttribute("aria-label")).toBe("Ovis Preview");
+    await mount(androidApp({ name: "Pastir Preview", feed: true, nightly: false }).capacitor);
+    expect(section()?.getAttribute("aria-label")).toBe("Pastir Preview");
     expect(betaSwitch()).toBeNull();
     await page.close();
     page = openPage();
     await mount(androidApp({ feed: true, nightly: false }).capacitor);
-    expect(section()?.getAttribute("aria-label")).toBe("Ovis Preview");
+    expect(section()?.getAttribute("aria-label")).toBe("Pastir Preview");
     expect(betaSwitch()).toBeNull();
   });
 
   it("draws nothing in the store app, which has no feed", async () => {
-    await mount(androidApp({ name: "Ovis", feed: false, nightly: false }).capacitor);
+    await mount(androidApp({ name: "Pastir", feed: false, nightly: false }).capacitor);
     expect(section()).toBeNull();
     expect(betaSwitch()).toBeNull();
   });

@@ -407,7 +407,7 @@ it("PCR-1: a removal that wants a fresh sign-in closes the confirm, shows Sign i
     return body();
   };
 
-  it("names the account by the start of its ID, as ovis status does, for ovis add --account", async () => {
+  it("names the account by the start of its ID, as pastir status does, for pastir add --account", async () => {
     const root = await openSheet({ ...hosted(async () => ({ left: true, message: null })), account: "acct_0123456789abcdef" });
     expect(textOf(one(root, 'div[data-account-id="true"]'))).toBe("Account IDacct_0123456");
   });

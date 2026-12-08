@@ -47,7 +47,7 @@ const session = (agent: string, value: string) => ({ agent, kind: "id", source: 
 const snapshot = (panes: PaneInfo[]): SessionSnapshot => ({
   agents: [], layouts: [], panes, protocol: 1, version: "0.9.5",
   tabs: [{ tab_id: "w1:t1", workspace_id: "w1", label: "1", number: 1, pane_count: panes.length, focused: false, agent_status: "unknown" }],
-  workspaces: [{ workspace_id: "w1", label: "ovis", number: 1, active_tab_id: "w1:t1", focused: false, agent_status: "unknown", pane_count: panes.length, tab_count: 1 }],
+  workspaces: [{ workspace_id: "w1", label: "pastir", number: 1, active_tab_id: "w1:t1", focused: false, agent_status: "unknown", pane_count: panes.length, tab_count: 1 }],
 });
 const facts: MoveFacts = {
   findResume: async (agent, id) => id === "listed" ? [agent, "--resume", id] : null,

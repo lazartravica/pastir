@@ -1,12 +1,12 @@
 /**
  * An opt-in HTTPS listener for clients on the same network (#1525): a phone on the PC's Wi-Fi reaches
  * it directly instead of through a tunnel, without the token or a device cookie crossing the LAN in
- * the clear. Nothing here runs unless OVIS_LAN_HTTPS_PORT is set.
+ * the clear. Nothing here runs unless PASTIR_LAN_HTTPS_PORT is set.
  *
- * It binds the PC's private IPv4 interface addresses (never 0.0.0.0 unless OVIS_LAN_HTTPS_HOST says
+ * It binds the PC's private IPv4 interface addresses (never 0.0.0.0 unless PASTIR_LAN_HTTPS_HOST says
  * so) and answers private IPv4 peers only. Who gets in is narrower than on the main listener
  * (dispatch.ts `lanHttps`): the token or a paired device, never "this computer" or an open install.
- * Its certificate is the operator's own (a local CA's, OVIS_LAN_HTTPS_CERT/KEY) or a self-signed one
+ * Its certificate is the operator's own (a local CA's, PASTIR_LAN_HTTPS_CERT/KEY) or a self-signed one
  * made here and kept in the state dir.
  */
 import { createPrivateKey, generateKeyPairSync, randomBytes, sign, X509Certificate } from "node:crypto";
@@ -35,16 +35,16 @@ export interface LanHttpsCertificate {
 }
 
 export function lanHttpsConfig(env: Record<string, string | undefined>): LanHttpsConfig | { error: string } | null {
-  const portText = env["OVIS_LAN_HTTPS_PORT"]?.trim() ?? "";
+  const portText = env["PASTIR_LAN_HTTPS_PORT"]?.trim() ?? "";
   if (portText === "") return null;
   const port = /^\d{1,5}$/.test(portText) ? Number(portText) : NaN;
-  if (!(port >= 1 && port <= 65535)) return { error: `OVIS_LAN_HTTPS_PORT must be a port from 1 to 65535, not "${portText}"` };
-  const host = env["OVIS_LAN_HTTPS_HOST"]?.trim() || undefined;
-  if (host !== undefined && isIP(host) !== 4) return { error: `OVIS_LAN_HTTPS_HOST must be an IPv4 address, not "${host}"` };
-  const certFile = env["OVIS_LAN_HTTPS_CERT"]?.trim() || undefined;
-  const keyFile = env["OVIS_LAN_HTTPS_KEY"]?.trim() || undefined;
-  if (certFile !== undefined && keyFile === undefined) return { error: "OVIS_LAN_HTTPS_CERT needs OVIS_LAN_HTTPS_KEY beside it" };
-  if (keyFile !== undefined && certFile === undefined) return { error: "OVIS_LAN_HTTPS_KEY needs OVIS_LAN_HTTPS_CERT beside it" };
+  if (!(port >= 1 && port <= 65535)) return { error: `PASTIR_LAN_HTTPS_PORT must be a port from 1 to 65535, not "${portText}"` };
+  const host = env["PASTIR_LAN_HTTPS_HOST"]?.trim() || undefined;
+  if (host !== undefined && isIP(host) !== 4) return { error: `PASTIR_LAN_HTTPS_HOST must be an IPv4 address, not "${host}"` };
+  const certFile = env["PASTIR_LAN_HTTPS_CERT"]?.trim() || undefined;
+  const keyFile = env["PASTIR_LAN_HTTPS_KEY"]?.trim() || undefined;
+  if (certFile !== undefined && keyFile === undefined) return { error: "PASTIR_LAN_HTTPS_CERT needs PASTIR_LAN_HTTPS_KEY beside it" };
+  if (keyFile !== undefined && certFile === undefined) return { error: "PASTIR_LAN_HTTPS_KEY needs PASTIR_LAN_HTTPS_CERT beside it" };
   return { port, ...(host ? { host } : {}), ...(certFile && keyFile ? { certFile, keyFile } : {}) };
 }
 
@@ -108,7 +108,7 @@ const VALID_DAYS = 825;
 export function selfSignedCertificate(addresses: readonly string[], now = new Date()): { cert: string; key: string } {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const ecdsaSha256 = seq(oid("1.2.840.10045.4.3.2"));
-  const name = seq(set(seq(oid("2.5.4.3"), tlv(0x0c, Buffer.from("Ovis LAN")))));
+  const name = seq(set(seq(oid("2.5.4.3"), tlv(0x0c, Buffer.from("Pastir LAN")))));
   // positive, and minimal in DER: no leading zero byte for a parser to refuse
   const serial = randomBytes(16);
   serial[0] = (serial[0]! & 0x7f) | 0x40;

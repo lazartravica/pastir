@@ -13,7 +13,7 @@ export interface PiDeliveryAnchor {
   leaf: string | null;
   size: number;
   prefix: string;
-  /** Wall-clock time of this capture, taken before Ovis pressed Enter. Pi stamps a user message
+  /** Wall-clock time of this capture, taken before Pastir pressed Enter. Pi stamps a user message
    * when it is submitted, so a record stamped earlier was submitted by someone else, or the clock
    * was set back in between. */
   at: number;
@@ -132,7 +132,7 @@ export function piRecordText(text: string): string {
 /**
  * A `/name` send other than a skill is a prompt template Pi records only expanded, an extension's
  * command Pi may record as nothing, or a message Pi records as typed: which one depends on what that
- * Pi loaded, which Ovis cannot read. Pi records its sends in order, so the first user record after
+ * Pi loaded, which Pastir cannot read. Pi records its sends in order, so the first user record after
  * such a send is its own (its expansion, or its text), or that of a later send.
  */
 const piMaybeCommand = (text: string): boolean => text.startsWith("/") && !text.startsWith("/skill:");
@@ -271,14 +271,14 @@ export async function capturePiDeliveryAnchorRetrying(path: string, allowMissing
 }
 
 /**
- * Match Ovis-origin typed receipts to durable user records on the active Pi branch.
+ * Match Pastir-origin typed receipts to durable user records on the active Pi branch.
  * Candidates and matching entries are both FIFO. A record with a send's text is its record; where
  * none has it, a plain send takes the next record unless a later receipt's text claims it, since Pi
- * changes text on the way in ways no list keeps up with. A later Ovis receipt may not cross an
+ * changes text on the way in ways no list keeps up with. A later Pastir receipt may not cross an
  * earlier unmatched one. Content is only a bounded scoped correlator: Pi does not expose a submission id
  * in its TUI or transcript. A record stamped no
  * earlier than the receipt's capture confirms it. Where the only such text was stamped earlier,
- * either someone else submitted it before Ovis's Enter or the wall clock was set back, so the
+ * either someone else submitted it before Pastir's Enter or the wall clock was set back, so the
  * receipt is `ambiguous`: neither confirmed nor left waiting for a record that may never come.
  * The same text submitted elsewhere after that Enter, or staged by Pi during compaction (stamped
  * only when the stage drains), remains indistinguishable.

@@ -13,7 +13,7 @@ const methods = (entry: AgentCatalogEntry): [string, InstallMethod][] => CATALOG
 });
 
 describe("agent catalog", () => {
-  it("has one entry for every agent Ovis supports, Command Code and Muse Code too", () => {
+  it("has one entry for every agent Pastir supports, Command Code and Muse Code too", () => {
     const ids = AGENT_CATALOG.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const kind of [...SUPPORTED_AGENT_KINDS, "cmd", "muse"]) expect(ids).toContain(kind);

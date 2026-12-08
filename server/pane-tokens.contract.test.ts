@@ -11,10 +11,10 @@ import { authenticatedWebSocket } from "./remote-websocket.ts";
 // changes there when herdr's events say so: a token through pane.updated, the agent's line
 // through a status event of the same status. herdr's agent rows come on the same stream.
 it("carries a plugin's pane tokens and agent line to the browsers' roster, live, beside herdr's agent rows", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-test-pane-tokens-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-test-pane-tokens-"));
   const herdrConfigPath = join(stateDir, "config.toml");
   writeFileSync(herdrConfigPath, `[ui.sidebar.agents]\nrows = [["state_icon", "workspace"], ["agent", "$quota"]]\n`);
-  const workspace = await workspaceCreate({ cwd: stateDir, label: "ovis-test-pane-tokens" });
+  const workspace = await workspaceCreate({ cwd: stateDir, label: "pastir-test-pane-tokens" });
   const paneId = workspace.root_pane.pane_id;
   const server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", tailscaleOwner: null, herdrConfigPath });
   const abort = new AbortController();
@@ -71,10 +71,10 @@ it("carries a plugin's pane tokens and agent line to the browsers' roster, live,
 }, 60_000);
 
 // The snapshots a browser reads besides the roster (#2160): the session read, its local alias and the
-// /ws snapshot frame leave out the token values herdr's rows hide; another Ovis server reading this PC
+// /ws snapshot frame leave out the token values herdr's rows hide; another Pastir server reading this PC
 // with its bridge token gets them whole, as it applies its own rows.
 describe("a browser's own snapshots", () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "ovis-test-pane-tokens-"));
+  const stateDir = mkdtempSync(join(tmpdir(), "pastir-test-pane-tokens-"));
   const herdrConfigPath = join(stateDir, "config.toml");
   const bridge = "b".repeat(64);
   let server: ReturnType<typeof createServer>;
@@ -85,7 +85,7 @@ describe("a browser's own snapshots", () => {
 
   beforeAll(async () => {
     writeFileSync(herdrConfigPath, `[ui.sidebar.agents]\nrows = [["agent", { token = "$quota", rules = [{ starts_with = "off", hide = true }] }, "$eta"]]\n`);
-    const workspace = await workspaceCreate({ cwd: stateDir, label: "ovis-test-pane-tokens-snapshots" });
+    const workspace = await workspaceCreate({ cwd: stateDir, label: "pastir-test-pane-tokens-snapshots" });
     workspaceId = workspace.workspace.workspace_id;
     paneId = workspace.root_pane.pane_id;
     server = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "test-token", bridgeToken: bridge, tailscaleOwner: null, herdrConfigPath });
@@ -109,10 +109,10 @@ describe("a browser's own snapshots", () => {
   }, 60_000);
 
   it("leaves them in every snapshot of a bridge this app starts on a PC, whose only client is its connection server", async () => {
-    const bridgeState = mkdtempSync(join(tmpdir(), "ovis-test-pane-tokens-bridge-"));
+    const bridgeState = mkdtempSync(join(tmpdir(), "pastir-test-pane-tokens-bridge-"));
     const managed = createServer({ port: 0, hostname: "127.0.0.1", stateDir: bridgeState, token: "registered-credential", machines: false, bridgeOnly: true, tailscaleOwner: null, herdrConfigPath });
     // a server without machines that browsers do reach still leaves them out
-    const plainState = mkdtempSync(join(tmpdir(), "ovis-test-pane-tokens-plain-"));
+    const plainState = mkdtempSync(join(tmpdir(), "pastir-test-pane-tokens-plain-"));
     const plain = createServer({ port: 0, hostname: "127.0.0.1", stateDir: plainState, token: "browser-token", machines: false, tailscaleOwner: null, herdrConfigPath });
     try {
       const browserRead = await fetch(`http://127.0.0.1:${plain.port}/api/session`, { headers: { authorization: "Bearer browser-token" } });

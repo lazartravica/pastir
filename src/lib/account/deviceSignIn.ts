@@ -6,7 +6,7 @@
  * memory, so the device code alone redeems nothing, and a service that does not say it bound the
  * sign-in is not used.
  *
- * With `provider: "ovis"` the code is the service's own, typed at its link page (<service>/link),
+ * With `provider: "pastir"` the code is the service's own, typed at its link page (<service>/link),
  * where the person picks GitHub or Google; the polls are the same.
  */
 import { accountLabel, type AccountOs } from "../../../shared/account-asker.ts";
@@ -25,7 +25,7 @@ export const GITHUB_DEVICE_PAGE = "https://github.com/login/device";
 /** Each provider's own device page: the only address the page links to for typing the code. */
 export const DEVICE_PAGES: Readonly<Record<DeviceProvider, string>> = { github: GITHUB_DEVICE_PAGE, google: "https://www.google.com/device" };
 
-export type DeviceSignInProvider = DeviceProvider | "ovis";
+export type DeviceSignInProvider = DeviceProvider | "pastir";
 
 export interface DeviceSignIn {
   readonly provider: DeviceSignInProvider;
@@ -109,7 +109,7 @@ export async function startDeviceSignIn(options: DeviceSignInOptions, generation
     method: "POST", headers: { "content-type": "application/json" }, redirect: "manual",
     body: JSON.stringify({ code_challenge: challenge, code_challenge_method: "S256", ...extra }),
   });
-  const told = provider === "ovis" ? requesterFields(options.requester) : {};
+  const told = provider === "pastir" ? requesterFields(options.requester) : {};
   // a first sign-in only: a sign-in again on a device already signed in is not linked by its email
   const link = options.emailLink === true && await options.store.get("session") === undefined ? { link: "auto" } : {};
   await AccountService.checkGeneration(options.store, startedUnder);
@@ -133,7 +133,7 @@ export async function startDeviceSignIn(options: DeviceSignInOptions, generation
 
   let verificationUri: string;
   let verificationUriComplete: string | null = null;
-  if (provider === "ovis") {
+  if (provider === "pastir") {
     // the link page is the service's own, exactly: an answer naming any other address is not followed
     const page = new URL("/link", options.service);
     if (body["verification_uri"] !== page.href) throw new SignInError("unsupported", "The account service named another sign-in page");
@@ -209,12 +209,12 @@ export async function startDeviceSignIn(options: DeviceSignInOptions, generation
 export async function startLinkPageSignIn(options: DeviceSignInOptions, fallback: DeviceProvider): Promise<DeviceSignIn> {
   const generation = await AccountService.signInGeneration(options.store);
   try {
-    return await startDeviceSignIn({ ...options, provider: "ovis" }, generation);
+    return await startDeviceSignIn({ ...options, provider: "pastir" }, generation);
   } catch (error) {
     const unusable = error instanceof TypeError
       || (error instanceof AccountServiceError && (error.status === 429 || error.status === 404 || error.status >= 500));
     if (!unusable) throw error;
-    console.warn("Ovis: the link page could not start a sign-in; using the provider's device page", error instanceof AccountServiceError ? error.status : error.name);
+    console.warn("Pastir: the link page could not start a sign-in; using the provider's device page", error instanceof AccountServiceError ? error.status : error.name);
     return await startDeviceSignIn({ ...options, provider: fallback }, generation);
   }
 }

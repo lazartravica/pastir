@@ -16,7 +16,7 @@ export function resolveLanguage(setting: LanguageSetting, languages: readonly st
 }
 
 /** The build names each dictionary chunk here (scripts/theme-bootstrap-build.ts): `{"ko": "/assets/i18n.ko-….js", …}`. */
-export const DICTIONARY_META = "ovis-dictionaries";
+export const DICTIONARY_META = "pastir-dictionaries";
 
 /**
  * Starts fetching the dictionary of the language the page will show, as a module preload the app's later import

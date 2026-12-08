@@ -12,7 +12,7 @@ import { CompletionTracker } from "./completion.ts";
 import type { PushService } from "./push.ts";
 import type { HerdrProfileState } from "./herdr-profile-state.ts";
 
-// Nothing is installed, stopped or started on any PC, and no user's herdr or Ovis is touched.
+// Nothing is installed, stopped or started on any PC, and no user's herdr or Pastir is touched.
 const MACHINE_ID = "00000000-0000-4000-8000-000000000001";
 const SOCKET = "/home/fixture/.config/herdr/herdr.sock";
 const OFFERED = "f".repeat(40);
@@ -42,7 +42,7 @@ const cleanups: (() => void)[] = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
 
 function pc(remote: Remote, options: { registered?: boolean; autoUpdate?: boolean; now?: () => number; ownUpdate?: { pollMs?: number; startMs?: number; checkMs?: number }; previewProfile?: boolean } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-own-update-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-own-update-"));
   let descriptor = { pid: 4242, port: REGISTERED_PORT, token: OLD_TOKEN, socket_path: SOCKET, managed_remote: remote.managed ?? false, bridge_protocol: BRIDGE_PROTOCOL, bundle_version: remote.bundle ?? "35" };
   let heldBridge: { reached: ReturnType<typeof Promise.withResolvers<void>>; gate: ReturnType<typeof Promise.withResolvers<void>> } | null = null;
   const requests: string[] = [];
@@ -138,7 +138,7 @@ function pc(remote: Remote, options: { registered?: boolean; autoUpdate?: boolea
     relays.push(relay);
     return { listening: () => relay.port !== undefined, close: async () => { relay.stop(true); } };
   };
-  const ovis = {
+  const pastir = {
     stop(how: "removed" | "stale") { away = how; for (const socket of sockets) socket.close(); },
     start(patch: Partial<typeof descriptor> = {}) { away = null; descriptor = { ...descriptor, pid: 4545, token: NEW_TOKEN, ...patch }; },
   };
@@ -209,21 +209,21 @@ function pc(remote: Remote, options: { registered?: boolean; autoUpdate?: boolea
     return manager.job(job.id)!;
   };
   const now = () => manager.list().find((machine) => machine.id === MACHINE_ID)!;
-  return { manager, requests, installs, operations, probes, destinations, saved, stored, unsavable, reopen, settled, now, listedAfterRestart: listedAfterRestart.promise, until, ovis, bridge, session, health, shown };
+  return { manager, requests, installs, operations, probes, destinations, saved, stored, unsavable, reopen, settled, now, listedAfterRestart: listedAfterRestart.promise, until, pastir, bridge, session, health, shown };
 }
 
-describe("a PC whose own Ovis is away (#2047)", () => {
+describe("a PC whose own Pastir is away (#2047)", () => {
   for (const how of ["removed", "stale"] as const) for (const runtime of [null, "bundle-ready"] as const) {
     it(`waits for it, starting nothing in its place, and reconnects once it is back (descriptor ${how}${runtime ? ", this app's runtime on the PC" : ""})`, async () => {
       let clock = 0;
-      const { manager, ovis, operations, installs, until, shown } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime }, { now: () => clock });
+      const { manager, pastir, operations, installs, until, shown } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime }, { now: () => clock });
       await until((machine) => machine.state === "connected");
-      ovis.stop(how);
+      pastir.stop(how);
       await until((machine) => machine.state === "reconnecting" && machine.error === "SSH bridge connection interrupted");
       clock += 10_000; manager.retryNow(MACHINE_ID);
-      const waiting = await until((machine) => machine.state === "reconnecting" && /own Ovis is not running/.test(machine.error ?? ""));
+      const waiting = await until((machine) => machine.state === "reconnecting" && /own Pastir is not running/.test(machine.error ?? ""));
       expect(waiting.action_required ?? null).toBeNull();
-      ovis.start();
+      pastir.start();
       clock += 10_000; manager.retryNow(MACHINE_ID);
       await until((machine) => machine.state === "connected");
       expect(manager.endpoint(MACHINE_ID)?.token).toBe(NEW_TOKEN);
@@ -234,13 +234,13 @@ describe("a PC whose own Ovis is away (#2047)", () => {
   }
 
   // A setup at another SSH address is the user's to review there: the PC moves only once it connects there, and one
-  // cancelled or failed leaves it at its own address, where it waits for its own Ovis (#2075)
+  // cancelled or failed leaves it at its own address, where it waits for its own Pastir (#2075)
   for (const runtime of ["bundle-ready", null] as const) {
     it(`${runtime ? "a ready runtime" : "nothing of this app's"} at another address, cancelled at approval, starts nothing and leaves the PC at its own`, async () => {
       let clock = 0;
-      const { manager, ovis, operations, destinations, saved, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime }, { now: () => clock });
+      const { manager, pastir, operations, destinations, saved, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime }, { now: () => clock });
       await until((machine) => machine.state === "connected");
-      ovis.stop("removed");
+      pastir.stop("removed");
       await until((machine) => machine.state === "reconnecting");
       const job = manager.setup({ machine_id: MACHINE_ID, destination: "other@second.invalid", update_remote: true });
       await until(() => manager.job(job.id)?.phase === "approval");
@@ -250,18 +250,18 @@ describe("a PC whose own Ovis is away (#2047)", () => {
       clock += 10_000; manager.retryNow(MACHINE_ID);
       const waiting = await until((machine) => !!machine.error && !machine.updating);
       expect(operations).toEqual([]);
-      expect(waiting).toMatchObject({ state: "reconnecting", target: { destination: "fixture@pc.invalid" }, error: expect.stringContaining("own Ovis is not running") });
+      expect(waiting).toMatchObject({ state: "reconnecting", target: { destination: "fixture@pc.invalid" }, error: expect.stringContaining("own Pastir is not running") });
       expect(new Set(destinations)).toEqual(new Set(["fixture@pc.invalid"]));
       manager.patch(MACHINE_ID, { name: "Home server" });
       expect(saved()).toEqual({ destination: "fixture@pc.invalid" });
     });
   }
 
-  it("keeps knowing of its own Ovis when a setup at another address, which ran this app's bridge, is cancelled", async () => {
+  it("keeps knowing of its own Pastir when a setup at another address, which ran this app's bridge, is cancelled", async () => {
     let clock = 0;
-    const { manager, ovis, operations, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime: "bundle-ready", elsewhere: "stale-bridge" }, { now: () => clock });
+    const { manager, pastir, operations, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime: "bundle-ready", elsewhere: "stale-bridge" }, { now: () => clock });
     await until((machine) => machine.state === "connected");
-    ovis.stop("removed");
+    pastir.stop("removed");
     await until((machine) => machine.state === "reconnecting");
     const job = manager.setup({ machine_id: MACHINE_ID, destination: "other@second.invalid", update_remote: true });
     await until(() => manager.job(job.id)?.phase === "approval");
@@ -270,14 +270,14 @@ describe("a PC whose own Ovis is away (#2047)", () => {
     clock += 10_000; manager.retryNow(MACHINE_ID);
     const waiting = await until((machine) => !!machine.error && !machine.updating);
     expect(operations).toEqual([]);
-    expect(waiting).toMatchObject({ state: "reconnecting", error: expect.stringContaining("own Ovis is not running") });
+    expect(waiting).toMatchObject({ state: "reconnecting", error: expect.stringContaining("own Pastir is not running") });
   });
 
   it("leaves the PC at its own address when a setup at another one fails after its approval, and tries only its own again", async () => {
     let clock = 0;
-    const { manager, ovis, operations, destinations, saved, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime: "bundle-ready" }, { now: () => clock });
+    const { manager, pastir, operations, destinations, saved, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime: "bundle-ready" }, { now: () => clock });
     await until((machine) => machine.state === "connected");
-    ovis.stop("removed");
+    pastir.stop("removed");
     await until((machine) => machine.state === "reconnecting");
     const job = manager.setup({ machine_id: MACHINE_ID, destination: "other@second.invalid", update_remote: true });
     await until(() => manager.job(job.id)?.phase === "approval");
@@ -285,15 +285,15 @@ describe("a PC whose own Ovis is away (#2047)", () => {
     const left = await until((machine) => !machine.updating && machine.state !== "connecting");
     expect(manager.job(job.id)).toMatchObject({ phase: "failed", error: expect.stringContaining("Unexpected remote command") });
     // what was approved there, and only that: the runtime's install, then the start that failed
-    expect(operations).toEqual(["install-bundle", expect.stringContaining('ovis-server" remote')]);
+    expect(operations).toEqual(["install-bundle", expect.stringContaining('pastir-server" remote')]);
     const approved = [...operations];
     expect(left).toMatchObject({ state: "reconnecting", target: { destination: "fixture@pc.invalid" } });
     expect(left.action_required ?? null).toBeNull();
     destinations.length = 0;
     clock += 10_000; manager.retryNow(MACHINE_ID);
-    await until((machine) => machine.state === "reconnecting" && /own Ovis is not running/.test(machine.error ?? ""));
+    await until((machine) => machine.state === "reconnecting" && /own Pastir is not running/.test(machine.error ?? ""));
     manager.updateBridge(MACHINE_ID);
-    await until((machine) => !machine.updating && /own Ovis is not running/.test(machine.error ?? ""));
+    await until((machine) => !machine.updating && /own Pastir is not running/.test(machine.error ?? ""));
     expect(new Set(destinations)).toEqual(new Set(["fixture@pc.invalid"]));
     expect(operations).toEqual(approved);
     manager.patch(MACHINE_ID, { name: "Home server" });
@@ -321,21 +321,21 @@ describe("a PC whose own Ovis is away (#2047)", () => {
     const offered = await until((machine) => machine.action_required === "update_bridge");
     manager.patch(MACHINE_ID, { enabled: false });
     const job = await settled(manager.setup({ machine_id: MACHINE_ID, destination: "other@second.invalid" }));
-    expect(job).toMatchObject({ phase: "failed", action_required: "update_bridge", remote_ovis: { address: `second.invalid:${REGISTERED_PORT}` } });
-    expect(now()).toMatchObject({ enabled: false, state: "disconnected", target: { destination: "fixture@pc.invalid" }, action_required: "update_bridge", error: offered.error, remote_ovis: offered.remote_ovis! });
+    expect(job).toMatchObject({ phase: "failed", action_required: "update_bridge", remote_pastir: { address: `second.invalid:${REGISTERED_PORT}` } });
+    expect(now()).toMatchObject({ enabled: false, state: "disconnected", target: { destination: "fixture@pc.invalid" }, action_required: "update_bridge", error: offered.error, remote_pastir: offered.remote_pastir! });
   });
 
   it("keeps its own offer while a setup at another address waits for approval there, and when it is disabled meanwhile", async () => {
     const { manager, settled, now, until } = pc({ status: managedOffer() }, { autoUpdate: false });
     const offered = await until((machine) => machine.action_required === "update_bridge");
-    expect(offered.remote_ovis).toMatchObject({ address: `pc.invalid:${REGISTERED_PORT}` });
+    expect(offered.remote_pastir).toMatchObject({ address: `pc.invalid:${REGISTERED_PORT}` });
     const job = manager.setup({ machine_id: MACHINE_ID, destination: "other@second.invalid", update_remote: true });
     await until(() => manager.job(job.id)?.phase === "approval");
-    expect(manager.job(job.id)?.remote_ovis).toMatchObject({ address: `second.invalid:${REGISTERED_PORT}` });
-    expect(now().remote_ovis).toEqual(offered.remote_ovis!);
+    expect(manager.job(job.id)?.remote_pastir).toMatchObject({ address: `second.invalid:${REGISTERED_PORT}` });
+    expect(now().remote_pastir).toEqual(offered.remote_pastir!);
     manager.patch(MACHINE_ID, { enabled: false });
     expect((await settled(job)).phase).toBe("cancelled");
-    expect(now()).toMatchObject({ enabled: false, target: { destination: "fixture@pc.invalid" }, action_required: "update_bridge", remote_ovis: offered.remote_ovis! });
+    expect(now()).toMatchObject({ enabled: false, target: { destination: "fixture@pc.invalid" }, action_required: "update_bridge", remote_pastir: offered.remote_pastir! });
   });
 
   for (const fault of ["a roster it cannot read", "a move it cannot save", "a save of the herdr profiles' state that fails"] as const) {
@@ -369,22 +369,22 @@ describe("a PC whose own Ovis is away (#2047)", () => {
     });
   }
 
-  it("moves to another address once a setup connects there, with that address's herdr, roster and own Ovis", async () => {
+  it("moves to another address once a setup connects there, with that address's herdr, roster and own Pastir", async () => {
     let clock = 0;
-    const { manager, ovis, operations, destinations, stored, settled, now, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime: "bundle-ready" }, { now: () => clock });
+    const { manager, pastir, operations, destinations, stored, settled, now, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, runtime: "bundle-ready" }, { now: () => clock });
     await until((machine) => machine.state === "connected");
-    ovis.stop("removed");
+    pastir.stop("removed");
     await until((machine) => machine.state === "reconnecting" && machine.error === "SSH bridge connection interrupted");
-    ovis.start();
+    pastir.start();
     expect((await settled(manager.setup({ machine_id: MACHINE_ID, destination: "other@second.invalid" }))).phase).toBe("connected");
     const moved = { target: { destination: "other@second.invalid" }, snapshot: { fixture_at: "other@second.invalid" } };
     expect(now()).toMatchObject({ ...moved, state: "connected", herdr: { version: "0.9.4" }, error: null });
     expect(stored()).toMatchObject(moved);
-    ovis.stop("removed");
+    pastir.stop("removed");
     await until((machine) => machine.state === "reconnecting");
     destinations.length = 0;
     clock += 10_000; manager.retryNow(MACHINE_ID);
-    await until((machine) => machine.state === "reconnecting" && /own Ovis is not running/.test(machine.error ?? ""));
+    await until((machine) => machine.state === "reconnecting" && /own Pastir is not running/.test(machine.error ?? ""));
     expect(new Set(destinations)).toEqual(new Set(["other@second.invalid"]));
     expect(operations).toEqual([]);
   });
@@ -436,53 +436,53 @@ describe("a PC whose own Ovis is away (#2047)", () => {
     expect(manager.finishEnded(MACHINE_ID, "B")).toBe(true);
   });
 
-  it("is not unlearnt by an update cancelled before it answered: once that Ovis is away, the PC waits for it", async () => {
+  it("is not unlearnt by an update cancelled before it answered: once that Pastir is away, the PC waits for it", async () => {
     let clock = 0;
-    const { manager, ovis, bridge, operations, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, managed: true, runtime: "bundle-ready" }, { now: () => clock });
+    const { manager, pastir, bridge, operations, until } = pc({ status: managedOffer(), bundle: REMOTE_BUNDLE_VERSION, managed: true, runtime: "bundle-ready" }, { now: () => clock });
     await until((machine) => machine.state === "connected");
     const held = bridge.hold();
     const job = manager.updateBridge(MACHINE_ID);
     await held.reached;
     manager.action(job.id, { action: "cancel" });
-    ovis.start({ managed_remote: false });
+    pastir.start({ managed_remote: false });
     manager.patch(MACHINE_ID, { enabled: false });
     manager.patch(MACHINE_ID, { enabled: true });
     await until((machine) => machine.state === "connected");
     held.release();
     await until((machine) => machine.state === "connected" && !machine.updating);
-    ovis.stop("removed");
+    pastir.stop("removed");
     await until((machine) => machine.state === "reconnecting");
     clock += 10_000; manager.retryNow(MACHINE_ID);
-    await until((machine) => machine.state === "reconnecting" && /own Ovis is not running/.test(machine.error ?? ""));
+    await until((machine) => machine.state === "reconnecting" && /own Pastir is not running/.test(machine.error ?? ""));
     expect(operations).toEqual([]);
   });
 
   it("installs and starts nothing in its place when its update is tapped while it is away", async () => {
-    const { manager, ovis, operations, installs, until } = pc({ status: managedOffer() }, { autoUpdate: false });
+    const { manager, pastir, operations, installs, until } = pc({ status: managedOffer() }, { autoUpdate: false });
     await until((machine) => machine.action_required === "update_bridge");
-    ovis.stop("removed");
+    pastir.stop("removed");
     const response = await handleMachineRequest(new Request(`http://localhost:7317/api/machines/${MACHINE_ID}/update-bridge`, {
       method: "POST", headers: { origin: "http://localhost:7317", "x-herdr-machine": "1", "x-herdr-update": "1" } }), manager, undefined, undefined, false, undefined, undefined, undefined, undefined, true);
     expect(response.status).toBeLessThan(300);
-    const waiting = await until((machine) => machine.state === "reconnecting" && !machine.updating && /own Ovis is not running/.test(machine.error ?? ""));
+    const waiting = await until((machine) => machine.state === "reconnecting" && !machine.updating && /own Pastir is not running/.test(machine.error ?? ""));
     expect(waiting.action_required ?? null).toBeNull();
     expect(operations).toEqual([]);
     expect(installs).toEqual([]);
   });
 });
 
-describe("a preview app, whose own Ovis lives in a home of its own", () => {
-  it("neither connects to nor updates the released Ovis it finds on a PC over SSH", async () => {
+describe("a preview app, whose own Pastir lives in a home of its own", () => {
+  it("neither connects to nor updates the released Pastir it finds on a PC over SSH", async () => {
     const { installs, operations, requests, until } = pc({ status: managedOffer(), access: { port: OWN_PORT, tailscale: { serving_url: null } } }, { previewProfile: true });
     const refused = await until((machine) => machine.action_required === "setup");
     expect(refused.state).not.toBe("connected");
-    expect(refused.remote_ovis ?? null).toBeNull();
+    expect(refused.remote_pastir ?? null).toBeNull();
     expect(installs).toEqual([]);
     expect(operations).toEqual([]);
     expect(requests).toEqual([]);
   });
 
-  it("adds no PC to its account over SSH, and installs or starts no Ovis on one", () => {
+  it("adds no PC to its account over SSH, and installs or starts no Pastir on one", () => {
     const { manager, operations } = pc({ status: managedOffer() }, { registered: false, previewProfile: true });
     expect(() => manager.setup({ destination: "fixture@pc.invalid", account_add: true })).toThrow("preview");
     expect(() => manager.install({ destination: "fixture@pc.invalid" })).toThrow("preview");
@@ -490,13 +490,13 @@ describe("a preview app, whose own Ovis lives in a home of its own", () => {
   });
 });
 
-describe("a PC whose own Ovis is older than this app", () => {
+describe("a PC whose own Pastir is older than this app", () => {
   it("updates itself through its own updater on reconnect, with automatic updates on, then connects", async () => {
     const { manager, installs, operations, until } = pc({ status: managedOffer(), access: { port: OWN_PORT, tailscale: { serving_url: null } } });
     const connected = await until((machine) => machine.state === "connected");
     expect(installs).toEqual([{ expected_revision: OFFERED }]);
     expect(operations).toEqual([]);
-    expect(connected.remote_ovis ?? null).toBeNull();
+    expect(connected.remote_pastir ?? null).toBeNull();
     expect(connected.action_required ?? null).toBeNull();
     expect(manager.endpoint(MACHINE_ID)?.token).toBe(NEW_TOKEN);
   });
@@ -504,8 +504,8 @@ describe("a PC whose own Ovis is older than this app", () => {
   it("offers the update on the PC's card and waits when automatic updates are off", async () => {
     const { manager, installs, until } = pc({ status: managedOffer(), access: { port: OWN_PORT, tailscale: { serving_url: null } } }, { autoUpdate: false });
     const waiting = await until((machine) => machine.action_required === "update_bridge");
-    expect(waiting.remote_ovis).toEqual({ version: "0.4.16", latest_version: "0.4.18", updatable: true, reason: null, address: `pc.invalid:${OWN_PORT}`, url: null });
-    expect(waiting.error).toContain("own Ovis v0.4.16");
+    expect(waiting.remote_pastir).toEqual({ version: "0.4.16", latest_version: "0.4.18", updatable: true, reason: null, address: `pc.invalid:${OWN_PORT}`, url: null });
+    expect(waiting.error).toContain("own Pastir v0.4.16");
     expect(installs).toEqual([]);
     const response = await handleMachineRequest(new Request(`http://localhost:7317/api/machines/${MACHINE_ID}/update-bridge`, {
       method: "POST", headers: { origin: "http://localhost:7317", "x-herdr-machine": "1", "x-herdr-update": "1" } }), manager, undefined, undefined, false, undefined, undefined, undefined, undefined, true);
@@ -517,7 +517,7 @@ describe("a PC whose own Ovis is older than this app", () => {
   it("updates it through the one route the devices list uses, and keeps why a failed update failed on its card", async () => {
     const { manager, installs, until } = pc({ status: managedOffer(), afterInstall: { statuses: [{ phase: "building", step: "dependencies" }, { phase: "error", error: "bun install failed (exit 1)" }] } }, { autoUpdate: false, ownUpdate: { pollMs: 5 } });
     const waiting = await until((machine) => machine.action_required === "update_bridge");
-    expect(waiting.ovis_update).toEqual({ how: "own", current_version: "0.4.16", latest_version: "0.4.18", updatable: true, reason: null, revision: OFFERED });
+    expect(waiting.pastir_update).toEqual({ how: "own", current_version: "0.4.16", latest_version: "0.4.18", updatable: true, reason: null, revision: OFFERED });
     const update = () => handleMachineRequest(new Request(`http://localhost:7317/api/machines/${MACHINE_ID}/update`, { method: "POST", headers: { origin: "http://localhost:7317", "x-herdr-machine": "1", "x-herdr-update": "1" } }), manager, undefined, undefined, false, undefined, undefined, undefined, undefined, true);
     const response = await update();
     expect(response.status).toBe(202);
@@ -525,7 +525,7 @@ describe("a PC whose own Ovis is older than this app", () => {
     const failed = await until((machine) => machine.state === "error" && !machine.updating);
     expect(failed.update_error).toMatch(/could not update itself: bun install failed/);
     expect(installs).toEqual([{ expected_revision: OFFERED }]);
-    expect(failed.ovis_update?.updatable).toBe(true);
+    expect(failed.pastir_update?.updatable).toBe(true);
     expect((await update()).status).toBe(202);
     expect(manager.list().find((machine) => machine.id === MACHINE_ID)?.update_error).toBeNull();
   });
@@ -534,7 +534,7 @@ describe("a PC whose own Ovis is older than this app", () => {
     const remote: Remote = { status: managedOffer(), access: { port: OWN_PORT, tailscale: { serving_url: null } } };
     const { manager, installs, until } = pc(remote, { autoUpdate: false, ownUpdate: { pollMs: 5 } });
     const waiting = await until((machine) => machine.action_required === "update_bridge");
-    expect(waiting.ovis_update?.revision).toBe(OFFERED);
+    expect(waiting.pastir_update?.revision).toBe(OFFERED);
     remote.status = managedOffer({ latest_revision: "e".repeat(40), latest_version: "0.4.19" });
     const asked = await handleMachineRequest(new Request(`http://localhost:7317/api/machines/${MACHINE_ID}/update`, { method: "POST", headers: { origin: "http://localhost:7317", "x-herdr-machine": "1", "x-herdr-update": "1", "content-type": "application/json" }, body: JSON.stringify({ revision: OFFERED }) }), manager, undefined, undefined, false, undefined, undefined, undefined, undefined, true);
     expect(asked.status).toBe(202);
@@ -543,10 +543,10 @@ describe("a PC whose own Ovis is older than this app", () => {
     expect(installs).toEqual([]);
   });
 
-  it("shows the update a connected PC's own Ovis of this app's version offers, read through its tunnel", async () => {
+  it("shows the update a connected PC's own Pastir of this app's version offers, read through its tunnel", async () => {
     const { until } = pc({ status: managedOffer({ current_version: "0.5.0", latest_version: "0.5.1" }), bundle: REMOTE_BUNDLE_VERSION });
-    const connected = await until((machine) => machine.state === "connected" && machine.ovis_update != null);
-    expect(connected.ovis_update).toEqual({ how: "own", current_version: "0.5.0", latest_version: "0.5.1", updatable: true, reason: null, revision: OFFERED });
+    const connected = await until((machine) => machine.state === "connected" && machine.pastir_update != null);
+    expect(connected.pastir_update).toEqual({ how: "own", current_version: "0.5.0", latest_version: "0.5.1", updatable: true, reason: null, revision: OFFERED });
   });
 
   it("never asks that PC to stop its update when the PC is removed here: only a cancel asked for does", async () => {
@@ -621,7 +621,7 @@ describe("a PC whose own Ovis is older than this app", () => {
     const failed = managedOffer({ phase: "error", error: "fetch failed", checked_at: null, available: false, latest_revision: null, latest_version: null });
     const { until } = pc({ status: failed }, { ownUpdate: { pollMs: 5, checkMs: 10_000 } });
     const waiting = await until((machine) => machine.action_required === "setup");
-    expect(waiting.remote_ovis?.updatable).toBe(false);
+    expect(waiting.remote_pastir?.updatable).toBe(false);
   });
 
   it("tries again on its own, not waiting for a tap, when a check for releases there outlasts its wait", async () => {
@@ -661,8 +661,8 @@ describe("a PC whose own Ovis is older than this app", () => {
     const waiting = await until((machine) => machine.action_required === "setup" && !machine.updating);
     expect(waiting.error).toContain("still differs from this app's (v36");
     const refused = { version: null, latest_version: null, updatable: false, reason: waiting.error, address: `pc.invalid:${OWN_PORT}`, url: "https://home-server.example.ts.net" };
-    expect(waiting.remote_ovis).toEqual(refused);
-    expect(manager.job(running.updating!.job_id)).toMatchObject({ phase: "failed", action_required: "setup", remote_ovis: refused });
+    expect(waiting.remote_pastir).toEqual(refused);
+    expect(manager.job(running.updating!.job_id)).toMatchObject({ phase: "failed", action_required: "setup", remote_pastir: refused });
     expect(installs).toEqual([{ expected_revision: OFFERED }]);
   });
 
@@ -671,8 +671,8 @@ describe("a PC whose own Ovis is older than this app", () => {
     const running = await until((machine) => !!machine.updating);
     const waiting = await until((machine) => machine.action_required === "setup" && !machine.updating);
     expect(waiting.error).toContain("Update this app in Settings");
-    expect(waiting.remote_ovis ?? null).toBeNull();
-    expect(manager.job(running.updating!.job_id)).toMatchObject({ phase: "failed", action_required: "setup", remote_ovis: null });
+    expect(waiting.remote_pastir ?? null).toBeNull();
+    expect(manager.job(running.updating!.job_id)).toMatchObject({ phase: "failed", action_required: "setup", remote_pastir: null });
     expect(installs).toEqual([{ expected_revision: OFFERED }]);
   });
 
@@ -682,8 +682,8 @@ describe("a PC whose own Ovis is older than this app", () => {
     const waiting = await until((machine) => machine.action_required === "setup" && !machine.updating);
     expect(waiting.error).toContain("Update it through its own Settings");
     const refused = { version: null, latest_version: null, updatable: false, reason: waiting.error, address: `pc.invalid:${OWN_PORT}`, url: "https://home-server.example.ts.net" };
-    expect(waiting.remote_ovis).toEqual(refused);
-    expect(manager.job(running.updating!.job_id)).toMatchObject({ phase: "failed", action_required: "setup", remote_ovis: refused });
+    expect(waiting.remote_pastir).toEqual(refused);
+    expect(manager.job(running.updating!.job_id)).toMatchObject({ phase: "failed", action_required: "setup", remote_pastir: refused });
   });
 
   it("takes only a process id from its new bridge's descriptor into a command on that PC", async () => {
@@ -724,7 +724,7 @@ describe("a PC whose own Ovis is older than this app", () => {
     ["not started by its updater", { status: { ...unmanagedUpdateStatus() } }, /does not update itself: Start with bun run start/, "replace"],
     ["the desktop app's server", { status: { ...unmanagedUpdateStatus(true) } }, /updates come with the app/, null],
     ["blocked there", { status: managedOffer({ blocked_reason: "The source checkout changed. Restart the app before updating." }) }, /cannot update itself now: The source checkout changed/, null],
-    ["asks for its own token", { status: null }, /OVIS_TOKEN/, null],
+    ["asks for its own token", { status: null }, /PASTIR_TOKEN/, null],
     ["too old to install a named revision", { status: managedOffer({ revision_bound_install: undefined }) }, /too old to take an update/, "restart"],
     ["too old, with no newer release a restart would install", { status: managedOffer({ revision_bound_install: undefined, available: false, latest_revision: null, checked_at: "2026-11-08T00:00:00.000Z" }) }, /too old to take an update/, null],
     ["without a newer release on offer", { status: managedOffer({ available: false, latest_revision: null, checked_at: "2026-11-08T00:00:00.000Z" }) }, /no newer release on offer than v0\.4\.16/, null],
@@ -735,20 +735,20 @@ describe("a PC whose own Ovis is older than this app", () => {
     expect(waiting.state).toBe("error");
     expect(waiting.error).toContain("independently managed web server");
     expect(waiting.error).toMatch(reason);
-    expect(waiting.remote_ovis).toMatchObject({ updatable: false, address: `pc.invalid:${OWN_PORT}`, url: "https://home-server.example.ts.net" });
-    expect(waiting.remote_ovis?.reason).toMatch(reason);
+    expect(waiting.remote_pastir).toMatchObject({ updatable: false, address: `pc.invalid:${OWN_PORT}`, url: "https://home-server.example.ts.net" });
+    expect(waiting.remote_pastir?.reason).toMatch(reason);
     const asked = await handleMachineRequest(new Request(`http://localhost:7317/api/machines/${MACHINE_ID}/update`, { method: "POST", headers: { origin: "http://localhost:7317", "x-herdr-machine": "1", "x-herdr-update": "1" } }), manager, undefined, undefined, false, undefined, undefined, undefined, undefined, true);
     if (fix) {
-      expect(waiting.ovis_update).toMatchObject({ how: "install", updatable: true, reason: null });
-      expect(waiting.ovis_update?.steps?.[0]).toContain("process 4242");
-      if (fix === "restart") expect(waiting.ovis_update?.revision).toBe(OFFERED);
+      expect(waiting.pastir_update).toMatchObject({ how: "install", updatable: true, reason: null });
+      expect(waiting.pastir_update?.steps?.[0]).toContain("process 4242");
+      if (fix === "restart") expect(waiting.pastir_update?.revision).toBe(OFFERED);
       expect(asked.status).toBe(202);
       const { job_id } = await asked.json() as { job_id: string };
       expect(manager.installJob(job_id)).toMatchObject({ machine_id: MACHINE_ID, mode: fix, target: { destination: "fixture@pc.invalid" } });
       manager.cancelInstall(job_id);
     } else {
-      expect(waiting.ovis_update).toMatchObject({ how: "own", updatable: false });
-      expect(waiting.ovis_update?.reason).toMatch(reason);
+      expect(waiting.pastir_update).toMatchObject({ how: "own", updatable: false });
+      expect(waiting.pastir_update?.reason).toMatch(reason);
       expect(asked.status).toBe(409);
       expect((await asked.json() as { error: { code: string; message: string } }).error).toMatchObject({ code: "update_unavailable", message: expect.stringMatching(reason) });
     }
@@ -756,16 +756,16 @@ describe("a PC whose own Ovis is older than this app", () => {
     expect(operations).toEqual([]);
   });
 
-  it("keeps a restart's offer and the release it names while that PC's Ovis is away, as when the restart stopped it", async () => {
+  it("keeps a restart's offer and the release it names while that PC's Pastir is away, as when the restart stopped it", async () => {
     let clock = 0;
-    const { manager, ovis, until } = pc({ status: managedOffer({ revision_bound_install: undefined }) }, { now: () => clock });
+    const { manager, pastir, until } = pc({ status: managedOffer({ revision_bound_install: undefined }) }, { now: () => clock });
     const offered = await until((machine) => machine.action_required === "setup");
-    expect(offered.ovis_update).toMatchObject({ how: "install", updatable: true, revision: OFFERED });
-    ovis.stop("removed");
+    expect(offered.pastir_update).toMatchObject({ how: "install", updatable: true, revision: OFFERED });
+    pastir.stop("removed");
     const internals = manager as unknown as { machines: Map<string, unknown>; reconnect(runtime: unknown): Promise<void> };
     clock += 10_000; void internals.reconnect(internals.machines.get(MACHINE_ID));
-    const away = await until((machine) => /own Ovis is not running/.test(machine.error ?? ""));
-    expect(away.ovis_update).toMatchObject({ how: "install", updatable: true, revision: OFFERED });
+    const away = await until((machine) => /own Pastir is not running/.test(machine.error ?? ""));
+    expect(away.pastir_update).toMatchObject({ how: "install", updatable: true, revision: OFFERED });
   });
 
   it("keeps a newer one's message, asks it nothing about its updates and links no address it did not give", async () => {
@@ -773,20 +773,20 @@ describe("a PC whose own Ovis is older than this app", () => {
     const waiting = await until((machine) => machine.action_required === "setup");
     expect(waiting.error).toContain("of a newer version");
     expect(waiting.error).toContain("Update this app in Settings");
-    expect(waiting.remote_ovis ?? null).toBeNull();
+    expect(waiting.remote_pastir ?? null).toBeNull();
     expect(requests.filter((request) => request.includes("/api/updates"))).toEqual([]);
   });
 
   it("links only an https address the PC names, and its own port over the registered one", async () => {
     const { until } = pc({ status: { ...unmanagedUpdateStatus() }, access: { port: OWN_PORT, tailscale: { serving_url: "http://plain.example" } } });
     const waiting = await until((machine) => machine.action_required === "setup");
-    expect(waiting.remote_ovis).toMatchObject({ address: `pc.invalid:${OWN_PORT}`, url: null });
+    expect(waiting.remote_pastir).toMatchObject({ address: `pc.invalid:${OWN_PORT}`, url: null });
   });
 
   it("takes where it answers from its update status when its GET /api/access wants its own token (#2191)", async () => {
     const { requests, until } = pc({ status: managedOffer({ port: OWN_PORT, serving_url: "https://home-server.example.ts.net" }), access: null }, { autoUpdate: false });
     const waiting = await until((machine) => machine.action_required === "update_bridge");
-    expect(waiting.remote_ovis).toMatchObject({ updatable: true, address: `pc.invalid:${OWN_PORT}`, url: "https://home-server.example.ts.net" });
+    expect(waiting.remote_pastir).toMatchObject({ updatable: true, address: `pc.invalid:${OWN_PORT}`, url: "https://home-server.example.ts.net" });
     // it told both with its status: the route its token keeps closed to the bridge's is not asked
     expect(requests).not.toContain("GET /api/access");
   });
@@ -795,8 +795,8 @@ describe("a PC whose own Ovis is older than this app", () => {
     const { until } = pc({ status: managedOffer({ port: OWN_PORT, serving_url: "https://home-server.example.ts.net" }), access: null,
       beforeInstall: [{ phase: "checking", available: false, latest_revision: null }, null] }, { autoUpdate: false, ownUpdate: { pollMs: 5 } });
     const waiting = await until((machine) => machine.action_required === "setup");
-    expect(waiting.remote_ovis).toMatchObject({ updatable: false, address: `pc.invalid:${OWN_PORT}`, url: "https://home-server.example.ts.net" });
-    expect(waiting.remote_ovis?.reason).toMatch(/did not tell its update status \(503\)/);
+    expect(waiting.remote_pastir).toMatchObject({ updatable: false, address: `pc.invalid:${OWN_PORT}`, url: "https://home-server.example.ts.net" });
+    expect(waiting.remote_pastir?.reason).toMatch(/did not tell its update status \(503\)/);
   });
 
   it("tells a first connect the same, on the job the dialog reads", async () => {
@@ -804,16 +804,16 @@ describe("a PC whose own Ovis is older than this app", () => {
     const job = manager.setup({ destination: "fixture@pc.invalid" });
     await (manager as unknown as { jobs: Map<string, { finished: Promise<void> }> }).jobs.get(job.id)?.finished;
     const failed = manager.job(job.id) as SetupJob;
-    expect(failed).toMatchObject({ phase: "failed", action_required: "update_bridge", remote_ovis: { updatable: true, latest_version: "0.4.18", address: `pc.invalid:${REGISTERED_PORT}` } });
+    expect(failed).toMatchObject({ phase: "failed", action_required: "update_bridge", remote_pastir: { updatable: true, latest_version: "0.4.18", address: `pc.invalid:${REGISTERED_PORT}` } });
     expect(installs).toEqual([]);
   });
 
-  it("gives the dialog the older Ovis's failure as a code with its versions, which the app words in its own language", async () => {
+  it("gives the dialog the older Pastir's failure as a code with its versions, which the app words in its own language", async () => {
     const { manager } = pc({ status: managedOffer() }, { registered: false });
     const job = manager.setup({ destination: "fixture@pc.invalid" });
     await (manager as unknown as { jobs: Map<string, { finished: Promise<void> }> }).jobs.get(job.id)?.finished;
     const failed = manager.job(job.id) as SetupJob;
-    expect(failed.error_code).toEqual({ code: "own_ovis_older", version: "0.4.16", target: "0.4.18" });
-    expect(failed.error).toStartWith("This PC runs its own Ovis v0.4.16");
+    expect(failed.error_code).toEqual({ code: "own_pastir_older", version: "0.4.16", target: "0.4.18" });
+    expect(failed.error).toStartWith("This PC runs its own Pastir v0.4.16");
   });
 });

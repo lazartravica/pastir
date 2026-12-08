@@ -12,7 +12,7 @@ func within(_ text: String, _ scope: String) -> Bool {
     path(of: text).map { ScopePath.within($0, scope: scope) } ?? false
 }
 
-let scopeURL = "https://app.ovis.sh/s/0123456789abcdef0123456789abcdef/"
+let scopeURL = "https://app.pastir.invalid/s/0123456789abcdef0123456789abcdef/"
 let scope = "/s/0123456789abcdef0123456789abcdef/"
 let other = "fedcba9876543210fedcba9876543210/"
 
@@ -22,11 +22,11 @@ for escape in [
 ] {
     check(!within(scopeURL + escape, scope), "refuses \(escape)")
 }
-check(!within("https://app.ovis.sh/s/0123456789abcdef0123456789abcdef0/", scope), "refuses an id that starts with the scope's")
+check(!within("https://app.pastir.invalid/s/0123456789abcdef0123456789abcdef0/", scope), "refuses an id that starts with the scope's")
 check(!ScopePath.within(scope, scope: "/s/0123456789abcdef0123456789abcdef"), "refuses a scope without its slash")
 check(!ScopePath.within(scope, scope: scope + "../" + other), "refuses a scope that escapes itself")
 check(within(scopeURL, scope), "takes the scope")
-check(within("https://app.ovis.sh/s/0123456789abcdef0123456789abcdef", scope), "takes the scope without its slash")
+check(within("https://app.pastir.invalid/s/0123456789abcdef0123456789abcdef", scope), "takes the scope without its slash")
 check(within(scopeURL + "~render?x=1#offer=eyJ2IjoxfQ", scope), "takes a deeper page with query and offer")
 check(within(scopeURL + "deep/er/page.v2..html", scope), "takes dots inside a name")
 check(within(scopeURL + "caf%C3%A9/", scope), "takes an encoded letter")

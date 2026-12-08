@@ -5,7 +5,7 @@ import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { coreFolder, IsolatedCore, type StopReport, stoppedCleanly } from "../scripts/test-hc.ts";
 import { HcConnection } from "../server/herdr-core/connection.ts";
-import { OVIS_LAYOUT_DOC } from "../server/herdr-core/layout-doc.ts";
+import { PASTIR_LAYOUT_DOC } from "../server/herdr-core/layout-doc.ts";
 import { SPACE_LABEL, TAB_LABEL, WORKSPACE_NAME_LABEL } from "../server/herdr-core/snapshot.ts";
 import { connectCoreSocket } from "../server/herdr-core/socket-transport.ts";
 import { SCREEN_FOLDER, SCREEN_SERVER } from "./start.ts";
@@ -16,9 +16,9 @@ import { gridText, runSupervised, stopAllPtyRuns, type SupervisedRun } from "./t
  * screen comes up and shows a shell's output, a typed command runs once, the detach key quits with one line and the
  * terminal cooked again, and the core and its terminal still run; started again it shows the same pane. Inside a pane
  * of its own core it refuses; inside another core's pane it runs. Signals at each stage give the terminal back. Runs
- * only where OVIS_TEST_HC_BIN names an hc.
+ * only where PASTIR_TEST_HC_BIN names an hc.
  */
-const bin = process.env["OVIS_TEST_HC_BIN"];
+const bin = process.env["PASTIR_TEST_HC_BIN"];
 const ENTRY = join(import.meta.dir, "main.ts");
 /** how long one step of the real screen and core may take on a pinned, loaded machine */
 const WAIT_MS = 30_000;
@@ -152,7 +152,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
   /** The entry on a pty of its own, in the core's environment, answering the probe as a terminal does. */
   function screen(isolated: IsolatedCore, root: string, options: { socket?: string; answerDa1?: boolean; folder?: string; server?: string } = {}): SupervisedRun {
     const env = {
-      ...isolated.env, TERM: "xterm-256color", COLORTERM: "truecolor", OVIS_TUI_STATE_DIR: join(root, "tui-state"), TMPDIR: root,
+      ...isolated.env, TERM: "xterm-256color", COLORTERM: "truecolor", PASTIR_TUI_STATE_DIR: join(root, "tui-state"), TMPDIR: root,
       ...(options.socket ? { HC_SOCKET: options.socket } : {}),
       ...(options.folder ? { [SCREEN_FOLDER]: options.folder } : {}),
       ...(options.server ? { [SCREEN_SERVER]: options.server } : {}),
@@ -267,7 +267,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
     expect(folders).toContain(terminals[0]!.cwd);
     expect(terminals[0]!.labels?.[WORKSPACE_NAME_LABEL]).toBeUndefined();
     // the claim that decided it is out of the layout document again
-    expect(Object.keys(((await hc.call("doc.get", { name: OVIS_LAYOUT_DOC })).value ?? {}) as object)).not.toContain("first_workspace");
+    expect(Object.keys(((await hc.call("doc.get", { name: PASTIR_LAYOUT_DOC })).value ?? {}) as object)).not.toContain("first_workspace");
     for (const run of both) {
       run.type(DETACH);
       expect((await run.ended).code).toBe(0);
@@ -284,10 +284,10 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
       return readFileSync(report(`${name}.err`), "utf8");
     };
     const inside = await inPane("inside", "");
-    expect(inside).toMatch(/^ovis tui: inside_own_core: .*\nexit=1\n$/);
+    expect(inside).toMatch(/^pastir tui: inside_own_core: .*\nexit=1\n$/);
     expect(readFileSync(report("inside.env"), "utf8").split("\n")).toContain("HC_TERMINAL_ID");
     const elsewhere = await inPane("elsewhere", `HC_SOCKET=${other.core.socket}`);
-    expect(elsewhere).toMatch(/^ovis tui: not_a_terminal: .*\nexit=1\n$/);
+    expect(elsewhere).toMatch(/^pastir tui: not_a_terminal: .*\nexit=1\n$/);
   }, TEST_MS);
 
   it("gives the terminal back on SIGTERM, SIGINT and SIGHUP at every stage, and the terminal keeps running", async () => {
@@ -355,7 +355,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
 
   it("the pointer chooses in a right-click menu from the host's own motion reports (any-motion mode 1003), and the modes are restored on exit", async () => {
     const { core: isolated, hc, root } = await core();
-    await hc.call("terminal.run", { argv: ["sh", "-c", "echo HOVER-MARK; exec sh"], labels: { ...labels, "ovis.pane": "hover" }, cwd: root });
+    await hc.call("terminal.run", { argv: ["sh", "-c", "echo HOVER-MARK; exec sh"], labels: { ...labels, "pastir.pane": "hover" }, cwd: root });
     const run = screen(isolated, root);
     await run.until(/HOVER-MARK[\s\S]*\x1b\[\?25h/, "the live pane");
     // the screen asked the host for motion with no button held, as herdr does
@@ -382,7 +382,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
 
   it("a stop from outside gives the terminal back (no mouse reports while stopped) and a continue enters again and repaints", async () => {
     const { core: isolated, hc, root } = await core();
-    await hc.call("terminal.run", { argv: ["sh", "-c", "echo STOP-MARK; exec sh"], labels: { ...labels, "ovis.pane": "stop" }, cwd: root });
+    await hc.call("terminal.run", { argv: ["sh", "-c", "echo STOP-MARK; exec sh"], labels: { ...labels, "pastir.pane": "stop" }, cwd: root });
     const run = screen(isolated, root);
     await run.until(/STOP-MARK[\s\S]*\x1b\[\?25h/, "the live pane");
     // more output after `from` until it holds `needle`
@@ -400,7 +400,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
     expect((await run.ended).code).toBe(0);
   }, TEST_MS);
 
-  it("New worktree and Delete worktree checkout... through a scratch Ovis server: the screen's entries make and remove the checkout, grouped as the web's", async () => {
+  it("New worktree and Delete worktree checkout... through a scratch Pastir server: the screen's entries make and remove the checkout, grouped as the web's", async () => {
     const { core: isolated, hc, root } = await core();
     const repo = join(root, "repo");
     mkdirSync(repo);
@@ -415,10 +415,10 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
     await git("add", "a");
     await git("commit", "-q", "-m", "a");
     await hc.call("terminal.run", { argv: ["sh", "-c", "echo REPO-MARK; exec sh"], labels: { [SPACE_LABEL]: "w-repo", [TAB_LABEL]: "t-repo" }, cwd: repo });
-    // Ovis binds its own ephemeral port atomically and prints the bound origin when ready.
+    // Pastir binds its own ephemeral port atomically and prints the bound origin when ready.
     const server = Bun.spawn([process.execPath, "server/index.ts"], {
       cwd: join(import.meta.dir, ".."),
-      env: { ...isolated.env, PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: root, HOST: "127.0.0.1", PORT: "0", OVIS_STATE_DIR: join(root, "ovis-state"), OVIS_RUNTIME: "herdr-core", OVIS_HC_BIN: bin!, TMPDIR: root, HERDR_TEST_MODE: "unit" },
+      env: { ...isolated.env, PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: root, HOST: "127.0.0.1", PORT: "0", PASTIR_STATE_DIR: join(root, "pastir-state"), PASTIR_RUNTIME: "herdr-core", PASTIR_HC_BIN: bin!, TMPDIR: root, HERDR_TEST_MODE: "unit" },
       stdin: "ignore", stdout: "pipe", stderr: "inherit",
     });
     const output = server.stdout.getReader();
@@ -429,10 +429,10 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
       let startup = "";
       for (let part = await output.read(); !part.done; part = await output.read()) {
         startup += decoder.decode(part.value, { stream: true });
-        origin = /^Ovis listening on (http:\/\/127\.0\.0\.1:[1-9]\d*)\r?$/m.exec(startup)?.[1];
+        origin = /^Pastir listening on (http:\/\/127\.0\.0\.1:[1-9]\d*)\r?$/m.exec(startup)?.[1];
         if (origin !== undefined) break;
       }
-      if (origin === undefined) throw new Error(`scratch Ovis did not report a listening port:\n${startup}`);
+      if (origin === undefined) throw new Error(`scratch Pastir did not report a listening port:\n${startup}`);
       drain = (async () => { while (!(await output.read()).done) { /* discard subsequent logs */ } })();
       const run = screen(isolated, root, { server: origin });
       await run.until(/REPO-MARK[\s\S]*\x1b\[\?25h/, "the repository's pane");
@@ -495,7 +495,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
     mkdirSync(join(root, "bin"));
     // a shell every runner image has, under the agent's name; it stays in front until its read ends
     symlinkSync("/bin/sh", join(root, "bin", "claude"));
-    await hc.call("terminal.run", { argv: ["sh", "-c", "echo FRONT-MARK; exec sh"], labels: { ...labels, "ovis.pane": "front-pane" }, cwd: root });
+    await hc.call("terminal.run", { argv: ["sh", "-c", "echo FRONT-MARK; exec sh"], labels: { ...labels, "pastir.pane": "front-pane" }, cwd: root });
     const run = screen(isolated, root);
     await run.until(/FRONT-MARK[\s\S]*\x1b\[\?25h/, "the live pane");
     // herdr's two rows an agent in the sidebar: its workspace, then the agent three columns in
@@ -514,8 +514,8 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
 
   it("closes a pane whose program exited at once, as herdr does: the pane beside it takes the room", async () => {
     const { core: isolated, hc, root } = await core();
-    await hc.call("terminal.run", { argv: ["sh", "-c", "echo STAY-MARK; exec sh"], labels: { ...labels, "ovis.pane": "stays" }, cwd: root });
-    const { address } = await hc.call("terminal.run", { argv: ["sh", "-c", "echo END-MARK; read line; exit 3"], labels: { ...labels, "ovis.pane": "ends" }, cwd: root });
+    await hc.call("terminal.run", { argv: ["sh", "-c", "echo STAY-MARK; exec sh"], labels: { ...labels, "pastir.pane": "stays" }, cwd: root });
+    const { address } = await hc.call("terminal.run", { argv: ["sh", "-c", "echo END-MARK; read line; exit 3"], labels: { ...labels, "pastir.pane": "ends" }, cwd: root });
     const run = screen(isolated, root);
     await run.until(/(?=[\s\S]*STAY-MARK)(?=[\s\S]*END-MARK)[\s\S]*\x1b\[\?25h/, "both panes live");
     const grid = await gridText(run.output(), 100, 30);
@@ -536,7 +536,7 @@ describe.skipIf(!bin || process.platform === "win32")("the screen's entry agains
     const { core: isolated, hc, root } = await core();
     await hc.call("terminal.run", {
       argv: ["sh", "-c", "echo CHROME-LIVE-MARK; exec sh"],
-      labels: { ...labels, "ovis.workspace": "live-ws", "ovis.tab": "live-tab", "ovis.pane": "live-pane" },
+      labels: { ...labels, "pastir.workspace": "live-ws", "pastir.tab": "live-tab", "pastir.pane": "live-pane" },
       cwd: root,
     });
     const run = screen(isolated, root);

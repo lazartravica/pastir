@@ -1,9 +1,9 @@
-name = "ovis-relay"
+name = "pastir-relay"
 main = "worker.ts"
 compatibility_date = "2026-10-01"
-# PCs and apps dial relay.ovis.sh (the ovis.sh zone must be on the deploying account): no second address.
+# PCs and apps dial relay.pastir.invalid (the pastir.invalid zone must be on the deploying account): no second address.
 workers_dev = false
-routes = [{ pattern = "relay.ovis.sh", custom_domain = true }]
+routes = [{ pattern = "relay.pastir.invalid", custom_domain = true }]
 
 # Workers Logs would keep each request, the connecting address with it: off.
 [observability]
@@ -17,7 +17,7 @@ class_name = "RelayRoom"
 # frame, address or connection_id. Analytics Engine keeps each data point three months.
 [[analytics_engine_datasets]]
 binding = "USAGE"
-dataset = "ovis_relay_usage"
+dataset = "pastir_relay_usage"
 
 [[migrations]]
 tag = "v1"
@@ -68,9 +68,9 @@ namespace_id = "1704"
 # A staging copy for end-to-end checks, deployed by hand with `--env staging` (README.md, "Staging").
 # It takes its workers.dev address only: an environment inherits the routes above unless it names
 # its own. No binding is inherited, so each is named again, with limiters and a usage dataset apart
-# from production's: nothing it carries counts toward relay.ovis.sh's limits or usage.
+# from production's: nothing it carries counts toward relay.pastir.invalid's limits or usage.
 [env.staging]
-name = "ovis-relay-staging"
+name = "pastir-relay-staging"
 workers_dev = true
 routes = []
 
@@ -84,7 +84,7 @@ class_name = "RelayRoom"
 
 [[env.staging.analytics_engine_datasets]]
 binding = "USAGE"
-dataset = "ovis_relay_usage_staging"
+dataset = "pastir_relay_usage_staging"
 
 [[env.staging.ratelimits]]
 name = "RELAY_LIMITER"

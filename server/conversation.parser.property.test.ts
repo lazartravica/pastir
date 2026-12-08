@@ -9,7 +9,7 @@ const stamp = 1_790_000_000;
 const jsonl = (rows: readonly unknown[]) => rows.map((row) => JSON.stringify(row)).join("\n") + "\n";
 
 test("touching a Claude transcript does not invalidate its history identity, but rewriting its bytes does (#3227)", () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-touch-parser-property-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-touch-parser-property-"));
   try {
     const path = join(root, "session.jsonl");
     fc.assert(fc.property(fc.integer({ min: 1, max: 300_000 }), fc.integer(), (offset, value) => {
@@ -30,7 +30,7 @@ test("touching a Claude transcript does not invalidate its history identity, but
 });
 
 test("the latest thinking level before the visible omp page applies beyond the metadata head (#279)", () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-thinking-parser-property-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-thinking-parser-property-"));
   try {
     const path = join(root, "session.jsonl");
     fc.assert(fc.property(fc.integer({ min: 70_000, max: 95_000 }), fc.integer({ min: 125, max: 155 }), fc.constantFrom("low", "medium", "xhigh"), (bytes, count, thinkingLevel) => {
@@ -50,7 +50,7 @@ test("the latest thinking level before the visible omp page applies beyond the m
 });
 
 test("a rendered Copilot output reference stops resolving when its record is rewritten (#1956)", () => {
-  const root = mkdtempSync(join(tmpdir(), "ovis-copilot-offset-property-"));
+  const root = mkdtempSync(join(tmpdir(), "pastir-copilot-offset-property-"));
   try {
     const path = join(root, "events.jsonl");
     fc.assert(fc.property(fc.integer({ min: 900, max: 1300 }), (count) => {

@@ -176,13 +176,13 @@
   },
   {
    "condition": "quote",
-   "executed": "echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 probe-quote-mwtodtw6\" > am-quote-probe-quote-mwtodtw6.txt && cat am-quote-probe-quote-mwtodtw6.txt",
+   "executed": "echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 probe-quote-mwtodtw6\" > am-quote-probe-quote-mwtodtw6.txt && cat am-quote-probe-quote-mwtodtw6.txt",
    "permission": {
     "id": "per_209f11d0a001McAEysHFCa0NVE",
     "sessionID": "ses_df60efb66ffeyClB94YPZ91377",
     "action": "shell",
     "resources": [
-     "echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 probe-quote-mwtodtw6\" > am-quote-probe-quote-mwtodtw6.txt",
+     "echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 probe-quote-mwtodtw6\" > am-quote-probe-quote-mwtodtw6.txt",
      "cat am-quote-probe-quote-mwtodtw6.txt"
     ],
     "save": [
@@ -218,7 +218,7 @@
        "state": {
         "status": "running",
         "input": {
-         "command": "echo \"안녕하세요, 'Ovis' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 probe-quote-mwtodtw6\" > am-quote-probe-quote-mwtodtw6.txt && cat am-quote-probe-quote-mwtodtw6.txt"
+         "command": "echo \"안녕하세요, 'Pastir' \\\"훅\\\" 시험: \\$HOME & <tag> | {a,b} [x] ~ 100% ; 끝 probe-quote-mwtodtw6\" > am-quote-probe-quote-mwtodtw6.txt && cat am-quote-probe-quote-mwtodtw6.txt"
         },
         "metadata": {}
        },

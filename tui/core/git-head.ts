@@ -1,6 +1,6 @@
 /**
  * The branch of the git checkout a folder is in, for the sidebar's branch row (docs/tui/visual-parity.md S4). The screen
- * starts no process and never asks the Ovis server, so it reads git's own files: `.git` found walking up from the folder
+ * starts no process and never asks the Pastir server, so it reads git's own files: `.git` found walking up from the folder
  * as git does (a linked worktree's `.git` is a file naming its git folder), then that folder's `HEAD`. Ahead and behind
  * would need git's object store, so the screen shows the branch alone. Open worktree... lists a repository's checkouts
  * from the same files (`repositoryFiles`).
@@ -78,7 +78,7 @@ const realPath = (path: string): string => {
 };
 
 /**
- * The repository `folder` is in, with its checkouts, as the Ovis server reads them with git (worktrees.ts
+ * The repository `folder` is in, with its checkouts, as the Pastir server reads them with git (worktrees.ts
  * `repositoryOf`), from git's files alone: the common git folder (a linked worktree's `commondir`), the repository's own
  * checkout first, then each linked worktree its `worktrees/<name>/gitdir` names (one whose folder is gone is left out).
  * null outside a checkout, in a bare repository, and when git's files cannot be read.

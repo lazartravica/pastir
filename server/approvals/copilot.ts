@@ -1,6 +1,6 @@
 /**
  * GitHub Copilot CLI's adapter to the approval hub (server/approvals/hub.ts): the session it runs and its turns, told by
- * its own hooks. The hooks come in a plugin of Ovis's own, mounted read-only for this launch alone with `--plugin-dir`
+ * its own hooks. The hooks come in a plugin of Pastir's own, mounted read-only for this launch alone with `--plugin-dir`
  * (a folder in the hub's private one), never in the user's settings, hooks folder or installed plugins. Copilot then
  * keeps only an empty data folder for it under its own home (`plugin-data/_direct/<hash>`).
  *
@@ -49,7 +49,7 @@ export const copilotApprovals: ApprovalAdapter = {
     // exec form: no shell between Copilot and the relay, on any platform
     const told = [{ type: "command", exec: hook.command, args: hook.args, timeoutSec: TOLD_TIMEOUT_S }];
     const write = (name: string, value: unknown) => writeFileSync(join(plugin, name), JSON.stringify(value), { mode: 0o600, flag: "wx" });
-    write("plugin.json", { name: "ovis-hooks", version: "1.0.0", description: "Tells Ovis the session and turns of a Copilot it started." });
+    write("plugin.json", { name: "pastir-hooks", version: "1.0.0", description: "Tells Pastir the session and turns of a Copilot it started." });
     write("hooks.json", { version: 1, hooks: Object.fromEntries(EVENTS.map((event) => [event, told])) });
     return ["--plugin-dir", plugin, ...args ?? []];
   },

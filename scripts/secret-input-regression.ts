@@ -12,7 +12,7 @@ import { openLens } from "./header-lens.ts";
 /** Only owned no-echo fixtures; assert delivery without storing the entered value. */
 export async function checkSecretInput(browser: Browser, origin: string): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), "herdr-secret-ui-"));
-  const created = await workspaceCreate({ cwd: root, label: "ovis-test-secret-ui" });
+  const created = await workspaceCreate({ cwd: root, label: "pastir-test-secret-ui" });
   const pane = created.root_pane.pane_id;
   const result = join(root, "accepted");
   const script = join(root, "ask.cjs");
@@ -41,7 +41,7 @@ process.stdin.on("data", chunk => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     await context.addInitScript((pane) => {
-      localStorage.setItem(`ovis:view:${pane}`, "terminal");
+      localStorage.setItem(`pastir:view:${pane}`, "terminal");
       const Native = window.WebSocket;
       const sockets = new Set<WebSocket>();
       window.WebSocket = class extends Native {
@@ -189,7 +189,7 @@ process.stdin.on("data", chunk => {
     const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     try {
       await desktop.addInitScript((pane) => {
-        localStorage.setItem(`ovis:view:${pane}`, "terminal");
+        localStorage.setItem(`pastir:view:${pane}`, "terminal");
         const Native = window.WebSocket;
         const sockets = new Set<WebSocket>();
         // Dropped, the link stays down until restored: a reconnect then dials a port nothing listens on. The server is on
@@ -198,7 +198,7 @@ process.stdin.on("data", chunk => {
         window.WebSocket = class extends Native {
           constructor(url: string | URL, protocols?: string | string[]) { super(blocked ? "ws://127.0.0.1:9/" : url, protocols); sockets.add(this); }
         };
-        window.addEventListener("ovis:test-drop-sockets", () => {
+        window.addEventListener("pastir:test-drop-sockets", () => {
           blocked = true;
           const live = [...sockets].filter((socket) => socket.readyState !== Native.CLOSED);
           let closing = live.length;
@@ -211,13 +211,13 @@ process.stdin.on("data", chunk => {
             socket.close();
           }
         });
-        window.addEventListener("ovis:test-restore-sockets", () => { blocked = false; });
+        window.addEventListener("pastir:test-restore-sockets", () => { blocked = false; });
       }, pane);
       // With a mouse the prompt is answered in the grid, as in any terminal: no masked field takes the grid's place
       // (the field is the phone's, where the keyboard would learn what is typed), and the grid keeps the keyboard
       const view = await desktop.newPage();
       view.setDefaultTimeout(10_000);
-      await view.addInitScript(() => { localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: "direct" })); });
+      await view.addInitScript(() => { localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: "direct" })); });
       await view.goto(`${origin}/?pane=${encodeURIComponent(pane)}`);
       await view.locator(".pane-terminal .xterm-screen").waitFor();
       const masked = view.getByLabel("Password or PIN", { exact: true });
@@ -251,7 +251,7 @@ process.stdin.on("data", chunk => {
       await promptRead(offlinePrompt);
       await view.locator(".pane-terminal .xterm-screen").click();
       await focusedGrid.waitFor({ state: "attached" });
-      await view.evaluate(() => window.dispatchEvent(new Event("ovis:test-drop-sockets")));
+      await view.evaluate(() => window.dispatchEvent(new Event("pastir:test-drop-sockets")));
       // The close handler can report earlier unconfirmed keys. Let it finish before testing a new refusal.
       await view.locator("html[data-test-sockets-dropped]").waitFor({ state: "attached" });
       // Keep Chromium online through the close handshake; the socket fixture already blocks reconnects.
@@ -263,7 +263,7 @@ process.stdin.on("data", chunk => {
       assert.equal(await view.evaluate(() => JSON.stringify({ ...localStorage }).includes("offline-secret")), false);
       assert.equal(await view.locator(".terminal-banner-draft").count(), 0);
       assert.equal(await view.locator(".draft-held").count(), 0);
-      await view.evaluate(() => window.dispatchEvent(new Event("ovis:test-restore-sockets")));
+      await view.evaluate(() => window.dispatchEvent(new Event("pastir:test-restore-sockets")));
       await desktop.setOffline(false);
       // back online, the prompt read again; the one key then typed is all the program gets: nothing typed offline
       // came with the reconnect, with or without its Enter
@@ -280,8 +280,8 @@ process.stdin.on("data", chunk => {
         const view = await desktop.newPage();
         view.setDefaultTimeout(10_000);
         await view.addInitScript((mode) => {
-          localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", terminalInputMode: mode }));
-          if (mode === "direct") localStorage.setItem("ovis:terminal-password-field", "true");
+          localStorage.setItem("pastir:settings", JSON.stringify({ language: "en", terminalInputMode: mode }));
+          if (mode === "direct") localStorage.setItem("pastir:terminal-password-field", "true");
         }, mode);
         await view.goto(`${origin}/?pane=${encodeURIComponent(pane)}`);
         await view.locator(".pane-terminal .xterm-screen").waitFor();

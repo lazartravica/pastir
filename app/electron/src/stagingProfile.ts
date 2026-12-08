@@ -9,19 +9,19 @@ const CORE_SOCKET_LIMIT = 100;
 const CORE_SOCKET_OVERHEAD = 64;
 const STAGING_ENV = {
   HC_SESSION: "ost",
-  OVIS_ACCOUNT_SERVICE_URL: "https://account-staging.devswha.workers.dev",
-  OVIS_RELAY_URL: "wss://ovis-relay-staging.devswha.workers.dev",
-  OVIS_RELAY_STAGING: "1",
-  OVIS_RELAY_APP_URL: "https://relay-0510.ovis-app.pages.dev",
+  PASTIR_ACCOUNT_SERVICE_URL: "https://pastir.invalid",
+  PASTIR_RELAY_URL: "wss://pastir.invalid",
+  PASTIR_RELAY_STAGING: "1",
+  PASTIR_RELAY_APP_URL: "https://pastir.invalid",
 };
 
 /**
  * The feed a build's updater reads (electron-builder writes it into app-update.yml). A preview build, the staging one,
- * reads OVIS_PREVIEW_FEED alone, so it updates to the next preview and never to a release; every other build reads
- * OVIS_UPDATE_FEED alone, so no release ever reads the preview feed. None when the one it reads is unset.
+ * reads PASTIR_PREVIEW_FEED alone, so it updates to the next preview and never to a release; every other build reads
+ * PASTIR_UPDATE_FEED alone, so no release ever reads the preview feed. None when the one it reads is unset.
  */
 export function updateFeed(env: Env, staging: boolean): string | null {
-  return (staging ? env["OVIS_PREVIEW_FEED"] : env["OVIS_UPDATE_FEED"])?.trim() || null;
+  return (staging ? env["PASTIR_PREVIEW_FEED"] : env["PASTIR_UPDATE_FEED"])?.trim() || null;
 }
 
 export function writeStagingMarker(resources: string, enabled: boolean): void {
@@ -55,12 +55,12 @@ export function readStagingProfile({ resources, env, user }: {
   const { homedir, uid } = user ?? userInfo();
   // The profile only ever opens on a Mac, so its paths are POSIX ones on whatever host builds or tests this.
   const preferred = posix.join(homedir, ".ost");
-  const session = resolved["HC_SESSION"]?.trim() || "ovis";
+  const session = resolved["HC_SESSION"]?.trim() || "pastir";
   const socketLength = Buffer.byteLength(preferred) + Buffer.byteLength(session) + CORE_SOCKET_OVERHEAD;
   const stagingHome = socketLength > CORE_SOCKET_LIMIT ? `/tmp/ost-${uid}` : preferred;
   if (env["HOME"] === undefined || env["HOME"] === homedir) resolved["HOME"] = stagingHome;
   resolved["CFFIXED_USER_HOME"] ??= stagingHome;
-  // its own Ovis lives in that home, so the one it finds on a PC over SSH is a released one: the server leaves it alone
-  resolved["OVIS_PREVIEW_PROFILE"] ??= "1";
+  // its own Pastir lives in that home, so the one it finds on a PC over SSH is a released one: the server leaves it alone
+  resolved["PASTIR_PREVIEW_PROFILE"] ??= "1";
   return { env: resolved, userData: posix.join(stagingHome, "app") };
 }

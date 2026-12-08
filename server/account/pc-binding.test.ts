@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 function stateDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-pc-binding-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-pc-binding-"));
   dirs.push(dir);
   return dir;
 }
@@ -137,7 +137,7 @@ describe("the PC's account binding (account-pc.json)", () => {
       const nonce = Buffer.from((await link.welcome).payload.nonce, "base64url");
       if (!fresh) nonce[0] = (nonce[0] ?? 0) ^ 1;
       const signature = Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, listKey.keys.privateKey,
-        Buffer.concat([Buffer.from("ovis-relay-auth/1"), nonce, Buffer.from(SERVER_ID)]))).toString("base64url");
+        Buffer.concat([Buffer.from("pastir-relay-auth/1"), nonce, Buffer.from(SERVER_ID)]))).toString("base64url");
       const record = await signAccountRecord({ v: 1, kind: "link", account: ACCOUNT, key: device.publicKey, server_id: SERVER_ID, device_id: device.id, old_key: device.publicKey, issued_at: new Date().toISOString(), id: newRecordId(), signer: device.publicKey }, device.keys.privateKey);
       const request = link.open("/api/account/link", { method: "POST", headers: [["content-type", "application/json"], ["x-herdr-machine", "1"]], body: "stream" });
       await request.stream.sendBody(new Response(JSON.stringify({ record, list_key: listKey.spki, list_signature: signature })).body!);
@@ -261,7 +261,7 @@ describe("the PC's account binding (account-pc.json)", () => {
   });
 });
 
-describe("the binding's file, shared by the Ovis servers of one folder", () => {
+describe("the binding's file, shared by the Pastir servers of one folder", () => {
   test("a server that read the file before another server changed it learns of a clear when it looks again", async () => {
     const dir = stateDir();
     await linked(store(dir));
@@ -377,7 +377,7 @@ describe("the binding's file, shared by the Ovis servers of one folder", () => {
     utimesSync(lock, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000));
     const stuck = spyOn(bindingFs, "unlinkSync").mockImplementation(() => { throw Object.assign(new Error("read-only"), { code: "EROFS" }); });
     const began = performance.now();
-    try { expect(() => pc.admit("pc", "code", null, Date.now())).toThrow("another Ovis"); } finally { stuck.mockRestore(); }
+    try { expect(() => pc.admit("pc", "code", null, Date.now())).toThrow("another Pastir"); } finally { stuck.mockRestore(); }
     expect(performance.now() - began).toBeLessThan(5_000);
     rmSync(lock);
     expect(pc.admit("pc", "code", null, Date.now()).admit_no).toBeGreaterThan(0);
@@ -395,7 +395,7 @@ describe("the binding's file, shared by the Ovis servers of one folder", () => {
       if (++tries > 1_000) throw new Error("the lock was tried again without a wait");
       return open(...args);
     }) as typeof open);
-    try { expect(() => pc.admit("pc", "code", null, Date.now())).toThrow("another Ovis"); } finally { counted.mockRestore(); }
+    try { expect(() => pc.admit("pc", "code", null, Date.now())).toThrow("another Pastir"); } finally { counted.mockRestore(); }
   });
 
   test("two writers of the binding's file take turns: one that finds the other at it waits, and a lock nobody holds any more is taken over", async () => {
@@ -415,7 +415,7 @@ describe("the binding's file, shared by the Ovis servers of one folder", () => {
     expect(pc.admit("pc", "code", null, Date.now()).admit_no).toBe(first.admit_no + 1);
   });
 
-  test("a file an Ovis that followed its account's signed list wrote (v 2) is not trusted: the PC fails closed, and so does the folder beside it", async () => {
+  test("a file an Pastir that followed its account's signed list wrote (v 2) is not trusted: the PC fails closed, and so does the folder beside it", async () => {
     const [dir, sibling] = [stateDir(), stateDir()];
     await linked(store(dir));
     const path = join(dir, ADMISSION_FILE);
@@ -431,7 +431,7 @@ describe("the binding's file, shared by the Ovis servers of one folder", () => {
 });
 
 test("a stale lock another server took over first is not removed again: only the lock seen stale goes", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ovis-lock-race-"));
+  const dir = mkdtempSync(join(tmpdir(), "pastir-lock-race-"));
   dirs.push(dir);
   const path = join(dir, ADMISSION_FILE);
   const lock = `${path}.lock`;
@@ -458,7 +458,7 @@ test("a stale lock another server took over first is not removed again: only the
     const found = look(...args);
     return String(args[0]) === lock && found ? Object.assign(found, { ino: 1n, ctimeNs: 1n }) : found;
   }) as typeof look);
-  try { expect(() => withFileLock(path, () => "entered")).toThrow("another Ovis"); } finally { racing.mockRestore(); sameFile.mockRestore(); }
+  try { expect(() => withFileLock(path, () => "entered")).toThrow("another Pastir"); } finally { racing.mockRestore(); sameFile.mockRestore(); }
   expect(replaced).toBe(true);
   expect(readFileSync(lock, "utf8")).toBe(alive);
 });

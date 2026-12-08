@@ -157,7 +157,7 @@ describe("the iPhone browser tab", () => {
 });
 
 describe("shell mode", () => {
-  const document = (content: string | null) => ({ querySelector: (selector: string) => selector === 'meta[name="ovis-shell"]' && content !== null ? { getAttribute: () => content } : null });
+  const document = (content: string | null) => ({ querySelector: (selector: string) => selector === 'meta[name="pastir-shell"]' && content !== null ? { getAttribute: () => content } : null });
 
   it("is the meta the shell build writes and nothing else", () => {
     expect(shellModeOf(document("relay"))).toBe("relay");

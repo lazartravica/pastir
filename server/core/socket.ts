@@ -47,7 +47,7 @@ function watchablePane(paneId: unknown): paneId is string {
   return typeof paneId === "string" && paneId.length <= 256 && paneId.trim() !== "" && !paneId.trim().startsWith("-") && !/[\u0000-\u001f\u007f]/.test(paneId);
 }
 
-export function createSocket({ clients, present, stopped, admit, setRole, watchable, terminalHistory, terminalModes, watchPane, unwatchPane, end, holdPending, attachments, clientSnapshot, herdrLifetime, browserSnapshot, countVisit, drainOutput, frames, herdrFailure, chatLeft, accountEnabled = accountOpensAll(), rosterNotify = () => process.env["OVIS_MACHINE_EVENTS_NOTIFY"] !== "0", serverBrowser = () => null, serverBrowserOff = () => false }: {
+export function createSocket({ clients, present, stopped, admit, setRole, watchable, terminalHistory, terminalModes, watchPane, unwatchPane, end, holdPending, attachments, clientSnapshot, herdrLifetime, browserSnapshot, countVisit, drainOutput, frames, herdrFailure, chatLeft, accountEnabled = accountOpensAll(), rosterNotify = () => process.env["PASTIR_MACHINE_EVENTS_NOTIFY"] !== "0", serverBrowser = () => null, serverBrowserOff = () => false }: {
   chatLeft?: () => void;
   herdrFailure?: HerdrFailureView;
   clients: Set<Client>;
@@ -76,7 +76,7 @@ export function createSocket({ clients, present, stopped, admit, setRole, watcha
   drainOutput: (client: Client) => void;
   frames: Omit<FrameHandlers, ConnectionFrame>;
   accountEnabled?: boolean | undefined;
-  /** whether a subscription may ask for the roster's revision in its place (machine-events-notify); OVIS_MACHINE_EVENTS_NOTIFY=0 turns it off */
+  /** whether a subscription may ask for the roster's revision in its place (machine-events-notify); PASTIR_MACHINE_EVENTS_NOTIFY=0 turns it off */
   rosterNotify?: () => boolean;
   /** what this PC's own browser offers (server/browser-host): running one, or Chrome for Testing to download for it */
   serverBrowser?: () => ServerBrowserFeature | null;
@@ -164,7 +164,7 @@ export function createSocket({ clients, present, stopped, admit, setRole, watcha
   };
   const sendFeatures = (client: Client, features: ServerFeature[]): void => {
     const lifetime = herdrLifetime();
-    // a folder OVIS_PASTE_DIR names lets the page read an upload's path whole through it (#2771); a
+    // a folder PASTIR_PASTE_DIR names lets the page read an upload's path whole through it (#2771); a
     // watch-only connection, which may list no folder, is not told where it is
     const pasteDir = client.data.readOnly ? undefined : pasteDirectoryForAll();
     send(client, { type: "features", features, connection: client.data.connectionId, server_time: Date.now(), ...(lifetime === undefined ? {} : { herdr_lifetime: lifetime }), ...(pasteDir === undefined ? {} : { paste_dir: pasteDir }) });

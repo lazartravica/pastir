@@ -39,7 +39,7 @@ type StatusOrigin =
   | { readonly kind: "directory"; readonly owner: string | null; readonly routeKey: string; readonly device: ProbeTarget; readonly checkTargets: boolean; readonly stillListed?: () => boolean };
 
 /**
- * Eligible Ovis directory relay hint for a saved pairing that has no authenticated AUTH_OK relay list yet.
+ * Eligible Pastir directory relay hint for a saved pairing that has no authenticated AUTH_OK relay list yet.
  * Returns undefined when `savedRelays` is already present, when either relay is self-hosted, or when the hint
  * is already covered by `relayCandidates([savedRelay], undefined)`.
  */
@@ -65,7 +65,7 @@ interface QueuedCheck {
 /**
  * `pauseOutOfSight`: a view that is out of sight starts no queued check (the sidebar's list, ShellPcs.tsx) and goes on
  * from its queue on its next check; the front page's list keeps draining its queue while another screen is up, as before.
- * `extraTargets`: verified account PCs not paired on this device (and directory relay hints for saved Ovis-relay pairings).
+ * `extraTargets`: verified account PCs not paired on this device (and directory relay hints for saved Pastir-relay pairings).
  * `extraOwner`: the account currently supplying `extraTargets` (null when signed out), so queued directory probes never outlive their account.
  */
 export function createPcSweep(store: RelayDeviceStore, view: { readonly active: () => boolean; readonly redraw: () => void }, options: { readonly probe?: typeof checkPc; readonly directSocket?: (url: string) => RelaySocket; readonly pauseOutOfSight?: boolean; readonly extraTargets?: () => readonly ProbeTarget[]; readonly extraOwner?: () => string | null; readonly deferOnVisible?: () => boolean } = {}) {
@@ -386,7 +386,7 @@ export function createPcSweep(store: RelayDeviceStore, view: { readonly active: 
       if (stopped) { settleEntry(next); return; }
       if (latest.get(next.device.server_id) !== next) { settleEntry(next, true); continue; }
       if (!extraStillLive(next)) { dropStaleExtra(next); continue; }
-      // If a saved pairing gained a newly listed Ovis relay hint while a negative probe ran, probe the updated route
+      // If a saved pairing gained a newly listed Pastir relay hint while a negative probe ran, probe the updated route
       // instead of settling with an obsolete failure that pruning immediately discards.
       if (found.kind !== "answered") {
         const postUpdated = savedRelayReplacement(next);

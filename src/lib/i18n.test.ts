@@ -94,15 +94,15 @@ describe.each([["Korean", KO, ["업데이트", "갱신"]], ["Japanese", JA, ["�
     expect(term).toBeString();
     const journey = [
       "Update needed|pc state",
-      "Update Ovis on {name}",
+      "Update Pastir on {name}",
       "Update the app",
       "{name} needs a newer version of this app.",
-      "Update it from here: the PC installs the latest release and restarts Ovis, then this app reconnects.",
+      "Update it from here: the PC installs the latest release and restarts Pastir, then this app reconnects.",
       "Update now",
-      "Its Ovis does not update itself. On the PC, run the installer:",
+      "Its Pastir does not update itself. On the PC, run the installer:",
       "Asking the PC to update…",
       "The update did not finish.",
-      "{name} and this app speak different versions of the relay protocol. Update Ovis on the PC, then try again.",
+      "{name} and this app speak different versions of the relay protocol. Update Pastir on the PC, then try again.",
     ];
     const mixed = journey.filter((key) => !dictionary[key]?.includes(term!) || synonyms.some((word) => word !== term && dictionary[key]!.includes(word)));
     expect(mixed).toEqual([]);
@@ -239,7 +239,7 @@ describe("translate", () => {
     expect(translate("en", "{a} and {b}", { a: 1 })).toBe("1 and {b}");
   });
 
-  // a device's name (Android · Chrome, the Ovis app on iPhone) can end in any letter: its banner's Korean takes no
+  // a device's name (Android · Chrome, the Pastir app on iPhone) can end in any letter: its banner's Korean takes no
   // 을(를)/이(가) after it, and says the connection was cut
   it("the device-removed banners read in Korean without a doubled particle after the name", () => {
     for (const key of ["{name} was removed from this PC at {time}.", "{name} was revoked on this PC at {time}.", "{name} was removed from this PC at {time}, by {by}."]) {

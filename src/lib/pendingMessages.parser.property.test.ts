@@ -11,7 +11,7 @@ test("queue recovery preserves the multiplicity of identical rows refused by sto
       getItem: (key) => values.get(key) ?? null,
       key: (index) => [...values.keys()][index] ?? null,
       setItem: (key, content) => {
-        if (key.startsWith("ovis:pending:")) throw new DOMException("Full", "QuotaExceededError");
+        if (key.startsWith("pastir:pending:")) throw new DOMException("Full", "QuotaExceededError");
         values.set(key, content);
       },
       removeItem: (key) => { values.delete(key); },

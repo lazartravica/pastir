@@ -28,7 +28,7 @@ async function signIn(page: Page, accessToken: string): Promise<string> {
     void crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]).then(async (pair) => {
       const spki = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
       const publicSpki = btoa(String.fromCharCode(...spki)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-      const request = indexedDB.open("ovis-account", 1);
+      const request = indexedDB.open("pastir-account", 1);
       request.onupgradeneeded = () => { request.result.createObjectStore("account"); };
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
@@ -45,7 +45,7 @@ async function signIn(page: Page, accessToken: string): Promise<string> {
 
 let code = 0;
 try {
-  await withDemoBrowser({ tempPrefix: "ovis-account-devices-", prefix: "/" }, async ({ openPage, baseUrl, evidence }) => {
+  await withDemoBrowser({ tempPrefix: "pastir-account-devices-", prefix: "/" }, async ({ openPage, baseUrl, evidence }) => {
     const url = `${baseUrl}?settings=devices&demo_account=member&demo_devices=account`;
     // The page the sign-in is stored from names no Settings page: one that does pushes Settings' history entry at its
     // own pace, and the goto to the same address that lands just after it is the browser's reload of that entry,
@@ -72,7 +72,7 @@ try {
           checkErrors: where,
           beforeGoto: async (_page, context) => {
             await context.addInitScript((service) => {
-              Object.defineProperty(window, "ovisAccount", { value: {
+              Object.defineProperty(window, "pastirAccount", { value: {
                 service, providers: ["github"],
                 start: () => { throw new Error("The fixture already has a sign-in"); },
                 open: () => { throw new Error("The fixture does not open an external page"); },

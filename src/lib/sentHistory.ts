@@ -20,7 +20,7 @@ import type { ScreenRows } from "./terminalScreen.ts";
  * - A line starting with a space is not kept, as a shell's history leaves it out (ignorespace).
  * - Kept only while the key bar has a History key: taking the key away stops it.
  */
-export const SENT_HISTORY_STORAGE_KEY = "ovis:sent-history";
+export const SENT_HISTORY_STORAGE_KEY = "pastir:sent-history";
 export const SENT_HISTORY_MAX = 50;
 export const SENT_HISTORY_LINE_MAX = 1000;
 /** PCs kept, the most recently used first: a PC not used for long falls off */

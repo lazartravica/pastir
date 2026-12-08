@@ -271,7 +271,7 @@ describe("a phone's sheet where Back skips an entry made with no tap", () => {
     const pending: Array<["sheet's entry" | "entry under it", boolean]> = [];
     let listening = true;
     fake.window.addEventListener("popstate", (event) => {
-      if (listening) pending.push([(event.state as Record<string, unknown> | null)?.["ovis:sheet"] === undefined ? "entry under it" : "sheet's entry", sheetHistory.sheetTraversalPending()]);
+      if (listening) pending.push([(event.state as Record<string, unknown> | null)?.["pastir:sheet"] === undefined ? "entry under it" : "sheet's entry", sheetHistory.sheetTraversalPending()]);
     });
     h.back(); await settled();
     expect(pending).toEqual([["entry under it", true], ["sheet's entry", false]]);
@@ -380,7 +380,7 @@ describe("a phone's sheet where Back skips an entry made with no tap", () => {
     await settled();
     expect(fake.key()).toBe(fileEntry); expect(fake.entries.length).toBe(entries);
     expect((h.state as Record<string, unknown>)["file"]).toBeUndefined();
-    expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    expect(typeof (h.state as Record<string, unknown>)["pastir:sheet"]).toBe("string");
     expect(fake.window.location.href).toBe(address);
     expect(sheetHistory.sheetSteppedOff()).toBe(true);
     expect(shown).toEqual([null, "taken"]);
@@ -419,7 +419,7 @@ describe("a phone's sheet where Back skips an entry made with no tap", () => {
     expect(fake.at()).toBe(start);
     fake.tap();
     expect(fake.at()).toBe(start + 1);
-    expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    expect(typeof (h.state as Record<string, unknown>)["pastir:sheet"]).toBe("string");
     h.back(); await settled();
     expect(closed).toBe(1); expect(fake.at()).toBe(start);
     leave(); await settled();
@@ -633,12 +633,12 @@ describe("a sheet that stays up under a navigation which took its entry", () => 
     const entry = fake.key();
     fake.tap();
     h.pushState({ ...(h.state as object), settings: 1 }, "", "/?pane=a&settings=list");
-    expect(fake.key()).toBe(entry); expect((h.state as Record<string, unknown>)["ovis:sheet"]).toBeUndefined();
+    expect(fake.key()).toBe(entry); expect((h.state as Record<string, unknown>)["pastir:sheet"]).toBeUndefined();
     const entries = fake.entries.length;
     h.back(); await settled();
     expect(closed).toBe(0);
     expect(fake.key()).toBe(entry); expect(fake.entries.length).toBe(entries);
-    expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    expect(typeof (h.state as Record<string, unknown>)["pastir:sheet"]).toBe("string");
     expect((h.state as Record<string, unknown>)["settings"]).toBeUndefined();
     expect(fake.window.location.href).toBe(address);
     expect(shown).toEqual([null, "taken"]);
@@ -664,7 +664,7 @@ describe("a sheet that stays up under a navigation which took its entry", () => 
     expect((h.state as Record<string, unknown>)["settings"]).toBe(1);
     h.back(); await settled();
     expect(closed).toBe(0); expect(fake.key()).toBe(entry);
-    expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    expect(typeof (h.state as Record<string, unknown>)["pastir:sheet"]).toBe("string");
     h.back(); await settled();
     expect(closed).toBe(1); expect(fake.at()).toBe(start);
     leave(); await settled();
@@ -689,7 +689,7 @@ describe("a sheet that stays up under a navigation which took its entry", () => 
     expect(closed).toBe(0); expect(fake.key()).toBe(entry); expect(fake.at()).toBe(start + 1);
     h.back(); await settled();
     expect(closed).toBe(0); expect(fake.key()).toBe(entry);
-    expect(typeof (h.state as Record<string, unknown>)["ovis:sheet"]).toBe("string");
+    expect(typeof (h.state as Record<string, unknown>)["pastir:sheet"]).toBe("string");
     h.back(); await settled();
     expect(closed).toBe(1); expect(fake.at()).toBe(start);
     leave(); await settled();
@@ -719,7 +719,7 @@ describe("a sheet that stays up under a navigation which took its entry", () => 
     h.forward(); await settled();
     leaveMenu(); await settled();
     expect(menuClosed).toBe(1); expect(listClosed).toBe(0);
-    expect(fake.key()).toBe(entry); expect((h.state as Record<string, unknown>)["ovis:sheet"]).toBe(list);
+    expect(fake.key()).toBe(entry); expect((h.state as Record<string, unknown>)["pastir:sheet"]).toBe(list);
     h.back(); await settled();
     expect(listClosed).toBe(1); expect(fake.at()).toBe(start + 1);
     sheetHistory.leaveSheet(list); await settled();
@@ -732,7 +732,7 @@ describe("a phone's sheet where Back skips an entry made with no tap, in a brows
   const api = fake.window.navigation;
   beforeEach(() => { (fake.window as { navigation?: unknown }).navigation = undefined; });
   afterEach(() => { fake.window.navigation = api; });
-  const sheetOn = (): unknown => (h.state as Record<string, unknown> | null)?.["ovis:sheet"];
+  const sheetOn = (): unknown => (h.state as Record<string, unknown> | null)?.["pastir:sheet"];
   const stay = (onBack: () => boolean | void): (() => void) => { const id = sheetHistory.enterSheet(onBack, null, true); return () => sheetHistory.leaveSheet(id); };
 
   it("goes onto the drawer's entry again when Back closes the menu over it, and the next Back closes the drawer alone", async () => {

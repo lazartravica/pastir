@@ -42,6 +42,32 @@ how one Pastir shows many machines, and it involves no third party.
   `MachineManager.transferShell`), so no PC needs a road to another and nothing is installed on either.
   `/api/transfers` exists on the hub only; a bridge answers 404 like it does for `/api/machines`.
 
+## Putting a build on a hub
+
+`scripts/pastir-release.sh` leaves the Linux bundle in `remote-bundles/` (and, given a tag, publishes it
+as a GitHub release). A hub runs the unpacked bundle from `/opt/pastir`, started by toolshed's
+`devbox-pastir`, which starts the server again whenever it exits. To move a hub to a new build without
+touching the PCs it reaches (REMOTE_BUNDLE_VERSION unchanged, so every PC's bridge stays as it is):
+
+```sh
+# on the Incus host, with the bundle and its manifest in /tmp
+incus file push /tmp/herdr-web-ui-linux-x64.tgz devbox-lazar-hub/tmp/pastir-new.tgz --project devbox
+incus file push /tmp/manifest-linux-x64.json devbox-lazar-hub/tmp/manifest-linux-x64.json --project devbox
+incus exec devbox-lazar-hub --project devbox -- bash -c '
+  set -e
+  rm -rf /opt/pastir.new && mkdir /opt/pastir.new && tar xzf /tmp/pastir-new.tgz -C /opt/pastir.new
+  mkdir -p /opt/pastir.new/remote-bundles
+  cp /tmp/pastir-new.tgz /opt/pastir.new/remote-bundles/herdr-web-ui-linux-x64.tgz
+  cp /tmp/manifest-linux-x64.json /opt/pastir.new/remote-bundles/
+  chown -R dev:dev /opt/pastir.new
+  mv /opt/pastir /opt/pastir.prev && mv /opt/pastir.new /opt/pastir
+  pkill -f "pastir-server serve"      # devbox-pastir starts the new one within 5 s
+  rm -f /tmp/pastir-new.tgz /tmp/manifest-linux-x64.json'
+```
+
+`/opt/pastir.prev` is the way back: swap the two directories and kill the server again. Open tabs
+reconnect on their own.
+
 ## Not done
 
 Ovis's test suite has not been brought green: many tests pin the removed behaviour and Ovis's URLs.

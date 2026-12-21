@@ -42,6 +42,24 @@ how one Pastir shows many machines, and it involves no third party.
   `MachineManager.transferShell`), so no PC needs a road to another and nothing is installed on either.
   `/api/transfers` exists on the hub only; a bridge answers 404 like it does for `/api/machines`.
 
+## The desktop app on a Linux desktop
+
+`app/electron` builds as upstream's does (`bun run dist` there; without a release tag the stage step
+takes the Rust helpers from `bin/`, which `scripts/pty-sidecar.ts install` only fills from a release
+that carries them, so a build from a checkout puts the cargo-built `pastir-pty-sidecar` and
+`pastir-acp-keeper` into `app/electron/stage/server/bin` by hand before `bun scripts/build.ts package`).
+electron-builder's last step, the update-feed metadata, fails in this fork because there is no feed;
+the AppImage and the deb are complete by then. `scripts/pastir-desktop-install.sh` puts the AppImage
+of a release into `~/Applications` with a launcher entry and the `pastir://` scheme, no root:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/lazartravica/pastir/main/scripts/pastir-desktop-install.sh | bash
+```
+
+The app runs its own Pastir server and its own herdr-core session on that desktop; the PCs in its
+sidebar come from that desktop's `herdr machine list`, so a desktop that mirrors the hub's boxes
+(toolshed's `hub:register`) sees them and connects to each over its own ssh.
+
 ## Putting a build on a hub
 
 `scripts/pastir-release.sh` leaves the Linux bundle in `remote-bundles/` (and, given a tag, publishes it

@@ -26,6 +26,7 @@ import { createTerminalRegistry } from "./terminals.ts";
 import { createBrowserControl } from "./browser-control.ts";
 import type { ServerBrowser } from "../browser-host/host.ts";
 import { onConversationDelta } from "../conversation-delta.ts";
+import { stopTransfers } from "../transfer-routes.ts";
 
 type CoreOptions = Parameters<typeof createTerminalRegistry>[0]["options"] & Parameters<typeof createSubmitText>[0]["options"]
   & Parameters<typeof createPendingDelivery>[0]["options"] & Parameters<typeof createStatusHub>[0]["options"] & {
@@ -196,6 +197,7 @@ export function createCore({ options, devices, preferences, usage, usageLogin, b
       opencodeAgents.stop();
       clearInterval(waitTimer);
       plans.stop();
+      if (machines) stopTransfers(machines);
       const stoppingMachines = machines?.stop();
       beforeTerminals();
       for (const client of clients) killWatches(client);

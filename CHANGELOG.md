@@ -7,6 +7,13 @@ between releases do not reach them. Remote-PC runtime bundles are versioned sepa
 
 ## [Unreleased]
 
+### Added
+- Copy a file or folder to another PC from Files: every row and the folder shown have a **Copy to another
+  PC** button, which opens a sheet to pick the PC and the folder it lands in. The server the browser
+  talks to does the copying, `tar -cz` on the one PC piped into `tar -xz` on the other over its own ssh
+  connections, so the bytes cross once, compressed, and never through the browser. Progress, cancel,
+  and a Replace for a name already there. `POST /api/transfers`, `GET`/`DELETE /api/transfers/:id`.
+
 ## [0.5.15] - 2026-12-04
 
 ### Added

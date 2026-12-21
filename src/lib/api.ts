@@ -19,6 +19,7 @@ import { parseSystemReport } from "./systemReport.ts";
 import { TAILNET_NODE_ROUTES, type TailnetNodesAnswer } from "../../shared/tailnet-nodes.ts";
 import { otherPcServer } from "./relay/otherPcs.ts";
 import { LOCAL_MACHINE, machinePath, type OwnJoinRequest, type BridgeHealth, type HerdrCoreFacts, type HerdrIdentity, type HerdrRuntimeFacts, type Machine, type MachineRoster, type PcInstallJob, type PcInstallRequest, type PendingKey, type RuntimeName, type SetupAction, type SetupJob, type SetupRequest } from "../../shared/machines.ts";
+import type { TransferJob, TransferRequest } from "../../shared/transfers.ts";
 import type {
   WorkspaceMoved,
   HerdrPane,
@@ -1259,6 +1260,21 @@ export async function startAgentInstall(agent: string, machineId = "local", alte
 
 export async function fetchIntegrations(machineId = "local"): Promise<IntegrationsResponse["integrations"]> {
   return (await getJson<IntegrationsResponse>(machinePath(machineId, "integrations"))).integrations;
+}
+
+/** A copy of a file or folder from one PC to another, run by the hub (shared/transfers.ts): started, then followed by id. */
+export async function startTransfer(request: TransferRequest): Promise<TransferJob> {
+  const response = await sendJson("/api/transfers", "POST", request);
+  return (await response.json()) as TransferJob;
+}
+
+export function fetchTransfer(id: string, signal?: AbortSignal): Promise<TransferJob> {
+  return getJson<TransferJob>(`/api/transfers/${encodeURIComponent(id)}`, { cache: "no-store", ...(signal ? { signal } : {}) });
+}
+
+export async function cancelTransfer(id: string): Promise<TransferJob> {
+  const response = await sendJson(`/api/transfers/${encodeURIComponent(id)}`, "DELETE", {});
+  return (await response.json()) as TransferJob;
 }
 
 export async function fetchDirectories(path: string, hidden: boolean, machineId = "local", files = false, paneId: string | null = null): Promise<DirectoryListing> {

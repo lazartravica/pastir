@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Eye, EyeOff, FolderPlus, House } from "lucide-react";
+import { ArrowUp, Eye, EyeOff, FolderPlus, House, MonitorUp } from "lucide-react";
 
 import "./DirectoryBrowser.css";
 import { FileGlyph } from "./FileGlyph.tsx";
@@ -17,15 +17,19 @@ export { homeRelative };
 export interface DirectoryBrowserProps {
   start: string;
   onPick?: (path: string) => void;
+  /** what the picker's button says in place of "Use this folder" (TransferDialog: "Copy here") */
+  pickLabel?: string;
   onOpenFile?: (path: string) => void;
   onFolder?: (path: string, home: string) => void;
+  /** offered on every row and on the folder shown: the item goes to another PC (TransferDialog) */
+  onSend?: (path: string, kind: "file" | "directory") => void;
 }
 
 function childPath(parent: string, name: string): string {
   return parent.endsWith("/") ? `${parent}${name}` : `${parent}/${name}`;
 }
 
-export function DirectoryBrowser({ start, onPick, onOpenFile, onFolder }: DirectoryBrowserProps) {
+export function DirectoryBrowser({ start, onPick, pickLabel, onOpenFile, onFolder, onSend }: DirectoryBrowserProps) {
   const t = useT();
   const machineId = useMachineId();
   const { fetchDirectories, createDirectory } = useMachineApi();
@@ -151,6 +155,11 @@ export function DirectoryBrowser({ start, onPick, onOpenFile, onFolder }: Direct
             <FolderPlus aria-hidden="true" />
           </button>
         )}
+        {onSend !== undefined && (
+          <button type="button" className="icon-button" aria-label={t("Copy this folder to another PC")} title={t("Copy this folder to another PC")} disabled={listing === null || loading || error !== null || listing.path === "/"} onClick={() => listing && onSend(listing.path, "directory")}>
+            <MonitorUp aria-hidden="true" />
+          </button>
+        )}
       </div>
       {onPick !== undefined && <div className="dir-browser-tools">
         <div className="dir-browser-filter">
@@ -174,7 +183,7 @@ export function DirectoryBrowser({ start, onPick, onOpenFile, onFolder }: Direct
             }} />
         </div>
         <button type="button" className="btn btn-primary" disabled={listing === null || loading} onClick={() => listing && onPick(homeRelative(listing.path, listing.home))}>
-          {t("Use this folder")}
+          {pickLabel ?? t("Use this folder")}
         </button>
       </div>}
       {naming !== null && (
@@ -206,20 +215,30 @@ export function DirectoryBrowser({ start, onPick, onOpenFile, onFolder }: Direct
         <ul className="dir-browser-list" ref={listRef}>
           {listing === null && <li className="dir-browser-note" role="status">{t("Loading…")}</li>}
           {directories?.map((name) => (
-            <li key={name}>
+            <li key={name} className={onSend === undefined ? undefined : "dir-browser-row"}>
               <button type="button" className="dir-browser-item" disabled={loading} onClick={() => void open(childPath(path, name), hidden, false)}>
                 <FileGlyph name={name} kind="directory" />
                 <span>{name}</span>
               </button>
+              {onSend !== undefined && (
+                <button type="button" className="icon-button dir-browser-send" aria-label={t("Copy {name} to another PC", { name })} title={t("Copy {name} to another PC", { name })} disabled={loading} onClick={() => onSend(childPath(path, name), "directory")}>
+                  <MonitorUp aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
           {onOpenFile !== undefined && listing?.files?.map((file) => (
-            <li key={`file:${file.name}`}>
+            <li key={`file:${file.name}`} className={onSend === undefined ? undefined : "dir-browser-row"}>
               <button type="button" className="dir-browser-item is-file" disabled={loading} onClick={() => onOpenFile(childPath(path, file.name))}>
                 <FileGlyph name={file.name} />
                 <span>{file.name}</span>
                 <span className="dir-browser-size">{formatBytes(file.size)}</span>
               </button>
+              {onSend !== undefined && (
+                <button type="button" className="icon-button dir-browser-send" aria-label={t("Copy {name} to another PC", { name: file.name })} title={t("Copy {name} to another PC", { name: file.name })} disabled={loading} onClick={() => onSend(childPath(path, file.name), "file")}>
+                  <MonitorUp aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
           {listing !== null && onPick !== undefined && normalizedQuery !== "" && directories?.length === 0 && <li className="dir-browser-note" role="status">{t("No matching folders")}</li>}

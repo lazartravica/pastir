@@ -1,7 +1,7 @@
 /**
  * Japanese for the keys only the workspace files use:
  * components/NewSessionDialog.tsx, components/WorktreeDialog.tsx, components/DirectoryBrowser.tsx,
- * components/RecentFolderChips.tsx, components/SessionHistory.tsx, lib/sessionHistory.ts.
+ * components/RecentFolderChips.tsx, components/SessionHistory.tsx, lib/sessionHistory.ts, components/TransferDialog.tsx.
  * Register and fixed terms follow ../i18n.ja.ts; a key another feature also uses goes there.
  */
 export const WORKSPACE_JA: Record<string, string> = {
@@ -96,4 +96,33 @@ export const WORKSPACE_JA: Record<string, string> = {
   "It is installed. Waiting for this PC to offer it here…": "インストールしました。このPCでここから選べるようになるのを待っています…",
   "Group": "グループ",
   "Where the Agents list shows it": "エージェント一覧でまとめて表示するグループ",
+  // copies between PCs (TransferDialog.tsx, DirectoryBrowser.tsx)
+  "Copy this folder to another PC": "このフォルダを別のPCへコピー",
+  "Copy {name} to another PC": "{name}を別のPCへコピー",
+  "The PCs could not be listed.": "PCの一覧を取得できませんでした。",
+  "The hub no longer has this copy.": "ハブにこのコピーはもうありません。",
+  "Too many copies are running; wait for one to finish.": "実行中のコピーが多すぎます。どれかが終わるまでお待ちください。",
+  "That PC is not connected right now.": "そのPCは今接続されていません。",
+  "Files can be copied to this PC and to PCs connected over SSH.": "ファイルはこのPCと、SSHで接続したPCへコピーできます。",
+  "The copy could not be started.": "コピーを開始できませんでした。",
+  "Asking both PCs…": "両方のPCに確認しています…",
+  "Copying {item} to {pc}…": "{item}を{pc}へコピーしています…",
+  "{item} is now in {directory} on {pc}.": "{item}は{pc}の{directory}に入りました。",
+  "The copy was cancelled.": "コピーはキャンセルされました。",
+  "Something called {item} is already in {directory} on {pc}.": "{pc}の{directory}には{item}という名前のものがすでにあります。",
+  "Nothing is at {path} on {from} any more.": "{from}の{path}にはもう何もありません。",
+  "There is no folder {directory} on {pc}.": "{pc}に{directory}というフォルダはありません。",
+  "The copy failed.": "コピーに失敗しました。",
+  "Copy to another PC": "別のPCへコピー",
+  "The folder {item} on {pc}": "{pc}のフォルダ{item}",
+  "The file {item} on {pc}": "{pc}のファイル{item}",
+  "No other PC is connected. Connect one in the sidebar first.": "接続中の他のPCがありません。まずサイドバーでPCを接続してください。",
+  "To": "コピー先",
+  "Copy here": "ここへコピー",
+  "{bytes} sent, compressed": "{bytes}送信済み（圧縮後）",
+  "{size} of files to read": "読み取るファイル{size}",
+  "{rate} per second": "毎秒{rate}",
+  "Closing this keeps the copy going.": "これを閉じてもコピーは続きます。",
+  "Replace it": "置き換える",
+  "Cancel the copy": "コピーをキャンセル",
 };

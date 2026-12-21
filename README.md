@@ -22,6 +22,9 @@ panes. See [docs/pastir.md](docs/pastir.md) for what the fork changes and how it
   `PASTIR_BASE_PATH`), the page, its manifest, service worker, API and websocket all live under that path.
 - **herdr's keys work from the start**: your prefix and bindings from herdr's `config.toml`, direct
   ones (`alt+right`) included.
+- **Files move between machines.** In Files, every row and the folder shown have *Copy to another PC*:
+  the server tars the item on the one machine and untars it on the other over the ssh connections it
+  already holds, compressed on the wire, with progress and cancel. Nothing goes through the browser.
 - **Machines come from herdr.** What `herdr machine list` knows shows up in the sidebar; Connect once
   and it reconnects by itself whenever the machine is online. This part is Ovis's own.
 

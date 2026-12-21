@@ -1,7 +1,7 @@
 /**
  * Simplified Chinese for the keys only the workspace files use:
  * components/NewSessionDialog.tsx, components/WorktreeDialog.tsx, components/DirectoryBrowser.tsx,
- * components/RecentFolderChips.tsx, components/SessionHistory.tsx, lib/sessionHistory.ts.
+ * components/RecentFolderChips.tsx, components/SessionHistory.tsx, lib/sessionHistory.ts, components/TransferDialog.tsx.
  * Register and fixed terms follow ../i18n.zh.ts; a key another feature also uses goes there.
  */
 export const WORKSPACE_ZH: Record<string, string> = {
@@ -96,4 +96,33 @@ export const WORKSPACE_ZH: Record<string, string> = {
   "It is installed. Waiting for this PC to offer it here…": "已安装。正在等待这台电脑在这里提供它…",
   "Group": "分组",
   "Where the Agents list shows it": "在代理列表中分组显示的位置",
+  // copies between PCs (TransferDialog.tsx, DirectoryBrowser.tsx)
+  "Copy this folder to another PC": "将此文件夹复制到另一台 PC",
+  "Copy {name} to another PC": "将 {name} 复制到另一台 PC",
+  "The PCs could not be listed.": "无法列出 PC。",
+  "The hub no longer has this copy.": "中枢上已没有这项复制。",
+  "Too many copies are running; wait for one to finish.": "正在运行的复制太多，请等其中一项完成。",
+  "That PC is not connected right now.": "那台 PC 当前未连接。",
+  "Files can be copied to this PC and to PCs connected over SSH.": "文件可以复制到这台 PC 和通过 SSH 连接的 PC。",
+  "The copy could not be started.": "无法开始复制。",
+  "Asking both PCs…": "正在询问两台 PC…",
+  "Copying {item} to {pc}…": "正在将 {item} 复制到 {pc}…",
+  "{item} is now in {directory} on {pc}.": "{item} 现已在 {pc} 的 {directory} 中。",
+  "The copy was cancelled.": "复制已取消。",
+  "Something called {item} is already in {directory} on {pc}.": "{pc} 的 {directory} 中已有名为 {item} 的项目。",
+  "Nothing is at {path} on {from} any more.": "{from} 的 {path} 处已没有任何内容。",
+  "There is no folder {directory} on {pc}.": "{pc} 上没有文件夹 {directory}。",
+  "The copy failed.": "复制失败。",
+  "Copy to another PC": "复制到另一台 PC",
+  "The folder {item} on {pc}": "{pc} 上的文件夹 {item}",
+  "The file {item} on {pc}": "{pc} 上的文件 {item}",
+  "No other PC is connected. Connect one in the sidebar first.": "没有其他已连接的 PC。请先在侧栏中连接一台。",
+  "To": "目标",
+  "Copy here": "复制到此处",
+  "{bytes} sent, compressed": "已发送 {bytes}（压缩后）",
+  "{size} of files to read": "待读取文件 {size}",
+  "{rate} per second": "每秒 {rate}",
+  "Closing this keeps the copy going.": "关闭此窗口后复制仍会继续。",
+  "Replace it": "替换",
+  "Cancel the copy": "取消复制",
 };

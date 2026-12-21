@@ -36,6 +36,11 @@ how one Pastir shows many machines, and it involves no third party.
 - herdr's keys on by default, with direct bindings and more actions: `shared/herdr-keys.ts`,
   `src/lib/herdrKeys.ts`.
 - `scripts/pastir-release.sh`: the Linux bundle, and optionally a GitHub release of it.
+- Copies between PCs from Files (`shared/transfers.ts`, `server/transfers.ts`, `server/transfer-routes.ts`,
+  `src/components/TransferDialog.tsx`): the hub pipes `tar -cz` on the source PC into `tar -xz` on the
+  destination over the ssh connections it already holds (`SshConnection.pipe`,
+  `MachineManager.transferShell`), so no PC needs a road to another and nothing is installed on either.
+  `/api/transfers` exists on the hub only; a bridge answers 404 like it does for `/api/machines`.
 
 ## Not done
 

@@ -1,7 +1,7 @@
 /**
  * Korean for the keys only the workspace files use:
  * components/NewSessionDialog.tsx, components/WorktreeDialog.tsx, components/DirectoryBrowser.tsx,
- * components/RecentFolderChips.tsx, components/SessionHistory.tsx, lib/sessionHistory.ts.
+ * components/RecentFolderChips.tsx, components/SessionHistory.tsx, lib/sessionHistory.ts, components/TransferDialog.tsx.
  * Register and fixed terms follow ../i18n.ko.ts; a key another feature also uses goes there.
  */
 export const WORKSPACE_KO: Record<string, string> = {
@@ -96,4 +96,33 @@ export const WORKSPACE_KO: Record<string, string> = {
   "It is installed. Waiting for this PC to offer it here…": "설치됐어요. 이 PC에서 고를 수 있게 될 때까지 기다리는 중…",
   "Group": "그룹",
   "Where the Agents list shows it": "에이전트 목록에서 묶어 표시할 그룹",
+  // copies between PCs (TransferDialog.tsx, DirectoryBrowser.tsx)
+  "Copy this folder to another PC": "이 폴더를 다른 PC로 복사",
+  "Copy {name} to another PC": "{name}을(를) 다른 PC로 복사",
+  "The PCs could not be listed.": "PC 목록을 불러올 수 없었어요.",
+  "The hub no longer has this copy.": "허브에 이 복사 작업이 더 이상 없어요.",
+  "Too many copies are running; wait for one to finish.": "복사가 너무 많이 실행 중이에요. 하나가 끝날 때까지 기다리세요.",
+  "That PC is not connected right now.": "그 PC는 지금 연결되어 있지 않아요.",
+  "Files can be copied to this PC and to PCs connected over SSH.": "파일은 이 PC와 SSH로 연결된 PC로 복사할 수 있어요.",
+  "The copy could not be started.": "복사를 시작할 수 없었어요.",
+  "Asking both PCs…": "두 PC에 확인하는 중…",
+  "Copying {item} to {pc}…": "{item}을(를) {pc}(으)로 복사하는 중…",
+  "{item} is now in {directory} on {pc}.": "{item}이(가) 이제 {pc}의 {directory}에 있어요.",
+  "The copy was cancelled.": "복사가 취소되었어요.",
+  "Something called {item} is already in {directory} on {pc}.": "{pc}의 {directory}에 {item}(이)라는 항목이 이미 있어요.",
+  "Nothing is at {path} on {from} any more.": "{from}의 {path}에 더 이상 아무것도 없어요.",
+  "There is no folder {directory} on {pc}.": "{pc}에 {directory} 폴더가 없어요.",
+  "The copy failed.": "복사에 실패했어요.",
+  "Copy to another PC": "다른 PC로 복사",
+  "The folder {item} on {pc}": "{pc}의 폴더 {item}",
+  "The file {item} on {pc}": "{pc}의 파일 {item}",
+  "No other PC is connected. Connect one in the sidebar first.": "연결된 다른 PC가 없어요. 먼저 사이드바에서 PC를 연결하세요.",
+  "To": "대상",
+  "Copy here": "여기로 복사",
+  "{bytes} sent, compressed": "{bytes} 전송됨(압축)",
+  "{size} of files to read": "읽을 파일 {size}",
+  "{rate} per second": "초당 {rate}",
+  "Closing this keeps the copy going.": "이 창을 닫아도 복사는 계속돼요.",
+  "Replace it": "바꾸기",
+  "Cancel the copy": "복사 취소",
 };

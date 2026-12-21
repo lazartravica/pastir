@@ -586,6 +586,7 @@ describe("demo transport", () => {
     "/api/workspace/git/show": "a repository's history, for API clients: no screen of the app asks for it yet",
     "/api/agent-tools/always": "Always allow pairs exist only where agent tools run: Settings lists none for the demo",
     "/api/fap": "FAP for a device: the chat's Stop asks it only of a PC that lists the fap-events feature, which the demo does not",
+    "/api/transfers": "a copy between two PCs: the demo has one PC, so Copy to another PC finds nowhere to copy to and never posts one",
   };
   const DEMO_IGNORES: Record<string, string> = {
     "pty-ack": "the demo has no output flow control to release; its switch's default branch drops it",

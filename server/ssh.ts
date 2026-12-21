@@ -432,6 +432,18 @@ export class SshConnection {
     return this.exec([...(this.multiplexed ? [...this.base(), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes"] : this.direct()), "-T", this.target.destination, "sh -c " + shellQuote(script)], input, timeout, maxOutput);
   }
   /**
+   * A command whose input and output are streams rather than strings: a file transfer's tar on this PC
+   * (transfers.ts). The caller writes its stdin and reads its stdout; the child is this connection's until
+   * it exits, so closing the connection ends it as it ends every other command.
+   */
+  pipe(script: string): Subprocess<"pipe", "pipe", "pipe"> {
+    if (this.closed) throw new Error("SSH connection closed");
+    const proc = Bun.spawn([...(this.multiplexed ? [...this.base(), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes"] : this.direct()), "-T", this.target.destination, "sh -c " + shellQuote(script)], { stdin: "pipe", stdout: "pipe", stderr: "pipe", env: this.askEnv() });
+    this.children.add(proc);
+    void proc.exited.then(() => this.children.delete(proc), () => this.children.delete(proc));
+    return proc;
+  }
+  /**
    * A script for a Windows host. OpenSSH there hands the command to cmd or PowerShell,
    * whichever is the account's default shell, and the two quote differently; a base64
    * `-EncodedCommand` passes through both untouched. Output comes back as UTF-8 with Unix

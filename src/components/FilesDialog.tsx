@@ -3,6 +3,7 @@ import { FolderSearch, RotateCcw, X } from "lucide-react";
 
 import "./FilesDialog.css";
 import { DirectoryBrowser } from "./DirectoryBrowser.tsx";
+import { TransferDialog } from "./TransferDialog.tsx";
 import { FileViewer, RepoDiffViewer } from "./lazySurfaces.ts";
 import { MarkdownDocuments } from "./MarkdownDocuments.tsx";
 import { PullRequestPanel } from "./PullRequestPanel.tsx";
@@ -45,6 +46,8 @@ export function FilesDialog({ start, paneId, viewing, onOpenFile, onOpenDiff, on
   const [changesVisited, setChangesVisited] = useState(false);
   const [prVisited, setPrVisited] = useState(false);
   const [docsVisited, setDocsVisited] = useState(false);
+  /** a file or folder on its way to another PC (TransferDialog), from a row's or the folder's button */
+  const [sending, setSending] = useState<{ path: string; kind: "file" | "directory" } | null>(null);
   useSheetSwipe(surface, docked ? null : onClose);
   usePhoneSheetBack(onClose, !phoneBackOwned && !viewing && !docked, false, true);
   // the listener stays put across renders: an earlier listener of the same key that re-renders the app (the split
@@ -125,11 +128,12 @@ export function FilesDialog({ start, paneId, viewing, onOpenFile, onOpenDiff, on
       <button type="button" className="icon-button" aria-label={t("Close files")} title={t("Close files")} onClick={onClose}><X aria-hidden="true" /></button>
     </header>
     <div className="modal-body">
-      <div id="files-dialog-panel-browse" className="files-dialog-panel" role="region" aria-labelledby="files-dialog-tab-browse" hidden={tab !== "browse"}><DirectoryBrowser key={`${machineId}:${paneId}`} start={start} onOpenFile={onOpenFile} onFolder={(path) => { folder.current = { pane: paneId, path }; }} /></div>
+      <div id="files-dialog-panel-browse" className="files-dialog-panel" role="region" aria-labelledby="files-dialog-tab-browse" hidden={tab !== "browse"}><DirectoryBrowser key={`${machineId}:${paneId}`} start={start} onOpenFile={onOpenFile} onFolder={(path) => { folder.current = { pane: paneId, path }; }} onSend={(path, kind) => setSending({ path, kind })} /></div>
       {changesVisited && <div id="files-dialog-panel-changes" className="files-dialog-panel" role="region" aria-labelledby="files-dialog-tab-changes" hidden={tab !== "changes"}><RepoChanges paneId={paneId} directory={start} onOpenDiff={onOpenDiff} /></div>}
       {prVisited && <div id="files-dialog-panel-pr" className="files-dialog-panel" role="region" aria-labelledby="files-dialog-tab-pr" hidden={tab !== "pr"}><PullRequestPanel key={`${machineId}:${paneId}`} paneId={paneId} directory={start} machineName={machineName} /></div>}
       {docsVisited && <div id="files-dialog-panel-docs" className="files-dialog-panel" role="region" aria-labelledby="files-dialog-tab-docs" hidden={tab !== "docs"}><MarkdownDocuments key={`${machineId}:${paneId}`} paneId={paneId} onOpenFile={onOpenFile} /></div>}
     </div>
+    {sending !== null && <TransferDialog source={{ machineId, path: sending.path, kind: sending.kind, ...(machineName === undefined ? {} : { machineName }) }} onClose={() => setSending(null)} />}
   </>;
   if (docked) return (
     <aside ref={surface} className="file-panel files-panel" aria-labelledby="files-dialog-title" tabIndex={-1} hidden={covered}>

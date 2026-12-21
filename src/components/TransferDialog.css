@@ -1,0 +1,95 @@
+.transfer-dialog {
+  width: min(100%, var(--dialog-w));
+}
+
+.transfer-dialog:focus {
+  outline: none;
+}
+
+.transfer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.transfer-line {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.transfer-path {
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+
+.transfer-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.transfer-field .select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.transfer-dialog .dir-browser-list {
+  max-height: min(50vh, calc(var(--control-h) * 10));
+}
+
+.transfer-note {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.transfer-error {
+  color: var(--status-blocked);
+}
+
+.transfer-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.transfer-outcome {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.transfer-outcome.is-failed {
+  color: var(--status-blocked);
+}
+
+.transfer-outcome.is-done {
+  color: var(--accent);
+}
+
+.transfer-figures {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-variant-numeric: var(--font-numeric);
+}
+
+.modal-scrim:has(> .transfer-dialog) {
+  z-index: calc(var(--z-modal) + 4);
+}

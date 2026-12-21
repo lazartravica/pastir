@@ -45,6 +45,7 @@ import { type AgentInstaller, INSTALL_PATH, SIGN_IN_PATH } from "./agent-catalog
 import { forgetPageMedia } from "./file-view.ts";
 import { textEditAllowed } from "./file-edit.ts";
 import { handleFileRequest } from "./file-routes.ts";
+import { handleTransferRequest } from "./transfer-routes.ts";
 import { handleMachineFileRequest } from "./herdr-core/machine-files.ts";
 import { paneContext } from "./pane-context.ts";
 import { BACKGROUND_AGENT_PATH, handleBackgroundAgentRequest } from "./background-agent.ts";
@@ -482,7 +483,9 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
   const peerUsageSync = request.method === "POST" && pathname === "/api/usage/peer" && vouchedPeerDevice !== null;
   // asking an agent for its models starts it on the PC: a watching device asks none, here or through this PC
   const modelList = /^\/api\/(?:machines\/[^/]+\/)?agents\/models$/.test(pathname);
-  if (readOnly && (modelList || fileRead || directoryListing || repositoryDiff || pullRequest || sessionHistory || commandRows || paneFiles || pluginRun || worktreeList || pairingDigits || mutating && !ownPreferences && !ownLink && !fapCall && !peerUsageSync)) {
+  // a copy between PCs moves files and names paths on both: driving devices only, its progress included
+  const transfers = /^\/api\/transfers(?:\/|$)/.test(pathname);
+  if (readOnly && (transfers || modelList || fileRead || directoryListing || repositoryDiff || pullRequest || sessionHistory || commandRows || paneFiles || pluginRun || worktreeList || pairingDigits || mutating && !ownPreferences && !ownLink && !fapCall && !peerUsageSync)) {
     setRequestRoute("watch-refusal");
     return jsonResponse({ error: { code: "read_only", message: "this device can only watch" } }, 403);
   }
@@ -1202,6 +1205,9 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
 
   const filesResponse = await handleFileRequest(request, url, pathname, { bridgeAuthorized, requestHost, forwarded, client, access });
   if (filesResponse) return filesResponse;
+
+  const transferResponse = await handleTransferRequest(request, pathname, machines);
+  if (transferResponse) return transferResponse;
 
   const workspaceResponse = await handleWorkspaceRequest(request, url, pathname, ctx, broadcastAll, { ask: askFirstMessage, queue: queueFirstMessage }, () => {
     const receipt = orderSequence.moved();

@@ -28,6 +28,7 @@ import type { FoundHerdrSession, FoundPastir } from "../shared/machines.ts";
 import { DESKTOP_APP_UPDATES, REVISION, type UpdateStatus } from "../shared/update.ts";
 import { discard, readCappedJson, REMOTE_LIMITS } from "./remote-json.ts";
 import { SshConnection, sshClient, type SshForward } from "./ssh.ts";
+import { TransferError, type TransferShell } from "./transfers.ts";
 import { WAITING_FOR_WINDOWS_LOGIN } from "./windows-herdr-start.ts";
 import { decodeOffer, SERVER_ID_PATTERN, isWssOrigin, type RelayOffer } from "../shared/relay-offer.ts";
 import { offerFromCode, TypedCodeError } from "../shared/relay-code-offer.ts";
@@ -2226,6 +2227,19 @@ export class MachineManager {
   endpoint(id: string): { url: string; token: string } | undefined {
     const runtime = this.machines.get(id);
     return runtime?.machine.enabled && runtime.machine.state === "connected" ? runtime.endpoint : undefined;
+  }
+  /**
+   * A PC's shell for a file transfer (transfers.ts): `sh` on this PC for the local machine, an SSH PC's over its
+   * live connection. A relay, address or herdr-core PC has no shell this server can run, and is refused.
+   */
+  transferShell(id: string): TransferShell {
+    if (id === LOCAL_MACHINE) return { name: this.local.name, spawn: (script) => Bun.spawn(["sh", "-c", script], { stdin: "pipe", stdout: "pipe", stderr: "pipe" }) };
+    const runtime = this.machines.get(id);
+    if (!runtime) throw new TransferError("machine_not_found", "PC not found", 404);
+    if (runtime.machine.kind !== "ssh") throw new TransferError("transfer_unsupported", "Files are copied between PCs connected over SSH, and this one", 409);
+    const ssh = runtime.ssh;
+    if (!ssh?.connected() || runtime.machine.state !== "connected") throw new TransferError("machine_offline", "Connect this PC over SSH first", 503);
+    return { name: runtime.machine.name, spawn: (script) => ssh.pipe(script) };
   }
   /** a PC the own window opened (openAccountPc): only that window drives it, and only that window is shown it */
   ownWindowDrives(id: string): boolean { return this.machines.get(id)?.windowKey !== undefined; }

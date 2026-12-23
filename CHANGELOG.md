@@ -5,6 +5,15 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.7.0] - 2026-12-23
+
+### Added
+- A shell running a command shows *working*, as an agent does: while `make`, a test run or anything else holds
+  the terminal, the pane's row in the sidebar wears the working mark, and the palette, the switcher and the
+  tab and workspace roll-ups read it the same; when the prompt returns the pane goes back to what its runtime
+  reports. Both runtimes: herdr is asked about the shells' foreground processes every few seconds, and
+  herdr-core answers from the foreground it already tracks.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

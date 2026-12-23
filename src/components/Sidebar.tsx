@@ -847,7 +847,8 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
           <PlanBadge plan={online ? pane.plan : undefined} />
           <ContextBadge context={online && settings.sidebarContext ? pane.context : undefined} />
         </span>
-        <span className="sidebar-pane-meta">{online && pane.restore_error ? <RestoreErrorBadge reason={pane.restore_error} /> : isAgent ? <StatusBadge compact status={online ? activity.status(machineId, pane) : undefined} /> : null}</span>
+        {/* a shell wears the mark only while a command holds it (server/shell-busy.ts): at rest it says nothing, as before */}
+        <span className="sidebar-pane-meta">{online && pane.restore_error ? <RestoreErrorBadge reason={pane.restore_error} /> : isAgent || (online && activity.status(machineId, pane) === "working") ? <StatusBadge compact status={online ? activity.status(machineId, pane) : undefined} /> : null}</span>
       </button>
       {online && <div className="workspace-agent-actions">
         <button type="button" className="sidebar-row-action row-menu-toggle" aria-label={t("More for {title}", { title })} aria-haspopup={sheet ? "dialog" : "menu"} aria-expanded={agentMenuOpen} onClick={(event) => toggleAgentMenu(event.currentTarget)}>

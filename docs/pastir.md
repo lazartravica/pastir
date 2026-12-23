@@ -76,6 +76,11 @@ how one Pastir shows many machines, and it involves no third party.
     the dialog with the name filled in, *New worktree “…”* the worktree dialog with the branch, `name from main`
     (or `name @ main`) with the branch it starts from. The full palette offers the same rows where no pane matched.
   - **New worktree** (Mod+Shift+G) and **Open worktree…** are shortcuts of their own.
+- A shell with a command in front of it shows *working* (`server/shell-busy.ts`): the panes without an agent in
+  every client snapshot are asked `pane.process_info` every 2.5 s — herdr answers it, and the herdr-core adapter
+  does from the foreground hc tracks — and a foreground process group other than the shell's own marks the pane
+  working, told as a `pane-status` like an agent's, back to what the runtime reports when the prompt returns.
+  The sidebar's shell rows wear the mark only while it holds; the palette and the switcher show it as any status.
 
 ## The desktop app on a Linux desktop
 

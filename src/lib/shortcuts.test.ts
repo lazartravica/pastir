@@ -533,14 +533,13 @@ describe("Pastir's session keys", () => {
     expect(shortcutDisplayKeys("goto-session", {})).toEqual(["Mod", "P"]);
   });
 
-  it("closes the tab on Mod+W by default: ⌘W on a Mac, Ctrl+W elsewhere, and lets it go", () => {
-    expect(matchShortcut(keyEvent("w", { metaKey: true, shiftKey: false }), true)).toBe("close-tab");
-    expect(matchShortcut(keyEvent("w", { ctrlKey: true, shiftKey: false }), false)).toBe("close-tab");
-    expect(matchShortcut(keyEvent("w", { ctrlKey: true, shiftKey: false }), true)).toBeNull();
-    expect(matchShortcut(keyEvent("w", { ctrlKey: true, shiftKey: true }), false)).toBeNull();
-    expect(shortcutDisplayKeys("close-tab", {})).toEqual(["Mod", "W"]);
+  it("closes the tab on Ctrl+Q by default, on a Mac too, and lets it go", () => {
+    for (const apple of [true, false]) expect(matchShortcut(keyEvent("q", { ctrlKey: true, shiftKey: false }), apple)).toBe("close-tab");
+    expect(matchShortcut(keyEvent("q", { metaKey: true, shiftKey: false }), true)).toBeNull();
+    expect(matchShortcut(keyEvent("q", { ctrlKey: true, shiftKey: true }), false)).toBeNull();
+    expect(shortcutDisplayKeys("close-tab", {})).toEqual(["Ctrl", "Q"]);
     const off = sanitizeShortcutOverrides({ "close-tab": null }, false);
-    expect(matchShortcut(keyEvent("w", { ctrlKey: true, shiftKey: false }), false, off)).toBeNull();
+    expect(matchShortcut(keyEvent("q", { ctrlKey: true, shiftKey: false }), false, off)).toBeNull();
     expect(shortcutDisplayKeys("close-tab", off)).toEqual([]);
   });
 

@@ -5,6 +5,13 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.7.2] - 2026-12-23
+
+### Changed
+- *Close tab* is Ctrl+Q, on a Mac too, not Mod+W: Ctrl+W is a shell's delete-word and ⌘W closes a window. The
+  desktop app's Quit on Linux and Windows is Ctrl+Shift+Q for it (⌘Q on a Mac is unchanged), and its Mac File ›
+  Close Window is ⌘W again.
+
 ## [0.7.1] - 2026-12-23
 
 ### Added

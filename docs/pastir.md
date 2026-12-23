@@ -83,7 +83,7 @@ incus exec devbox-lazar-hub --project devbox -- bash -c '
   cp /tmp/manifest-linux-x64.json /opt/pastir.new/remote-bundles/
   chown -R dev:dev /opt/pastir.new
   mv /opt/pastir /opt/pastir.prev && mv /opt/pastir.new /opt/pastir
-  pkill -f "pastir-server serve"      # devbox-pastir starts the new one within 5 s
+  pkill -f "pastir-server serv[e]"    # devbox-pastir starts the new one within 5 s; the brackets keep this bash -c off the match
   rm -f /tmp/pastir-new.tgz /tmp/manifest-linux-x64.json'
 ```
 

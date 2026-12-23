@@ -162,6 +162,13 @@ const BASE: Record<string, string> = {
   "Previous tab": "前のタブ",
   "Next tab": "次のタブ",
   "Previous workspace": "前のワークスペース",
+  "Go to session": "セッションへ移動",
+  "Recent sessions": "最近のセッション",
+  "Recent sessions (hold, press again to walk)": "最近のセッション（押したまま、もう一度押して移動）",
+  "Recent sessions, backwards": "最近のセッションを逆順に",
+  "Release to open · Esc cancels": "離すと開く · Esc でキャンセル",
+  "Enter opens · Esc cancels": "Enter で開く · Esc でキャンセル",
+  "Unknown workspace": "不明なワークスペース",
   "Next workspace": "次のワークスペース",
 
   "Working": "作業中",

@@ -5,6 +5,22 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.6.0] - 2026-12-23
+
+### Added
+- A recent sessions switcher, IntelliJ's Ctrl+Tab: hold the modifier and press the key to walk the sessions this
+  device went to, newest first, on every PC; let the modifier go to land on the one shown. A press and release at
+  once swaps to the last session, Ctrl+Shift+Tab walks backwards, the arrows walk too, Escape drops it. Settings →
+  Shortcuts says what it walks (every PC, this PC, this workspace) and whether it lands on the modifier's release or
+  on Enter; opened from the palette it stays until Enter. The keys are rebindable like every shortcut, and Tab can
+  now be bound. A browser tab keeps Ctrl+Tab for itself; the installed app and the desktop app get it.
+- Go to session (Mod+P; herdr's Goto opens the same): the command palette as a session picker, the panes alone with
+  the recent ones first. A name no session has offers to make one: a new workspace with that name, or a new worktree
+  on that branch — `feature/x from main` names the branch it starts from — each opening its dialog filled in. The
+  full palette offers the same rows where no pane matched a search.
+- New worktree (Mod+Shift+G) and Open worktree… are shortcuts of their own, and every new key shows in Settings →
+  Shortcuts beside the others.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

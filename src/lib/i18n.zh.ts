@@ -164,6 +164,13 @@ const BASE: Record<string, string> = {
   "Previous tab": "上一个标签页",
   "Next tab": "下一个标签页",
   "Previous workspace": "上一个工作区",
+  "Go to session": "转到会话",
+  "Recent sessions": "最近的会话",
+  "Recent sessions (hold, press again to walk)": "最近的会话（按住，再按以切换）",
+  "Recent sessions, backwards": "最近的会话，反向",
+  "Release to open · Esc cancels": "松开即打开 · Esc 取消",
+  "Enter opens · Esc cancels": "Enter 打开 · Esc 取消",
+  "Unknown workspace": "未知工作区",
   "Next workspace": "下一个工作区",
 
   "Working": "工作中",

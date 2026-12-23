@@ -2,6 +2,14 @@ import type { SplitPaneDirection } from "../../shared/protocol.ts";
 import type { ZoomMode } from "./layoutMap.ts";
 import type { Machine } from "../../shared/machines.ts";
 import type { TelemetryAction, TelemetryActionSource, TelemetryViewSource } from "../../shared/telemetry.ts";
+import type { HeldModifiers } from "./recentSwitcher.ts";
+
+/** `sessions`: the palette as a session picker — panes only, the recent ones first, and rows that make a workspace or worktree of a name no session has */
+export type PaletteMode = "all" | "sessions";
+/** what the New workspace dialog opens with, from a name typed into the palette */
+export interface NewSessionPrefill { name?: string | null; cwd?: string | null }
+/** what the worktree dialog opens with: a branch (and the branch it starts from) typed into the palette */
+export interface WorktreeOptions { branch?: string; base?: string }
 
 /** `machine_id`: the PC saved here at that address, which the add reaches again rather than saving a second one */
 export interface AddPcPreset { destination: string; name?: string; machine_id?: string }
@@ -24,14 +32,19 @@ export interface AppActions {
   counted?: (action: TelemetryAction, source: TelemetryActionSource) => void;
   focusInput: () => void;
   scrollPage: (direction: -1 | 1) => void;
-  openNewSession: () => void;
+  openNewSession: (prefill?: NewSessionPrefill) => void;
   openNewTab: (target?: { machineId: string; workspaceId: string }) => void;
   renameTab: () => void;
   openTerminalTab: (target?: { machineId: string; workspaceId: string }) => Promise<void>;
   moveTabToWorkspace: (target: { machineId: string; tabId: string; workspaceId: string; notice?: boolean }) => Promise<void>;
   openSessionHistory: (target?: { machineId: string; workspaceId: string; agent?: string | null; scope?: "pane" | "workspace"; paneId?: string }) => void;
-  openWorktree?: (mode: "create" | "open") => void;
-  openPalette: (query?: string) => void;
+  openWorktree?: (mode: "create" | "open", options?: WorktreeOptions) => void;
+  openPalette: (query?: string, mode?: PaletteMode) => void;
+  /**
+   * The recent sessions switcher's shortcut (lib/recentSwitcher.ts): the first press opens the walk over the sessions
+   * this device went to, every press after moves it, and the modifier's keyup lands; `held` says what the press held
+   */
+  switchRecent: (direction: -1 | 1, held?: HeldModifiers) => void;
   agentStarted: (machineId: string, paneId: string) => void;
   openFind: () => void;
   openSettings: () => void;

@@ -12,6 +12,7 @@ import { DEFAULT_THEME, terminalColors, themeColor as themeTableColor, type Draw
 import { bootRows, drawnTheme, NO_CUSTOM_THEMES, sanitizeCustomThemes, type CustomThemes } from "./customThemes.ts";
 import { useOmarchyTheme } from "./omarchyFeed.ts";
 import { omarchyRow } from "./omarchyTheme.ts";
+import { sanitizeSwitcherCommit, sanitizeSwitcherScope, type SwitcherCommit, type SwitcherScope } from "./recentSwitcher.ts";
 import { LANGUAGE_SETTINGS, languageLoaded, loadLanguage, LOCALE_TAGS, resolveLanguage, setCurrentLanguage, type Language, type LanguageSetting } from "./i18n.ts";
 import type { AlertPrefs, DoneAlerts } from "../../shared/notify-policy.ts";
 import { AGENT_GROUP_SORTS, type AgentGroupSort } from "../../shared/attention.ts";
@@ -155,6 +156,10 @@ export interface Settings {
   customThemes: CustomThemes;
   /** Settings → Appearance → Omarchy theme: draw the Omarchy theme of the PC this page comes from, as that PC states it (lib/omarchyTheme.ts), over the themes chosen above */
   omarchyTheme: boolean;
+  /** Settings → Shortcuts → Recent sessions: which sessions the switcher walks — every PC's, this PC's, or this workspace's (lib/recentSwitcher.ts) */
+  recentSwitcherScope: SwitcherScope;
+  /** Settings → Shortcuts → Recent sessions: the walk lands when the modifier is released, or only on Enter */
+  recentSwitcherCommit: SwitcherCommit;
   markdownStyle: MarkdownStyle;
   terminalFontSize: number;
   /** mouse reports sent to herdr per wheel event in the terminal: 1 is what xterm sends by itself */
@@ -298,7 +303,7 @@ type TelemetrySourceSettings = Omit<Settings,
   | "claudeLaunchModel" | "claudeLaunchEffort" | "codexLaunchModel" | "codexLaunchEffort" | "agentBrowserTools" | "agentBrowser"
   | "agentHarnessTool" | "piApprovals" | "agentPermissions" | "agentModels"
   | "followHerdrFocus" | "sidebarPeek" | "sidebarBackgroundWorkspaces" | "codexDrag" | "memoryNotes" | "composerArtifacts" | "composerPasteSend" | "composerAttachLongPaste" | "composerBtw" | "terminalMirrorWrap" | "sidebarFilter" | "sidebarContext" | "sidebarAgentTree" | "sidebarHideAgentsList" | "sidebarListSwitch" | "sidebarLists" | "foldHelpers" | "pcLoad"
-  | "expandThinking" | "foldWork" | "customThemes" | "omarchyTheme" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "agentSort" | "terminalImages" | "terminalAttachButton"
+  | "expandThinking" | "foldWork" | "customThemes" | "omarchyTheme" | "recentSwitcherScope" | "recentSwitcherCommit" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "agentSort" | "terminalImages" | "terminalAttachButton"
   | "terminalKeyboardOnRequest" | "terminalFoldKeyBar" | "chatKeyRow" | "terminalDoubleTapPaste" | "keyBarHaptics" | "terminalSecretField" | "fileFontSize" | "fileFontBase" | "editTextFiles" | "reopenFileOnReturn" | "phoneTabs" | "workingStyle">;
 
 function differsFromDefault(value: unknown, defaultValue: unknown): boolean {
@@ -418,6 +423,8 @@ export const SETTING_SCOPE = {
   customThemes: "shared",
   // the Omarchy theme is the serving PC's, and which PC a browser is on is the device's
   omarchyTheme: "device",
+  recentSwitcherScope: "device",
+  recentSwitcherCommit: "device",
 } as const satisfies Record<keyof Settings, "shared" | "device">;
 
 export function sharedSettings(settings: Settings): Partial<Record<SharedSettingKey, unknown>> {
@@ -469,6 +476,8 @@ export const DEFAULT_SETTINGS: Settings = {
   lightTheme: DEFAULT_THEME,
   customThemes: NO_CUSTOM_THEMES,
   omarchyTheme: false,
+  recentSwitcherScope: "everywhere",
+  recentSwitcherCommit: "release",
   markdownStyle: DEFAULT_MARKDOWN_STYLE,
   terminalFontSize: 13,
   terminalWheelSpeed: 1,
@@ -702,6 +711,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     lightTheme,
     customThemes: sanitizeCustomThemes(record["customThemes"]),
     omarchyTheme: record["omarchyTheme"] === true,
+    recentSwitcherScope: sanitizeSwitcherScope(record["recentSwitcherScope"], DEFAULT_SETTINGS.recentSwitcherScope),
+    recentSwitcherCommit: sanitizeSwitcherCommit(record["recentSwitcherCommit"], DEFAULT_SETTINGS.recentSwitcherCommit),
     markdownStyle: sanitizeMarkdownStyle(record["markdownStyle"]),
     palette: mirrorPalette(theme, darkTheme, lightTheme),
     paletteLight: lightTheme,

@@ -14,7 +14,9 @@ import { ApiError } from "../lib/api.ts";
 import { knownStatus, STATUS_WORD } from "../lib/status.ts";
 import { useSidebarActivity } from "../lib/sidebarActivity.tsx";
 import { zoomMode } from "../lib/layoutMap.ts";
-import type { AppActions, PaneView } from "../lib/actions.ts";
+import type { AppActions, PaletteMode, PaneView } from "../lib/actions.ts";
+import { parseCreateQuery } from "../lib/paletteCreate.ts";
+import { reloadRecentTargets, rememberRecentTarget, useRecentTargets } from "../lib/recentTargets.ts";
 import { FILTER_KEYS, filterKeyOf, offeredPluginActions, parseQuery, STATUS_FILTERS, statusCounts, type OfferedPluginAction, type PaletteStatusFilter } from "../lib/paletteSearch.ts";
 import { actionAliases, rankByTitle, requestSettingsPage, settingsPageEntries } from "../lib/paletteSettings.ts";
 import { Ownership, runPluginActionToEnd } from "../lib/pluginRun.ts";
@@ -43,7 +45,7 @@ import { browseEntries, folderQuery, folderQueryFor, homeRelative, matchFolders,
 import { currentSidebarPins, subscribeSidebarPins } from "../lib/sidebarPins.ts";
 import { recentDirectories } from "../lib/recent-directories.ts";
 
-import { availableTarget, groupMachinePanes, loadRecentTargets, rankMachinePanes, recentTargets, rememberTarget, targetKey, RECENT_KEY, RECENT_SHOWN, type MachineBranches, type MachinePane, type RecentPane } from "../lib/machinePalette.ts";
+import { availableTarget, groupMachinePanes, rankMachinePanes, recentTargets, targetKey, RECENT_SHOWN, type MachineBranches, type MachinePane } from "../lib/machinePalette.ts";
 import { worktreeWorkspaceSignature, type WorkspaceBranch } from "../lib/worktreeBranches.ts";
 const FOLDERS_SHOWN = 5;
 
@@ -62,6 +64,8 @@ interface CommandPaletteProps {
   watching?: boolean;
   /** this PC runs herdr-core, so Settings → Agent calls is listed (SettingsDialog useSettingsPages) */
   agentCalls?: boolean;
+  /** `sessions`: a session picker — the panes alone, and rows that make a workspace or worktree of a name no session has */
+  mode?: PaletteMode;
 }
 
 interface PaletteAction {
@@ -117,11 +121,6 @@ function childPath(parent: string, name: string): string {
   return parent.endsWith("/") ? `${parent}${name}` : `${parent}/${name}`;
 }
 
-function storeRecent(recent: RecentPane[]): RecentPane[] {
-  try { window.localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch { /* private mode: keep this page's history */ }
-  return recent;
-}
-
 interface BranchInventory { signature: string; branches: ReadonlyMap<string, WorkspaceBranch> }
 function PaletteBranchReader({ machine, onChange }: { machine: Machine; onChange(machineId: string, inventory: BranchInventory): void }) {
   const { branches } = useWorktreeBranches(machine.snapshot, machineOnline(machine));
@@ -156,7 +155,7 @@ function ShortcutHint({ shortcutId }: { shortcutId?: ShortcutId }) {
 }
 
 const PALETTE_ACTIONS: Partial<Record<string, TelemetryAction>> = {
-  new: "new_workspace", "new-tab": "new_tab", "split-right": "split", "split-down": "split", "split-right-open": "split", "split-down-open": "split",
+  new: "new_workspace", "create-workspace": "new_workspace", "new-tab": "new_tab", "split-right": "split", "split-down": "split", "split-right-open": "split", "split-down-open": "split",
   sidebar: "sidebar", settings: "settings", files: "files",
 };
 
@@ -169,7 +168,8 @@ export function paletteUse(id: string): TelemetryAction | undefined {
   return PALETTE_ACTIONS[id];
 }
 
-export function CommandPalette({ open, initialQuery = "", onClose, machines, onSelect, snapshot, online, selectedPaneId, view, actions, watching = false, agentCalls = false }: CommandPaletteProps) {
+export function CommandPalette({ open, initialQuery = "", onClose, machines, onSelect, snapshot, online, selectedPaneId, view, actions, watching = false, agentCalls = false, mode = "all" }: CommandPaletteProps) {
+  const sessionsOnly = mode === "sessions";
   const t = useT();
   const { settings } = useSettings();
   const firstLines = useSyncExternalStore(subscribeTabLabels, shownTabLabels, shownTabLabels);
@@ -185,8 +185,9 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
   const [pluginError, setPluginError] = useState<string | null>(null);
   const owner = useRef<Ownership | null>(null);
   owner.current ??= new Ownership();
-  const loadRecent = () => loadRecentTargets((key) => window.localStorage.getItem(key), [machineId, ...machines.map((machine) => machine.id).filter((id) => id !== machineId)]);
-  const [recentPaneIds, setRecentPaneIds] = useState<RecentPane[]>(loadRecent);
+  // the sessions this device went to, shared with the recent sessions switcher; App remembers the selected one
+  const machineIds = useMemo(() => [machineId, ...machines.map((machine) => machine.id).filter((id) => id !== machineId)], [machineId, machines]);
+  const recentPaneIds = useRecentTargets(machineIds);
   const [browse, setBrowse] = useState<FolderBrowse>({ directory: "", listing: null, error: null });
   const [home, setHome] = useState<string | null>(null);
   const [recentFolders, setRecentFolders] = useState<string[]>([]);
@@ -243,7 +244,8 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
     setSelection(NO_SELECTION);
     focusedRow.current = null;
     requestSettingsPage(null);
-    setRecentPaneIds(loadRecent());
+    // another tab may have gone somewhere since
+    reloadRecentTargets(machineIds);
     setRecentFolders(recentDirectories.read(machineId));
   }, [open]);
 
@@ -291,15 +293,6 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
     return () => claims.end();
   }, [open, online, api]);
 
-  const recentMachineIds = JSON.stringify(machines.map((machine) => machine.id));
-  const selectedAvailable = selectedPaneId !== null && availableTarget(machines, { machineId, paneId: selectedPaneId }) !== null;
-  useEffect(() => {
-    if (selectedPaneId === null || !selectedAvailable) return;
-    // The first render may precede the roster. Load legacy histories once their PC IDs are known,
-    // before creating a global record that would otherwise mask their migration.
-    setRecentPaneIds(storeRecent(rememberTarget({ machineId, paneId: selectedPaneId }, loadRecent())));
-  }, [selectedPaneId, machineId, recentMachineIds, selectedAvailable]);
-
   const selectedTab = snapshot?.panes.find((pane) => pane.pane_id === selectedPaneId)?.tab_id ?? null;
   const tabPanes = selectedTab === null ? 0 : (snapshot?.panes.filter((pane) => pane.tab_id === selectedTab).length ?? 0);
   const tabLayout = selectedTab === null ? undefined : snapshot?.layouts?.find((layout) => layout.tab_id === selectedTab);
@@ -325,8 +318,8 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
     { id: "new", label: t("New workspace"), icon: MessageSquarePlus, shortcut: "new-session", run: actions.openNewSession },
     ...(selectedPaneId !== null ? [{ id: "new-tab", label: t("New tab"), icon: Plus, shortcut: "new-tab", run: () => actions.openNewTab() }] satisfies PaletteAction[] : []),
     ...(worktreeHere ? [
-      { id: "new-worktree", label: t("New worktree"), icon: GitBranch, run: () => actions.openWorktree?.("create") },
-      { id: "open-worktree", label: t("Open worktree…"), icon: FolderOpen, run: () => actions.openWorktree?.("open") },
+      { id: "new-worktree", label: t("New worktree"), icon: GitBranch, shortcut: "new-worktree", run: () => actions.openWorktree?.("create") },
+      { id: "open-worktree", label: t("Open worktree…"), icon: FolderOpen, shortcut: "open-worktree", run: () => actions.openWorktree?.("open") },
     ] satisfies PaletteAction[] : []),
     ...(historyHere ? [{ id: "session-history", label: t("Earlier sessions…"), icon: History, run: () => actions.openSessionHistory() }] satisfies PaletteAction[] : []),
     ...(selectedPaneId !== null && tabShown && renameOffered ? [{ id: "rename-tab", label: t("Rename tab"), icon: Pencil, shortcut: "rename-tab", run: actions.renameTab }] satisfies PaletteAction[] : []),
@@ -342,6 +335,8 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
     ...(actions.closeTab && !overDialog ? [{ id: "close-tab", label: t("Close tab"), icon: X, shortcut: "close-tab" as const, run: () => { if (!modalOpenBesides(surface.current)) actions.closeTab?.(); } }] : []),
     { id: "view", label: t(view === "chat" ? "Switch to terminal" : "Switch to chat"), icon: SwitchCamera, shortcut: "toggle-view", run: () => actions.toggleView("palette") },
     ...(actions.searchConversation ? [{ id: "search-conversation", label: t("Search conversation"), icon: TextSearch, run: actions.searchConversation }] : []),
+    // with nothing held the switcher stays until Enter or a click (lib/useRecentSwitcher.ts)
+    { id: "recent-switcher", label: t("Recent sessions"), icon: History, shortcut: "recent-next", run: () => actions.switchRecent(1) },
     { id: "sidebar", label: t("Toggle sidebar"), icon: PanelLeft, shortcut: "toggle-sidebar", run: actions.toggleSidebar },
     { id: "filter-sidebar", label: t("Filter workspaces and agents"), icon: ListFilter, run: actions.openSidebarFilter },
     ...(sortWorkspaces !== null ? [{ id: "sort-workspaces", label: t("Sort workspaces by name"), icon: ArrowDownAZ, run: () => sortWorkspaces(machineId) }] satisfies PaletteAction[] : []),
@@ -417,14 +412,16 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
       return list;
     }
     const { openLocalPage } = actions;
-    const page = openLocalPage === null || (!actionsOnly && filter !== "all") || paneCovered(".command-palette, .web-panel-popup") ? null : localPageAddress(text, window.location);
+    const page = sessionsOnly || openLocalPage === null || (!actionsOnly && filter !== "all") || paneCovered(".command-palette, .web-panel-popup") ? null : localPageAddress(text, window.location);
     if (openLocalPage !== null && page !== null && panelUrl(page, window.location) !== null) {
       const { host, pathname, search, hash } = new URL(page);
       const rest = `${pathname}${search}${hash}`;
       list.push({ id: "local-page", heading: t("Page on this PC"), branch: null, placeNamesWorkspace: false, rows: [{ kind: "action", action: { id: "open-local-page", label: t("Open {address}", { address: `${host}${rest === "/" ? "" : rest}` }), icon: Globe, run: () => openLocalPage(page) } }] });
     }
+    let paneCount = 0;
     if (!actionsOnly) {
       const panes = rankMachinePanes(text, machines, filter, branches, t, statusOf);
+      paneCount = panes.length;
       if (text === "" && filter === "all") {
         const recent = recentTargets(panes, recentPaneIds, selectedPaneId === null ? null : { machineId, paneId: selectedPaneId }, RECENT_SHOWN);
         if (recent.length > 0) list.push({ id: "recent", heading: t("Recent"), branch: null, placeNamesWorkspace: true, rows: recent.map((entry) => ({ kind: "pane", ...entry })) });
@@ -434,7 +431,23 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
         list.push({ id: group.id, workspaceId: group.workspaceId, machineId: group.machine.id, machineName: multiMachine ? group.machine.name : undefined, heading, branch: branchBeside(heading, branches.get(group.machine.id)?.get(group.workspaceId)?.branch), placeNamesWorkspace: false, rows: group.panes.map((entry) => ({ kind: "pane", ...entry })) });
       }
     }
-    if (actionsOnly || filter === "all") {
+    // a name no session answers to is something to make: the sessions mode offers it under every search, the full
+    // palette only where no pane matched (its actions are what a word there usually means)
+    const creating = !actionsOnly && filter === "all" && (sessionsOnly || paneCount === 0) ? parseCreateQuery(text) : null;
+    if (creating !== null) {
+      const workspaceLabel = selectedWorkspaceInfo?.label;
+      const worktreeRow: PaletteRow[] = worktreeHere && creating.branch !== "" ? [{ kind: "action", action: {
+        id: "create-worktree", icon: GitBranch,
+        label: creating.base !== null ? t("New worktree “{branch}” from {base}", { branch: creating.branch, base: creating.base }) : t("New worktree “{branch}”", { branch: creating.branch }),
+        detail: workspaceLabel === undefined ? undefined : t("A checkout of {workspace} on a new branch", { workspace: workspaceLabel }),
+        run: () => actions.openWorktree?.("create", { branch: creating.branch, ...(creating.base !== null ? { base: creating.base } : {}) }),
+      } }] : [];
+      list.push({ id: "create", heading: t("Make"), machineName: multiMachine ? selectedMachineName : undefined, branch: null, placeNamesWorkspace: false, rows: [
+        { kind: "action", action: { id: "create-workspace", label: t("New workspace “{name}”", { name: creating.name }), detail: t("No session has that name"), icon: MessageSquarePlus, run: () => actions.openNewSession({ name: creating.name }) } },
+        ...worktreeRow,
+      ] });
+    }
+    if (!sessionsOnly && (actionsOnly || filter === "all")) {
       const visible = rankByTitle(text, [...paletteActions, ...(text === "" ? [] : moveActions)].map((action) => ({ item: action, title: action.label, aliases: aliasesByAction[action.id] })));
       if (visible.length > 0) list.push({ id: "actions", heading: t("Actions"), machineName: multiMachine ? selectedMachineName : undefined, branch: null, placeNamesWorkspace: false, rows: visible.map((action) => ({ kind: "action", action })) });
       const pages = text === "" ? [] : rankByTitle(text, settingsActions.map(({ action, aliases }) => ({ item: action, title: action.label, aliases })));
@@ -443,7 +456,7 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
       if (offered.length > 0) list.push({ id: "plugins", heading: t("Plugin actions"), machineName: multiMachine ? selectedMachineName : undefined, branch: null, placeNamesWorkspace: false, rows: offered.map((item) => ({ kind: "plugin", offered: item })) });
     }
     return list;
-  }, [actionsOnly, text, filter, statusOf, machines, multiMachine, selectedMachineName, machineId, branches, recentPaneIds, selectedPaneId, paletteActions, moveActions, aliasesByAction, settingsActions, plugins, t, folder?.directory, folder?.filter, query, browse, home, pins, recentFolders, snapshot, actions]);
+  }, [actionsOnly, text, filter, statusOf, machines, multiMachine, selectedMachineName, machineId, branches, recentPaneIds, selectedPaneId, paletteActions, moveActions, aliasesByAction, settingsActions, plugins, t, folder?.directory, folder?.filter, query, browse, home, pins, recentFolders, snapshot, actions, sessionsOnly, worktreeHere, selectedWorkspaceInfo?.label]);
 
   const rows = useMemo(() => sections.flatMap((section) => section.rows), [sections]);
   const rowKeys = useMemo(() => sections.flatMap((section) => section.rows.map((row) => rowKey(section.id, row))), [sections]);
@@ -516,7 +529,7 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
   };
   const runPane = (target: MachinePane): void => {
     if (!availableTarget(machines, target)) return;
-    setRecentPaneIds((current) => storeRecent(rememberTarget({ machineId: target.machineId, paneId: target.paneId }, current)));
+    rememberRecentTarget({ machineId: target.machineId, paneId: target.paneId }, machineIds);
     navigated.current = true;
     onSelect(target.machineId, target.paneId);
     onClose();
@@ -663,7 +676,7 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
   const footerPath = activeRow?.kind === "pane" ? panePath(activeRow.pane) : activeRow?.kind === "folder" ? activeRow.path : "";
   const browseListing = folder !== null && browse.directory === folder.directory ? browse : null;
   const listingFailed = online && browseListing?.error === "failed";
-  const emptyText = folder === null ? t("No matching panes or actions")
+  const emptyText = folder === null ? t(sessionsOnly ? "No matching sessions" : "No matching panes or actions")
     : browseListing?.error === "invalid" ? t("This folder cannot be opened.")
     : browseListing?.error === "failed" || !online ? t("Folders could not be loaded.")
     : browseListing?.listing ? t("No matching folders") : t("Loading…");
@@ -676,9 +689,9 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
   return (
     <div className="modal-scrim palette-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       {!watching && machines.filter((machine) => machineOnline(machine)).map((machine) => <MachineContext.Provider key={machine.id} value={machine.id}><PaletteBranchReader machine={machine} onChange={onInventory} /></MachineContext.Provider>)}
-      <section ref={surface} className="menu command-palette" role="dialog" aria-modal="true" aria-label={t("Command palette")} onKeyDown={onSurfaceKeyDown} onFocus={onSurfaceFocus}>
+      <section ref={surface} className="menu command-palette" role="dialog" aria-modal="true" aria-label={t(sessionsOnly ? "Go to session" : "Command palette")} data-mode={mode} onKeyDown={onSurfaceKeyDown} onFocus={onSurfaceFocus}>
         <div className="palette-search">
-          <input ref={inputRef} className="input" type="search" value={query} placeholder={t("Search panes and actions…")} aria-label={t("Search panes and actions")} aria-controls="palette-results" aria-activedescendant={itemCount ? `palette-item-${activeIndex}` : undefined} onKeyDown={onInputKeyDown} onChange={(event) => { setQuery(event.target.value); setSelection(NO_SELECTION); }} />
+          <input ref={inputRef} className="input" type="search" value={query} placeholder={t(sessionsOnly ? "Go to a session, or type a name to make one…" : "Search panes and actions…")} aria-label={t(sessionsOnly ? "Go to session" : "Search panes and actions")} aria-controls="palette-results" aria-activedescendant={itemCount ? `palette-item-${activeIndex}` : undefined} onKeyDown={onInputKeyDown} onChange={(event) => { setQuery(event.target.value); setSelection(NO_SELECTION); }} />
           <button type="button" className="icon-button" aria-label={t("Close command palette")} title={t("Close command palette")} onClick={onClose}><X /></button>
         </div>
         {!actionsOnly && folder === null && (
@@ -781,7 +794,7 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
           </div>
           <div className="palette-footer-keys" aria-hidden="true">
             <span className="palette-footer-key"><kbd className="kbd">←</kbd><kbd className="kbd">→</kbd>{t("Workspace")}</span>
-            <span className="palette-footer-key"><kbd className="kbd">&gt;</kbd>{t("Actions")}</span>
+            {sessionsOnly ? <span className="palette-footer-key">{t("A name no session has makes a workspace or a worktree")}</span> : <span className="palette-footer-key"><kbd className="kbd">&gt;</kbd>{t("Actions")}</span>}
             <span className="palette-footer-key"><kbd className="kbd">a</kbd><kbd className="kbd">b</kbd><kbd className="kbd">w</kbd><kbd className="kbd">i</kbd><kbd className="kbd">d</kbd>{t("Status filter")}</span>
             <span className="palette-footer-key"><kbd className="kbd">/</kbd>{t("Search")}</span>
           </div>

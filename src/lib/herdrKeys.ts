@@ -84,8 +84,11 @@ export function runHerdrAction(actions: AppActions, action: HerdrPrefixAction, i
   switch (action) {
     case "help":
     case "workspace_picker":
-    case "goto":
       actions.openPalette();
+      return;
+    // herdr's Goto is a session picker: the palette's sessions mode is the same thing
+    case "goto":
+      actions.openPalette(undefined, "sessions");
       return;
     case "settings":
       actions.openSettings();

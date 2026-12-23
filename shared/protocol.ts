@@ -129,6 +129,14 @@ export type HerdrPane = PaneInfo & SidebarWorkHint & {
    * a change is seen, and from older servers.
    */
   changed_at?: number;
+  /**
+   * How long this agent has worked, in ms: its working stretches that ended, added up by the hub server from the
+   * status changes it saw (server/agent-changes.ts); a stretch under way is `now - changed_at` on top while the
+   * status is `working`. Absent until a change is seen; a new herdr run starts it over.
+   */
+  worked_ms?: number;
+  /** When the hub server first saw this agent, in its own clock (ms since the epoch). */
+  seen_at?: number;
 };
 /** This PC's core confirmed that programs stop at the last logout. */
 export interface LogoutWarning { linger_user: string | null }

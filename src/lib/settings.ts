@@ -160,6 +160,10 @@ export interface Settings {
   recentSwitcherScope: SwitcherScope;
   /** Settings → Shortcuts → Recent sessions: the walk lands when the modifier is released, or only on Enter */
   recentSwitcherCommit: SwitcherCommit;
+  /** Settings → Appearance → Sidebar: the time each agent has worked, on its row when the sidebar is wide enough (lib/workedTime.ts) */
+  sidebarWorked: boolean;
+  /** Settings → Appearance → Sidebar: resting the mouse on a session row shows what is on its screen (components/SessionPeek.tsx) */
+  sidebarSessionPeek: boolean;
   markdownStyle: MarkdownStyle;
   terminalFontSize: number;
   /** mouse reports sent to herdr per wheel event in the terminal: 1 is what xterm sends by itself */
@@ -303,7 +307,7 @@ type TelemetrySourceSettings = Omit<Settings,
   | "claudeLaunchModel" | "claudeLaunchEffort" | "codexLaunchModel" | "codexLaunchEffort" | "agentBrowserTools" | "agentBrowser"
   | "agentHarnessTool" | "piApprovals" | "agentPermissions" | "agentModels"
   | "followHerdrFocus" | "sidebarPeek" | "sidebarBackgroundWorkspaces" | "codexDrag" | "memoryNotes" | "composerArtifacts" | "composerPasteSend" | "composerAttachLongPaste" | "composerBtw" | "terminalMirrorWrap" | "sidebarFilter" | "sidebarContext" | "sidebarAgentTree" | "sidebarHideAgentsList" | "sidebarListSwitch" | "sidebarLists" | "foldHelpers" | "pcLoad"
-  | "expandThinking" | "foldWork" | "customThemes" | "omarchyTheme" | "recentSwitcherScope" | "recentSwitcherCommit" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "agentSort" | "terminalImages" | "terminalAttachButton"
+  | "expandThinking" | "foldWork" | "customThemes" | "omarchyTheme" | "recentSwitcherScope" | "recentSwitcherCommit" | "sidebarWorked" | "sidebarSessionPeek" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "agentSort" | "terminalImages" | "terminalAttachButton"
   | "terminalKeyboardOnRequest" | "terminalFoldKeyBar" | "chatKeyRow" | "terminalDoubleTapPaste" | "keyBarHaptics" | "terminalSecretField" | "fileFontSize" | "fileFontBase" | "editTextFiles" | "reopenFileOnReturn" | "phoneTabs" | "workingStyle">;
 
 function differsFromDefault(value: unknown, defaultValue: unknown): boolean {
@@ -425,6 +429,8 @@ export const SETTING_SCOPE = {
   omarchyTheme: "device",
   recentSwitcherScope: "device",
   recentSwitcherCommit: "device",
+  sidebarWorked: "device",
+  sidebarSessionPeek: "device",
 } as const satisfies Record<keyof Settings, "shared" | "device">;
 
 export function sharedSettings(settings: Settings): Partial<Record<SharedSettingKey, unknown>> {
@@ -478,6 +484,8 @@ export const DEFAULT_SETTINGS: Settings = {
   omarchyTheme: false,
   recentSwitcherScope: "everywhere",
   recentSwitcherCommit: "release",
+  sidebarWorked: true,
+  sidebarSessionPeek: true,
   markdownStyle: DEFAULT_MARKDOWN_STYLE,
   terminalFontSize: 13,
   terminalWheelSpeed: 1,
@@ -713,6 +721,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     omarchyTheme: record["omarchyTheme"] === true,
     recentSwitcherScope: sanitizeSwitcherScope(record["recentSwitcherScope"], DEFAULT_SETTINGS.recentSwitcherScope),
     recentSwitcherCommit: sanitizeSwitcherCommit(record["recentSwitcherCommit"], DEFAULT_SETTINGS.recentSwitcherCommit),
+    sidebarWorked: record["sidebarWorked"] !== false,
+    sidebarSessionPeek: record["sidebarSessionPeek"] !== false,
     markdownStyle: sanitizeMarkdownStyle(record["markdownStyle"]),
     palette: mirrorPalette(theme, darkTheme, lightTheme),
     paletteLight: lightTheme,

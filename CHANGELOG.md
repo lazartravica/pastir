@@ -13,6 +13,11 @@ between releases do not reach them. Remote-PC runtime bundles are versioned sepa
   tab and workspace roll-ups read it the same; when the prompt returns the pane goes back to what its runtime
   reports. Both runtimes: herdr is asked about the shells' foreground processes every few seconds, and
   herdr-core answers from the foreground it already tracks.
+- Each agent's row in the sidebar says how long the agent has worked — the hub adds up its working stretches
+  from the status changes it sees — when the sidebar is wide enough for the figure. Resting the mouse on a
+  session's row opens a card beside it: its title and status, kind, tab and branch, folder, time worked and seen,
+  and the last lines on its screen, read from the PC as the card opens. Both are switches in Settings →
+  Appearance → Sidebar.
 
 ## [0.6.0] - 2026-12-23
 

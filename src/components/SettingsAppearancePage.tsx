@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ALargeSmall, ArrowDownUp, ChevronLeft, ChevronRight, CircleDot, FileText, Filter, Gauge, Languages, Layers, ListTree, MessageSquare, Monitor, MousePointer2, Palette, PanelLeft, PanelTop, Rows3, Search, Shapes, Smartphone, Sparkles, SquareTerminal, SunMoon, Tag, Type } from "lucide-react";
+import { ALargeSmall, ArrowDownUp, ChevronLeft, ChevronRight, CircleDot, Eye, FileText, Filter, Gauge, Languages, Layers, ListTree, MessageSquare, Monitor, MousePointer2, Palette, PanelLeft, PanelTop, Rows3, Search, Shapes, Smartphone, Sparkles, SquareTerminal, SunMoon, Tag, Timer, Type } from "lucide-react";
 
 import { Markdown } from "./Markdown.tsx";
 import { CHAT_FONT_MAX, CHAT_FONT_MIN, chatFontSize, DEFAULT_SETTINGS, MARKDOWN_STYLES, TERMINAL_FONT_MAX, TERMINAL_FONT_MIN, useSettings, uiFontSize, WORKING_STYLES, type MarkdownStyle, type WorkingStyle } from "../lib/settings.ts";
@@ -396,7 +396,7 @@ export function AppearancePage() {
       </SettingsRow>}
     </SettingsGroup>
 
-    <SettingsFold kind="more" keys={["autoTabNames", "sidebarFilter", ...(phone ? [] : ["sidebarPeek"] as const), "sidebarBackgroundWorkspaces", "sidebarContext", "sidebarAgentTree", ...(settings.sidebarAgentTree ? ["sidebarHideAgentsList"] as const : []), ...(settings.sidebarAgentTree && settings.sidebarHideAgentsList ? [] : ["sidebarListSwitch"] as const), "foldHelpers", "agentMarks", "statusIndicators", "fileFontSize", "workingStyle"]}>
+    <SettingsFold kind="more" keys={["autoTabNames", "sidebarFilter", ...(phone ? [] : ["sidebarPeek", "sidebarSessionPeek"] as const), "sidebarWorked", "sidebarBackgroundWorkspaces", "sidebarContext", "sidebarAgentTree", ...(settings.sidebarAgentTree ? ["sidebarHideAgentsList"] as const : []), ...(settings.sidebarAgentTree && settings.sidebarHideAgentsList ? [] : ["sidebarListSwitch"] as const), "foldHelpers", "agentMarks", "statusIndicators", "fileFontSize", "workingStyle"]}>
       <SettingsGroup title={t("Sidebar")} section="sidebar-more">
         <SettingsRow icon={Tag} label={t("Name tabs from the first message")} description={t("On every device, a tab that has only a number shows the first few words of the first message sent in it. A name you gave a tab is never replaced.")} reset={["autoTabNames"]}>
           <Toggle label={t("Name tabs from the first message")} checked={settings.autoTabNames} onChange={(autoTabNames) => update({ autoTabNames })} />
@@ -406,6 +406,12 @@ export function AppearancePage() {
         </SettingsRow>
         {!phone && <SettingsRow icon={MousePointer2} label={t("Show the sidebar on hover")} description={t("On this device, while the sidebar is hidden, resting the mouse on its button shows it over the pane until the mouse leaves. A click on the button keeps it open.")}>
           <Toggle label={t("Show the sidebar on hover")} checked={settings.sidebarPeek} onChange={(sidebarPeek) => update({ sidebarPeek })} />
+        </SettingsRow>}
+        <SettingsRow icon={Timer} label={t("Time worked on each row")} description={t("On this device, an agent's row in the sidebar says how long the agent has worked, as the hub added it up from its working stretches, when the sidebar is wide enough for the figure.")} reset={["sidebarWorked"]}>
+          <Toggle label={t("Time worked on each row")} checked={settings.sidebarWorked} onChange={(sidebarWorked) => update({ sidebarWorked })} />
+        </SettingsRow>
+        {!phone && <SettingsRow icon={Eye} label={t("Session preview on hover")} description={t("On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last lines on its screen, read from the PC as the card opens.")} reset={["sidebarSessionPeek"]}>
+          <Toggle label={t("Session preview on hover")} checked={settings.sidebarSessionPeek} onChange={(sidebarSessionPeek) => update({ sidebarSessionPeek })} />
         </SettingsRow>}
         <SettingsRow icon={Layers} label={t("Background workspaces apart")} description={t("On this device, workspaces a tool marked as background (role=background in herdr) move below the others, under a folded heading. The one you have open and any whose agent is asking you something stay in sight.")}>
           <Toggle label={t("Background workspaces apart")} checked={settings.sidebarBackgroundWorkspaces} onChange={(sidebarBackgroundWorkspaces) => update({ sidebarBackgroundWorkspaces })} />

@@ -2,8 +2,20 @@ import { join } from "node:path";
 import type { AgentStatus, SessionSnapshot } from "../shared/protocol.ts";
 import { readStateDocument, writeStateDocument } from "./state-document.ts";
 
-/** What the hub last saw of one agent: herdr's counter, the status, and when either last changed. */
-interface Seen { seq?: number; status: string; at?: number; told?: true }
+/**
+ * What the hub last saw of one agent: herdr's counter, the status, and when either last changed; `worked`, the
+ * time its ended working stretches added up to (HerdrPane.worked_ms, the stretch under way added by the reader);
+ * `first`, when this hub first saw it (HerdrPane.seen_at).
+ */
+interface Seen { seq?: number; status: string; at?: number; told?: true; worked?: number; first?: number }
+
+/** The working time once `status` is left at `now`: the stretch since `at` added to what was. */
+function workedUntil(before: Seen, now: number): number | undefined {
+  // an agent first seen working has no change time: the hub saw it work since it saw it at all
+  const since = before.at ?? before.first;
+  if (before.status !== "working" || since === undefined) return before.worked;
+  return (before.worked ?? 0) + Math.max(0, now - since);
+}
 
 const FILE = "agent-changes.json";
 const SAVE_DELAY_MS = 2_000;
@@ -31,12 +43,14 @@ export class AgentChanges {
       if (disk.kind !== "json" || typeof disk.value !== "object" || disk.value === null || Array.isArray(disk.value)) return;
       for (const [key, value] of Object.entries(disk.value as Record<string, unknown>)) {
         if (typeof value !== "object" || value === null) continue;
-        const { seq, status, at, told } = value as Record<string, unknown>;
+        const { seq, status, at, told, worked, first } = value as Record<string, unknown>;
         if (typeof status !== "string") continue;
         this.seen.set(key, {
           status, ...(typeof seq === "number" && Number.isSafeInteger(seq) && seq >= 0 ? { seq } : {}),
           ...(typeof at === "number" && Number.isSafeInteger(at) && at >= 0 ? { at } : {}),
           ...(told === true ? { told } : {}),
+          ...(typeof worked === "number" && Number.isSafeInteger(worked) && worked >= 0 ? { worked } : {}),
+          ...(typeof first === "number" && Number.isSafeInteger(first) && first >= 0 ? { first } : {}),
         });
       }
     } catch (error) {
@@ -54,9 +68,10 @@ export class AgentChanges {
     const before = this.seen.get(key);
     if (before?.status === status) return undefined;
     // the first word of an agent is not a change: frames also repeat a status to carry a context or a plan
-    if (!before) { this.seen.set(key, { status }); this.save(); return undefined; }
+    if (!before) { this.seen.set(key, { status, first: this.now() }); this.save(); return undefined; }
     const at = this.now();
-    this.seen.set(key, { ...before, status, at, told: true });
+    const worked = workedUntil(before, at);
+    this.seen.set(key, { ...before, status, at, told: true, ...(worked === undefined ? {} : { worked }) });
     this.save();
     return at;
   }
@@ -77,17 +92,20 @@ export class AgentChanges {
     const panes = snapshot.panes.map((pane) => {
       const key = keyOf(machineId, pane.pane_id);
       const before = this.seen.get(key);
-      let at = before?.at;
+      let entry = before;
       if (seqs) {
         const next = this.observe(before, seqs.get(pane.pane_id), pane.agent_status);
         if (!sameSeen(before, next)) { this.seen.set(key, next); changed = true; }
-        at = next.at;
+        entry = next;
       }
+      const at = entry?.at;
+      const worked = entry?.worked;
+      const first = entry?.first;
       // a remote PC's own Pastir may name a time of its clock: only this server's is told
-      if (pane.changed_at === at) return pane;
+      if (pane.changed_at === at && pane.worked_ms === worked && pane.seen_at === first) return pane;
       panesChanged = true;
-      const { changed_at: _theirs, ...own } = pane;
-      return at === undefined ? own : { ...own, changed_at: at };
+      const { changed_at: _theirs, worked_ms: _theirWork, seen_at: _theirFirst, ...own } = pane;
+      return { ...own, ...(at === undefined ? {} : { changed_at: at }), ...(worked === undefined ? {} : { worked_ms: worked }), ...(first === undefined ? {} : { seen_at: first }) };
     });
     if (live) {
       const open = new Set(snapshot.panes.map((pane) => keyOf(machineId, pane.pane_id)));
@@ -129,15 +147,19 @@ export class AgentChanges {
   }
 
   private observe(before: Seen | undefined, seq: number | undefined, status: string): Seen {
-    if (!before) return { ...(seq === undefined ? {} : { seq }), status };
-    if (seq !== undefined && before.seq !== undefined && seq < before.seq) return { seq, status };
+    if (!before) return { ...(seq === undefined ? {} : { seq }), status, first: this.now() };
+    // a new herdr run starts the agent over: its time worked goes with the old one
+    if (seq !== undefined && before.seq !== undefined && seq < before.seq) return { seq, status, first: this.now() };
     const raised = seq !== undefined && (before.seq === undefined || seq > before.seq);
     // a raised counter after a status frame is that frame's change, already dated; the first counter
     // of an agent first seen in a frame is where it starts, not a change
     const fresh = before.status !== status || before.seq !== undefined && raised && !before.told;
     // Older or partial snapshots can leave the counter out; only an observed value can replace it.
     const counter = seq ?? before.seq;
-    const next: Seen = { ...(counter === undefined ? {} : { seq: counter }), status, ...(fresh ? { at: this.now() } : before.at === undefined ? {} : { at: before.at }) };
+    const now = this.now();
+    const worked = fresh ? workedUntil(before, now) : before.worked;
+    const next: Seen = { ...(counter === undefined ? {} : { seq: counter }), status, ...(fresh ? { at: now } : before.at === undefined ? {} : { at: before.at }),
+      ...(worked === undefined ? {} : { worked }), ...(before.first === undefined ? {} : { first: before.first }) };
     // the frame's counter may come in a later snapshot than the next one
     if (before.told && !raised && before.status === status) next.told = true;
     return next;
@@ -154,7 +176,7 @@ export class AgentChanges {
     // the newest first, so a full table drops the agents that changed longest ago
     const entries = [...this.seen].sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0)).slice(0, MAX_ENTRIES)
       // `told` too: a restart between a frame and its counter must not date that change again
-      .map(([key, { seq, status, at, told }]) => [key, { seq, status, at, told }] as const);
+      .map(([key, { seq, status, at, told, worked, first }]) => [key, { seq, status, at, told, worked, first }] as const);
     try { writeStateDocument(this.path, JSON.stringify(Object.fromEntries(entries)), false); }
     catch (error) { console.error(`Cannot write ${this.path} (${(error as NodeJS.ErrnoException).code ?? "error"})`); }
   }
@@ -162,4 +184,4 @@ export class AgentChanges {
 
 const keyOf = (machineId: string, paneId: string): string => `${machineId}\n${paneId}`;
 const sameSeen = (a: Seen | undefined, b: Seen): boolean =>
-  a !== undefined && a.seq === b.seq && a.status === b.status && a.at === b.at && a.told === b.told;
+  a !== undefined && a.seq === b.seq && a.status === b.status && a.at === b.at && a.told === b.told && a.worked === b.worked && a.first === b.first;

@@ -31,6 +31,8 @@ import { filterWorkspaceGroups, machineFilter } from "../lib/sidebarFilter.ts";
 import { useSidebarFilter } from "../lib/sidebarFilterContext.ts";
 import { showsWorkspaceTree, useSettings } from "../lib/settings.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
+import { useMinuteNow, workedLabel, workedMs } from "../lib/workedTime.ts";
+import { PEEK_DELAY_MS, SessionPeek, type SessionPeekTarget } from "./SessionPeek.tsx";
 import { SHEET_QUERY } from "../lib/sheets.ts";
 import { useAnnouncedText } from "../lib/useAnnouncedText.ts";
 import { useWorktreeBranches } from "../lib/useWorktreeBranches.ts";
@@ -320,6 +322,18 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   // the browser's drag and drop is a mouse's: on a touch screen a long press lifts the row instead
   const coarsePointer = useMediaQuery("(pointer: coarse)");
   const sheet = useMediaQuery(SHEET_QUERY);
+  // the time each agent worked, on its row (lib/workedTime.ts), and the card a resting mouse opens beside a row
+  const minuteNow = useMinuteNow(settings.sidebarWorked);
+  const [peek, setPeek] = useState<SessionPeekTarget | null>(null);
+  const peekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const peekOn = settings.sidebarSessionPeek && !coarsePointer && online;
+  const endPeek = useCallback((): void => {
+    if (peekTimer.current !== null) clearTimeout(peekTimer.current);
+    peekTimer.current = null;
+    setPeek((current) => current === null ? current : null);
+  }, []);
+  useEffect(() => () => { if (peekTimer.current !== null) clearTimeout(peekTimer.current); }, []);
+  useEffect(() => { if (!peekOn) endPeek(); }, [peekOn, endPeek]);
   const [inlineError, setInlineError] = useState<InlineError | null>(null);
   const rosterId = useId();
   const workspaceRoot = useRef<HTMLDivElement>(null);
@@ -819,6 +833,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const place = [...new Set([name, tabName])].filter((part): part is string => part !== null && part !== title).join(" · ") || null;
     const kind = isAgent ? (entry.agentLabel ?? entry.canonicalAgent) : t("Shell");
     const mark = paneMark(agentByPane.get(pane.pane_id));
+    const worked = isAgent && settings.sidebarWorked ? workedLabel(workedMs(pane, minuteNow)) : null;
     const context = filtered !== null && !filtered.matchedPanes.has(pane.pane_id);
     const agentMenuOpen = agentMenu?.paneId === pane.pane_id;
     const toggleAgentMenu = (anchor: HTMLElement, point?: { x: number; y: number }, previousFocus?: HTMLElement | null): void =>
@@ -833,7 +848,19 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
           event.dataTransfer.effectAllowed = "move";
           event.dataTransfer.setData(PANE_DRAG_TYPE, paneDragData({ machineId, paneId: pane.pane_id }));
         }}
-        onPointerDown={(event) => { if (event.button === 0 && !event.ctrlKey && !selected && pane.agent != null) pressPane?.(machineId, pane.pane_id); }}
+        onPointerDown={(event) => { endPeek(); if (event.button === 0 && !event.ctrlKey && !selected && pane.agent != null) pressPane?.(machineId, pane.pane_id); }}
+        onPointerEnter={peekOn ? (event) => {
+          if (event.pointerType !== "mouse") return;
+          const row = event.currentTarget;
+          if (peekTimer.current !== null) clearTimeout(peekTimer.current);
+          peekTimer.current = setTimeout(() => {
+            peekTimer.current = null;
+            if (!row.isConnected) return;
+            const { top, right, bottom } = row.getBoundingClientRect();
+            setPeek({ machineId, pane, title, kind, place, branch: branches.get(pane.workspace_id)?.branch ?? null, mark, status: activity.status(machineId, pane), anchor: { top, right, bottom } });
+          }, PEEK_DELAY_MS);
+        } : undefined}
+        onPointerLeave={peekOn ? endPeek : undefined}
         onClick={() => actions.selectPane(pane.pane_id)}
       >
         <span className="sidebar-mark" aria-hidden="true">{mark !== null ? <AgentMark agent={mark} size={18} /> : <Terminal />}</span>
@@ -847,6 +874,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
           <PlanBadge plan={online ? pane.plan : undefined} />
           <ContextBadge context={online && settings.sidebarContext ? pane.context : undefined} />
         </span>
+        {isAgent && online && settings.sidebarWorked && worked !== null && <span className="workspace-agent-worked" title={t("Worked {duration}", { duration: worked })}>{worked}</span>}
         {/* a shell wears the mark only while a command holds it (server/shell-busy.ts): at rest it says nothing, as before */}
         <span className="sidebar-pane-meta">{online && pane.restore_error ? <RestoreErrorBadge reason={pane.restore_error} /> : isAgent || (online && activity.status(machineId, pane) === "working") ? <StatusBadge compact status={online ? activity.status(machineId, pane) : undefined} /> : null}</span>
       </button>
@@ -1148,6 +1176,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
         if (opened.agent_started === true) actions.agentStarted(machineId, opened.pane_id);
         actions.selectPane(opened.pane_id);
       }} />}
+      {peek !== null && peekOn && <SessionPeek target={peek} />}
     </div>
   );
 }

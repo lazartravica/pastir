@@ -81,6 +81,14 @@ how one Pastir shows many machines, and it involves no third party.
   does from the foreground hc tracks — and a foreground process group other than the shell's own marks the pane
   working, told as a `pane-status` like an agent's, back to what the runtime reports when the prompt returns.
   The sidebar's shell rows wear the mark only while it holds; the palette and the switcher show it as any status.
+- How long an agent has worked, and a look at a session without opening it. The hub adds up each agent's working
+  stretches from the status changes it sees (`server/agent-changes.ts`, `HerdrPane.worked_ms`, with `seen_at` for
+  when the hub first saw the agent), and the sidebar row says it ("12m", "1h 05m") at its end when the list is wide
+  enough (a container query on `.workspace-list`; `sidebarWorked` in Settings → Appearance → Sidebar). Resting the
+  mouse on a session's row opens a card beside it (`src/components/SessionPeek.tsx`; `sidebarSessionPeek`): the
+  title and status, kind, tab and branch, the folder, the time worked and seen, and the last lines of its screen,
+  read from the PC through the chat's own `GET /api/pane/read` as the card opens. Mouse only, one card at a time,
+  gone on leaving the row or pressing it.
 
 ## The desktop app on a Linux desktop
 

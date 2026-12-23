@@ -466,6 +466,25 @@ button.sidebar-section-label:focus-visible { outline-offset: calc(var(--ring-off
   font-size: var(--fs-xs);
 }
 
+/* the time an agent worked (lib/workedTime.ts), at the row's end: drawn only where the list is wide enough for it */
+.workspace-list {
+  container: sessions / inline-size;
+}
+.workspace-agent-worked {
+  display: none;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-1);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-tight);
+  white-space: nowrap;
+}
+@container sessions (min-width: 320px) {
+  .workspace-agent-worked { display: inline; }
+}
+
 .workspace-agent-select::before,
 .workspace-agent-select::after,
 .worktree-children .workspace-group:not(:last-child) .workspace-agent::before {

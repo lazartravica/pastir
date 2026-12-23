@@ -5,6 +5,13 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.7.3] - 2026-12-23
+
+### Added
+- Outside a browser tab — the desktop app, the Mac app — Ctrl+W closes the tab too, beside Ctrl+Q. A browser tab
+  keeps Ctrl+W for itself. Rebinding or turning off *Close tab* in Settings → Shortcuts replaces both keys; the
+  row says where Ctrl+W holds.
+
 ## [0.7.2] - 2026-12-23
 
 ### Changed

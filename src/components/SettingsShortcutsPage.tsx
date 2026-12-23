@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "lucide-react";
 
-import { SHORTCUTS, bindingDisplayKeys, defaultChord, fixedShortcut, formatKeys, isMacPlatform, setShortcutRecording, shortcutDisplayKeys, shortcutKeys, shortcutConflict, type ShortcutId } from "../lib/shortcuts.ts";
+import { SHORTCUTS, bindingDisplayKeys, closeTabCtrlWHere, defaultChord, fixedShortcut, formatKeys, isMacPlatform, setShortcutRecording, shortcutDisplayKeys, shortcutKeys, shortcutConflict, type ShortcutId } from "../lib/shortcuts.ts";
 import { MENU_SHORTCUT_KEYS, recordShortcut } from "../lib/shortcutRecorder.ts";
 import { exactChordRisk, isReservedShortcutKey, parseExactChord } from "../lib/shortcutBindings.ts";
 import { compileHerdrKeys } from "../lib/herdrKeys.ts";
@@ -76,7 +76,9 @@ export function ShortcutsPage() {
           const defaultKeys = shortcutDisplayKeys(shortcut.id, {});
           const unbound = defaultKeys.length === 0;
           const fixed = fixedShortcut(shortcut.id);
-          const rowText = recording?.id === shortcut.id ? (recording.problem ?? t("Press the new shortcut, or Escape to cancel.")) : confirming ? riskText(confirming.risk, compactKeys(bindingDisplayKeys(confirming.value))) : selectedRisk ? riskText(selectedRisk, compactKeys(displayedKeys)) : undefined;
+          // Close tab's second default outside a browser tab (lib/shortcuts.ts CLOSE_TAB_ALSO), named while the default holds
+          const alsoCtrlW = shortcut.id === "close-tab" && chordDefault !== null && closeTabCtrlWHere() ? t("Ctrl+W closes it too, outside a browser tab.") : null;
+          const rowText = recording?.id === shortcut.id ? (recording.problem ?? t("Press the new shortcut, or Escape to cancel.")) : confirming ? riskText(confirming.risk, compactKeys(bindingDisplayKeys(confirming.value))) : [selectedRisk ? riskText(selectedRisk, compactKeys(displayedKeys)) : null, alsoCtrlW].filter((part): part is string => part !== null).join(" ") || undefined;
           const resetShortcut = (): void => {
             const next = { ...settings.shortcutOverrides };
             delete next[shortcut.id];

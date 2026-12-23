@@ -538,6 +538,14 @@ describe("Pastir's session keys", () => {
     expect(matchShortcut(keyEvent("q", { metaKey: true, shiftKey: false }), true)).toBeNull();
     expect(matchShortcut(keyEvent("q", { ctrlKey: true, shiftKey: true }), false)).toBeNull();
     expect(shortcutDisplayKeys("close-tab", {})).toEqual(["Ctrl", "Q"]);
+    // outside a browser tab Ctrl+W closes it too; an override of Close tab replaces both, and a tab leaves Ctrl+W alone
+    const ctrlW = keyEvent("w", { ctrlKey: true, shiftKey: false });
+    expect(matchShortcut(ctrlW, false, {}, false, true)).toBe("close-tab");
+    expect(matchShortcut(ctrlW, true, {}, false, true)).toBe("close-tab");
+    expect(matchShortcut(ctrlW, false, {}, false, false)).toBeNull();
+    expect(matchShortcut(ctrlW, false, { "close-tab": "ctrl+e" }, false, true)).toBeNull();
+    expect(shortcutKeys("close-tab", {}, false, false, true)).toEqual(["ctrl+q", "ctrl+w"]);
+    expect(shortcutKeys("close-tab", {}, false, false, false)).toEqual(["ctrl+q"]);
     const off = sanitizeShortcutOverrides({ "close-tab": null }, false);
     expect(matchShortcut(keyEvent("q", { ctrlKey: true, shiftKey: false }), false, off)).toBeNull();
     expect(shortcutDisplayKeys("close-tab", off)).toEqual([]);

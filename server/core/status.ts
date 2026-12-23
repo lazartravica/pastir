@@ -37,6 +37,7 @@ import { createGjcStatus, gjcPanes, readOmoSnapshot, reconcileProviderStatus } f
 import { createLettaStatus, lettaPanes, lettaTitleName, lettaTitleStatus } from "../letta-status.ts";
 import type { HerdrMachineProfile } from "../herdr-profiles.ts";
 import { paneGet, paneProcessInfo, sessionSnapshot } from "../herdr/client.ts";
+import { createShellWatch } from "../shell-busy.ts";
 import { resolveAgent, versionSourceOf } from "../pane-context.ts";
 import { storeAgentVersion } from "../agent-version.ts";
 import { launchedAgents } from "../launched-agents.ts";
@@ -249,6 +250,10 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
   /** when (opencodeAgents.beginRead) each pane's agent last changed or exited: snapshots begun before then cannot restore an older session or bump lifetime */
   const agentChangedAt = new Map<string, number>();
   const copilotActivity = new CopilotActivity();
+  // a shell with a command in front of it shows working (server/shell-busy.ts): the shells every client snapshot
+  // lists are asked about on a timer, and a change goes out as the pane's status, as an agent's would
+  const shellWatch = createShellWatch({ processInfo: (paneId) => paneProcessInfo(paneId), tell: (paneId, status) => broadcastAll(paneStatus(paneId, status)) });
+  shellWatch.start();
   const handsChanged = (paneId: string): void => { sidebarTurns.vacated(paneId); copilotActivity.forget(paneId); agentLifetime.set(paneId, (agentLifetime.get(paneId) ?? 0) + 1); };
   const eventAgent = new Map<string, { agent: string | null; since: number }>();
   const statusNow = options.statusNow ?? Date.now;
@@ -713,7 +718,7 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
   };
   // clients see a card a pane waits on over what its agent reported, which the finishes and the turns were read from
   const clientSnapshot = async (): Promise<SessionSnapshot> => {
-    const snapshot = copilotActivity.apply(await deliverySnapshot());
+    const snapshot = shellWatch.apply(copilotActivity.apply(await deliverySnapshot()));
     if (toldFailures.size === 0) return cards.apply(snapshot);
     const display = <T extends { pane_id: string; agent?: string | null; agent_status: AgentStatus }>(pane: T): T =>
       toldFailures.get(pane.pane_id)?.agent === pane.agent ? { ...pane, agent_status: displayStatus(pane.pane_id, pane.agent_status) } : pane;
@@ -1528,7 +1533,7 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
   if (!remoteHc) plans.start();
 
   const untrackOpenCode = trackVerifiedOpenCodePanes((paneId) => collector.trackPane(paneId), () => collector.refresh());
-  const tracked = { ...collector, stop() { stopped = true; cardsStopped = true; cardFollowUp.clear(); for (const timer of codexLookTimers) clearTimeout(timer); codexLookTimers.clear(); sidebarTurns.clear(); clearInterval(activityTimer); copilotActivity.stop(); untrackOpenCode(); stopMutes(); stopSubmitted(); stopAnswered(); stopCardTimer(); desktopActivity?.stop(); taskAgents.stop(); stopServed(); collector.stop(); } };
+  const tracked = { ...collector, stop() { stopped = true; cardsStopped = true; cardFollowUp.clear(); for (const timer of codexLookTimers) clearTimeout(timer); codexLookTimers.clear(); sidebarTurns.clear(); clearInterval(activityTimer); copilotActivity.stop(); untrackOpenCode(); stopMutes(); stopSubmitted(); stopAnswered(); stopCardTimer(); desktopActivity?.stop(); taskAgents.stop(); stopServed(); shellWatch.stop(); collector.stop(); } };
 
   /**
    * `fresh` is asked of every caller: a wiring that dropped it would make delivery's last checks read an answer up

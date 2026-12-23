@@ -29,9 +29,9 @@ export const SHORTCUTS = [
   { id: "zoom-pane", label: "Zoom or unzoom pane", keys: [] },
   // no default key: ⌘W and Ctrl+W, a terminal app's close, are the browser's own tab close
   { id: "close-pane", label: "Close pane", keys: [] },
-  // Mod+W closes the tab shown, as a terminal app's does: a browser tab never sees it (it closes the browser's own
-  // tab), the desktop app does, where the Mac's File › Close Window moved to ⌘⇧W for it (app/electron/src/main.ts)
-  { id: "close-tab", label: "Close tab", keys: ["Mod", "W"] },
+  // Ctrl+Q closes the tab shown, on every platform (⌘W and Ctrl+W are the browser's own tab close, ⌘Q quits the
+  // app): the desktop app's Quit moved to Ctrl+Shift+Q on Linux and Windows for it (app/electron/src/main.ts)
+  { id: "close-tab", label: "Close tab", keys: ["Ctrl", "Q"] },
   // Mod+Shift+T restores browser tabs; leave this action unbound by default.
   { id: "reopen-panel", label: "Reopen closed panel", keys: [] },
   { id: "previous-pane", label: "Previous pane", keys: ["Mod", "Shift", "ArrowUp"] },
@@ -63,7 +63,7 @@ export const DEFAULT_CHORDS: Partial<Record<ShortcutId, string>> = {
   "goto-session": "mod+p",
   "recent-next": "ctrl+Tab",
   "recent-previous": "ctrl+shift+Tab",
-  "close-tab": "mod+w",
+  "close-tab": "ctrl+q",
 };
 
 export function resolveChord(value: string, platformIsMac: boolean): string {

@@ -76,9 +76,9 @@ how one Pastir shows many machines, and it involves no third party.
     the dialog with the name filled in, *New worktree “…”* the worktree dialog with the branch, `name from main`
     (or `name @ main`) with the branch it starts from. The full palette offers the same rows where no pane matched.
   - **New worktree** (Mod+Shift+G) and **Open worktree…** are shortcuts of their own.
-  - **Close tab** (Mod+W, a chord default): the tab shown, through the tab strip's own close (`TabStrip.tsx`
-    `requestClose`: outright with other tabs open and nothing at work, a confirmation otherwise). A browser tab
-    never sees Mod+W; the desktop app does, and its Mac menu's Close Window is ⌘⇧W so the page gets ⌘W.
+  - **Close tab** (Ctrl+Q on every platform, a chord default): the tab shown, through the tab strip's own close
+    (`TabStrip.tsx` `requestClose`: outright with other tabs open and nothing at work, a confirmation otherwise).
+    The desktop app's Quit is Ctrl+Shift+Q on Linux and Windows so the page gets Ctrl+Q; ⌘Q and ⌘W stay the Mac's.
   - The switcher's footer names the key that walks back, as bound (`shortcutDisplayKeys("recent-previous")`).
 - A shell with a command in front of it shows *working* (`server/shell-busy.ts`): the panes without an agent in
   every client snapshot are asked `pane.process_info` every 2.5 s — herdr answers it, and the herdr-core adapter

@@ -77,7 +77,7 @@ export function exactChordRisk(chord: ExactChord, platformIsMac: boolean): "term
   // Ctrl+Tab is a browser's own tab switch: a tab never sees it, the installed app and the desktop app do
   if (chord.key === "Tab" && chord.ctrl && !chord.meta) return "browser";
   if (!chord.meta && (chord.ctrl || chord.alt)) return "terminal";
-  if (platformIsMac && chord.meta && (/^[0-9defgjloprsuy=\-[\]]$/.test(chord.key) || chord.key === "ArrowLeft" || chord.key === "ArrowRight")) return "browser";
+  if (platformIsMac && chord.meta && (/^[0-9defgjloprsuwy=\-[\]]$/.test(chord.key) || chord.key === "ArrowLeft" || chord.key === "ArrowRight")) return "browser";
   if (platformIsMac && chord.meta && chord.alt && /^[ciu]$/.test(chord.key)) return "browser";
   return null;
 }

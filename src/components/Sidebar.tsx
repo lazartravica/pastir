@@ -842,7 +842,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
       onMouseDownCapture={(event) => { if (online && (event.button === 2 || (event.button === 0 && event.ctrlKey))) event.preventDefault(); }}
       onContextMenu={online ? (event) => onRowContextMenu(event, toggleAgentMenu) : undefined}>
       <button type="button" className="workspace-agent-select" disabled={!online} aria-current={selected ? "true" : undefined}
-        title={[...new Set([title, kind, name, tabName, pane.cwd].filter(Boolean))].join(" — ")}
+        title={peekOn ? undefined : [...new Set([title, kind, name, tabName, pane.cwd].filter(Boolean))].join(" — ")}
         draggable={online && !coarsePointer}
         onDragStart={(event) => {
           event.dataTransfer.effectAllowed = "move";
@@ -874,7 +874,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
           <PlanBadge plan={online ? pane.plan : undefined} />
           <ContextBadge context={online && settings.sidebarContext ? pane.context : undefined} />
         </span>
-        {isAgent && online && settings.sidebarWorked && worked !== null && <span className="workspace-agent-worked" title={t("Worked {duration}", { duration: worked })}>{worked}</span>}
+        {isAgent && online && settings.sidebarWorked && worked !== null && <span className="workspace-agent-worked" title={peekOn ? undefined : t("Worked {duration}", { duration: worked })}>{worked}</span>}
         {/* a shell wears the mark only while a command holds it (server/shell-busy.ts): at rest it says nothing, as before */}
         <span className="sidebar-pane-meta">{online && pane.restore_error ? <RestoreErrorBadge reason={pane.restore_error} /> : isAgent || (online && activity.status(machineId, pane) === "working") ? <StatusBadge compact status={online ? activity.status(machineId, pane) : undefined} /> : null}</span>
       </button>

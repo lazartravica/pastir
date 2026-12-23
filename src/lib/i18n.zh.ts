@@ -172,6 +172,7 @@ const BASE: Record<string, string> = {
   "Recent sessions": "最近的会话",
   "Recent sessions (hold, press again to walk)": "最近的会话（按住，再按以切换）",
   "Recent sessions, backwards": "最近的会话，反向",
+  "{keys} goes back": "{keys} 后退",
   "Release to open · Esc cancels": "松开即打开 · Esc 取消",
   "Enter opens · Esc cancels": "Enter 打开 · Esc 取消",
   "Unknown workspace": "未知工作区",

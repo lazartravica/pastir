@@ -9,6 +9,8 @@ import "./RecentSwitcher.css";
 
 import type { Machine } from "../../shared/machines.ts";
 import { useT } from "../lib/i18n.ts";
+import { useSettings } from "../lib/settings.ts";
+import { formatKeys, shortcutDisplayKeys } from "../lib/shortcuts.ts";
 import type { MachinePane } from "../lib/machinePalette.ts";
 import { folderName, taskTitle } from "../lib/paneName.ts";
 import type { RecentSwitcherController } from "../lib/useRecentSwitcher.ts";
@@ -34,6 +36,7 @@ export function switcherRowText(entry: MachinePane, multiMachine: boolean, t: (k
 
 export function RecentSwitcher({ controller, machines }: { controller: RecentSwitcherController; machines: readonly Machine[] }) {
   const t = useT();
+  const { settings } = useSettings();
   const { state, point, commit, cancel } = controller;
   const activity = useSidebarActivity();
   const list = useRef<HTMLDivElement>(null);
@@ -45,6 +48,8 @@ export function RecentSwitcher({ controller, machines }: { controller: RecentSwi
   }, [open, state?.index]);
   if (state === null) return null;
   const multiMachine = machines.length > 1;
+  // the key that walks the list the other way (Ctrl+Shift+Tab by default), as bound; nothing when it is unbound
+  const backKeys = formatKeys(shortcutDisplayKeys("recent-previous", settings.shortcutOverrides)).join("+");
   return (
     <div className="recent-switcher-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) cancel(); }}>
       <section className="menu recent-switcher" role="dialog" aria-label={t("Recent sessions")} data-lands={state.onRelease ? "release" : "enter"}>
@@ -66,6 +71,7 @@ export function RecentSwitcher({ controller, machines }: { controller: RecentSwi
           })}
         </div>
         <footer className="recent-switcher-footer" aria-hidden="true">
+          {backKeys !== "" && <>{t("{keys} goes back", { keys: backKeys })} · </>}
           {t(state.onRelease ? "Release to open · Esc cancels" : "Enter opens · Esc cancels")}
         </footer>
       </section>

@@ -76,6 +76,10 @@ how one Pastir shows many machines, and it involves no third party.
     the dialog with the name filled in, *New worktree “…”* the worktree dialog with the branch, `name from main`
     (or `name @ main`) with the branch it starts from. The full palette offers the same rows where no pane matched.
   - **New worktree** (Mod+Shift+G) and **Open worktree…** are shortcuts of their own.
+  - **Close tab** (Mod+W, a chord default): the tab shown, through the tab strip's own close (`TabStrip.tsx`
+    `requestClose`: outright with other tabs open and nothing at work, a confirmation otherwise). A browser tab
+    never sees Mod+W; the desktop app does, and its Mac menu's Close Window is ⌘⇧W so the page gets ⌘W.
+  - The switcher's footer names the key that walks back, as bound (`shortcutDisplayKeys("recent-previous")`).
 - A shell with a command in front of it shows *working* (`server/shell-busy.ts`): the panes without an agent in
   every client snapshot are asked `pane.process_info` every 2.5 s — herdr answers it, and the herdr-core adapter
   does from the foreground hc tracks — and a foreground process group other than the shell's own marks the pane
@@ -88,7 +92,8 @@ how one Pastir shows many machines, and it involves no third party.
   mouse on a session's row opens a card beside it (`src/components/SessionPeek.tsx`; `sidebarSessionPeek`): the
   title and status, kind, tab and branch, the folder, the time worked and seen, and the last lines of its screen,
   read from the PC through the chat's own `GET /api/pane/read` as the card opens. Mouse only, one card at a time,
-  gone on leaving the row or pressing it.
+  gone on leaving the row or pressing it. With the preview on, the row and its worked figure carry no `title`,
+  so the browser's tooltip never sits beside the card.
 
 ## The desktop app on a Linux desktop
 

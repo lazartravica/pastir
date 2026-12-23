@@ -29,7 +29,9 @@ export const SHORTCUTS = [
   { id: "zoom-pane", label: "Zoom or unzoom pane", keys: [] },
   // no default key: ⌘W and Ctrl+W, a terminal app's close, are the browser's own tab close
   { id: "close-pane", label: "Close pane", keys: [] },
-  { id: "close-tab", label: "Close tab", keys: [] },
+  // Mod+W closes the tab shown, as a terminal app's does: a browser tab never sees it (it closes the browser's own
+  // tab), the desktop app does, where the Mac's File › Close Window moved to ⌘⇧W for it (app/electron/src/main.ts)
+  { id: "close-tab", label: "Close tab", keys: ["Mod", "W"] },
   // Mod+Shift+T restores browser tabs; leave this action unbound by default.
   { id: "reopen-panel", label: "Reopen closed panel", keys: [] },
   { id: "previous-pane", label: "Previous pane", keys: ["Mod", "Shift", "ArrowUp"] },
@@ -61,6 +63,7 @@ export const DEFAULT_CHORDS: Partial<Record<ShortcutId, string>> = {
   "goto-session": "mod+p",
   "recent-next": "ctrl+Tab",
   "recent-previous": "ctrl+shift+Tab",
+  "close-tab": "mod+w",
 };
 
 export function resolveChord(value: string, platformIsMac: boolean): string {
@@ -128,7 +131,7 @@ export function shortcutKeys(id: ShortcutId, overrides: ShortcutOverrides, setti
   return id === "settings" && settingsComma ? [...keys, "meta+,"] : keys;
 }
 
-const NEWER_DEFAULTS: ReadonlySet<ShortcutId> = new Set(["quote-chat", "previous-tab", "next-tab"]);
+const NEWER_DEFAULTS: ReadonlySet<ShortcutId> = new Set(["quote-chat", "previous-tab", "next-tab", "close-tab"]);
 
 export function shortcutDisplayKeys(id: ShortcutId, overrides: ShortcutOverrides): string[] {
   const shortcut = SHORTCUTS.find((candidate) => candidate.id === id)!;

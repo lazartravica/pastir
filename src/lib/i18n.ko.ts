@@ -168,6 +168,7 @@ const BASE: Record<string, string> = {
   "Recent sessions": "최근 세션",
   "Recent sessions (hold, press again to walk)": "최근 세션 (누른 채로 다시 눌러 이동)",
   "Recent sessions, backwards": "최근 세션, 역순",
+  "{keys} goes back": "{keys}로 뒤로",
   "Release to open · Esc cancels": "놓으면 열림 · Esc로 취소",
   "Enter opens · Esc cancels": "Enter로 열기 · Esc로 취소",
   "Unknown workspace": "알 수 없는 워크스페이스",

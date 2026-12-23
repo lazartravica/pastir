@@ -170,6 +170,7 @@ const BASE: Record<string, string> = {
   "Recent sessions": "最近のセッション",
   "Recent sessions (hold, press again to walk)": "最近のセッション（押したまま、もう一度押して移動）",
   "Recent sessions, backwards": "最近のセッションを逆順に",
+  "{keys} goes back": "{keys} で戻る",
   "Release to open · Esc cancels": "離すと開く · Esc でキャンセル",
   "Enter opens · Esc cancels": "Enter で開く · Esc でキャンセル",
   "Unknown workspace": "不明なワークスペース",

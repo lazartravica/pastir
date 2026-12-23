@@ -10,6 +10,8 @@ import { cutText } from "../../shared/cut-text.ts";
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_THEME, terminalColors, themeColor as themeTableColor, type DrawnTheme, type ThemeId } from "./themes.ts";
 import { bootRows, drawnTheme, NO_CUSTOM_THEMES, sanitizeCustomThemes, type CustomThemes } from "./customThemes.ts";
+import { useOmarchyTheme } from "./omarchyFeed.ts";
+import { omarchyRow } from "./omarchyTheme.ts";
 import { LANGUAGE_SETTINGS, languageLoaded, loadLanguage, LOCALE_TAGS, resolveLanguage, setCurrentLanguage, type Language, type LanguageSetting } from "./i18n.ts";
 import type { AlertPrefs, DoneAlerts } from "../../shared/notify-policy.ts";
 import { AGENT_GROUP_SORTS, type AgentGroupSort } from "../../shared/attention.ts";
@@ -17,7 +19,7 @@ import { chatFontStack, sanitizeFontFamily } from "./fontFamily.ts";
 import { fontScale, sanitizeUiFontSize, uiFontStack } from "./typography.ts";
 import { sanitizeKeyBarExtras, type KeyBarExtra } from "./keys.ts";
 import { DEFAULT_KEY_BAR_ITEMS, migrateKeyBarItems, sanitizeKeyBarItems, withControls, withHistoryKey, type KeyBarCustomStyle, type KeyBarItem } from "./keyBar.ts";
-import { applyThemeEntry, CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY, DARK_QUERY, DEFAULT_MARKDOWN_STYLE, defaultThemeSetting, MARKDOWN_STYLE_STORAGE_KEY, MARKDOWN_STYLES, readStoredAppearance, resolveTheme, sanitizeAppearance, sanitizeMarkdownStyle, savedMarkdownStyle, SETTINGS_STORAGE_KEY, THEMES_STORAGE_KEY, type MarkdownStyle, type ResolvedTheme, type ThemeSetting } from "./themeBoot.ts";
+import { applyThemeEntry, CUSTOM_ROWS_STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY, DARK_QUERY, DEFAULT_MARKDOWN_STYLE, defaultThemeSetting, MARKDOWN_STYLE_STORAGE_KEY, MARKDOWN_STYLES, OMARCHY_ROW_STORAGE_KEY, readStoredAppearance, resolveTheme, sanitizeAppearance, sanitizeMarkdownStyle, savedMarkdownStyle, SETTINGS_STORAGE_KEY, THEMES_STORAGE_KEY, type MarkdownStyle, type ResolvedTheme, type ThemeSetting } from "./themeBoot.ts";
 
 export { DEFAULT_MARKDOWN_STYLE, MARKDOWN_STYLE_STORAGE_KEY, MARKDOWN_STYLES, resolveTheme };
 export type { MarkdownStyle, ResolvedTheme, ThemeSetting };
@@ -151,6 +153,8 @@ export interface Settings {
   darkTheme: ThemeId;
   lightTheme: ThemeId;
   customThemes: CustomThemes;
+  /** Settings → Appearance → Omarchy theme: draw the Omarchy theme of the PC this page comes from, as that PC states it (lib/omarchyTheme.ts), over the themes chosen above */
+  omarchyTheme: boolean;
   markdownStyle: MarkdownStyle;
   terminalFontSize: number;
   /** mouse reports sent to herdr per wheel event in the terminal: 1 is what xterm sends by itself */
@@ -294,7 +298,7 @@ type TelemetrySourceSettings = Omit<Settings,
   | "claudeLaunchModel" | "claudeLaunchEffort" | "codexLaunchModel" | "codexLaunchEffort" | "agentBrowserTools" | "agentBrowser"
   | "agentHarnessTool" | "piApprovals" | "agentPermissions" | "agentModels"
   | "followHerdrFocus" | "sidebarPeek" | "sidebarBackgroundWorkspaces" | "codexDrag" | "memoryNotes" | "composerArtifacts" | "composerPasteSend" | "composerAttachLongPaste" | "composerBtw" | "terminalMirrorWrap" | "sidebarFilter" | "sidebarContext" | "sidebarAgentTree" | "sidebarHideAgentsList" | "sidebarListSwitch" | "sidebarLists" | "foldHelpers" | "pcLoad"
-  | "expandThinking" | "foldWork" | "customThemes" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "agentSort" | "terminalImages" | "terminalAttachButton"
+  | "expandThinking" | "foldWork" | "customThemes" | "omarchyTheme" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "agentSort" | "terminalImages" | "terminalAttachButton"
   | "terminalKeyboardOnRequest" | "terminalFoldKeyBar" | "chatKeyRow" | "terminalDoubleTapPaste" | "keyBarHaptics" | "terminalSecretField" | "fileFontSize" | "fileFontBase" | "editTextFiles" | "reopenFileOnReturn" | "phoneTabs" | "workingStyle">;
 
 function differsFromDefault(value: unknown, defaultValue: unknown): boolean {
@@ -412,6 +416,8 @@ export const SETTING_SCOPE = {
   agentPermissions: "shared",
   agentModels: "shared",
   customThemes: "shared",
+  // the Omarchy theme is the serving PC's, and which PC a browser is on is the device's
+  omarchyTheme: "device",
 } as const satisfies Record<keyof Settings, "shared" | "device">;
 
 export function sharedSettings(settings: Settings): Partial<Record<SharedSettingKey, unknown>> {
@@ -462,6 +468,7 @@ export const DEFAULT_SETTINGS: Settings = {
   darkTheme: DEFAULT_THEME,
   lightTheme: DEFAULT_THEME,
   customThemes: NO_CUSTOM_THEMES,
+  omarchyTheme: false,
   markdownStyle: DEFAULT_MARKDOWN_STYLE,
   terminalFontSize: 13,
   terminalWheelSpeed: 1,
@@ -694,6 +701,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     darkTheme,
     lightTheme,
     customThemes: sanitizeCustomThemes(record["customThemes"]),
+    omarchyTheme: record["omarchyTheme"] === true,
     markdownStyle: sanitizeMarkdownStyle(record["markdownStyle"]),
     palette: mirrorPalette(theme, darkTheme, lightTheme),
     paletteLight: lightTheme,
@@ -1118,6 +1126,14 @@ export function saveSettings(settings: Settings): boolean {
 
 type TerminalColors = { background: string; foreground: string; cursor: string; selectionBackground: string };
 
+/** The Omarchy row for the first frame of the next launch (themeBoot.ts savedThemeEntry); none kept while nothing follows it. */
+export function saveOmarchyBootRow(row: DrawnTheme | null): void {
+  try {
+    if (row !== null) window.localStorage.setItem(OMARCHY_ROW_STORAGE_KEY, JSON.stringify(row));
+    else if (window.localStorage.getItem(OMARCHY_ROW_STORAGE_KEY) !== null) window.localStorage.removeItem(OMARCHY_ROW_STORAGE_KEY);
+  } catch { /* private mode or a full quota */ }
+}
+
 export function saveBootRows(custom: CustomThemes): void {
   try {
     const rows = bootRows(custom);
@@ -1226,9 +1242,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return () => query.removeEventListener("change", onChange);
   }, []);
 
-  const resolvedTheme: ResolvedTheme = settings.theme === "system" ? (systemDark ? "dark" : "light") : settings.theme;
+  // the PC's Omarchy theme, while the switch is on and the PC has one: its side is the side drawn
+  const omarchy = useOmarchyTheme(settings.omarchyTheme);
+  const omarchyEntry = settings.omarchyTheme && omarchy ? omarchyRow(omarchy) : null;
+  const resolvedTheme: ResolvedTheme = omarchyEntry?.mode ?? (settings.theme === "system" ? (systemDark ? "dark" : "light") : settings.theme);
 
-  const resolvedEntry = drawnTheme(settings, resolvedTheme);
+  const resolvedEntry = omarchyEntry ?? drawnTheme(settings, resolvedTheme);
+  useEffect(() => saveOmarchyBootRow(omarchyEntry), [omarchyEntry]);
   const customKey = useMemo(() => JSON.stringify(settings.customThemes), [settings.customThemes]);
   useEffect(() => saveBootRows(sanitizeCustomThemes(settings.customThemes)), [customKey]);
 

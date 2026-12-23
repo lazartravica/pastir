@@ -5,6 +5,18 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.5.0] - 2026-12-23
+
+### Added
+- On a PC that runs Omarchy, Pastir wears the desktop's theme. The server reads
+  `~/.config/omarchy/current/theme/colors.toml` and watches the folder `omarchy-theme-set` swaps, so
+  Settings → Appearance shows the theme as a card of its own, named after it, with an *Omarchy theme*
+  switch under the strip: on, the page is drawn from Omarchy's colors — background, text, the six
+  hues and the accent in their Base16 seats, the rest derived as for an imported theme — dark or
+  light as the theme is, and it changes with the desktop the moment the theme is switched there. A
+  theme folder may carry a `pastir.json` theme file to say exactly what Pastir draws. The choice is
+  the device's; a PC without Omarchy shows no card. (`docs/themes.md`, *The PC's Omarchy theme*)
+
 ## [0.4.0] - 2026-12-23
 
 ### Added

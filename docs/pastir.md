@@ -51,6 +51,12 @@ how one Pastir shows many machines, and it involves no third party.
   and put `latest-linux.yml` on the release beside the AppImage and the deb, which `scripts/pastir-release.sh` does
   when the installers are built. A release's tag must be `v` + package.json's version, which is the fork's own
   numbering since 0.4.0.
+- Omarchy's theme, worn by Pastir on a PC that runs Omarchy (`shared/omarchy.ts`, `server/omarchy.ts`,
+  `src/lib/omarchyTheme.ts`, `src/lib/omarchyFeed.ts`): the server reads `~/.config/omarchy/current/theme/colors.toml`
+  and watches the folder `omarchy-theme-set` swaps, `GET /api/omarchy` and `/api/omarchy/events` tell the page, and
+  the colours become the Base16 seeds an imported theme is made of, drawn through the same derivation. A card of
+  its own in Settings → Appearance and an *Omarchy theme* switch, a device setting (`omarchyTheme`); a theme folder
+  may carry a `pastir.json` theme file to say exactly what Pastir draws. docs/themes.md, *The PC's Omarchy theme*.
 - The sidebar as a tree (`src/components/Sidebar.tsx`: `renderSessions`, `renderSplitRow`, `checkoutName`):
   workspace → its branch (the main checkout, or a git folder herdr did not mark) or its worktrees → every
   session, a shell too, with a split tab as one row over its panes. `sidebarAgentTree` defaults to on, and

@@ -119,6 +119,42 @@ light side is the JSON above; YAML that holds two sides (a `dark:` or `light:` b
 named twice) is refused rather than read as one, and the message says so. Keys may be quoted, as
 values may.
 
+## The PC's Omarchy theme
+
+On a PC that runs [Omarchy](https://omarchy.org), Pastir can wear the theme the desktop wears.
+Omarchy keeps the theme in use at `~/.config/omarchy/current/theme/`, with its colors in
+`colors.toml` (the sixteen ANSI colors plus the background, text, accent, cursor and selection
+colors), and `omarchy-theme-set` swaps that folder whole. The Pastir server on that PC reads the
+folder and watches it, so the theme shows up in **Settings > Appearance** as a card of its own
+ahead of the imported ones, named after the theme, with an **Omarchy theme** switch below the
+strip. Pick the card or turn the switch on, and that is what is drawn: dark or light as the theme
+is (`light.mode` in the folder), and when the theme is switched on the PC the page changes with
+it, without a reload. Picking any other card turns the switch off.
+
+The choice is this device's, not shared: it says which PC's theme to follow, and that is the PC
+this page comes from. A PC without `~/.config/omarchy` shows no card; a device that turned the
+switch on and then opens a page from such a PC is told so under the switch and draws the theme
+picked above.
+
+**The colors are mapped onto the sixteen seeds above and derived the same way.** `background` and
+`foreground` are `base00` and `base05`; red, yellow, green, cyan, blue and magenta (`color1` to
+`color6`) take their Base16 seats; the theme's `accent` takes blue's seat (`base0D`), so what
+Omarchy highlights with is what Pastir highlights with; `color11` is the orange (`base09`) when the
+theme makes it a color of its own, else the yellow stands in; `color8` and `color7` are the two
+greys (`base03`, `base04`) where they lie between the background and the text, and are left to the
+derivation otherwise. The same contrast floors hold, so a theme whose dim grey is too faint on its
+own background reads anyway.
+
+**A theme can say exactly what Pastir draws.** A `pastir.json` in the theme folder — a theme file in
+the format above, with a `dark` side, a `light` side or both — is drawn instead of the mapped
+colors. Put it in the theme's folder under `~/.config/omarchy/themes/<name>/` and it is copied into
+`current/theme/` on the next `omarchy-theme-set`. A file that does not read as a theme is passed
+over for the colors.
+
+The server reads the folder named by `PASTIR_OMARCHY_DIR`, else `$XDG_CONFIG_HOME/omarchy`, else
+`~/.config/omarchy`. The desktop app's own server runs as the signed-in user, so it finds the
+desktop's theme by itself.
+
 ## Limits
 
 - A file is at most 64 KB, and a name at most 40 characters.

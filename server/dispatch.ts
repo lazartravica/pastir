@@ -79,6 +79,7 @@ import { handleTelemetryRequest, visitSurface } from "./telemetry.ts";
 import type { TelemetryIngress } from "../shared/telemetry.ts";
 import { handleStatuslineRequest, handleUsageRequest, legacyGrokPlaceKey } from "./usage.ts";
 import { handleSystemRequest, type SystemSampler } from "./system-stats.ts";
+import { handleOmarchyRequest, OMARCHY_EVENTS_PATH, OMARCHY_PATH, type OmarchyWatcher } from "./omarchy.ts";
 import { handleUserFontsRequest } from "./user-fonts.ts";
 import { USER_FONTS_PATH } from "../shared/user-fonts.ts";
 import type { UsageAccountList } from "./usage-account-list.ts";
@@ -159,6 +160,8 @@ export interface RequestServices {
   readonly usageAccounts: UsageAccountList;
   readonly peerUsageSync?: PeerUsageSync;
   readonly systemSampler: SystemSampler | null;
+  /** the Omarchy theme of this PC (server/omarchy.ts); null where none is read */
+  readonly omarchy: OmarchyWatcher | null;
   /** the state folder's fonts/, served to every device that may read this PC (server/user-fonts.ts) */
   readonly fontsDir: string;
   readonly voice: VoiceService;
@@ -804,6 +807,12 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
   if (pathname === "/api/seen") { setRequestRoute(pathname); return handleSeenRequest(request, seen); }
 
   if (pathname === "/api/system") { setRequestRoute(pathname); return handleSystemRequest(request, ctx.services.systemSampler); }
+  if (pathname === OMARCHY_PATH || pathname === OMARCHY_EVENTS_PATH) {
+    setRequestRoute(pathname);
+    // the stream stays open for as long as the page is: a theme switch may be hours away
+    if (pathname === OMARCHY_EVENTS_PATH) ctx.timeout(request, 0);
+    return handleOmarchyRequest(request, pathname, ctx.services.omarchy);
+  }
   if (pathname === USER_FONTS_PATH || pathname.startsWith(`${USER_FONTS_PATH}/`)) return handleUserFontsRequest(request, pathname, ctx.services.fontsDir, url.search);
   if (pathname === "/api/usage") {
     setRequestRoute(pathname);

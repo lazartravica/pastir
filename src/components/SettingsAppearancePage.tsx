@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ALargeSmall, ArrowDownUp, ChevronLeft, ChevronRight, CircleDot, FileText, Filter, Gauge, Languages, Layers, ListTree, MessageSquare, MousePointer2, Palette, PanelLeft, PanelTop, Rows3, Search, Shapes, Smartphone, Sparkles, SquareTerminal, SunMoon, Tag, Type } from "lucide-react";
+import { ALargeSmall, ArrowDownUp, ChevronLeft, ChevronRight, CircleDot, FileText, Filter, Gauge, Languages, Layers, ListTree, MessageSquare, Monitor, MousePointer2, Palette, PanelLeft, PanelTop, Rows3, Search, Shapes, Smartphone, Sparkles, SquareTerminal, SunMoon, Tag, Type } from "lucide-react";
 
 import { Markdown } from "./Markdown.tsx";
 import { CHAT_FONT_MAX, CHAT_FONT_MIN, chatFontSize, DEFAULT_SETTINGS, MARKDOWN_STYLES, TERMINAL_FONT_MAX, TERMINAL_FONT_MIN, useSettings, uiFontSize, WORKING_STYLES, type MarkdownStyle, type WorkingStyle } from "../lib/settings.ts";
 import { WorkingSpark, WorkingWool } from "./WorkingSpark.tsx";
 import { isThemeId, pickTheme, rowFor, THEME_IDS, type Mode, type ThemeId } from "../lib/themes.ts";
 import { chosenTheme, customRow, customRowId, type CustomTheme } from "../lib/customThemes.ts";
+import { useOmarchyTheme } from "../lib/omarchyFeed.ts";
+import { OMARCHY_ROW_ID, omarchyRow } from "../lib/omarchyTheme.ts";
+import { omarchyThemeTitle } from "../../shared/omarchy.ts";
 import { LANGUAGE_NAMES, LANGUAGE_SETTINGS, useT, type Translate } from "../lib/i18n.ts";
 import { FileTextSizeRow } from "./FileTextSizeRow.tsx";
 import { FoldHelpersRow } from "./FoldHelpersRow.tsx";
@@ -185,7 +188,11 @@ function ThemePicker() {
   const [ends, setEnds] = useState({ start: true, end: true });
   const custom = settings.customThemes;
   const imported = chosenTheme(custom, side);
-  const current = imported ? customRowId(imported.id) : side === "dark" ? settings.darkTheme : settings.lightTheme;
+  // the PC's Omarchy theme, a card of its own ahead of the rest while the PC has one (lib/omarchyTheme.ts)
+  const omarchy = useOmarchyTheme(true);
+  const omarchyDrawn = omarchy ? omarchyRow(omarchy) : null;
+  const following = settings.omarchyTheme && omarchyDrawn !== null;
+  const current = following ? OMARCHY_ROW_ID : imported ? customRowId(imported.id) : side === "dark" ? settings.darkTheme : settings.lightTheme;
   const other: Mode = side === "dark" ? "light" : "dark";
   const own = THEME_IDS.filter((id) => rowFor(id, side).mode === side);
   const others = THEME_IDS.filter((id) => rowFor(id, side).mode === other);
@@ -208,8 +215,10 @@ function ThemePicker() {
     observer.observe(el);
     return () => observer.disconnect();
   }, [measure]);
-  const pick = (id: ThemeId): void => update((latest) => ({ ...pickTheme(latest, side, id), customThemes: { ...latest.customThemes, [side]: null } }));
-  const pickImported = (id: string): void => update((latest) => latest.customThemes.themes.some((entry) => entry.id === id) ? { customThemes: { ...latest.customThemes, [side]: id } } : {});
+  // a theme picked by hand is what is drawn: the Omarchy switch goes off with it
+  const pick = (id: ThemeId): void => update((latest) => ({ ...pickTheme(latest, side, id), customThemes: { ...latest.customThemes, [side]: null }, omarchyTheme: false }));
+  const pickImported = (id: string): void => update((latest) => latest.customThemes.themes.some((entry) => entry.id === id) ? { customThemes: { ...latest.customThemes, [side]: id }, omarchyTheme: false } : {});
+  const pickOmarchy = (): void => update({ omarchyTheme: true });
   const card = (id: ThemeId) => <ThemeCard key={id} card={id} name={t(THEME_NAMES[id])} row={rowFor(id, side)} side={side} checked={current === id} onPick={() => pick(id)} />;
   const importedCard = (theme: CustomTheme) => <ThemeCard key={theme.id} card={customRowId(theme.id)} name={themeLabel(t, theme, custom.themes)} row={customRow(theme, side)} side={side} checked={current === customRowId(theme.id)} onPick={() => pickImported(theme.id)} />;
   const step = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -220,7 +229,8 @@ function ThemePicker() {
     event.preventDefault();
     const id = cards[next]?.dataset["themeCard"];
     const theme = custom.themes.find((entry) => customRowId(entry.id) === id);
-    if (theme) pickImported(theme.id);
+    if (id === OMARCHY_ROW_ID) pickOmarchy();
+    else if (theme) pickImported(theme.id);
     else if (id && isThemeId(id)) pick(id);
     cards[next]?.focus();
     cards[next]?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -237,6 +247,8 @@ function ThemePicker() {
       <div className="settings-item theme-strip">
         <div className="theme-strip-frame">
           <div ref={strip} className="theme-cards" role="radiogroup" aria-label={label} onScroll={measure} onKeyDown={step}>
+            {omarchy && omarchyDrawn && <ThemeCard card={OMARCHY_ROW_ID} name={omarchyThemeTitle(omarchy.name)} row={omarchyDrawn} side={side} checked={following} onPick={pickOmarchy} />}
+            {omarchy && omarchyDrawn && <span className="theme-cards-rule" aria-hidden="true" />}
             {custom.themes.map(importedCard)}
             {custom.themes.length > 0 && <span className="theme-cards-rule" aria-hidden="true" />}
             {own.map(card)}
@@ -247,6 +259,14 @@ function ThemePicker() {
           {!ends.end && <button type="button" className="icon-button theme-strip-arrow is-end" aria-label={t("Later themes")} title={t("Later themes")} tabIndex={-1} onClick={() => scroll(1)}><ChevronRight aria-hidden="true" /></button>}
         </div>
       </div>
+      {(omarchy !== null && omarchy !== undefined || settings.omarchyTheme) && (
+        <SettingsRow icon={Monitor} label={t("Omarchy theme")} keywords="Omarchy omarchy-theme-set colors.toml"
+          description={t("Draws the Omarchy theme of the PC this page comes from, dark or light as that theme is, and changes with it when the theme is switched there. The cards above wait until this is off.")}
+          reset={["omarchyTheme"]}
+          condition={settings.omarchyTheme && omarchy === null && <span className="settings-condition" role="status">{t("This PC has no Omarchy theme, so the theme picked above is drawn.")}</span>}>
+          <Toggle checked={settings.omarchyTheme} label={t("Omarchy theme")} onChange={(omarchyTheme) => update({ omarchyTheme })} />
+        </SettingsRow>
+      )}
       {/* the side drawn now when the theme has it, so the change shows; its only side otherwise */}
       <ThemeFiles onImported={(sides) => setPicked(sides.includes(drawn) ? drawn : sides[0]!)} />
     </>

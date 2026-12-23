@@ -498,6 +498,137 @@ button.sidebar-section-label:focus-visible { outline-offset: calc(var(--ring-off
   width: var(--hairline);
 }
 
+/* The tree under a workspace (the fork): workspace → its branch (or, nested, its worktree) → its sessions, a split tab
+   one row with its panes under it. The branch row and a split row are drawn as agent rows one level up, with the
+   same lines: a spine down the column they hang off, an elbow at the last row, and the spine carried on through a
+   row whose own children follow it while rows come after. */
+.workspace-checkouts {
+  --agent-indent: var(--side-box);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-checkout,
+.workspace-session { position: relative; }
+
+.workspace-checkout-select,
+.workspace-session-select {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--side-row);
+  padding: 0 var(--space-6) 0 var(--agent-indent);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-checkout-select > .sidebar-mark,
+.workspace-session-select > .sidebar-mark { margin-inline-end: calc(-1 * var(--space-2)); }
+.workspace-checkout-select:focus-visible,
+.workspace-session-select:focus-visible { outline-offset: var(--ring-offset); scroll-margin-block: calc(var(--ring-offset) + var(--space-1)); }
+.workspace-checkout-select:disabled,
+.workspace-session-select:disabled { cursor: default; }
+
+.workspace-checkout-title,
+.workspace-session-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: var(--fs-md);
+  line-height: var(--lh-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-session-count {
+  flex: none;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-tight);
+}
+
+.workspace-session-select > .sidebar-pane-meta {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  justify-content: center;
+  width: var(--space-6);
+}
+
+/* the sessions under a branch row or a split row sit one level deeper than the row they hang off */
+.workspace-checkout > .workspace-agents { --agent-indent: calc(2 * var(--side-box)); }
+.workspace-session-panes { --agent-indent: calc(2 * var(--side-box)); }
+.workspace-checkout .workspace-session-panes,
+.worktree-children .workspace-session-panes { --agent-indent: calc(3 * var(--side-box)); }
+
+.workspace-checkout-select::before,
+.workspace-checkout-select::after,
+.workspace-session-select::before,
+.workspace-session-select::after,
+.workspace-checkouts[data-more] > .workspace-checkout::before,
+.workspace-agents > .workspace-session:not(:last-child)::before,
+.workspace-agents[data-more] > .workspace-session:last-child::before,
+.worktree-children .workspace-group:not(:last-child) .workspace-session::after {
+  position: absolute;
+  content: "";
+  background: var(--border-strong);
+  pointer-events: none;
+}
+
+.workspace-checkout-select::before,
+.workspace-session-select::before {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--agent-indent) - var(--side-box) / 2);
+  width: var(--hairline);
+}
+
+.workspace-checkouts:not([data-more]) > .workspace-checkout:last-child > .workspace-checkout-select::before,
+.workspace-agents:not([data-more]) > .workspace-session:last-child > .workspace-session-select::before { bottom: 50%; }
+
+.workspace-checkout-select::after,
+.workspace-session-select::after {
+  top: 50%;
+  left: calc(var(--agent-indent) - var(--side-box) / 2);
+  width: calc(var(--side-box) / 2 - var(--space-1));
+  height: var(--hairline);
+}
+
+/* the spine past a row whose children are drawn under it: down its own column, behind its children */
+.workspace-checkouts[data-more] > .workspace-checkout::before,
+.workspace-agents > .workspace-session:not(:last-child)::before,
+.workspace-agents[data-more] > .workspace-session:last-child::before {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--agent-indent) - var(--side-box) / 2);
+  width: var(--hairline);
+}
+
+/* and the outer spine of a worktree group that goes on below, through a split row's panes */
+.worktree-children .workspace-group:not(:last-child) .workspace-session::after {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--side-box) / 2);
+  width: var(--hairline);
+}
+
+@media (hover: hover) {
+  .workspace-checkout-select:enabled:hover,
+  .workspace-session-select:enabled:hover { background: var(--side-hover); }
+}
+
 @media (hover: hover) {
   .workspace-agent:has(> .workspace-agent-select:enabled):hover { background: var(--side-hover); }
 }

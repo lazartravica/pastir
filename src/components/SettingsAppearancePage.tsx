@@ -393,7 +393,7 @@ export function AppearancePage() {
         <SettingsRow icon={Gauge} label={t("Context left on agent rows")} description={t("On this device, each agent's row shows how much of its context is left, as the ring in the message box does. It turns red at 20% or less, and shows only for agents whose context size is known.")}>
           <Toggle label={t("Context left on agent rows")} checked={settings.sidebarContext} onChange={(sidebarContext) => update({ sidebarContext })} />
         </SettingsRow>
-        <SettingsRow icon={ListTree} label={t("Agents under workspaces")} description={t("On this device, the PCs list shows each workspace's agents under it.")}>
+        <SettingsRow icon={ListTree} label={t("Agents under workspaces")} description={t("On this device, the PCs list draws each workspace as a tree: its branch or its worktrees, and under them every session — the agents by name, the shells with the terminal mark, a split tab with its panes under it.")}>
           <Toggle label={t("Agents under workspaces")} checked={settings.sidebarAgentTree} onChange={(sidebarAgentTree) => update({ sidebarAgentTree })} />
         </SettingsRow>
         {settings.sidebarAgentTree && <SettingsRow icon={ListTree} label={t("Hide the Agents list")}>

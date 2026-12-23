@@ -91,4 +91,7 @@ export const SIDEBAR_JA: Record<string, string> = {
   "{n} workspace closes with them, as its last pane goes.": "最後のペインが閉じるワークスペース {n} 件も一緒に閉じます。",
   "{n} workspaces close with them, as their last panes go.": "最後のペインが閉じるワークスペース {n} 件も一緒に閉じます。",
   "Some agents were not closed. Try again.": "一部のエージェントを閉じられませんでした。もう一度お試しください。",
+  "Split tab": "分割タブ",
+  "{name}: {count} panes side by side": "{name}: {count} 個のペインを並べて表示",
+  "Branch {name}": "ブランチ {name}",
 };

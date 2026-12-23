@@ -2,9 +2,9 @@
  * A row is matched by the palette's fuzzy matcher (lib/paletteSearch.ts), its membership alone
  * and never its rank, on the labels the row shows: the PC's name; a workspace's name and the
  * branch its row says; an agent row's title, its agent's kind and name, and the tab name its
- * context line says; and, when the workspace tree is shown under workspaces that have agents,
- * a sibling shell row's title and tab name. A shell without a row of its own (tree off, or a
- * shell-only workspace) is not searched. Nothing hidden is searched: no working directory, no
+ * context line says; and, when the workspace tree is shown, every shell row's title and tab
+ * name, since the tree draws a row for each pane (a shell-only workspace's too). A shell without
+ * a row of its own (tree off) is not searched. Nothing hidden is searched: no working directory, no
  * transcript, no environment, no token value, no id.
  *
  * The idea, a row that survives when it, a header over it or a row under it matches, is adapted
@@ -108,7 +108,6 @@ function filterMachine(query: string, machine: FilterMachine, selection: Sidebar
     }
     const head = (workspaceId: string): string => headOf.get(workspaceId) ?? workspaceId;
     const agentByPane = new Map(sidebarAgents(snapshot).map((entry) => [entry.pane.pane_id, entry]));
-    const agentWorkspaces = new Set([...agentByPane.values()].map((entry) => entry.pane.workspace_id));
     const tabsByWorkspace = new Map<string, TabInfo[]>();
     for (const tab of snapshot.tabs) tabsByWorkspace.set(tab.workspace_id, [...(tabsByWorkspace.get(tab.workspace_id) ?? []), tab]);
     const selectedPaneId = onThisPc ? selection.paneId : null;
@@ -120,7 +119,7 @@ function filterMachine(query: string, machine: FilterMachine, selection: Sidebar
     const ownPanes = new Set<string>();
     for (const pane of roster) {
       const entry = agentByPane.get(pane.pane_id);
-      if (entry === undefined && !(agentTree && agentWorkspaces.has(pane.workspace_id))) continue;
+      if (entry === undefined && !agentTree) continue;
       if (paneLabels(pane, entry, tabsByWorkspace.get(pane.workspace_id) ?? [], t).some((label) => matchesQuery(query, label))) ownPanes.add(pane.pane_id);
     }
     count.matches += ownWorkspaces.size + ownPanes.size;
@@ -176,9 +175,8 @@ export function filterSuggestions(machines: readonly FilterMachine[], branches: 
     }
     if (agentTree && snapshot) {
       const agentPaneIds = new Set(agents.map((entry) => entry.pane.pane_id));
-      const agentWorkspaces = new Set(agents.map((entry) => entry.pane.workspace_id));
       for (const pane of rosterPanes(snapshot.panes)) {
-        if (agentPaneIds.has(pane.pane_id) || !agentWorkspaces.has(pane.workspace_id)) continue;
+        if (agentPaneIds.has(pane.pane_id)) continue;
         const title = shownPaneTitle(pane, undefined);
         if (title !== null) labels.add(title);
       }

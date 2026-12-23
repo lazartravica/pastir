@@ -91,4 +91,7 @@ export const SIDEBAR_ZH: Record<string, string> = {
   "{n} workspace closes with them, as its last pane goes.": "最后一个窗格关闭的 {n} 个工作区也会一同关闭。",
   "{n} workspaces close with them, as their last panes go.": "最后一个窗格关闭的 {n} 个工作区也会一同关闭。",
   "Some agents were not closed. Try again.": "部分代理未能关闭。请重试。",
+  "Split tab": "分屏标签页",
+  "{name}: {count} panes side by side": "{name}：{count} 个并排窗格",
+  "Branch {name}": "分支 {name}",
 };

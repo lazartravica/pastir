@@ -14,6 +14,13 @@ between releases do not reach them. Remote-PC runtime bundles are versioned sepa
   connections, so the bytes cross once, compressed, and never through the browser. Progress, cancel,
   and a Replace for a name already there. `POST /api/transfers`, `GET`/`DELETE /api/transfers/:id`.
 
+### Changed
+- The sidebar draws every workspace as a tree: the workspace (the folder or the repository), under it
+  its branch — or, for a repository with worktrees, each worktree — and under that every session: an
+  agent by its name, a shell with the terminal mark, and a tab shown side by side as one row with its
+  panes under it. *Agents under workspaces* is on by default; switched off, the rows are flat as before.
+  The sidebar filter searches every shell row drawn, a shell-only workspace's too.
+
 ## [0.5.15] - 2026-12-04
 
 ### Added

@@ -25,6 +25,8 @@ panes. See [docs/pastir.md](docs/pastir.md) for what the fork changes and how it
 - **Files move between machines.** In Files, every row and the folder shown have *Copy to another PC*:
   the server tars the item on the one machine and untars it on the other over the ssh connections it
   already holds, compressed on the wire, with progress and cancel. Nothing goes through the browser.
+- **The sidebar is a tree.** A workspace, under it its branch or its worktrees, and under those every
+  session: agents by name, shells with the terminal mark, a split tab as one row with its panes under it.
 - **Machines come from herdr.** What `herdr machine list` knows shows up in the sidebar; Connect once
   and it reconnects by itself whenever the machine is online. This part is Ovis's own.
 

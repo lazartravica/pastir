@@ -17,7 +17,9 @@ panes. See [docs/pastir.md](docs/pastir.md) for what the fork changes and how it
 
 - **No cloud relay, no account, no pairing by code or QR.** A server is reached over your own network
   or through your own reverse proxy. The code is still there, switched off in one place each.
-- **No usage counts, and it does not update itself.** Nothing is sent anywhere and no release feed is read.
+- **No usage counts.** Nothing is sent anywhere. **It updates itself from this repository's releases**: a hub
+  checks GitHub for the latest one and offers it, and installs it only when you press Update; the desktop app
+  does the same through its own feed.
 - **It serves under a path.** Behind a proxy that sends `X-Forwarded-Prefix: /pastir` (or with
   `PASTIR_BASE_PATH`), the page, its manifest, service worker, API and websocket all live under that path.
 - **herdr's keys work from the start**: your prefix and bindings from herdr's `config.toml`, direct

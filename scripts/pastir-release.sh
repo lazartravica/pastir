@@ -13,6 +13,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 TAG="${1:-}"
 REPO="${PASTIR_REPO:-lazartravica/pastir}"
+# the hub's updater compares the tag with the version the build stamps (package.json): the two must agree
+if [[ -n "$TAG" ]]; then
+  PKG_VERSION="$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' package.json)"
+  [[ "$TAG" == "v$PKG_VERSION" ]] || { echo "tag $TAG does not match package.json's version $PKG_VERSION" >&2; exit 1; }
+fi
 
 bun install --frozen-lockfile
 bun run build
@@ -25,9 +30,16 @@ SHA="$(sha256sum remote-bundles/herdr-web-ui-linux-x64.tgz | cut -d' ' -f1)"
 grep -q "\"$SHA\"" remote-bundles/manifest-linux-x64.json || { echo "manifest does not name the archive just built" >&2; exit 1; }
 
 if [[ -n "$TAG" ]]; then
+  # the desktop installers and their update feed, when app/electron was built (bun scripts/build.ts dist there,
+  # with PASTIR_UPDATE_FEED set): the AppImage and deb update themselves from latest-linux.yml
+  DESKTOP=()
+  for f in app/electron/dist/Pastir-linux-x64.AppImage app/electron/dist/Pastir-linux-x64.deb app/electron/dist/latest-linux.yml; do
+    [[ -f "$f" ]] && DESKTOP+=("$f")
+  done
+  NOTES="$(awk -v v="${TAG#v}" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md)"
   gh release create "$TAG" --repo "$REPO" --target "$(git rev-parse HEAD)" --title "Pastir $TAG" \
-    --notes "Linux x64 runtime bundle, built from $(git rev-parse --short HEAD)." \
-    remote-bundles/herdr-web-ui-linux-x64.tgz remote-bundles/manifest-linux-x64.json
+    --notes "${NOTES:-Linux x64 runtime bundle, built from $(git rev-parse --short HEAD).}" \
+    remote-bundles/herdr-web-ui-linux-x64.tgz remote-bundles/manifest-linux-x64.json "${DESKTOP[@]}"
 fi
 
 echo

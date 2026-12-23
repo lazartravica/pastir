@@ -33,7 +33,7 @@ import { cftPlatform, ChromeDownload } from "./browser-host/download.ts";
 import { ServerBrowser, type OwnAttach } from "./browser-host/host.ts";
 import { ownBrowsers, ownBrowsersStatus } from "./browser-host/own.ts";
 import { agentBrowserChoice, ownBrowser, PASTIR_AGENT_BROWSER, type OwnBrowserId } from "../shared/browser-own.ts";
-import { entryCommand } from "./entries.ts";
+import { ASSETS, entryCommand } from "./entries.ts";
 import { ApprovalHub } from "./approvals/hub.ts";
 import { AgentToolHub } from "./agent-tools/hub.ts";
 import { BrowserCalls } from "./agent-tools/browser-calls.ts";
@@ -73,6 +73,7 @@ import { noteHookCommand, onChatSubmitted, OpenCodePromptState, readHeldApproval
 import { readToldModes, readToldSessions } from "./conversation.ts";
 import { publishConversationDelta } from "./conversation-delta.ts";
 import { connectUpdater, type UpdateService } from "./update-api.ts";
+import { bundleUpdater } from "./bundle-updater.ts";
 import { HerdrUpdater } from "./herdr-update.ts";
 import { PortalService } from "./portal.ts";
 import { RelayService } from "./relay/service.ts";
@@ -1117,7 +1118,8 @@ export async function serve(): Promise<void> {
   }
   // named after any fallback above, so the line says what this server serves
   if (!profile) console.log(`Runtime: ${choice.runtime} (${choice.reason})`);
-  const updates = connectUpdater(LAUNCHED_BY_RUST ? launcherUpdates() : undefined);
+  // a bundle install (a hub's /opt/pastir) updates itself from the fork's GitHub releases; anything else as Ovis has it
+  const updates: UpdateService = (LAUNCHED_BY_RUST ? null : bundleUpdater({ root: ASSETS })) ?? connectUpdater(LAUNCHED_BY_RUST ? launcherUpdates() : undefined);
   const telemetry = new Telemetry({ stateDir, version: appBuild.version(), env: process.env, fetch, previousVersion: () => updates.installed().previous_version, runtime: herdrCore === null ? "herdr" : "herdr-core" });
   const portal = profile ? undefined : new PortalService({ stateDir });
   // the direct carrier on this PC's private and Tailscale addresses, which the phone apps' PastirDirect plugin opens (docs/relay.md)

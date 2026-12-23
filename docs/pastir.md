@@ -41,6 +41,10 @@ how one Pastir shows many machines, and it involves no third party.
   destination over the ssh connections it already holds (`SshConnection.pipe`,
   `MachineManager.transferShell`), so no PC needs a road to another and nothing is installed on either.
   `/api/transfers` exists on the hub only; a bridge answers 404 like it does for `/api/machines`.
+- The sidebar as a tree (`src/components/Sidebar.tsx`: `renderSessions`, `renderSplitRow`, `checkoutName`):
+  workspace → its branch (the main checkout, or a git folder herdr did not mark) or its worktrees → every
+  session, a shell too, with a split tab as one row over its panes. `sidebarAgentTree` defaults to on, and
+  `src/lib/sidebarFilter.ts` searches every shell row drawn.
 
 ## The desktop app on a Linux desktop
 

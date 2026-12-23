@@ -1,6 +1,6 @@
 import { tally, usageCounters } from "../lib/usageCounters.ts";
-import { Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
-import { Bot, ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen, GitBranch, History, Layers, ListChecks, Pencil, Pin, PinOff, Plus, Terminal, Trash2, TriangleAlert, X } from "lucide-react";
+import { Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Bot, ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen, GitBranch, History, Layers, ListChecks, Pencil, Pin, PinOff, Plus, SquareSplitHorizontal, Terminal, Trash2, TriangleAlert, X } from "lucide-react";
 
 import "./Sidebar.css";
 
@@ -41,6 +41,7 @@ import { isBackgroundWorkspace, placeBlock, splitBackgroundGroups, workspaceMove
 import { worktreeLabel } from "../lib/worktreeName.ts";
 import { lastViewedPane, rememberViewedPane } from "../lib/lastViewedPane.ts";
 import { agentTabName, paneMark, sidebarAgents, workspaceAgentLabels, type SidebarAgent } from "../lib/sidebarAgents.ts";
+import { tabLabel } from "../lib/tabName.ts";
 import { PANE_DRAG_TYPE, paneDragData } from "../lib/split.ts";
 import { paneDrag } from "../lib/paneDrag.ts";
 import { publishWorkspaceRows, workspaceRows } from "../lib/adjacentTarget.ts";
@@ -482,13 +483,13 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const names = agentNames.get(workspace.workspace_id);
     return names ? t("Agents: {names}", { names: names.join(", ") }) : null;
   };
-  // When a workspace row folds its agents (Agents under workspaces, or the sidebar switch's Workspaces view), clicking
-  // the row folds instead of selecting a pane, so non-agent shell panes in that workspace are listed beside its agents
-  // in tab/pane order to keep them reachable (#3884). A workspace without agents stays a direct-select leaf row.
+  // When a workspace row folds its sessions (Agents under workspaces, or the sidebar switch's Workspaces view), clicking
+  // the row folds instead of selecting a pane, so every pane in that workspace is listed under it in tab/pane order:
+  // its agents, and its shells beside them (#3884) — a shell-only workspace too, as a row with the terminal mark, so
+  // what a workspace holds reads the same whatever runs in it.
   const workspaceWorkers = (workspace: WorkspaceInfo, workspacePanes: readonly PaneInfo[]): SidebarAgent[] => {
     if (!agentTree) return [];
     const workspaceAgents = agentRows.filter((entry) => entry.pane.workspace_id === workspace.workspace_id);
-    if (workspaceAgents.length === 0) return [];
     const agents = filtered === null ? workspaceAgents : workspaceAgents.filter((entry) => filtered.panes.has(entry.pane.pane_id));
     const shells = workspacePanes.filter((candidate) => !agentByPane.has(candidate.pane_id) && (filtered === null || filtered.panes.has(candidate.pane_id)));
     if (shells.length === 0) return agents;
@@ -807,12 +808,13 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     moveVisible(workspaceId, event.key === "ArrowUp" ? -1 : 1);
   };
 
-  const renderAgentRow = (entry: SidebarAgent) => {
+  const renderAgentRow = (entry: SidebarAgent, inSplit = false) => {
     const { pane, agent } = entry;
     const isAgent = agentByPane.has(pane.pane_id);
     const selected = pane.pane_id === selectedPaneId;
     const title = pane.label?.trim() || agent?.title?.trim() || pane.title?.trim() || displayPaneTitle(pane);
-    const tabName = agentTabName(entry.tab, snapshot?.tabs.filter((tab) => tab.workspace_id === pane.workspace_id) ?? [], t);
+    // under a split row the tab is the row above: a pane there names only itself
+    const tabName = inSplit ? null : agentTabName(entry.tab, snapshot?.tabs.filter((tab) => tab.workspace_id === pane.workspace_id) ?? [], t);
     const name = agent?.name?.trim() || null;
     const place = [...new Set([name, tabName])].filter((part): part is string => part !== null && part !== title).join(" · ") || null;
     const kind = isAgent ? (entry.agentLabel ?? entry.canonicalAgent) : t("Shell");
@@ -855,6 +857,71 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     </li>;
   };
 
+  /**
+   * A tab shown side by side (two or more panes) is one row, named as the tab is, with its panes under it: the
+   * split is the session, the panes are what runs in it. A one-pane tab is its pane's row alone.
+   */
+  const renderSplitRow = (tabId: string, group: readonly SidebarAgent[]) => {
+    const tab = tabById.get(tabId);
+    const workspaceId = group[0]!.pane.workspace_id;
+    const workspaceTabs = snapshot?.tabs.filter((candidate) => candidate.workspace_id === workspaceId) ?? [];
+    const place = tab ? workspaceTabs.findIndex((candidate) => candidate.tab_id === tab.tab_id) + 1 || tab.number : 0;
+    const name = tab ? tabLabel(tab, t, place) : t("Split tab");
+    const selectedIn = group.some((entry) => entry.pane.pane_id === selectedPaneId);
+    const lead = group.find((entry) => entry.pane.pane_id === selectedPaneId) ?? group.find((entry) => entry.pane.focused) ?? group[0]!;
+    const agentsIn = group.filter((entry) => agentByPane.has(entry.pane.pane_id));
+    const label = t("{name}: {count} panes side by side", { name, count: group.length });
+    return <li key={`split:${tabId}`} className={`workspace-session${selectedIn ? " has-selected-agent" : ""}`} data-session-tab={tabId}>
+      <button type="button" className="workspace-session-select" disabled={!online} title={[label, ...group.map((entry) => displayPaneTitle(entry.pane))].join(" — ")} onClick={() => actions.selectPane(lead.pane.pane_id)}>
+        <span className="sidebar-mark" aria-hidden="true"><SquareSplitHorizontal /></span>
+        <span className="visually-hidden">{t("Split tab")}: </span>
+        <span className="workspace-session-title">{name}</span>
+        <span className="workspace-session-count" aria-hidden="true">{group.length}</span>
+        <span className="sidebar-pane-meta">{agentsIn.length > 0 ? <StatusBadge compact status={online ? rollupStatus(agentsIn.map((entry) => activity.status(machineId, entry.pane))) : undefined} /> : null}</span>
+      </button>
+      <ul className="workspace-agents workspace-session-panes" aria-label={t("Panes in {name}", { name })}>{group.map((entry) => renderAgentRow(entry, true))}</ul>
+    </li>;
+  };
+
+  // the session rows of a workspace, in tab then pane order: a tab with one pane is that pane's row, a split tab one row with its panes under it
+  const renderSessionRows = (workers: readonly SidebarAgent[]): ReactNode[] => {
+    const rows: ReactNode[] = [];
+    for (let start = 0; start < workers.length;) {
+      const tabId = workers[start]!.pane.tab_id;
+      let end = start;
+      while (end < workers.length && workers[end]!.pane.tab_id === tabId) end++;
+      const group = workers.slice(start, end);
+      rows.push(group.length === 1 ? renderAgentRow(group[0]!) : renderSplitRow(tabId, group));
+      start = end;
+    }
+    return rows;
+  };
+
+  /**
+   * The branch a top-level workspace's sessions hang under, when its checkout's branch is known: a repository's
+   * main checkout, or a plain folder that is a git checkout, reads workspace → branch → sessions, as a repository's
+   * linked worktrees read workspace → worktree → sessions. A worktree row is that middle level itself, and a folder
+   * whose branch is not known (not git, not read yet, or a watching device, which the PC refuses the listing) has none.
+   */
+  const checkoutName = (nested: boolean, branchTitle: string | null): string | null => agentTree && !nested ? branchTitle : null;
+
+  const renderSessions = (workspace: WorkspaceInfo, rowTitle: string, workers: readonly SidebarAgent[], hasShellWorkers: boolean, more: boolean, checkout: string | null) => {
+    const list = <ul className="workspace-agents" aria-label={hasShellWorkers ? t("Panes in {name}", { name: rowTitle }) : t("Agents in {name}", { name: rowTitle })} data-more={more && checkout === null ? "" : undefined}>{renderSessionRows(workers)}</ul>;
+    if (checkout === null) return list;
+    const selectedIn = workers.some((entry) => entry.pane.pane_id === selectedPaneId);
+    const lead = currentPane(workspace, workers.map((entry) => entry.pane));
+    return <ul className="workspace-checkouts" data-more={more ? "" : undefined}>
+      <li className={`workspace-checkout${selectedIn ? " has-selected-agent" : ""}`} data-checkout={workspace.workspace_id}>
+        <button type="button" className="workspace-checkout-select" disabled={!online} title={t("Branch {name}", { name: checkout })} onClick={() => actions.selectPane(lead.pane_id)}>
+          <span className="sidebar-mark" aria-hidden="true"><GitBranch /></span>
+          <span className="visually-hidden">{t("Branch")}: </span>
+          <span className="workspace-checkout-title">{checkout}</span>
+        </button>
+        {list}
+      </li>
+    </ul>;
+  };
+
   const renderWorkspaceRow = (workspace: WorkspaceInfo, children: WorkspaceInfo[] = [], nested = false, drop?: "before" | "after") => {
     const panes = roster.filter((pane) => pane.workspace_id === workspace.workspace_id);
     if (panes.length === 0) return null;
@@ -874,7 +941,9 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     // only a worktree herdr opened has a name it made: a name the user chose is drawn whole
     const shownTitle = compact && linked ? compactWorktreeName(rowTitle) : rowTitle;
     const tailBranch = compact ? compactBranch(branchTitle) : null;
-    const branchTail = tailBranch !== null && branchTitle !== null && !sameName(branchTitle, rowTitle) && tailBranch !== worktreeLabel(shownTitle) ? tailBranch : null;
+    // the branch row drawn under this one (renderSessions) says the branch: the tail would only repeat it
+    const checkout = checkoutName(nested, branchTitle);
+    const branchTail = checkout === null && tailBranch !== null && branchTitle !== null && !sameName(branchTitle, rowTitle) && tailBranch !== worktreeLabel(shownTitle) ? tailBranch : null;
     const branchNote = branchTitle && branchTitle !== workspace.label ? branchTitle : null;
     const paths = [...new Set([workspace.worktree?.checkout_path, pane.cwd].filter((path): path is string => Boolean(path)))];
     const context = filtered !== null && !filtered.matchedWorkspaces.has(workspace.workspace_id);
@@ -1009,7 +1078,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
       </div>
       {inlineError?.workspaceId === workspace.workspace_id && <p className="sidebar-inline-error" role="alert">{inlineError.message}{inlineError.detail !== null && <><br /><code>{inlineError.detail}</code></>}</p>}
       {/* the worktrees drawn under it go on from the same branch: the last agent is a tee, not an elbow */}
-      {workers.length > 0 && <ul className="workspace-agents" aria-label={hasShellWorkers ? t("Panes in {name}", { name: rowTitle }) : t("Agents in {name}", { name: rowTitle })} data-more={children.some((child) => !collapsed || roster.some((candidate) => candidate.workspace_id === child.workspace_id && candidate.pane_id === selectedPaneId)) ? "" : undefined}>{workers.map(renderAgentRow)}</ul>}
+      {workers.length > 0 && renderSessions(workspace, rowTitle, workers, hasShellWorkers, children.some((child) => !collapsed || roster.some((candidate) => candidate.workspace_id === child.workspace_id && candidate.pane_id === selectedPaneId)), checkout)}
     </li>;
   };
 

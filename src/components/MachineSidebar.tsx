@@ -252,8 +252,8 @@ export function MachineSidebar(props: Props) {
     if ((event.key !== "ArrowUp" && event.key !== "ArrowDown") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.target as HTMLElement;
     // the agents under a workspace too (Agents under workspaces, and the switch's Workspaces), between the rows they hang from
-    if (!target.matches(".workspace-select, .workspace-agent-select, .agent-select")) return;
-    const rows = [...(shell.current?.querySelectorAll<HTMLElement>(".workspace-select, .workspace-agent-select:not([disabled]), .agent-select:not([disabled])") ?? [])].filter((row) => row.getClientRects().length > 0);
+    if (!target.matches(".workspace-select, .workspace-checkout-select, .workspace-session-select, .workspace-agent-select, .agent-select")) return;
+    const rows = [...(shell.current?.querySelectorAll<HTMLElement>(".workspace-select, .workspace-checkout-select:not([disabled]), .workspace-session-select:not([disabled]), .workspace-agent-select:not([disabled]), .agent-select:not([disabled])") ?? [])].filter((row) => row.getClientRects().length > 0);
     const next = rows[rows.indexOf(target) + (event.key === "ArrowDown" ? 1 : -1)];
     if (!next) return;
     event.preventDefault();

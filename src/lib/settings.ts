@@ -435,7 +435,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sidebarFilter: false,
   sidebarContext: false,
   foldHelpers: false,
-  sidebarAgentTree: false,
+  sidebarAgentTree: true,
   sidebarHideAgentsList: false,
   sidebarListSwitch: false,
   sidebarLists: "all",

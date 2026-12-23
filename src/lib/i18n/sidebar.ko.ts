@@ -91,4 +91,7 @@ export const SIDEBAR_KO: Record<string, string> = {
   "{n} workspace closes with them, as its last pane goes.": "마지막 패널이 닫히는 워크스페이스 {n}개도 함께 닫힙니다.",
   "{n} workspaces close with them, as their last panes go.": "마지막 패널이 닫히는 워크스페이스 {n}개도 함께 닫힙니다.",
   "Some agents were not closed. Try again.": "일부 에이전트를 닫지 못했습니다. 다시 시도하세요.",
+  "Split tab": "분할 탭",
+  "{name}: {count} panes side by side": "{name}: 나란히 놓인 창 {count}개",
+  "Branch {name}": "브랜치 {name}",
 };

@@ -123,9 +123,11 @@ describe("sidebarFilter", () => {
     expect(localNested.workspaces.has("child")).toBe(true);
     expect(localNested.workspaces.has("root")).toBe(true);
 
-    // Shell-only workspace has no child row of its own even with the tree on: its shell title/tab stay unsearched.
-    expect(sidebarFilter("Deploy scripts", machines, selection, t, new Map(), new Set(), true).matches).toBe(0);
-    expect(sidebarFilter("ops-shell", machines, selection, t, new Map(), new Set(), true).matches).toBe(0);
+    // A shell-only workspace's shell has a row of its own with the tree on (the fork lists every pane): its title and tab are searched.
+    const shellOnly = sidebarFilter("Deploy scripts", machines, selection, t, new Map(), new Set(), true);
+    expect(shellOnly.matches).toBe(1);
+    expect([...shellOnly.machines.get("local")!.matchedPanes]).toEqual(["ops:shell"]);
+    expect(sidebarFilter("ops-shell", machines, selection, t, new Map(), new Set(), true).matches).toBe(1);
     const byWorkspace = sidebarFilter("sandbox", machines, selection, t, new Map(), new Set(), true);
     expect(byWorkspace.matches).toBe(1);
     expect([...byWorkspace.machines.get("local")!.matchedWorkspaces]).toEqual(["ops"]);
@@ -150,7 +152,7 @@ describe("sidebarFilter", () => {
     expect(on).toContain("Idempotent payments");
     expect(on).toContain("Tag v1.4.0");
     expect(on).toContain("child-sh");
-    expect(on).not.toContain("Deploy scripts");
+    expect(on).toContain("Deploy scripts");
     expect(on).not.toContain("DAG · session");
   });
 });

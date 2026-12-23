@@ -52,6 +52,8 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
     requested = [];
     pinsBefore = currentSidebarPins();
     setSidebarPins([]);
+    // the fork draws the tree by default; these tests are of the flat rows unless one turns the tree on itself
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "false");
   });
 
   afterEach(async () => {
@@ -464,10 +466,15 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
         const spying = new Proxy({}, { get: (_, name) => name === "selectPane" ? (id: string) => selected.push(id) : () => {} }) as AppActions;
         await draw(snapshot, TUI, true, { actions: spying, selectedPaneId: "ops:shell", pressPane: (_m, paneId) => prefetched.push(paneId) });
 
-        // shell-only workspace stays a direct leaf row with no child list
-        expect(agentsUnder("ops")).toEqual([]);
-        expect(page.one('li[data-workspace="ops"] > .workspace-header .workspace-select').getAttribute("aria-expanded")).toBeNull();
+        // a shell-only workspace lists its shell too, as a row with the terminal mark, and its header folds like any other
+        expect(agentsUnder("ops")).toEqual(["ops:shell"]);
+        expect(page.one('li[data-workspace="ops"] > .workspace-header .workspace-select').getAttribute("aria-expanded")).toBe("true");
+        expect(page.one('li[data-agent-pane="ops:shell"] .sidebar-mark svg').classList.contains("lucide-terminal")).toBe(true);
         await act(async () => { page.one('li[data-workspace="ops"] > .workspace-header .workspace-select').click(); });
+        expect(selected).toEqual([]);
+        expect(agentsUnder("ops")).toEqual([]);
+        await act(async () => { page.one('li[data-workspace="ops"] > .workspace-header .workspace-select').click(); });
+        await act(async () => { page.one<HTMLButtonElement>('li[data-agent-pane="ops:shell"] > .workspace-agent-select').click(); });
         expect(selected).toEqual(["ops:shell"]);
 
         // mixed workspace keeps click-to-fold on its header while listing its shell pane alongside its agents
@@ -528,7 +535,8 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
         await draw(snapshot, TUI, true, { actions: spying, selectedPaneId: "ops:shell", filter: shellOnlyMatchFilter });
         expect(agentsUnder("api")).toEqual(["api:shell"]);
         expect(page.one('li[data-agent-pane="api:shell"]').classList.contains("is-filter-context")).toBe(false);
-        expect(agentsUnder("ops")).toEqual([]);
+        // the filter keeps ops and its shell pane: the shell-only workspace lists it, as the tree lists every pane kept
+        expect(agentsUnder("ops")).toEqual(["ops:shell"]);
       } finally {
         fetch.mockRestore();
       }
@@ -581,7 +589,7 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       for (const stored of treeConfigs) {
         await mountSidebar(stored);
         expect(suggestionValues()).toContain("Tag v1.4.0");
-        expect(suggestionValues()).not.toContain("Deploy scripts");
+        expect(suggestionValues()).toContain("Deploy scripts");
 
         await page.type(filterField(), "Tag v1.4.0");
         expect(agentsUnder("api")).toEqual(["api:shell"]);
@@ -591,11 +599,11 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
         expect(agentsUnder("api")).toEqual(["api:shell"]);
         expect(emptyMessage()).toEqual([]);
 
-        // shell-only workspace pane title stays unsearched even with the tree on
+        // a shell-only workspace's pane has a row with the tree on, so its title is searched too
         await page.type(filterField(), "Deploy scripts");
         expect(agentsUnder("api")).toEqual([]);
-        expect(agentsUnder("ops")).toEqual([]);
-        expect(emptyMessage()[0]).toContain("No workspaces or agents match");
+        expect(agentsUnder("ops")).toEqual(["ops:shell"]);
+        expect(emptyMessage()).toEqual([]);
       }
 
       // Tree off: shell rows are not shown, so filtering by shell title or tab name reports no match.
@@ -745,5 +753,113 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
     expect(await pcMenu(TUI, { watching: true })).not.toContain("sort-workspaces");
     expect(await pcMenu(TUI, { sort: null })).not.toContain("sort-workspaces");
     expect(await pcMenu(TUI, { workspaces: 1 })).not.toContain("sort-workspaces");
+  });
+
+  // the fork's tree: workspace → its branch (a repository's main checkout, a git folder) or its worktree → sessions
+  const treeWorktree = (linked: boolean, path: string, repoKey = "r") => ({ is_linked_worktree: linked, repo_key: repoKey, repo_name: repoKey, repo_root: "/test-project", checkout_path: path }) as WorkspaceInfo["worktree"];
+  const entry = (path: string, branch: string, linked: boolean, open: string) => ({ path, branch, label: open, is_linked_worktree: linked, is_bare: false, is_detached: false, is_prunable: false, open_workspace_id: open });
+  const listings: Record<string, object> = {
+    root: { source: { repo_key: "r", repo_name: "r", repo_root: "/test-project", source_checkout_path: "/test-project", source_workspace_id: "root" }, worktrees: [entry("/test-project", "feat/payments", false, "root"), entry("/test-project/.wt/child", "child", true, "child")] },
+    child: { source: { repo_key: "r", repo_name: "r", repo_root: "/test-project", source_checkout_path: "/test-project", source_workspace_id: "root" }, worktrees: [entry("/test-project", "feat/payments", false, "root"), entry("/test-project/.wt/child", "child", true, "child")] },
+    plain: { source: { repo_key: "p", repo_name: "p", repo_root: "/plain", source_checkout_path: "/plain", source_workspace_id: "plain" }, worktrees: [entry("/plain", "main", false, "plain")] },
+  };
+  const answerGit = () => spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (input: string | URL | Request) => {
+    const url = new URL(String(input instanceof Request ? input.url : input), "http://pastir.test/");
+    if (url.pathname.endsWith("/worktree/inventory")) {
+      return Response.json({ entries: url.searchParams.getAll("workspace_id").map((id) => id in listings ? { workspace_id: id, listing: listings[id] } : { workspace_id: id, error: { status: 400, code: "not_a_repository", message: "not git" } }) });
+    }
+    if (url.pathname.endsWith("/worktree/list")) {
+      const id = url.searchParams.get("workspace_id") ?? "";
+      return id in listings ? Response.json(listings[id]) : Response.json({ error: "not_a_repository", message: "not git" }, { status: 400 });
+    }
+    return Response.json({ error: "not_found" }, { status: 404 });
+  }, { preconnect: globalThis.fetch.preconnect }));
+  const until = async (shown: () => boolean): Promise<void> => {
+    for (let turn = 0; turn < 200 && !shown(); turn++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+    expect(shown()).toBe(true);
+  };
+  const checkoutUnder = (id: string) => page.container.querySelector(`li[data-workspace="${id}"] > .workspace-checkouts > li[data-checkout="${id}"] > .workspace-checkout-select .workspace-checkout-title`)?.textContent ?? null;
+
+  it("draws each workspace as workspace → branch or worktree → sessions, and a shell as a session with the terminal mark (fork)", async () => {
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
+    const fetch = answerGit();
+    try {
+      const root = { ...workspace("root", treeWorktree(false, "/test-project")), label: "test-project" };
+      const child = { ...workspace("child", treeWorktree(true, "/test-project/.wt/child")) };
+      const plain = workspace("plain");
+      const ops = workspace("ops");
+      const shown = roster([root, child, plain, ops]);
+      const snapshot: SessionSnapshot = { ...shown, panes: shown.panes.map((pane) => pane.workspace_id === "ops" ? { ...pane, title: "zsh" } : { ...pane, agent: "claude", title: `${pane.workspace_id} work` }) };
+      const selected: string[] = [];
+      const spying = new Proxy({}, { get: (_, name) => name === "selectPane" ? (id: string) => selected.push(id) : () => {} }) as AppActions;
+      await draw(snapshot, TUI, true, { actions: spying, selectedPaneId: "ops:p" });
+      await until(() => checkoutUnder("root") !== null && checkoutUnder("plain") !== null);
+
+      // the repository's main checkout hangs its sessions under its branch; the row itself no longer says the branch at its end
+      expect(checkoutUnder("root")).toBe("feat/payments");
+      expect([...page.container.querySelectorAll('li[data-checkout="root"] li[data-agent-pane]')].map((row) => row.getAttribute("data-agent-pane"))).toEqual(["root:p"]);
+      expect(page.container.querySelector('li[data-workspace="root"] > .workspace-header .workspace-branch-tail')).toBeNull();
+      // the branch row is drawn above the worktrees, and goes on down to them
+      expect(page.one('li[data-workspace="root"] > .workspace-checkouts').hasAttribute("data-more")).toBe(true);
+      expect(page.one('li[data-checkout="root"] > .workspace-agents').hasAttribute("data-more")).toBe(false);
+      // a worktree is the middle level itself: its sessions sit right under it
+      expect(checkoutUnder("child")).toBeNull();
+      expect(page.container.querySelector('li[data-workspace="child"] .workspace-checkout')).toBeNull();
+      expect(agentsUnder("child")).toEqual(["child:p"]);
+      // a git folder herdr did not mark gets its branch row too; a folder that is not a checkout gets none
+      expect(checkoutUnder("plain")).toBe("main");
+      expect(checkoutUnder("ops")).toBeNull();
+      expect(page.container.querySelector('li[data-workspace="ops"] .workspace-checkout')).toBeNull();
+      // a shell is a session row with the terminal mark
+      expect(agentsUnder("ops")).toEqual(["ops:p"]);
+      expect(page.one('li[data-agent-pane="ops:p"] .sidebar-mark svg').classList.contains("lucide-terminal")).toBe(true);
+      // the branch row opens the workspace's pane; the sessions under it are still each their own row
+      await act(async () => { page.one<HTMLButtonElement>('li[data-checkout="plain"] > .workspace-checkout-select').click(); });
+      expect(selected).toEqual(["plain:p"]);
+      await act(async () => { page.one<HTMLButtonElement>('li[data-agent-pane="root:p"] > .workspace-agent-select').click(); });
+      expect(selected).toEqual(["plain:p", "root:p"]);
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  it("groups a split tab's panes under one row named for the tab, which opens the pane in view (fork)", async () => {
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
+    const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
+    try {
+      const api: WorkspaceInfo = { ...workspace("api"), active_tab_id: "api:t1", tab_count: 2, pane_count: 3 };
+      const snapshot: SessionSnapshot = {
+        protocol: 22, version: "test", workspaces: [api], layouts: [], agents: [],
+        tabs: [
+          { tab_id: "api:t1", workspace_id: "api", label: "1", number: 1, pane_count: 2, focused: true, agent_status: "idle" },
+          { tab_id: "api:t2", workspace_id: "api", label: "2", number: 2, pane_count: 1, focused: false, agent_status: "idle" },
+        ],
+        panes: [
+          { pane_id: "api:left", workspace_id: "api", tab_id: "api:t1", terminal_id: "t1", revision: 1, focused: true, agent: "claude", agent_status: "working", title: "Left agent" },
+          { pane_id: "api:right", workspace_id: "api", tab_id: "api:t1", terminal_id: "t2", revision: 1, focused: false, agent_status: "idle", title: "zsh" },
+          { pane_id: "api:solo", workspace_id: "api", tab_id: "api:t2", terminal_id: "t3", revision: 1, focused: false, agent: "codex", agent_status: "idle", title: "Solo agent" },
+        ],
+      };
+      const selected: string[] = [];
+      const spying = new Proxy({}, { get: (_, name) => name === "selectPane" ? (id: string) => selected.push(id) : () => {} }) as AppActions;
+      await draw(snapshot, TUI, true, { actions: spying, selectedPaneId: "api:solo" });
+      const split = page.one('li[data-workspace="api"] > .workspace-agents > li[data-session-tab="api:t1"]');
+      expect(split.querySelector(".workspace-session-title")?.textContent).toBe("Tab 1");
+      expect(split.querySelector(".workspace-session-count")?.textContent).toBe("2");
+      expect([...split.querySelectorAll("li[data-agent-pane]")].map((row) => row.getAttribute("data-agent-pane"))).toEqual(["api:left", "api:right"]);
+      // a pane under the split row does not repeat the tab in its place line
+      expect(split.querySelector('li[data-agent-pane="api:left"] .workspace-agent-place')).toBeNull();
+      // the one-pane tab is its pane's row alone, beside the split row
+      expect(page.container.querySelector('li[data-workspace="api"] > .workspace-agents > li[data-agent-pane="api:solo"]')).not.toBeNull();
+      expect(page.one('li[data-agent-pane="api:solo"] .workspace-agent-place').textContent).toBe("Tab 2");
+      // the split row's status is its agents'; it opens the pane in view (the focused one), and each pane is still its own row
+      expect(split.querySelector(":scope > .workspace-session-select .sidebar-status")).not.toBeNull();
+      await act(async () => { split.querySelector<HTMLButtonElement>(":scope > .workspace-session-select")!.click(); });
+      expect(selected).toEqual(["api:left"]);
+      await act(async () => { page.one<HTMLButtonElement>('li[data-agent-pane="api:right"] > .workspace-agent-select').click(); });
+      expect(selected).toEqual(["api:left", "api:right"]);
+    } finally {
+      fetch.mockRestore();
+    }
   });
 });

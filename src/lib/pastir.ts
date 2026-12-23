@@ -10,8 +10,8 @@ export const PASTIR_OFFERS: { readonly pairing: boolean; readonly relay: boolean
   relay: false,
   /** anonymous usage counts and the notice about them */
   usageCounts: false,
-  /** update notices and the update buttons: a newer build is deployed, not downloaded */
-  selfUpdate: false,
+  /** update notices and the update buttons: a hub's bundle updates itself from the fork's GitHub releases (server/bundle-updater.ts), the desktop app through its feed */
+  selfUpdate: true,
   /** links to the Ovis website, store pages and community */
   upstreamLinks: false,
 };

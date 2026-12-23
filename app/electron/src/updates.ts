@@ -292,5 +292,5 @@ export function updateNotice(version: string, said: UpdateNotices): { notify: bo
   return { notify: said.notified !== version, line: said.closed !== version };
 }
 
-/** Pastir has no update feed (docs/pastir.md). */
-const PASTIR_NO_UPDATE_FEED = true;
+/** Ovis's fork switch, off here: the fork's desktop builds take a feed, its GitHub releases (docs/pastir.md). */
+const PASTIR_NO_UPDATE_FEED = false;

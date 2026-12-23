@@ -5,14 +5,19 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-23
 
 ### Added
-- Copy a file or folder to another PC from Files: every row and the folder shown have a **Copy to another
-  PC** button, which opens a sheet to pick the PC and the folder it lands in. The server the browser
-  talks to does the copying, `tar -cz` on the one PC piped into `tar -xz` on the other over its own ssh
-  connections, so the bytes cross once, compressed, and never through the browser. Progress, cancel,
-  and a Replace for a name already there. `POST /api/transfers`, `GET`/`DELETE /api/transfers/:id`.
+- Pastir updates itself from the fork's GitHub releases. A server running from the Linux bundle (a hub's
+  `/opt/pastir`) checks `lazartravica/pastir` for its latest release soon after it starts and once an hour,
+  and when a newer one is out the app's update notice and Settings → About offer it with its notes. Update
+  downloads that release's bundle, checks it against the sha256 its manifest names, moves the running
+  files into `.prev/` and the new ones into their place, and restarts; the old build stays in `.prev/`
+  as the way back. Nothing is installed without pressing Update. `PASTIR_SELF_UPDATE=0` turns it off,
+  `PASTIR_UPDATE_REPO` follows another repository. The desktop app carries a feed again (the same
+  releases), so it offers a newer AppImage or deb as Ovis's does.
+
+## [0.3.0] - 2026-12-23
 
 ### Changed
 - The sidebar draws every workspace as a tree: the workspace (the folder or the repository), under it
@@ -20,6 +25,15 @@ between releases do not reach them. Remote-PC runtime bundles are versioned sepa
   agent by its name, a shell with the terminal mark, and a tab shown side by side as one row with its
   panes under it. *Agents under workspaces* is on by default; switched off, the rows are flat as before.
   The sidebar filter searches every shell row drawn, a shell-only workspace's too.
+
+## [0.2.0] - 2026-12-21
+
+### Added
+- Copy a file or folder to another PC from Files: every row and the folder shown have a **Copy to another
+  PC** button, which opens a sheet to pick the PC and the folder it lands in. The server the browser
+  talks to does the copying, `tar -cz` on the one PC piped into `tar -xz` on the other over its own ssh
+  connections, so the bytes cross once, compressed, and never through the browser. Progress, cancel,
+  and a Replace for a name already there. `POST /api/transfers`, `GET`/`DELETE /api/transfers/:id`.
 
 ## [0.5.15] - 2026-12-04
 

@@ -23,7 +23,7 @@ Each is one constant or one early return, with the code behind it left as it was
 | Cloud relay | `server/relay/service.ts` (`PASTIR_NO_RELAY`), and `/api/relay*` answers 404 in `server/dispatch.ts` |
 | Accounts, pairing by code or QR | `shared/web-policy.ts` (`accountServiceOff`), `/api/account/*` and `/api/devices/pair*` answer 404 |
 | Usage counts | `server/telemetry.ts` (`PASTIR_NO_TELEMETRY`): nothing is counted, written or sent |
-| Self-update | `server/updater.ts`, `app/electron/src/updates.ts` |
+| Ovis's self-update of a source checkout | `server/updater.ts` (the fork updates its bundle and its desktop app its own way, below) |
 | Downloading the runtime bundle from GitHub | `server/remote-bundle.ts`: a local `remote-bundles/` or `PASTIR_BUNDLE_MANIFEST` only |
 | Their screens | `src/lib/pastir.ts` (`PASTIR_OFFERS`) |
 
@@ -41,6 +41,16 @@ how one Pastir shows many machines, and it involves no third party.
   destination over the ssh connections it already holds (`SshConnection.pipe`,
   `MachineManager.transferShell`), so no PC needs a road to another and nothing is installed on either.
   `/api/transfers` exists on the hub only; a bridge answers 404 like it does for `/api/machines`.
+- Self-update from the fork's releases (`server/bundle-updater.ts`, wired in `server/index.ts` for a server that
+  runs compiled from a bundle with `bundle.json` beside it): GET `releases/latest` on GitHub, the manifest asset
+  and the tag's commit make the offer the app's own update notice and Settings → About show (`PASTIR_OFFERS.selfUpdate`);
+  Update downloads the bundle, checks its sha256, renames the install's files into `.prev/`, the new ones into
+  place, keeps the bundle in `remote-bundles/` and exits for `devbox-pastir` to start the new one. `installed.json`
+  beside the install says what the last update brought. The desktop app's feed is on again
+  (`app/electron/src/updates.ts`): build it with `PASTIR_UPDATE_FEED=https://github.com/lazartravica/pastir/releases/latest/download`
+  and put `latest-linux.yml` on the release beside the AppImage and the deb, which `scripts/pastir-release.sh` does
+  when the installers are built. A release's tag must be `v` + package.json's version, which is the fork's own
+  numbering since 0.4.0.
 - The sidebar as a tree (`src/components/Sidebar.tsx`: `renderSessions`, `renderSplitRow`, `checkoutName`):
   workspace → its branch (the main checkout, or a git folder herdr did not mark) or its worktrees → every
   session, a shell too, with a split tab as one row over its panes. `sidebarAgentTree` defaults to on, and
@@ -68,8 +78,11 @@ sidebar come from that desktop's `herdr machine list`, so a desktop that mirrors
 
 `scripts/pastir-release.sh` leaves the Linux bundle in `remote-bundles/` (and, given a tag, publishes it
 as a GitHub release). A hub runs the unpacked bundle from `/opt/pastir`, started by toolshed's
-`devbox-pastir`, which starts the server again whenever it exits. To move a hub to a new build without
-touching the PCs it reaches (REMOTE_BUNDLE_VERSION unchanged, so every PC's bridge stays as it is):
+`devbox-pastir`, which starts the server again whenever it exits. Since 0.4.0 the hub offers
+the next release itself (Settings → About, or the notice at the top), and the way back after one is
+`mv /opt/pastir/.prev/* /opt/pastir/` and a kill of the server. To move a hub by hand, as a first install or
+for a build that is not a release, without touching the PCs it reaches (REMOTE_BUNDLE_VERSION unchanged, so
+every PC's bridge stays as it is):
 
 ```sh
 # on the Incus host, with the bundle and its manifest in /tmp

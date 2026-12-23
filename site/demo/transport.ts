@@ -1320,6 +1320,8 @@ const STATIC_ROUTES: Record<string, (paneId: string) => Response> = {
   // the own window's Tailscale controls: the demo serves at once, and has the app "opened" (its /api/access then says what it says)
   "/api/access/tailscale/serve": () => json({ port: 7317, platform: "darwin", relay: demoRelayStatus(), tailscale: { state: "running", dns_name: "workstation.example.ts.net", serving_url: "https://workstation.example.ts.net", serve_command: null, serve_url: null } }),
   "/api/system": () => noStore(systemReport()),
+  // the demo PC has no Omarchy: Settings → Appearance shows no Omarchy card, and never opens /api/omarchy/events
+  "/api/omarchy": () => noStore({ omarchy: null }),
   ...sameRoutes(["/api/cliproxy/login", "/api/cliproxy/callback"], () => error("demo", "Sign in from an installed server, not the public demo.", 409)),
   "/api/machines/settings": () => json({ auto_update_bridges: true }),
   "/api/pane/prompt": (paneId) => json({ prompt: keyOfPane.get(paneId) === "web" && promptOpen ? { ...PROMPT, id: promptId } : null, outcomes: outcomesByPane.get(paneId) ?? [] }),

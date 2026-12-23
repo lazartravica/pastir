@@ -104,6 +104,13 @@ export const CUSTOM_THEMES_STORAGE_KEY = "pastir:custom-themes";
 
 export const CUSTOM_ROWS_STORAGE_KEY = "pastir:custom-theme-rows";
 
+/**
+ * The row drawn for the PC's Omarchy theme while Settings → Appearance → Omarchy theme is on (lib/omarchyTheme.ts),
+ * kept for the first frame of the next launch as the imported rows are; the switch itself is in the main record.
+ */
+export const OMARCHY_ROW_STORAGE_KEY = "pastir:omarchy-row";
+export const OMARCHY_ROW_ID = "omarchy";
+
 export const THEME_VARS: readonly string[] = [...Object.keys(ROLES), "notice-tint", ...INDICATOR_ROLES, ...Object.values(LIGHT_ANSI_ROLES)];
 
 /** A stored colour or shadow as the derivation writes them: hex, rgba(), lengths and var(--border), and nothing that fetches. */
@@ -132,8 +139,20 @@ function customChoice(storage: () => Pick<Storage, "getItem">, side: Mode): stri
   }
 }
 
+/** Settings → Appearance → Omarchy theme, as the main record last saved it (a device setting, lib/settings.ts). */
+function followsOmarchy(stored: StoredAppearance): boolean {
+  const main = stored.main?.value;
+  return typeof main === "object" && main !== null && (main as Record<string, unknown>)["omarchyTheme"] === true;
+}
+
 export function savedThemeEntry(storage: () => Pick<Storage, "getItem">): DrawnTheme {
   const stored = readStoredAppearance(storage);
+  if (followsOmarchy(stored)) {
+    try {
+      const row = storedRow(JSON.parse(storage().getItem(OMARCHY_ROW_STORAGE_KEY) ?? "null"), OMARCHY_ROW_ID);
+      if (row) return row;
+    } catch {}
+  }
   const appearance = storedAppearance(stored);
   const side = resolveTheme(appearance.theme);
   const custom = customChoice(storage, side);

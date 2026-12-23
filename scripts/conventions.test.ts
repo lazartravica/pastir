@@ -536,6 +536,7 @@ describe("demo transport", () => {
 
   const DEMO_404: Record<string, string> = {
     "/api/pane/turn/cancel": "only a live ACP keeper has a turn a person can cancel",
+    "/api/omarchy/events": "followed only while the PC answers /api/omarchy with a theme, which the demo PC never does",
     "/api/pane/turn/release": "only a live ACP keeper can be handed back",
     "/api/pane/turn/cancel-children": "only a pane that started live ACP keepers has children a person can stop",
     "/api/worktree/create-checked": "Only the terminal screen sends checkout mutations bound to a herdr-core identity.",

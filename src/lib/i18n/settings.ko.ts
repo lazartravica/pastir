@@ -269,6 +269,7 @@ export const SETTINGS_KO: Record<string, string> = {
   "Press the new shortcut, or Escape to cancel.": "새 단축키를 누르거나 Escape로 취소하세요.",
   "Hold ⌘, Ctrl or ⌥, with or without Shift, and press a key.": "⌘, Ctrl 또는 ⌥를 누른 채 키를 누르세요. Shift는 함께 눌러도 되고 안 눌러도 됩니다.",
   "Hold Ctrl or Alt, with or without Shift, and press a key.": "Ctrl 또는 Alt를 누른 채 키를 누르세요. Shift는 함께 눌러도 되고 안 눌러도 됩니다.",
+  "Ctrl+W closes it too, outside a browser tab.": "브라우저 탭이 아닌 곳에서는 Ctrl+W로도 닫힙니다.",
   "{keys} is a terminal key: shells, editors and agents use it. Once saved, it no longer reaches the pane.": "{keys} 키는 터미널 키입니다. 셸, 편집기, 에이전트가 사용하며, 저장하면 더 이상 패널로 전달되지 않습니다.",
   "Save anyway": "그래도 저장",
   "That key cannot be a shortcut.": "이 키는 단축키로 쓸 수 없습니다.",

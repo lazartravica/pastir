@@ -79,6 +79,8 @@ how one Pastir shows many machines, and it involves no third party.
   - **Close tab** (Ctrl+Q on every platform, a chord default): the tab shown, through the tab strip's own close
     (`TabStrip.tsx` `requestClose`: outright with other tabs open and nothing at work, a confirmation otherwise).
     The desktop app's Quit is Ctrl+Shift+Q on Linux and Windows so the page gets Ctrl+Q; ⌘Q and ⌘W stay the Mac's.
+    Outside a browser tab (`closeTabCtrlWHere`: the desktop or Mac app) Ctrl+W closes it too (`CLOSE_TAB_ALSO`),
+    an override of Close tab replacing both; a browser tab keeps Ctrl+W.
   - The switcher's footer names the key that walks back, as bound (`shortcutDisplayKeys("recent-previous")`).
 - A shell with a command in front of it shows *working* (`server/shell-busy.ts`): the panes without an agent in
   every client snapshot are asked `pane.process_info` every 2.5 s — herdr answers it, and the herdr-core adapter

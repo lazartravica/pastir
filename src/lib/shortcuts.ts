@@ -30,7 +30,8 @@ export const SHORTCUTS = [
   // no default key: ⌘W and Ctrl+W, a terminal app's close, are the browser's own tab close
   { id: "close-pane", label: "Close pane", keys: [] },
   // Ctrl+Q closes the tab shown, on every platform (⌘W and Ctrl+W are the browser's own tab close, ⌘Q quits the
-  // app): the desktop app's Quit moved to Ctrl+Shift+Q on Linux and Windows for it (app/electron/src/main.ts)
+  // app): the desktop app's Quit moved to Ctrl+Shift+Q on Linux and Windows for it (app/electron/src/main.ts).
+  // Outside a browser tab Ctrl+W closes it too (CLOSE_TAB_ALSO, closeTabCtrlWHere)
   { id: "close-tab", label: "Close tab", keys: ["Ctrl", "Q"] },
   // Mod+Shift+T restores browser tabs; leave this action unbound by default.
   { id: "reopen-panel", label: "Reopen closed panel", keys: [] },
@@ -122,11 +123,20 @@ export function settingsCommaHere(platformIsMac = isMacPlatform()): boolean {
   return platformIsMac && (inMacApp() || inDesktopApp());
 }
 
-export function shortcutKeys(id: ShortcutId, overrides: ShortcutOverrides, settingsComma = settingsCommaHere(), platformIsMac = isMacPlatform()): string[] {
+/**
+ * Close tab's second default, Ctrl+W, where the page is not a browser tab (the desktop app, the Mac app): there a
+ * browser's own tab close never takes it. In a tab it is left to the browser. An override of Close tab replaces both.
+ */
+export const CLOSE_TAB_ALSO = "ctrl+w";
+export function closeTabCtrlWHere(): boolean {
+  return inMacApp() || inDesktopApp();
+}
+
+export function shortcutKeys(id: ShortcutId, overrides: ShortcutOverrides, settingsComma = settingsCommaHere(), platformIsMac = isMacPlatform(), closeTabCtrlW = closeTabCtrlWHere()): string[] {
   if (fixedShortcut(id)) return [];
   if (Object.hasOwn(overrides, id)) return overrides[id] ? [overrides[id]!] : [];
   const chord = defaultChord(id, platformIsMac);
-  if (chord !== null) return [chord];
+  if (chord !== null) return id === "close-tab" && closeTabCtrlW ? [chord, CLOSE_TAB_ALSO] : [chord];
   const keys = Object.entries(KEY_TO_ID).filter(([, action]) => action === id).map(([key]) => key);
   return id === "settings" && settingsComma ? [...keys, "meta+,"] : keys;
 }
@@ -198,7 +208,7 @@ export function exactChordFromEvent(event: ShortcutEventLike): ExactChord {
   return { ctrl: event.ctrlKey, alt: event.altKey, shift: event.shiftKey, meta: event.metaKey, key };
 }
 
-export function matchShortcut(event: ShortcutEventLike, platformIsMac: boolean, overrides: ShortcutOverrides = {}, settingsComma = settingsCommaHere(platformIsMac)): ShortcutId | null {
+export function matchShortcut(event: ShortcutEventLike, platformIsMac: boolean, overrides: ShortcutOverrides = {}, settingsComma = settingsCommaHere(platformIsMac), closeTabCtrlW = closeTabCtrlWHere()): ShortcutId | null {
   if (event.isComposing || event.keyCode === 229) return null;
   if (event.ctrlKey || event.altKey || event.metaKey) {
     const pressed = formatExactChord(exactChordFromEvent(event));
@@ -208,6 +218,7 @@ export function matchShortcut(event: ShortcutEventLike, platformIsMac: boolean, 
       const chord = value ? parseExactChord(value) : null;
       if (chord && formatExactChord(chord) === pressed) return shortcut.id;
     }
+    if (closeTabCtrlW && !Object.hasOwn(overrides, "close-tab") && pressed === CLOSE_TAB_ALSO) return "close-tab";
   }
   const hasMod = platformIsMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
   if (settingsComma && hasMod && !event.shiftKey && !event.altKey && shortcutEventKey(event) === "," && !Object.hasOwn(overrides, "settings")) return "settings";

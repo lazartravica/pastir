@@ -269,6 +269,7 @@ export const SETTINGS_JA: Record<string, string> = {
   "Press the new shortcut, or Escape to cancel.": "新しいショートカットを押すか、Escapeでキャンセルします。",
   "Hold ⌘, Ctrl or ⌥, with or without Shift, and press a key.": "⌘、Ctrl、または⌥を（Shiftの有無にかかわらず）押したままキーを押してください。",
   "Hold Ctrl or Alt, with or without Shift, and press a key.": "CtrlまたはAltを（Shiftの有無にかかわらず）押したままキーを押してください。",
+  "Ctrl+W closes it too, outside a browser tab.": "ブラウザーのタブ以外では Ctrl+W でも閉じます。",
   "{keys} is a terminal key: shells, editors and agents use it. Once saved, it no longer reaches the pane.": "{keys}はターミナルのキーで、シェル、エディター、エージェントが使います。保存すると、ペインには届かなくなります。",
   "Save anyway": "このまま保存",
   "That key cannot be a shortcut.": "このキーはショートカットにできません。",

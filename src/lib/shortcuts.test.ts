@@ -515,3 +515,44 @@ describe("punctuation keys by position", () => {
     expect(matchShortcut(keyEvent("á", { code: "Quote", metaKey: true, shiftKey: false }), true, overrides)).toBe("next-pane");
   });
 });
+
+describe("Pastir's session keys", () => {
+  it("binds the recent sessions switcher to Ctrl+Tab and Ctrl+Shift+Tab on every platform by default", () => {
+    for (const apple of [true, false]) {
+      expect(matchShortcut(keyEvent("Tab", { ctrlKey: true, shiftKey: false, code: "Tab" }), apple)).toBe("recent-next");
+      expect(matchShortcut(keyEvent("Tab", { ctrlKey: true, shiftKey: true, code: "Tab" }), apple)).toBe("recent-previous");
+    }
+    expect(shortcutDisplayKeys("recent-next", {})).toEqual(["Ctrl", "Tab"]);
+    expect(shortcutKeys("recent-next", {}, false, false)).toEqual(["ctrl+Tab"]);
+  });
+
+  it("opens the session picker on Mod+P: ⌘P on a Mac, Ctrl+P elsewhere", () => {
+    expect(matchShortcut(keyEvent("p", { metaKey: true, shiftKey: false }), true)).toBe("goto-session");
+    expect(matchShortcut(keyEvent("p", { ctrlKey: true, shiftKey: false }), false)).toBe("goto-session");
+    expect(matchShortcut(keyEvent("p", { ctrlKey: true, shiftKey: false }), true)).toBeNull();
+    expect(shortcutDisplayKeys("goto-session", {})).toEqual(["Mod", "P"]);
+  });
+
+  it("lets a chord default be rebound, turned off, and kept by the sanitizer", () => {
+    const overrides = sanitizeShortcutOverrides({ "recent-next": "ctrl+`", "recent-previous": null, "goto-session": "k" }, false);
+    expect(overrides).toEqual({ "recent-next": "ctrl+`", "recent-previous": null, "goto-session": "k" });
+    expect(matchShortcut(keyEvent("Tab", { ctrlKey: true, shiftKey: false, code: "Tab" }), false, overrides)).toBeNull();
+    expect(matchShortcut(keyEvent("`", { ctrlKey: true, shiftKey: false, code: "Backquote" }), false, overrides)).toBe("recent-next");
+    expect(matchShortcut(keyEvent("Tab", { ctrlKey: true, shiftKey: true, code: "Tab" }), false, overrides)).toBeNull();
+    expect(matchShortcut(keyEvent("k", { ctrlKey: true }), false, overrides)).toBe("goto-session");
+    expect(sanitizeShortcutOverrides({ "recent-next": "ctrl+Tab" }, false)).toEqual({ "recent-next": "ctrl+Tab" });
+    expect(shortcutDisplayKeys("recent-next", overrides)).toEqual(["Ctrl", "`"]);
+  });
+
+  it("counts a chord default as taken when another shortcut is given it", () => {
+    expect(shortcutConflict("find", ["ctrl+Tab"], {}, false)).toBe(true);
+    expect(shortcutConflict("find", ["meta+p"], {}, true)).toBe(true);
+    expect(shortcutConflict("find", ["ctrl+p"], {}, true)).toBe(false);
+  });
+
+  it("makes a worktree on Mod+Shift+G and leaves Open worktree unbound", () => {
+    expect(matchShortcut(keyEvent("g", { ctrlKey: true }), false)).toBe("new-worktree");
+    expect(matchShortcut(keyEvent("G", { metaKey: true }), true)).toBe("new-worktree");
+    expect(shortcutDisplayKeys("open-worktree", {})).toEqual([]);
+  });
+});

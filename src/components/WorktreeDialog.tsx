@@ -30,6 +30,9 @@ interface Props {
   mode: WorktreeDialogMode;
   workspace: WorkspaceInfo;
   machineName?: string;
+  /** the branch (and the one it starts from) the palette was given: shown in the fields over any draft kept */
+  initialBranch?: string;
+  initialBase?: string;
   onClose: () => void;
   onOpened: (opened: WorktreeOpened) => void;
   onOpenPane?: (paneId: string) => void;
@@ -74,15 +77,15 @@ function writeWorktreeDraft(key: string, draft: WorktreeDraft | null): void {
 
 const said = (reason: unknown): string => reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason);
 
-export interface WorktreeRequest { machineId: string; machineName?: string; workspace: WorkspaceInfo; mode: WorktreeDialogMode }
+export interface WorktreeRequest { machineId: string; machineName?: string; workspace: WorkspaceInfo; mode: WorktreeDialogMode; branch?: string; base?: string }
 
 export function WorktreeRequestDialog({ request, onClose, onOpened, onOpenPane }: { request: WorktreeRequest; onClose: () => void; onOpened: (opened: WorktreeOpened) => void; onOpenPane: (paneId: string) => void }) {
   return <MachineContext.Provider value={request.machineId}>
-    <WorktreeDialog key={`${request.machineId}\n${request.workspace.workspace_id}\n${request.mode}`} mode={request.mode} workspace={request.workspace} machineName={request.machineName} onClose={onClose} onOpened={onOpened} onOpenPane={onOpenPane} />
+    <WorktreeDialog key={`${request.machineId}\n${request.workspace.workspace_id}\n${request.mode}\n${request.branch ?? ""}\n${request.base ?? ""}`} mode={request.mode} workspace={request.workspace} machineName={request.machineName} initialBranch={request.branch} initialBase={request.base} onClose={onClose} onOpened={onOpened} onOpenPane={onOpenPane} />
   </MachineContext.Provider>;
 }
 
-export function WorktreeDialog({ mode, workspace, machineName, onClose, onOpened, onOpenPane }: Props) {
+export function WorktreeDialog({ mode, workspace, machineName, initialBranch, initialBase, onClose, onOpened, onOpenPane }: Props) {
   const t = useT();
   const { settings } = useSettings();
   const id = useId();
@@ -98,8 +101,8 @@ export function WorktreeDialog({ mode, workspace, machineName, onClose, onOpened
   const modes = withPermission(settings, agentKind, permission);
   const permissions = permissionOptions(agentKind, t);
   const [made, setMade] = useState<WorktreeOpened | null>(null);
-  const [branch, setBranch] = useState(() => initialDraft?.branch ?? suggestWorktreeBranch());
-  const [base, setBase] = useState(() => initialDraft?.base ?? "");
+  const [branch, setBranch] = useState(() => initialBranch ?? initialDraft?.branch ?? suggestWorktreeBranch());
+  const [base, setBase] = useState(() => initialBase ?? initialDraft?.base ?? "");
   const [typedLabel, setTypedLabel] = useState<string | null>(() => initialDraft?.typedLabel ?? null);
   const label = typedLabel ?? worktreeLabel(branch);
   const [entries, setEntries] = useState<WorktreeEntry[] | null>(null);

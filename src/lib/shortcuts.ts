@@ -8,6 +8,7 @@ import type { AppActions } from "./actions.ts";
 import type { TelemetryAction } from "../../shared/telemetry.ts";
 import { tally } from "./usageCounters.ts";
 import { closePickedAgents } from "./agentPicks.ts";
+import { heldModifiersOf } from "./recentSwitcher.ts";
 
 export const SHORTCUTS = [
   { id: "palette", label: "Command palette", keys: ["Mod", "Shift", "K"] },
@@ -37,12 +38,44 @@ export const SHORTCUTS = [
   { id: "next-tab", label: "Next tab", keys: ["Mod", "Shift", "]"] },
   { id: "previous-workspace", label: "Previous workspace", keys: [] },
   { id: "next-workspace", label: "Next workspace", keys: [] },
+  // Pastir: the sessions-only palette (the panes first, most recent on top, with "make one" rows for a name no
+  // session has) and the recent sessions switcher (hold the modifier, press again to walk the list, release to land)
+  { id: "goto-session", label: "Go to session", keys: ["Mod", "P"] },
+  { id: "recent-next", label: "Recent sessions (hold, press again to walk)", keys: ["Ctrl", "Tab"] },
+  { id: "recent-previous", label: "Recent sessions, backwards", keys: ["Ctrl", "Shift", "Tab"] },
+  // herdr's prefix+shift+g makes a worktree; Mod+Shift+G is a browser's "find previous", which the page may take
+  { id: "new-worktree", label: "New worktree", keys: ["Mod", "Shift", "G"] },
+  { id: "open-worktree", label: "Open worktree…", keys: [] },
   { id: "settings", label: "Settings", keys: ["Mod", "Shift", ","] },
   { id: "voice", label: "Dictate (hold)", keys: ["Mod", "Shift", "Space"] },
   { id: "hold-message", label: "Hold message in chat", keys: ["Alt", "Enter"] },
 ] as const;
 
 export type ShortcutId = (typeof SHORTCUTS)[number]["id"];
+
+/**
+ * Defaults that are an exact chord rather than Mod+Shift+key. `mod+` is ⌘ on a Mac and Ctrl elsewhere; the rest is
+ * the chord as parseExactChord reads it. An override replaces the chord as it replaces any default.
+ */
+export const DEFAULT_CHORDS: Partial<Record<ShortcutId, string>> = {
+  "goto-session": "mod+p",
+  "recent-next": "ctrl+Tab",
+  "recent-previous": "ctrl+shift+Tab",
+};
+
+export function resolveChord(value: string, platformIsMac: boolean): string {
+  return value.replace(/^mod\+/, platformIsMac ? "meta+" : "ctrl+");
+}
+
+export function defaultChord(id: ShortcutId, platformIsMac: boolean): string | null {
+  const chord = DEFAULT_CHORDS[id];
+  return chord === undefined ? null : resolveChord(chord, platformIsMac);
+}
+
+/** The shortcuts the recent sessions switcher reads for itself: keydown walks, the modifier's keyup lands. */
+export function isRecentSwitcherShortcut(id: ShortcutId): id is "recent-next" | "recent-previous" {
+  return id === "recent-next" || id === "recent-previous";
+}
 
 export function fixedShortcut(id: ShortcutId): boolean {
   return FIXED_SHORTCUT_IDS.includes(id);
@@ -70,6 +103,7 @@ const KEY_TO_ID: Readonly<Record<string, ShortcutId>> = {
   b: "toggle-sidebar",
   n: "new-session",
   o: "new-session",
+  g: "new-worktree",
   ArrowUp: "previous-pane",
   ArrowDown: "next-pane",
   "[": "previous-tab",
@@ -85,9 +119,11 @@ export function settingsCommaHere(platformIsMac = isMacPlatform()): boolean {
   return platformIsMac && (inMacApp() || inDesktopApp());
 }
 
-export function shortcutKeys(id: ShortcutId, overrides: ShortcutOverrides, settingsComma = settingsCommaHere()): string[] {
+export function shortcutKeys(id: ShortcutId, overrides: ShortcutOverrides, settingsComma = settingsCommaHere(), platformIsMac = isMacPlatform()): string[] {
   if (fixedShortcut(id)) return [];
   if (Object.hasOwn(overrides, id)) return overrides[id] ? [overrides[id]!] : [];
+  const chord = defaultChord(id, platformIsMac);
+  if (chord !== null) return [chord];
   const keys = Object.entries(KEY_TO_ID).filter(([, action]) => action === id).map(([key]) => key);
   return id === "settings" && settingsComma ? [...keys, "meta+,"] : keys;
 }
@@ -115,7 +151,7 @@ export function bindingDisplayKeys(value: string): string[] {
 
 export function shortcutConflict(id: ShortcutId, keys: string[], overrides: ShortcutOverrides, platformIsMac = isMacPlatform()): boolean {
   const wanted = new Set(keys.map((key) => formatExactChord(bindingChord(key, platformIsMac))));
-  return SHORTCUTS.some((other) => other.id !== id && shortcutKeys(other.id, overrides, settingsCommaHere(platformIsMac)).some((key) => wanted.has(formatExactChord(bindingChord(key, platformIsMac)))));
+  return SHORTCUTS.some((other) => other.id !== id && shortcutKeys(other.id, overrides, settingsCommaHere(platformIsMac), platformIsMac).some((key) => wanted.has(formatExactChord(bindingChord(key, platformIsMac)))));
 }
 
 export function shortcutEventKey(event: ShortcutEventLike): string {
@@ -165,7 +201,7 @@ export function matchShortcut(event: ShortcutEventLike, platformIsMac: boolean, 
     const pressed = formatExactChord(exactChordFromEvent(event));
     for (const shortcut of SHORTCUTS) {
       if (fixedShortcut(shortcut.id)) continue;
-      const value = Object.hasOwn(overrides, shortcut.id) ? overrides[shortcut.id] : null;
+      const value = Object.hasOwn(overrides, shortcut.id) ? overrides[shortcut.id] : defaultChord(shortcut.id, platformIsMac);
       const chord = value ? parseExactChord(value) : null;
       if (chord && formatExactChord(chord) === pressed) return shortcut.id;
     }
@@ -297,13 +333,27 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
       const closeStep = shortcut === "close-pane" || shortcut === "close-tab" ? closePaneKeyStep(event, modalOpenBesides(null)) : null;
       if (closeStep === "pass") return;
       event.preventDefault();
-      if (event.repeat && (shortcut === "new-tab" || shortcut === "rename-tab" || shortcut === "split-right" || shortcut === "split-down" || shortcut === "zoom-pane" || shortcut === "reopen-panel")) return;
+      if (event.repeat && (shortcut === "new-tab" || shortcut === "new-worktree" || shortcut === "open-worktree" || shortcut === "goto-session" || shortcut === "rename-tab" || shortcut === "split-right" || shortcut === "split-down" || shortcut === "zoom-pane" || shortcut === "reopen-panel")) return;
       if (closeStep === "ignore") return;
+      // the switcher's own keys: it walks on keydown and lands on the modifier's keyup (lib/recentSwitcher.ts)
+      if (isRecentSwitcherShortcut(shortcut)) {
+        actions.switchRecent(shortcut === "recent-next" ? 1 : -1, heldModifiersOf(event));
+        return;
+      }
       const counted = SHORTCUT_ACTIONS[shortcut];
       if (counted) tally(() => actions.counted?.(counted, "shortcut"));
       switch (shortcut) {
         case "palette":
           actions.openPalette();
+          break;
+        case "goto-session":
+          actions.openPalette(undefined, "sessions");
+          break;
+        case "new-worktree":
+          actions.openWorktree?.("create");
+          break;
+        case "open-worktree":
+          actions.openWorktree?.("open");
           break;
         case "find":
           actions.openFind();

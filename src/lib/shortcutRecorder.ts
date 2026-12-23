@@ -1,7 +1,7 @@
 import { exactChordRefusal, exactChordRisk, formatExactChord, isReservedShortcutKey } from "./shortcutBindings.ts";
 import { exactChordFromEvent, shortcutEventKey, type ShortcutEventLike } from "./shortcuts.ts";
 
-export const SHORTCUT_KEYS: readonly string[] = [..."abcdefghijklmnopqrstuvwxyz0123456789,-=[];'\\./`§", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"];
+export const SHORTCUT_KEYS: readonly string[] = [..."abcdefghijklmnopqrstuvwxyz0123456789,-=[];'\\./`§", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", "Tab"];
 
 /**
  * The Mod+Shift keys the Settings list offers. Home, End and the punctuation keys are left to Record:

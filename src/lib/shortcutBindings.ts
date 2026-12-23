@@ -1,6 +1,6 @@
 export type ShortcutOverrides = Record<string, string | null>;
 export const FIXED_SHORTCUT_IDS: readonly string[] = ["voice", "hold-message"];
-export const CUSTOM_SHORTCUT_IDS = ["palette", "find", "toggle-view", "focus-input", "quote-chat", "scroll-up", "scroll-down", "toggle-sidebar", "new-session", "new-tab", "rename-tab", "split-right", "split-down", "zoom-pane", "close-pane", "close-tab", "reopen-panel", "previous-pane", "next-pane", "previous-tab", "next-tab", "previous-workspace", "next-workspace", "settings"];
+export const CUSTOM_SHORTCUT_IDS = ["palette", "find", "toggle-view", "focus-input", "quote-chat", "scroll-up", "scroll-down", "toggle-sidebar", "new-session", "new-tab", "rename-tab", "split-right", "split-down", "zoom-pane", "close-pane", "close-tab", "reopen-panel", "previous-pane", "next-pane", "previous-tab", "next-tab", "previous-workspace", "next-workspace", "goto-session", "recent-next", "recent-previous", "new-worktree", "open-worktree", "settings"];
 
 export interface ExactChord {
   ctrl: boolean;
@@ -10,7 +10,7 @@ export interface ExactChord {
   key: string;
 }
 
-const BINDABLE_KEY = "(?:[a-z0-9,\\-=\\[\\];'\\\\./`§]|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|PageUp|PageDown|Home|End)";
+const BINDABLE_KEY = "(?:[a-z0-9,\\-=\\[\\];'\\\\./`§]|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|PageUp|PageDown|Home|End|Tab)";
 const MOD_SHIFT_KEY = new RegExp(`^${BINDABLE_KEY}$`);
 const EXACT_CHORD = new RegExp(`^(ctrl\\+)?(alt\\+)?(shift\\+)?(meta\\+)?(${BINDABLE_KEY})$`);
 
@@ -74,6 +74,8 @@ export function exactChordRefusal(chord: ExactChord, platformIsMac: boolean): "c
  *   where the browser lets it through.
  */
 export function exactChordRisk(chord: ExactChord, platformIsMac: boolean): "terminal" | "browser" | null {
+  // Ctrl+Tab is a browser's own tab switch: a tab never sees it, the installed app and the desktop app do
+  if (chord.key === "Tab" && chord.ctrl && !chord.meta) return "browser";
   if (!chord.meta && (chord.ctrl || chord.alt)) return "terminal";
   if (platformIsMac && chord.meta && (/^[0-9defgjloprsuy=\-[\]]$/.test(chord.key) || chord.key === "ArrowLeft" || chord.key === "ArrowRight")) return "browser";
   if (platformIsMac && chord.meta && chord.alt && /^[ciu]$/.test(chord.key)) return "browser";

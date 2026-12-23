@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Command } from "lucide-react";
 
-import { SHORTCUTS, bindingDisplayKeys, fixedShortcut, formatKeys, isMacPlatform, setShortcutRecording, shortcutDisplayKeys, shortcutKeys, shortcutConflict, type ShortcutId } from "../lib/shortcuts.ts";
+import { SHORTCUTS, bindingDisplayKeys, defaultChord, fixedShortcut, formatKeys, isMacPlatform, setShortcutRecording, shortcutDisplayKeys, shortcutKeys, shortcutConflict, type ShortcutId } from "../lib/shortcuts.ts";
 import { MENU_SHORTCUT_KEYS, recordShortcut } from "../lib/shortcutRecorder.ts";
 import { exactChordRisk, isReservedShortcutKey, parseExactChord } from "../lib/shortcutBindings.ts";
 import { compileHerdrKeys } from "../lib/herdrKeys.ts";
@@ -9,7 +9,7 @@ import { herdrKeys, loadHerdrUi } from "../lib/herdrUi.ts";
 import { HERDR_PREFIX_ACTIONS, type HerdrKeys, type HerdrPrefixAction } from "../../shared/herdr-keys.ts";
 import { useSettings } from "../lib/settings.ts";
 import { useT } from "../lib/i18n.ts";
-import { SettingsFold, SettingsGroup, SettingsRow, SettingsSelect, Toggle } from "./SettingsControls.tsx";
+import { Segmented, SettingsFold, SettingsGroup, SettingsRow, SettingsSelect, Toggle } from "./SettingsControls.tsx";
 
 function compactKeys(keys: readonly string[]): string {
   return formatKeys(keys).map((key) => ({ Shift: "⇧", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" }[key] ?? (key.length === 1 ? key.toUpperCase() : key))).join("+");
@@ -66,8 +66,11 @@ export function ShortcutsPage() {
           const selectedKey = displayedKeys[displayedKeys.length - 1];
           const override = Object.hasOwn(settings.shortcutOverrides, shortcut.id) ? settings.shortcutOverrides[shortcut.id] : null;
           const exact = override ? parseExactChord(override) : null;
-          // a warning only for a key someone chose: an untouched default says nothing
-          const risk = override === null ? null : exact ? exactChordRisk(exact, platformIsMac) : selectedKey !== undefined && isReservedShortcutKey(selectedKey, platformIsMac) ? "browser" : null;
+          // a warning for a key someone chose; an untouched Mod+Shift default says nothing, while a default that is a
+          // chord (Ctrl+Tab, Mod+P) says what it costs, since a terminal or a browser tab may want the same key
+          const chordDefault = override === null && !Object.hasOwn(settings.shortcutOverrides, shortcut.id) ? defaultChord(shortcut.id, platformIsMac) : null;
+          const defaultRisk = chordDefault === null ? null : exactChordRisk(parseExactChord(chordDefault) ?? { ctrl: false, alt: false, shift: false, meta: false, key: "" }, platformIsMac);
+          const risk = override === null ? defaultRisk : exact ? exactChordRisk(exact, platformIsMac) : selectedKey !== undefined && isReservedShortcutKey(selectedKey, platformIsMac) ? "browser" : null;
           const selectedRisk = risk === "terminal" && shortcut.id === "quote-chat" ? null : risk;
           const confirming = pending?.id === shortcut.id ? pending : null;
           const defaultKeys = shortcutDisplayKeys(shortcut.id, {});
@@ -116,6 +119,17 @@ export function ShortcutsPage() {
           update({ shortcutOverrides: {} });
         }}>{t("Reset shortcuts")}</button>
       </div>
+      {/* the recent sessions switcher (lib/recentSwitcher.ts): its keys are rows above, this is how it walks and lands */}
+      <SettingsGroup title={t("Recent sessions")} section="recent-sessions" note={t("Hold the modifier of the Recent sessions shortcut and press its key again to walk the sessions you went to, newest first; let the modifier go to open the one shown. A browser tab keeps Ctrl+Tab for its own tabs, so bind another key there; the installed app and the desktop app get it.")}>
+        <SettingsRow label={t("Walks")} reset={["recentSwitcherScope"]}>
+          <Segmented label={t("Walks")} value={settings.recentSwitcherScope} onChange={(recentSwitcherScope) => update({ recentSwitcherScope })}
+            options={[{ value: "everywhere", label: t("Every PC") }, { value: "pc", label: t("This PC") }, { value: "workspace", label: t("This workspace") }]} />
+        </SettingsRow>
+        <SettingsRow label={t("Opens the session")} reset={["recentSwitcherCommit"]}>
+          <Segmented label={t("Opens the session")} value={settings.recentSwitcherCommit} onChange={(recentSwitcherCommit) => update({ recentSwitcherCommit })}
+            options={[{ value: "release", label: t("When the modifier is released") }, { value: "enter", label: t("On Enter") }]} />
+        </SettingsRow>
+      </SettingsGroup>
       <SettingsFold kind="more" keys={["herdrPrefixKeys"]}>
         <HerdrPrefixKeys />
       </SettingsFold>
@@ -127,7 +141,7 @@ const HERDR_ACTION_LABELS: Readonly<Record<HerdrPrefixAction, string>> = {
   help: "Command palette",
   settings: "Settings",
   workspace_picker: "Command palette",
-  goto: "Command palette",
+  goto: "Go to session",
   new_workspace: "New workspace",
   previous_workspace: "Previous workspace",
   next_workspace: "Next workspace",

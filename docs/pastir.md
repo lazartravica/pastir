@@ -61,6 +61,21 @@ how one Pastir shows many machines, and it involves no third party.
   workspace → its branch (the main checkout, or a git folder herdr did not mark) or its worktrees → every
   session, a shell too, with a split tab as one row over its panes. `sidebarAgentTree` defaults to on, and
   `src/lib/sidebarFilter.ts` searches every shell row drawn.
+- Getting around the sessions, every key of it in Settings → Shortcuts:
+  - **Recent sessions** (`src/lib/recentSwitcher.ts`, `useRecentSwitcher.ts`, `components/RecentSwitcher.tsx`),
+    IntelliJ's Ctrl+Tab: hold the modifier, press the key to walk the sessions this device went to, newest first,
+    release to land on the one shown; a press and release at once swaps to the last one, Ctrl+Shift+Tab walks
+    backwards, the arrows walk too, Escape drops it. The list is every PC's, this PC's or this workspace's (*Walks*),
+    and lands on the modifier's keyup or on Enter (*Opens the session*); opened from the palette, or by a chord
+    with nothing to release, it stays until Enter. The sessions this device went to are one list for the palette's
+    Recent and the switcher (`src/lib/recentTargets.ts`, the palette's `pastir:recent-targets` key). A browser tab
+    never sees Ctrl+Tab — bind another key there; the installed app and the desktop app get it. Defaults that are
+    a chord rather than Mod+Shift+key are `DEFAULT_CHORDS` in `src/lib/shortcuts.ts`, and Tab is a bindable key.
+  - **Go to session** (Mod+P, herdr's Goto too): the palette as a session picker — the panes alone, the recent ones
+    first — and a name no session has offers to make one (`src/lib/paletteCreate.ts`): *New workspace “…”* opens
+    the dialog with the name filled in, *New worktree “…”* the worktree dialog with the branch, `name from main`
+    (or `name @ main`) with the branch it starts from. The full palette offers the same rows where no pane matched.
+  - **New worktree** (Mod+Shift+G) and **Open worktree…** are shortcuts of their own.
 
 ## The desktop app on a Linux desktop
 

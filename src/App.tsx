@@ -49,6 +49,7 @@ import { linksSomewhere, readLink } from "./lib/deepLink.ts";
 import { pageSearch } from "./lib/pageQuery.ts";
 import { copyText } from "./lib/clipboard.ts";
 import { CommandPalette } from "./components/CommandPalette.tsx";
+import { RecentSwitcher } from "./components/RecentSwitcher.tsx";
 import { AppLayoutContext, appLayoutOf, MachineContext, MachineRosterContext } from "./lib/machineContext.tsx";
 import { addPcExit, addPcMoreItem, MachineActionBanner, MachineSidebar } from "./components/MachineSidebar.tsx";
 import { HeaderPcSwitch } from "./components/HeaderPcSwitch.tsx";
@@ -133,6 +134,9 @@ import { useMachinesRef, useRecentFolderMemory, useRefetchTimer, useRosterError,
 import { useMachineDialog } from "./lib/useMachineDialog.ts";
 import { useNewSessionMachine, useNewSessionState, useSessionHistoryList } from "./lib/useNewSessionDialog.ts";
 import { useCommandPalette } from "./lib/useCommandPalette.ts";
+import { useRecentSwitcher } from "./lib/useRecentSwitcher.ts";
+import { rememberRecentTarget } from "./lib/recentTargets.ts";
+import { availableTarget } from "./lib/machinePalette.ts";
 import { useRenameRequest } from "./lib/useRenameRequest.ts";
 import { useSearchRequest } from "./lib/useSearchRequest.ts";
 import { fileViewerKey, useFilePanels } from "./lib/useFilePanels.ts";
@@ -293,7 +297,7 @@ export function App() {
   const { selectionRef, movingPanes } = useSelectionMark({ selectedMachineId, selectedPaneId });
   const { lens, setLens, viewPicks, setViewPicks } = usePaneLensState();
   const { split, setSplit, soloSlot, endSplit, splitRef, splitShownRef, lastKeyAtRef, paneDragging, setPaneDragging, gridDrop, gridDropRef, showGridDrop, hideDropTarget, clearDropPreview, paneAreaRef, tabDrag, draggedPaneRef, markSwap, markMove } = useSplitState();
-  const { paletteOpen, paletteQuery, openPalette, setPaletteOpen } = useCommandPalette();
+  const { paletteOpen, paletteQuery, paletteMode, openPalette, setPaletteOpen } = useCommandPalette();
   const paneControls = useRef<PaneControls | null>(null);
   const [findRequest, setFindRequest] = useState<{ paneId: string | null; serial: number }>({ paneId: null, serial: 0 });
   const { searchRequest, requestSearch } = useSearchRequest(setDrawerOpen);
@@ -606,6 +610,21 @@ export function App() {
     if (picked) ask(machineId, shown);
     else window.requestAnimationFrame(() => ask(machineId, shown));
   };
+  const sidebarMachines = useShownMachines({ machines, selectedMachineRef, selectTargetRef, picks, restored: !linkSelects(initialLink) });
+  // the sessions this device went to, newest first (lib/recentTargets.ts): the palette's Recent and the switcher's walk
+  const shownMachineIds = sidebarMachines.map((machine) => machine.id).join("\n");
+  const selectedAvailable = selectedPaneId !== null && availableTarget(sidebarMachines, { machineId: selectedMachineId, paneId: selectedPaneId }) !== null;
+  useEffect(() => {
+    if (selectedPaneId === null || !selectedAvailable) return;
+    rememberRecentTarget({ machineId: selectedMachineId, paneId: selectedPaneId }, shownMachineIds.split("\n"));
+  }, [selectedMachineId, selectedPaneId, selectedAvailable, shownMachineIds]);
+  const switcher = useRecentSwitcher({
+    machines: sidebarMachines,
+    selected: selectedPaneId === null ? null : { machineId: selectedMachineId, paneId: selectedPaneId },
+    scope: settings.recentSwitcherScope,
+    commit: settings.recentSwitcherCommit,
+    onPick: (machineId, paneId) => selectTargetRef.current(machineId, paneId),
+  });
   const actions = useMemo<AppActions>(
     () => ({
       selectPane,
@@ -654,10 +673,12 @@ export function App() {
       toggleView: (source) => { if (terminalPeek !== null) endPeek(); else setView(view === "chat" ? "terminal" : "chat", source); setDrawerOpen(false); },
       focusInput: () => { paneControls.current?.focusInput(); },
       scrollPage: (direction) => paneControls.current?.scrollPage(direction),
-      openNewSession: () => {
+      openNewSession: (prefill) => {
         setDrawerOpen(false);
         setNewSessionMachineId(selectedMachineId);
         setNewTab(null);
+        // a name typed into the palette lands in the dialog's field; the other callers keep what the dialog holds
+        if (prefill) setNewPrefill({ cwd: prefill.cwd ?? null, name: prefill.name ?? null, agent: null });
         setNewSessionOpen(true);
       },
       openNewTab: (target) => {
@@ -723,14 +744,15 @@ export function App() {
         setDrawerOpen(false);
         setSessionHistory({ machineId: found.machineId, workspaceId: found.workspace.workspace_id, agent, paneId, askingPaneId, selectedPaneId: selected });
       },
-      openWorktree: (mode) => {
+      openWorktree: (mode, options) => {
         const found = newTabTarget();
         const machine = machinesRef.current.find((candidate) => candidate.id === found?.machineId);
         if (!found || machine?.state !== "connected" || !worktreesStartHere(found.machineId, found.workspace, machine.snapshot?.herdr_lifetime)) return;
         setDrawerOpen(false);
-        setWorktreeFor({ machineId: found.machineId, machineName: machine.name, workspace: found.workspace, mode });
+        setWorktreeFor({ machineId: found.machineId, machineName: machine.name, workspace: found.workspace, mode, ...(options?.branch ? { branch: options.branch } : {}), ...(options?.base ? { base: options.base } : {}) });
       },
       openPalette,
+      switchRecent: switcher.step,
       agentStarted: (machineId, paneId) => lenses.startedAgent(lensOwner(machineId, paneId), window.matchMedia?.("(pointer: coarse)").matches === true),
       openFind: () => {
         if (selectedPaneId === null) return;
@@ -792,14 +814,13 @@ export function App() {
       renameTabOf: auth?.role === "watch" || guideShown ? null : askTabOf(requestRename),
       closeTabOf: auth?.role === "watch" || guideShown ? null : askTabOf(requestCloseTab),
     }),
-    [closeOffered, tabCloseOffered, requestCloseTab, requestRename, auth?.role, guideShown, revealFiles, canReopenPanel, reopenClosedPanel, selectPane, selectTarget, selectedPaneId, selectedPane?.own_tab, selectedMachineId, appLayout, reorderCoordinator, tabStripMounted, setView, view, terminalPeek, endPeek, updateSettings, resolvedTheme, canSignOut, lock, bell.run, enableNotifications, load, layoutRefused, moveRefused, lenses, openSidebarFilter, selectedSearchable, requestSearch, split, soloSlot, settings.webLinks, settings.sidebarBackgroundWorkspaces, openWebPage],
+    [closeOffered, tabCloseOffered, requestCloseTab, requestRename, auth?.role, guideShown, revealFiles, canReopenPanel, reopenClosedPanel, selectPane, selectTarget, selectedPaneId, selectedPane?.own_tab, selectedMachineId, appLayout, reorderCoordinator, tabStripMounted, setView, view, terminalPeek, endPeek, updateSettings, resolvedTheme, canSignOut, lock, bell.run, enableNotifications, load, layoutRefused, moveRefused, lenses, openSidebarFilter, selectedSearchable, requestSearch, split, soloSlot, settings.webLinks, settings.sidebarBackgroundWorkspaces, openWebPage, switcher.step, setNewPrefill],
   );
 
   useShortcuts(actions, locked === false);
   const herdrPrefixWaiting = useHerdrPrefixKeys(actions, locked === false, setLayoutNotice);
 
   useMachineGone({ machines, pendingLink, pendingFile, pendingCreate, selectedMachineRef, linkSince, selectionSince, rosterSeq, setLinkLanded, setHeaderNote, selectTargetRef, rosterTick, linkTick });
-  const sidebarMachines = useShownMachines({ machines, selectedMachineRef, selectTargetRef, picks, restored: !linkSelects(initialLink) });
   const singlePcLogoutWarning = sidebarMachines.length === 1 ? machineLogoutWarning(selectedMachine) : undefined;
   const pcSwitch = (name: string, className: string): ReactNode => <HeaderPcSwitch name={name} className={className} machines={sidebarMachines} listed={machines} selectedMachineId={selectedMachineId} logoutWarning={singlePcLogoutWarning} onPick={(machineId, paneId) => { if (paneId !== null) activateSlotOf({ machineId, paneId }); selectTarget(machineId, paneId); }} />;
   // a lost carrier is told beside the PC's own row; with no such row drawn (none read yet, hidden here,
@@ -1562,8 +1583,9 @@ export function App() {
         selectTarget(worktreeFor.machineId, opened.pane_id);
       }} />}
       {unsentFor && <UnsentTextDialog machines={machines} target={unsentFor} canRecover={unsentFor.pane.agent != null} onClose={closeUnsent} onRecover={recover} />}
-      <CommandPalette key={selectedMachineId} machines={sidebarMachines} onSelect={selectTarget} open={paletteOpen} initialQuery={paletteQuery} onClose={() => setPaletteOpen(false)} snapshot={snapshot} online={selectedMachine?.state === "connected"} selectedPaneId={selectedPaneId}
+      <CommandPalette key={selectedMachineId} machines={sidebarMachines} onSelect={selectTarget} open={paletteOpen} initialQuery={paletteQuery} mode={paletteMode} onClose={() => setPaletteOpen(false)} snapshot={snapshot} online={selectedMachine?.state === "connected"} selectedPaneId={selectedPaneId}
         view={terminalPeek !== null ? "terminal" : view} actions={actions} watching={viewOnly(selectedMachineId)} agentCalls={shownHealth?.herdr?.runtime === "herdr-core"} />
+      <RecentSwitcher controller={switcher} machines={sidebarMachines} />
       <MarkdownLinkMenu />
     </div></AppLayoutContext.Provider></MachineContext.Provider></MachineSessionsProvider>
     </SidebarActivityProvider>

@@ -45,12 +45,17 @@ export function settingsPageEntries(t: Translate): SettingsPageEntry[] {
     { id: "chat", section: "openai-key", label: t("OpenAI API key"), aliases: "" },
     { id: "usage", section: "plan-limits", label: t("Plan limits"), aliases: [t("Show plan limits"), t("Meters show"), t("Limit shown")].join(" ") },
     { id: "usage", section: "other-accounts", label: t("Other accounts"), aliases: [t("Add account"), t("Hub")].join(" ") },
+    { id: "shortcuts", section: "recent-sessions", label: t("Recent sessions"), aliases: t("switcher most recent tab walk release") },
   ];
 }
 
 export function actionAliases(t: Translate): Readonly<Record<string, string>> {
   return {
     new: t("create workspace session start"),
+    "create-workspace": t("create workspace session start"),
+    "create-worktree": t("branch checkout git"),
+    "new-worktree": t("branch checkout git"),
+    "recent-switcher": t("switch last previous tab mru"),
     "new-tab": t("create tab add"),
     "rename-tab": t("edit tab name title"),
     "split-right": t("divide pane layout side"),

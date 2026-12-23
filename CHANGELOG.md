@@ -5,6 +5,20 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.7.1] - 2026-12-23
+
+### Added
+- *Close tab* has a key: Mod+W (⌘W on a Mac, Ctrl+W elsewhere) closes the tab shown, as a terminal app's does —
+  outright when another tab is open and nothing in it is working, with the usual confirmation otherwise. A browser
+  tab never sees it (it is the browser's own tab close); the desktop app does, and on a Mac its File › Close Window
+  moved to ⌘⇧W to make room. Rebind or turn it off in Settings → Shortcuts; Ctrl+W is a shell's delete-word, which
+  the Settings row says.
+- The recent sessions switcher's footer names the key that walks back (Ctrl+Shift+Tab by default), as bound.
+
+### Fixed
+- A session row showed the browser's own tooltip beside the preview card. With *Session preview on hover* on, the
+  row and its time-worked figure carry no native tooltip; the card says it all.
+
 ## [0.7.0] - 2026-12-23
 
 ### Added

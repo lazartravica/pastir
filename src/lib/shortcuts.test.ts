@@ -533,6 +533,17 @@ describe("Pastir's session keys", () => {
     expect(shortcutDisplayKeys("goto-session", {})).toEqual(["Mod", "P"]);
   });
 
+  it("closes the tab on Mod+W by default: ⌘W on a Mac, Ctrl+W elsewhere, and lets it go", () => {
+    expect(matchShortcut(keyEvent("w", { metaKey: true, shiftKey: false }), true)).toBe("close-tab");
+    expect(matchShortcut(keyEvent("w", { ctrlKey: true, shiftKey: false }), false)).toBe("close-tab");
+    expect(matchShortcut(keyEvent("w", { ctrlKey: true, shiftKey: false }), true)).toBeNull();
+    expect(matchShortcut(keyEvent("w", { ctrlKey: true, shiftKey: true }), false)).toBeNull();
+    expect(shortcutDisplayKeys("close-tab", {})).toEqual(["Mod", "W"]);
+    const off = sanitizeShortcutOverrides({ "close-tab": null }, false);
+    expect(matchShortcut(keyEvent("w", { ctrlKey: true, shiftKey: false }), false, off)).toBeNull();
+    expect(shortcutDisplayKeys("close-tab", off)).toEqual([]);
+  });
+
   it("lets a chord default be rebound, turned off, and kept by the sanitizer", () => {
     const overrides = sanitizeShortcutOverrides({ "recent-next": "ctrl+`", "recent-previous": null, "goto-session": "k" }, false);
     expect(overrides).toEqual({ "recent-next": "ctrl+`", "recent-previous": null, "goto-session": "k" });

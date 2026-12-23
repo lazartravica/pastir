@@ -639,7 +639,7 @@ function createMenu(): void {
     ],
   };
   const template: MenuItemConstructorOptions[] = process.platform === "darwin"
-    ? [{ role: "appMenu" }, { label: text("File"), submenu: [openInBrowser, { type: "separator" }, { role: "close" }] }, { role: "editMenu" }, view, { role: "windowMenu" }]
+    ? [{ role: "appMenu" }, { label: text("File"), submenu: [openInBrowser, { type: "separator" }, { role: "close", accelerator: "Shift+CmdOrCtrl+W" }] }, { role: "editMenu" }, view, { role: "windowMenu" }]
     : [{ label: text("File"), submenu: [openInBrowser, { type: "separator" }, { label: text("Quit"), accelerator: "CmdOrCtrl+Q", click: () => app.quit() }] }, { role: "editMenu" }, view];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }

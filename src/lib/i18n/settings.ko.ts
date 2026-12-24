@@ -32,7 +32,7 @@ export const SETTINGS_KO: Record<string, string> = {
   "Time worked on each row": "각 행에 작업 시간",
   "Session preview on hover": "마우스를 올리면 세션 미리보기",
   "On this device, an agent's row in the sidebar says how long the agent has worked, as the hub added it up from its working stretches, when the sidebar is wide enough for the figure.": "이 기기에서는 사이드바가 충분히 넓을 때 에이전트 행에 허브가 작업 구간을 합산한 작업 시간을 표시합니다.",
-  "On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last lines on its screen, read from the PC as the card opens.": "이 기기에서는 세션 행에 마우스를 올리면 위치, 작업 시간, 화면의 마지막 줄들을 담은 카드를 보여 줍니다. 카드가 열릴 때 PC에서 읽어 옵니다.",
+  "On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last of its conversation — a shell's last lines on its screen — read from the PC as the card opens.": "이 기기에서는 세션 행에 마우스를 올리면 위치, 작업 시간, 대화의 마지막 부분(셸이면 화면의 마지막 줄들)을 담은 카드를 보여 줍니다. 카드가 열릴 때 PC에서 읽어 옵니다.",
   "Every PC": "모든 PC",
   "This workspace": "이 워크스페이스",
   "Walks": "대상",

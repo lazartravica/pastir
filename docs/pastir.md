@@ -82,15 +82,27 @@ how one Pastir shows many machines, and it involves no third party.
     Outside a browser tab (`closeTabCtrlWHere`: the desktop or Mac app) Ctrl+W closes it too (`CLOSE_TAB_ALSO`),
     an override of Close tab replacing both; a browser tab keeps Ctrl+W.
   - The switcher's footer names the key that walks back, as bound (`shortcutDisplayKeys("recent-previous")`).
-  - **Jump in the sidebar** (Mod+Shift+S, `focus-tree`): the keyboard into the tree. `src/lib/treeNav.ts` is pure
+  - **Jump in the sidebar** (a lone Alt, `focus-tree`): the keyboard into the tree. `src/lib/treeNav.ts` is pure
     (`stepTree` over the rows on screen as a flat list with depth and fold state; `assignMnemonics`, a menu
     accelerator's rule over each row's name), `MachineSidebar.tsx` holds the mode (`treeRequest` from App's
     `focusTree`, the rows read off the document by `data-tree-*`, a `MutationObserver` keeping the letters),
-    `TreeNav.tsx` draws the chips, the underlined letters and the hint. Enter opens any row, a letter opens a
-    session or lands on a workspace unfolded, Space or Shift+letter peeks, Esc hands the keyboard back.
-    The letters are kept whether or not the mode is on (every name wears its underlined; `is-tree-nav` colours
-    them), the line over the tree names the shortcut while the mode is off, Tab onto a row turns it on (`onShellFocus`,
-    a pointer's focus excepted), and the palette offers *Jump in the sidebar*.
+    `TreeNav.tsx` draws the chips, the underlined letters and the line with the keys while the mode is on. Enter
+    opens any row, a letter opens a session or lands on a workspace unfolded, Space or Shift+letter peeks, Esc hands
+    the keyboard back — and so does the shortcut again. The letters are kept whether or not the mode is on (every
+    name wears its underlined; `is-tree-nav` colours them), Tab onto a row turns it on (`onShellFocus`, a pointer's
+    focus excepted), and the palette offers *Jump in the sidebar*. Nothing is written over the tree while the mode is
+    off (since 0.8.2; 0.8.1 named the shortcut there).
+  - **A modifier tapped on its own is a shortcut** (0.8.2): `src/lib/modifierTap.ts` (pure: a modifier's keydown with
+    no other modifier held arms, any other key, click, blur or page hide disarms, its keyup fires) is read by
+    `useShortcuts`, which prevents the armed keydown (a browser's lone-Alt menu stays away) and runs the shortcut on
+    the keyup; `TAP_DEFAULTS` in `shortcuts.ts` binds `focus-tree` to `alt`, `tapShortcut` names the one a modifier
+    runs, and an override — a chord, or nothing — replaces the tap (the recorder cannot take a bare modifier). The
+    desktop app already keeps its menu bar away from a lone Alt (`keepMenuBarHidden` in `app/electron/src/main.ts`).
+  - **The session card reads the chat** (0.8.2): `SessionPeek.tsx` asks `fetchPaneConversation(pane, machine, {
+    prompts: 2 })` for an agent's row and draws the turns through `src/lib/sessionPeek.ts` (`conversationPeekRows`:
+    the prompt in one breath, the agent's text through `plainText`, a tool call as its summary with ✗ or …;
+    `peekTail` keeps what fits in the card's last lines); a scrollback answer, a failure, or a shell's row read the
+    screen through `fetchPaneTranscript` as before.
   - The switcher's and the palette's selected row: the accent tint and a bar at its edge (`RecentSwitcher.css`,
     `CommandPalette.css`), not the shared menu rule's hover tone alone.
 - A shell with a command in front of it shows *working* (`server/shell-busy.ts`): the panes without an agent in

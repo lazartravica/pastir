@@ -410,7 +410,7 @@ export function AppearancePage() {
         <SettingsRow icon={Timer} label={t("Time worked on each row")} description={t("On this device, an agent's row in the sidebar says how long the agent has worked, as the hub added it up from its working stretches, when the sidebar is wide enough for the figure.")} reset={["sidebarWorked"]}>
           <Toggle label={t("Time worked on each row")} checked={settings.sidebarWorked} onChange={(sidebarWorked) => update({ sidebarWorked })} />
         </SettingsRow>
-        {!phone && <SettingsRow icon={Eye} label={t("Session preview on hover")} description={t("On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last lines on its screen, read from the PC as the card opens.")} reset={["sidebarSessionPeek"]}>
+        {!phone && <SettingsRow icon={Eye} label={t("Session preview on hover")} description={t("On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last of its conversation — a shell's last lines on its screen — read from the PC as the card opens.")} reset={["sidebarSessionPeek"]}>
           <Toggle label={t("Session preview on hover")} checked={settings.sidebarSessionPeek} onChange={(sidebarSessionPeek) => update({ sidebarSessionPeek })} />
         </SettingsRow>}
         <SettingsRow icon={Layers} label={t("Background workspaces apart")} description={t("On this device, workspaces a tool marked as background (role=background in herdr) move below the others, under a folded heading. The one you have open and any whose agent is asking you something stay in sight.")}>

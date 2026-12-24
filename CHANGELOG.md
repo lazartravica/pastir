@@ -5,6 +5,22 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.8.0] - 2026-12-24
+
+### Added
+- The keyboard into the sidebar tree: *Jump in the sidebar* (Mod+Shift+S, rebindable) puts the cursor on the
+  session shown, and opens the sidebar when it is away. ↑ and ↓ walk the rows, → opens a folded workspace or steps
+  into one, ← folds it or steps out to the row above, Home and End go to the ends, Enter opens the row's session
+  and Esc comes back to the pane, both with the keyboard where it was. While the cursor is in the tree every row
+  wears a letter — from its own name where it can be, so toolshed is `t` and stays `t` — and that letter jumps to
+  the row: a session opens, a workspace unfolds and its own rows get letters next. Space on a session, or Shift and
+  its letter, shows the session's card beside the row, whatever the hover setting says.
+
+### Changed
+- In the recent sessions switcher and the Go to session palette, the row the keys are on wears the accent tint and
+  a bar at its edge, not only the hover tone: one tonal step over the menu's own surface was too little to tell it
+  from the rest, and from the row the pointer happened to rest on.
+
 ## [0.7.3] - 2026-12-23
 
 ### Added

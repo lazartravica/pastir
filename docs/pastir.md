@@ -82,6 +82,14 @@ how one Pastir shows many machines, and it involves no third party.
     Outside a browser tab (`closeTabCtrlWHere`: the desktop or Mac app) Ctrl+W closes it too (`CLOSE_TAB_ALSO`),
     an override of Close tab replacing both; a browser tab keeps Ctrl+W.
   - The switcher's footer names the key that walks back, as bound (`shortcutDisplayKeys("recent-previous")`).
+  - **Jump in the sidebar** (Mod+Shift+S, `focus-tree`): the keyboard into the tree. `src/lib/treeNav.ts` is pure
+    (`stepTree` over the rows on screen as a flat list with depth and fold state; `assignMnemonics`, a menu
+    accelerator's rule over each row's name), `MachineSidebar.tsx` holds the mode (`treeRequest` from App's
+    `focusTree`, the rows read off the document by `data-tree-*`, a `MutationObserver` keeping the letters),
+    `TreeNav.tsx` draws the chips, the underlined letters and the hint. Enter opens any row, a letter opens a
+    session or lands on a workspace unfolded, Space or Shift+letter peeks, Esc hands the keyboard back.
+  - The switcher's and the palette's selected row: the accent tint and a bar at its edge (`RecentSwitcher.css`,
+    `CommandPalette.css`), not the shared menu rule's hover tone alone.
 - A shell with a command in front of it shows *working* (`server/shell-busy.ts`): the panes without an agent in
   every client snapshot are asked `pane.process_info` every 2.5 s — herdr answers it, and the herdr-core adapter
   does from the foreground hc tracks — and a foreground process group other than the shell's own marks the pane

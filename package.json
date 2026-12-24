@@ -1,7 +1,7 @@
 {
   "name": "pastir",
   "private": true,
-  "version": "0.7.3",
+  "version": "0.8.0",
   "type": "module",
   "description": "Pastir, the browser and phone client for herdr - live herdr workspaces, panes and agents in a web UI",
   "license": "MIT",

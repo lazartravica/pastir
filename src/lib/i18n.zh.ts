@@ -173,6 +173,7 @@ const BASE: Record<string, string> = {
   "↑↓ ←→ move": "↑↓ ←→ 移动",
   "letter jumps · Shift+letter peeks": "字母跳转 · Shift+字母预览",
   "Enter opens · Esc back": "Enter 打开 · Esc 返回",
+  "or Tab in: keys walk the tree, an underlined letter jumps": "或按 Tab 进入：方向键在树中移动，带下划线的字母可跳转",
   "Recent sessions": "最近的会话",
   "Recent sessions (hold, press again to walk)": "最近的会话（按住，再按以切换）",
   "Recent sessions, backwards": "最近的会话，反向",

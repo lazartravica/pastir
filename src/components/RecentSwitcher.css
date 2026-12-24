@@ -95,17 +95,15 @@
   margin-left: var(--space-2);
 }
 
-/* the row the keys are on: the amber tint and a bar at its edge, so it tells from the menu's own surface (one
-   tonal step was all the shared rule gave it, and under a hover that is the same step) and from the row the
-   pointer happens to rest on */
+/* the row the keys are on: the amber tint, so it tells from the menu's own surface (one tonal step was all the
+   shared rule gave it, and under a hover that is the same step) and from the row the pointer happens to rest on */
 .recent-switcher .menu-item[aria-selected="true"] {
   background: var(--accent-tint);
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 @media (forced-colors: active) {
   .recent-switcher .menu-item[aria-selected="true"] {
-    box-shadow: none;
-    border-inline-start: 3px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
   }
 }

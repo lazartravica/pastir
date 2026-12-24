@@ -88,6 +88,9 @@ how one Pastir shows many machines, and it involves no third party.
     `focusTree`, the rows read off the document by `data-tree-*`, a `MutationObserver` keeping the letters),
     `TreeNav.tsx` draws the chips, the underlined letters and the hint. Enter opens any row, a letter opens a
     session or lands on a workspace unfolded, Space or Shift+letter peeks, Esc hands the keyboard back.
+    The letters are kept whether or not the mode is on (every name wears its underlined; `is-tree-nav` colours
+    them), the line over the tree names the shortcut while the mode is off, Tab onto a row turns it on (`onShellFocus`,
+    a pointer's focus excepted), and the palette offers *Jump in the sidebar*.
   - The switcher's and the palette's selected row: the accent tint and a bar at its edge (`RecentSwitcher.css`,
     `CommandPalette.css`), not the shared menu rule's hover tone alone.
 - A shell with a command in front of it shows *working* (`server/shell-busy.ts`): the panes without an agent in

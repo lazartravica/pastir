@@ -339,6 +339,7 @@ export function CommandPalette({ open, initialQuery = "", onClose, machines, onS
     { id: "recent-switcher", label: t("Recent sessions"), icon: History, shortcut: "recent-next", run: () => actions.switchRecent(1) },
     { id: "sidebar", label: t("Toggle sidebar"), icon: PanelLeft, shortcut: "toggle-sidebar", run: actions.toggleSidebar },
     { id: "filter-sidebar", label: t("Filter workspaces and agents"), icon: ListFilter, run: actions.openSidebarFilter },
+    { id: "focus-tree", label: t("Jump in the sidebar"), icon: PanelLeft, run: actions.focusTree, shortcut: "focus-tree" },
     ...(sortWorkspaces !== null ? [{ id: "sort-workspaces", label: t("Sort workspaces by name"), icon: ArrowDownAZ, run: () => sortWorkspaces(machineId) }] satisfies PaletteAction[] : []),
     { id: "theme", label: t("Toggle theme"), icon: SunMoon, run: actions.toggleTheme },
     { id: "settings", label: t("Settings"), icon: Settings, shortcut: "settings", run: actions.openSettings },

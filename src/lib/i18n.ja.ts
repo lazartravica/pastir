@@ -171,6 +171,7 @@ const BASE: Record<string, string> = {
   "↑↓ ←→ move": "↑↓ ←→ 移動",
   "letter jumps · Shift+letter peeks": "文字でジャンプ · Shift+文字でプレビュー",
   "Enter opens · Esc back": "Enter で開く · Esc で戻る",
+  "or Tab in: keys walk the tree, an underlined letter jumps": "または Tab で入る：キーでツリーを移動、下線付きの文字でジャンプ",
   "Recent sessions": "最近のセッション",
   "Recent sessions (hold, press again to walk)": "最近のセッション（押したまま、もう一度押して移動）",
   "Recent sessions, backwards": "最近のセッションを逆順に",

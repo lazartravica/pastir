@@ -8,6 +8,8 @@ import { createContext, useContext } from "react";
 import "./TreeNav.css";
 
 import { useT } from "../lib/i18n.ts";
+import { useSettings } from "../lib/settings.ts";
+import { formatKeys, shortcutDisplayKeys } from "../lib/shortcuts.ts";
 
 /** What a row's keyboard peek needs: the row element, for the card's place beside it */
 export type PeekOpener = (row: HTMLElement) => void;
@@ -40,18 +42,30 @@ export function TreeKey({ id }: { id: string }) {
   return <kbd className="tree-key" aria-hidden="true">{key}</kbd>;
 }
 
-/** A row's name with its letter underlined when the name holds it (a fallback letter is on the chip alone) */
+/**
+ * A row's name with its letter underlined when the name holds it (a fallback letter is on the chip alone) — on or
+ * off, so the letters can be learnt before the mode is on; the shell's `is-tree-nav` class colours them in
+ */
 export function TreeLabel({ id, text }: { id: string; text: string }) {
-  const { on, keys } = useTreeNav();
-  const key = on ? keys.get(id) : undefined;
+  const { keys } = useTreeNav();
+  const key = keys.get(id);
   const at = key === undefined ? -1 : text.toLowerCase().indexOf(key);
   if (key === undefined || at < 0) return <>{text}</>;
   return <>{text.slice(0, at)}<span className="tree-key-letter">{text.slice(at, at + 1)}</span>{text.slice(at + 1)}</>;
 }
 
-/** The line the shell shows while the keyboard is in the tree */
-export function TreeNavHint() {
+/** The line over the tree: the way in while the keyboard is elsewhere (the shortcut, as bound), the keys while it is in */
+export function TreeNavHint({ on }: { on: boolean }) {
   const t = useT();
+  const { settings } = useSettings();
+  if (!on) {
+    const keys = formatKeys(shortcutDisplayKeys("focus-tree", settings.shortcutOverrides));
+    if (keys.length === 0) return null;
+    return <p className="tree-nav-hint is-off">
+      <span>{keys.map((key) => <kbd className="kbd" key={key}>{key}</kbd>)}</span>
+      <span>{t("or Tab in: keys walk the tree, an underlined letter jumps")}</span>
+    </p>;
+  }
   return <p className="tree-nav-hint" role="status">
     <span>{t("↑↓ ←→ move")}</span>
     <span>{t("letter jumps · Shift+letter peeks")}</span>

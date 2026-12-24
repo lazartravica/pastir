@@ -19,6 +19,9 @@ export const SHORTCUTS = [
   { id: "scroll-up", label: "Scroll pane up", keys: ["Mod", "Shift", "PageUp"] },
   { id: "scroll-down", label: "Scroll pane down", keys: ["Mod", "Shift", "PageDown"] },
   { id: "toggle-sidebar", label: "Toggle sidebar", keys: ["Mod", "Shift", "B"] },
+  // Pastir: the keyboard into the sidebar tree (lib/treeNav.ts): the cursor on the session shown, arrows walk the
+  // rows, a letter jumps to the row wearing it, Enter opens, Esc comes back
+  { id: "focus-tree", label: "Jump in the sidebar", keys: ["Mod", "Shift", "S"] },
   // Mod+Shift+N keeps working where the browser lets it through (the installed app), but Chrome
   // keeps Ctrl+Shift+N for a new incognito window in a tab: O is the one shown, and works in both
   { id: "new-session", label: "New workspace", keys: ["Mod", "Shift", "O"] },
@@ -105,6 +108,7 @@ const KEY_TO_ID: Readonly<Record<string, ShortcutId>> = {
   PageUp: "scroll-up",
   PageDown: "scroll-down",
   b: "toggle-sidebar",
+  s: "focus-tree",
   n: "new-session",
   o: "new-session",
   g: "new-worktree",
@@ -141,7 +145,7 @@ export function shortcutKeys(id: ShortcutId, overrides: ShortcutOverrides, setti
   return id === "settings" && settingsComma ? [...keys, "meta+,"] : keys;
 }
 
-const NEWER_DEFAULTS: ReadonlySet<ShortcutId> = new Set(["quote-chat", "previous-tab", "next-tab", "close-tab"]);
+const NEWER_DEFAULTS: ReadonlySet<ShortcutId> = new Set(["quote-chat", "previous-tab", "next-tab", "close-tab", "focus-tree"]);
 
 export function shortcutDisplayKeys(id: ShortcutId, overrides: ShortcutOverrides): string[] {
   const shortcut = SHORTCUTS.find((candidate) => candidate.id === id)!;
@@ -386,6 +390,9 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
           break;
         case "toggle-sidebar":
           actions.toggleSidebar();
+          break;
+        case "focus-tree":
+          actions.focusTree();
           break;
         case "new-session":
           actions.openNewSession();

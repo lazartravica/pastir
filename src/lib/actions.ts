@@ -53,6 +53,8 @@ export interface AppActions {
   connectPc: (machine: Machine, update?: boolean) => void;
   toggleSidebar: () => void;
   openSidebarFilter: () => void;
+  /** the keyboard into the sidebar tree (lib/treeNav.ts): opens the sidebar when it is away, the cursor on the session shown */
+  focusTree: () => void;
   /**
    * Sort workspaces by name: herdr's own workspace order on the PC rewritten once, A to Z with the pinned ones first
    * (lib/workspaceOrder.ts nameSortedOrder), so herdr's sidebar shows it too. null on a watching device; the caller

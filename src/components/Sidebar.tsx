@@ -33,6 +33,7 @@ import { showsWorkspaceTree, useSettings } from "../lib/settings.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
 import { useMinuteNow, workedLabel, workedMs } from "../lib/workedTime.ts";
 import { PEEK_DELAY_MS, SessionPeek, type SessionPeekTarget } from "./SessionPeek.tsx";
+import { TreeKey, TreeLabel, useTreeNav } from "./TreeNav.tsx";
 import { SHEET_QUERY } from "../lib/sheets.ts";
 import { useAnnouncedText } from "../lib/useAnnouncedText.ts";
 import { useWorktreeBranches } from "../lib/useWorktreeBranches.ts";
@@ -327,13 +328,22 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   const [peek, setPeek] = useState<SessionPeekTarget | null>(null);
   const peekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const peekOn = settings.sidebarSessionPeek && !coarsePointer && online;
+  // the keyboard's peek (TreeNav.tsx: Space on a row, Shift+letter) is asked for outright, whatever the hover setting says
+  const [peekByKey, setPeekByKey] = useState(false);
   const endPeek = useCallback((): void => {
     if (peekTimer.current !== null) clearTimeout(peekTimer.current);
     peekTimer.current = null;
     setPeek((current) => current === null ? current : null);
+    setPeekByKey(false);
   }, []);
   useEffect(() => () => { if (peekTimer.current !== null) clearTimeout(peekTimer.current); }, []);
-  useEffect(() => { if (!peekOn) endPeek(); }, [peekOn, endPeek]);
+  useEffect(() => { if (!peekOn && !peekByKey) endPeek(); }, [peekOn, peekByKey, endPeek]);
+  const treeNav = useTreeNav();
+  useEffect(() => {
+    const enders = treeNav.peekEnders;
+    enders.add(endPeek);
+    return () => { enders.delete(endPeek); };
+  }, [treeNav.peekEnders, endPeek]);
   const [inlineError, setInlineError] = useState<InlineError | null>(null);
   const rosterId = useId();
   const workspaceRoot = useRef<HTMLDivElement>(null);
@@ -822,7 +832,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     moveVisible(workspaceId, event.key === "ArrowUp" ? -1 : 1);
   };
 
-  const renderAgentRow = (entry: SidebarAgent, inSplit = false) => {
+  const renderAgentRow = (entry: SidebarAgent, inSplit = false, depth = 2) => {
     const { pane, agent } = entry;
     const isAgent = agentByPane.has(pane.pane_id);
     const selected = pane.pane_id === selectedPaneId;
@@ -838,10 +848,24 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const agentMenuOpen = agentMenu?.paneId === pane.pane_id;
     const toggleAgentMenu = (anchor: HTMLElement, point?: { x: number; y: number }, previousFocus?: HTMLElement | null): void =>
       setAgentMenu(agentMenuOpen ? null : { anchor, point, previousFocus, paneId: pane.pane_id, title, place });
+    const treeId = `pane:${machineId}:${pane.pane_id}`;
+    const peekTarget = (row: HTMLElement): SessionPeekTarget => {
+      const { top, right, bottom } = row.getBoundingClientRect();
+      return { machineId, pane, title, kind, place, branch: branches.get(pane.workspace_id)?.branch ?? null, mark, status: activity.status(machineId, pane), anchor: { top, right, bottom } };
+    };
+    // the keyboard's peek: Space on the row, or Shift and its letter, opens the card; the same again closes it
+    if (treeNav.on && online) treeNav.peekers.set(treeId, (row) => {
+      if (peek?.pane.pane_id === pane.pane_id) { endPeek(); return; }
+      if (peekTimer.current !== null) clearTimeout(peekTimer.current);
+      peekTimer.current = null;
+      setPeek(peekTarget(row));
+      setPeekByKey(true);
+    });
     return <li key={pane.pane_id} className={`workspace-agent${selected ? " is-selected" : ""}${context ? " is-filter-context" : ""}`} data-agent-pane={pane.pane_id}
       onMouseDownCapture={(event) => { if (online && (event.button === 2 || (event.button === 0 && event.ctrlKey))) event.preventDefault(); }}
       onContextMenu={online ? (event) => onRowContextMenu(event, toggleAgentMenu) : undefined}>
       <button type="button" className="workspace-agent-select" disabled={!online} aria-current={selected ? "true" : undefined}
+        data-tree-row="pane" data-tree-id={treeId} data-tree-name={title} data-tree-depth={depth} data-tree-pane={pane.pane_id}
         title={peekOn ? undefined : [...new Set([title, kind, name, tabName, pane.cwd].filter(Boolean))].join(" — ")}
         draggable={online && !coarsePointer}
         onDragStart={(event) => {
@@ -856,16 +880,16 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
           peekTimer.current = setTimeout(() => {
             peekTimer.current = null;
             if (!row.isConnected) return;
-            const { top, right, bottom } = row.getBoundingClientRect();
-            setPeek({ machineId, pane, title, kind, place, branch: branches.get(pane.workspace_id)?.branch ?? null, mark, status: activity.status(machineId, pane), anchor: { top, right, bottom } });
+            setPeek(peekTarget(row));
           }, PEEK_DELAY_MS);
         } : undefined}
         onPointerLeave={peekOn ? endPeek : undefined}
         onClick={() => actions.selectPane(pane.pane_id)}
       >
         <span className="sidebar-mark" aria-hidden="true">{mark !== null ? <AgentMark agent={mark} size={18} /> : <Terminal />}</span>
+        <TreeKey id={treeId} />
         {kind && kind !== title && <span className="visually-hidden">{kind}: </span>}
-        <span className="workspace-agent-title">{title}</span>
+        <span className="workspace-agent-title"><TreeLabel id={treeId} text={title} /></span>
         {place && <span className="workspace-agent-place">{place}</span>}
         {context && selected && <span className="sidebar-filter-note">{t("Selected")}</span>}
         {/* the counts give way before the title in a narrow sidebar: cut at the row's trailing cell, never over it */}
@@ -890,7 +914,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
    * A tab shown side by side (two or more panes) is one row, named as the tab is, with its panes under it: the
    * split is the session, the panes are what runs in it. A one-pane tab is its pane's row alone.
    */
-  const renderSplitRow = (tabId: string, group: readonly SidebarAgent[]) => {
+  const renderSplitRow = (tabId: string, group: readonly SidebarAgent[], depth: number) => {
     const tab = tabById.get(tabId);
     const workspaceId = group[0]!.pane.workspace_id;
     const workspaceTabs = snapshot?.tabs.filter((candidate) => candidate.workspace_id === workspaceId) ?? [];
@@ -900,27 +924,30 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const lead = group.find((entry) => entry.pane.pane_id === selectedPaneId) ?? group.find((entry) => entry.pane.focused) ?? group[0]!;
     const agentsIn = group.filter((entry) => agentByPane.has(entry.pane.pane_id));
     const label = t("{name}: {count} panes side by side", { name, count: group.length });
+    const treeId = `tab:${machineId}:${tabId}`;
     return <li key={`split:${tabId}`} className={`workspace-session${selectedIn ? " has-selected-agent" : ""}`} data-session-tab={tabId}>
-      <button type="button" className="workspace-session-select" disabled={!online} title={[label, ...group.map((entry) => displayPaneTitle(entry.pane))].join(" — ")} onClick={() => actions.selectPane(lead.pane.pane_id)}>
+      <button type="button" className="workspace-session-select" disabled={!online} title={[label, ...group.map((entry) => displayPaneTitle(entry.pane))].join(" — ")} onClick={() => actions.selectPane(lead.pane.pane_id)}
+        data-tree-row="session" data-tree-id={treeId} data-tree-name={name} data-tree-depth={depth} data-tree-pane={lead.pane.pane_id}>
         <span className="sidebar-mark" aria-hidden="true"><SquareSplitHorizontal /></span>
+        <TreeKey id={treeId} />
         <span className="visually-hidden">{t("Split tab")}: </span>
-        <span className="workspace-session-title">{name}</span>
+        <span className="workspace-session-title"><TreeLabel id={treeId} text={name} /></span>
         <span className="workspace-session-count" aria-hidden="true">{group.length}</span>
         <span className="sidebar-pane-meta">{agentsIn.length > 0 ? <StatusBadge compact status={online ? rollupStatus(agentsIn.map((entry) => activity.status(machineId, entry.pane))) : undefined} /> : null}</span>
       </button>
-      <ul className="workspace-agents workspace-session-panes" aria-label={t("Panes in {name}", { name })}>{group.map((entry) => renderAgentRow(entry, true))}</ul>
+      <ul className="workspace-agents workspace-session-panes" aria-label={t("Panes in {name}", { name })}>{group.map((entry) => renderAgentRow(entry, true, depth + 1))}</ul>
     </li>;
   };
 
   // the session rows of a workspace, in tab then pane order: a tab with one pane is that pane's row, a split tab one row with its panes under it
-  const renderSessionRows = (workers: readonly SidebarAgent[]): ReactNode[] => {
+  const renderSessionRows = (workers: readonly SidebarAgent[], depth: number): ReactNode[] => {
     const rows: ReactNode[] = [];
     for (let start = 0; start < workers.length;) {
       const tabId = workers[start]!.pane.tab_id;
       let end = start;
       while (end < workers.length && workers[end]!.pane.tab_id === tabId) end++;
       const group = workers.slice(start, end);
-      rows.push(group.length === 1 ? renderAgentRow(group[0]!) : renderSplitRow(tabId, group));
+      rows.push(group.length === 1 ? renderAgentRow(group[0]!, false, depth) : renderSplitRow(tabId, group, depth));
       start = end;
     }
     return rows;
@@ -934,17 +961,20 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
    */
   const checkoutName = (nested: boolean, branchTitle: string | null): string | null => agentTree && !nested ? branchTitle : null;
 
-  const renderSessions = (workspace: WorkspaceInfo, rowTitle: string, workers: readonly SidebarAgent[], hasShellWorkers: boolean, more: boolean, checkout: string | null) => {
-    const list = <ul className="workspace-agents" aria-label={hasShellWorkers ? t("Panes in {name}", { name: rowTitle }) : t("Agents in {name}", { name: rowTitle })} data-more={more && checkout === null ? "" : undefined}>{renderSessionRows(workers)}</ul>;
+  const renderSessions = (workspace: WorkspaceInfo, rowTitle: string, workers: readonly SidebarAgent[], hasShellWorkers: boolean, more: boolean, checkout: string | null, depth: number) => {
+    const list = <ul className="workspace-agents" aria-label={hasShellWorkers ? t("Panes in {name}", { name: rowTitle }) : t("Agents in {name}", { name: rowTitle })} data-more={more && checkout === null ? "" : undefined}>{renderSessionRows(workers, checkout === null ? depth + 1 : depth + 2)}</ul>;
     if (checkout === null) return list;
     const selectedIn = workers.some((entry) => entry.pane.pane_id === selectedPaneId);
     const lead = currentPane(workspace, workers.map((entry) => entry.pane));
+    const treeId = `co:${machineId}:${workspace.workspace_id}`;
     return <ul className="workspace-checkouts" data-more={more ? "" : undefined}>
       <li className={`workspace-checkout${selectedIn ? " has-selected-agent" : ""}`} data-checkout={workspace.workspace_id}>
-        <button type="button" className="workspace-checkout-select" disabled={!online} title={t("Branch {name}", { name: checkout })} onClick={() => actions.selectPane(lead.pane_id)}>
+        <button type="button" className="workspace-checkout-select" disabled={!online} title={t("Branch {name}", { name: checkout })} onClick={() => actions.selectPane(lead.pane_id)}
+          data-tree-row="checkout" data-tree-id={treeId} data-tree-name={checkout} data-tree-depth={depth + 1} data-tree-pane={lead.pane_id}>
           <span className="sidebar-mark" aria-hidden="true"><GitBranch /></span>
+          <TreeKey id={treeId} />
           <span className="visually-hidden">{t("Branch")}: </span>
-          <span className="workspace-checkout-title">{checkout}</span>
+          <span className="workspace-checkout-title"><TreeLabel id={treeId} text={checkout} /></span>
         </button>
         {list}
       </li>
@@ -1008,6 +1038,8 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const face = <WorkspaceFavicon root={workspace.worktree?.checkout_path ?? pane.cwd ?? null} fallback={<span className="sidebar-mark workspace-folder" aria-hidden="true">{unfolded ? <FolderOpen /> : <Folder />}</span>} />;
     const toggleMenu = (anchor: HTMLElement, point?: { x: number; y: number }, previousFocus?: HTMLElement | null): void => setMenu(menuOpen ? null : { anchor, point, previousFocus, workspace, title: rowTitle, place: [branchNote, ...paths].filter(Boolean).join(" · ") || workspace.label });
     const tabDrop = online && !watching && tabDropWorkspaceId === workspace.workspace_id;
+    const treeDepth = nested ? 2 : 1;
+    const treeId = `ws:${machineId}:${workspace.workspace_id}`;
     return <li
       className={`workspace workspace-group pane-item${selected ? " is-selected" : ""}${workerSelected ? " has-selected-agent" : ""}${collapsed ? " is-collapsed" : ""}${context ? " is-filter-context" : ""}${dragWorkspaceId === workspace.workspace_id ? " is-dragging" : ""}${touchDrag?.source === workspace.workspace_id ? " is-lifted" : ""}${tabDrop ? " is-tab-drop" : ""}`}
       key={workspace.workspace_id}
@@ -1041,6 +1073,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
           aria-keyshortcuts={fixed ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
           aria-description={fixed ? undefined : `${t("Reorder workspace {name}", { name: workspace.label })} · ${t("Drag to reorder · Alt+↑/↓")}`}
           data-pane={pane.pane_id}
+          data-tree-row="workspace" data-tree-id={treeId} data-tree-name={rowTitle} data-tree-depth={treeDepth} data-tree-pane={pane.pane_id}
           aria-current={selected ? "true" : undefined}
           aria-expanded={foldable ? !agentsAway : undefined}
           title={[`${pane.pane_id} — ${rowTitle}`, branchNote, ...paths, paneTitle(pane), agentsTitle(workspace)].filter(Boolean).join(" — ")}
@@ -1050,6 +1083,9 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
             onRowKeyDown(event, workspace.workspace_id);
             if (event.defaultPrevented) return;
             if (foldable && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+              // with the keyboard in the tree (TreeNav.tsx) a key the fold has no use for is the shell's: → steps into
+              // the open row, ← steps out of the folded one
+              if (treeNav.on && (event.key === "ArrowLeft") === agentsAway) return;
               event.preventDefault();
               // judged by what the row says (its agents shown or not): under a filter a folded repository can show its
               // agents, and then ArrowLeft folds them away again rather than opening the worktrees
@@ -1059,12 +1095,15 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
               return;
             }
             if (event.key !== "Enter" && event.key !== " ") return;
+            // with the keyboard in the tree (TreeNav.tsx) Enter opens the row, folded or not, and Space peeks: the shell's
+            if (treeNav.on) return;
             event.preventDefault();
             if (foldable) toggleFold(); else actions.selectPane(pane.pane_id);
           }}
         >
           {/* a compact top-level row keeps its face alone; a worktree, which has none, keeps its mark */}
           {(!compact || nested) && rowMark(pane, workspace.worktree?.is_linked_worktree === true)}
+          <TreeKey id={treeId} />
           {editingWorkspace ? <input
             className="input workspace-rename-input"
             aria-label={t("Workspace name")}
@@ -1082,13 +1121,13 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
             }}
           /> : place !== null ? <span className="workspace-copy is-two-line">
             <span className="workspace-line">
-              <span className="workspace-name">{rowTitle}</span>
+              <span className="workspace-name"><TreeLabel id={treeId} text={rowTitle} /></span>
               {foldedCount > 0 && <span className="workspace-fold-count" aria-hidden="true">+{foldedCount}</span>}
               {filterNote}
             </span>
             {place && <span className="workspace-place">{place}</span>}
           </span> : <span className="workspace-copy">
-            <span className="workspace-name">{shownTitle}</span>
+            <span className="workspace-name"><TreeLabel id={treeId} text={shownTitle} /></span>
             {!compact && secondaryBranch && <span className="worktree-workspace-label">{secondaryBranch}</span>}
             {branchTail && <span className="workspace-branch-tail">{branchTail}</span>}
             {foldedCount > 0 && <span className="workspace-fold-count" aria-hidden="true">+{foldedCount}</span>}
@@ -1107,7 +1146,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
       </div>
       {inlineError?.workspaceId === workspace.workspace_id && <p className="sidebar-inline-error" role="alert">{inlineError.message}{inlineError.detail !== null && <><br /><code>{inlineError.detail}</code></>}</p>}
       {/* the worktrees drawn under it go on from the same branch: the last agent is a tee, not an elbow */}
-      {workers.length > 0 && renderSessions(workspace, rowTitle, workers, hasShellWorkers, children.some((child) => !collapsed || roster.some((candidate) => candidate.workspace_id === child.workspace_id && candidate.pane_id === selectedPaneId)), checkout)}
+      {workers.length > 0 && renderSessions(workspace, rowTitle, workers, hasShellWorkers, children.some((child) => !collapsed || roster.some((candidate) => candidate.workspace_id === child.workspace_id && candidate.pane_id === selectedPaneId)), checkout, treeDepth)}
     </li>;
   };
 
@@ -1131,7 +1170,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   };
 
   return (
-    <div className={`machine-workspaces${twoLine ? " is-two-line" : ""}`} data-machine={online && !watching ? machineId : undefined} ref={workspaceRoot}>
+    <div className={`machine-workspaces${twoLine ? " is-two-line" : ""}`} data-machine={online && !watching ? machineId : undefined} data-tree-machine={machineId} ref={workspaceRoot}>
       <nav className="sidebar-list" aria-label={t("Herdr workspaces")}>
         <>
           <p className={loadingWords === null ? "visually-hidden" : "tree-state"} role="status">{loadingWords}</p>
@@ -1176,7 +1215,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
         if (opened.agent_started === true) actions.agentStarted(machineId, opened.pane_id);
         actions.selectPane(opened.pane_id);
       }} />}
-      {peek !== null && peekOn && <SessionPeek target={peek} />}
+      {peek !== null && (peekOn || peekByKey) && <SessionPeek target={peek} />}
     </div>
   );
 }

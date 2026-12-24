@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, type DragEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { Monitor, Plus } from "lucide-react";
+import { Monitor, Plus, SquareTerminal } from "lucide-react";
 
 import type { Machine } from "../../shared/machines.ts";
 import { useT } from "../lib/i18n.ts";
@@ -58,9 +58,11 @@ export interface MachineHeaderProps {
   arrange?: { onDragStart(event: DragEvent<HTMLElement>): void; onDragEnd(): void; onMove(direction: -1 | 1): void };
   /** a new workspace on this PC, the PC menu's own New workspace a press away */
   onNew?: () => void;
+  /** Pastir: a shell at this PC's home folder, outright */
+  onShell?: () => void;
 }
 
-export function MachineHeader({ machine, folded, onToggle, compact, dot, current = false, name, tail, titleRef, actions, menu, arrange, onNew }: MachineHeaderProps) {
+export function MachineHeader({ machine, folded, onToggle, compact, dot, current = false, name, tail, titleRef, actions, menu, arrange, onNew, onShell }: MachineHeaderProps) {
   const t = useT();
   const wayWord = usePcWayWord();
   const way = pcWay(machine);
@@ -97,6 +99,7 @@ export function MachineHeader({ machine, folded, onToggle, compact, dot, current
     {menu && <button type="button" className="visually-hidden machine-menu-reader" tabIndex={-1} aria-haspopup={menu.sheet ? "dialog" : "menu"} aria-expanded={menu.open}
       onClick={(event) => menu.onOpen(event.currentTarget.closest<HTMLElement>(".machine-header")!)}>{t("Manage {name}", { name: machine.name })}</button>}
     {actions}
+    {onShell && <button type="button" className="machine-shell sidebar-row-action" aria-label={`${t("Shell at home")} · ${machine.name}`} title={t("Shell at home")} onClick={onShell}><SquareTerminal aria-hidden="true" /></button>}
     {onNew && <button type="button" className="machine-new sidebar-row-action" aria-label={`${t("New workspace")} · ${machine.name}`} title={t("New workspace")} onClick={onNew}><Plus aria-hidden="true" /></button>}
   </header>;
 }

@@ -139,10 +139,13 @@ button.machine-title:focus-visible { outline-offset: calc(var(--ring-offset) * -
  * screen always shows it, on the same line.
  */
 @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
-  .machine-header:has(> .machine-new) { position: relative; }
-  .machine-header > .machine-new { position: absolute; inset-block: 0; right: var(--side-gutter); opacity: 0; }
+  .machine-header:has(> :is(.machine-new, .machine-shell)) { position: relative; }
+  .machine-header > :is(.machine-new, .machine-shell) { position: absolute; inset-block: 0; right: var(--side-gutter); opacity: 0; }
+  /* Pastir: the shell button sits left of the + */
+  .machine-header > .machine-shell { right: calc(var(--side-gutter) + var(--side-action)); }
   .machine-header:has(> .machine-new):is(:hover, :focus-within) { padding-right: calc(var(--side-gutter) + var(--side-action)); }
-  .machine-header:is(:hover, :focus-within) > .machine-new { opacity: 1; }
+  .machine-header:has(> .machine-shell):is(:hover, :focus-within) { padding-right: calc(var(--side-gutter) + var(--side-action) * 2); }
+  .machine-header:is(:hover, :focus-within) > :is(.machine-new, .machine-shell) { opacity: 1; }
 }
 .machine-lost > .machine-dot { margin-left: 0; }
 

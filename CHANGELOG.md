@@ -5,6 +5,19 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.8.3] - 2026-12-24
+
+### Added
+- *Shell at home* on every PC in the sidebar: a terminal button beside the + on the PC's header (shown as the row is
+  hovered), and the same in the PC's menu, open a shell in the home folder of that PC at once, with no dialog, and
+  select it.
+- A session row of a split tab has *Close pane* in its menu, which closes that one pane and leaves the rest of the tab.
+
+### Changed
+- Nothing asks before a close any more: a pane's Close, a tab's Close, Ctrl+Q, the row menus — a working agent's pane
+  and a workspace's last tab go as an idle one does.
+- The header no longer says "herdr prefix: press a key" while herdr's prefix is held.
+
 ## [0.8.2] - 2026-12-24
 
 ### Changed

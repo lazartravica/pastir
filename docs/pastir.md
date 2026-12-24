@@ -98,6 +98,17 @@ how one Pastir shows many machines, and it involves no third party.
     the keyup; `TAP_DEFAULTS` in `shortcuts.ts` binds `focus-tree` to `alt`, `tapShortcut` names the one a modifier
     runs, and an override — a chord, or nothing — replaces the tap (the recorder cannot take a bare modifier). The
     desktop app already keeps its menu bar away from a lone Alt (`keepMenuBarHidden` in `app/electron/src/main.ts`).
+  - **Shell at home** (0.8.3): `AppActions.openHomeShell(machineId)` in App.tsx creates a workspace on that PC with
+    `cwd: "~"` and no agent (the PC's server expands `~` in `expandedDirectory`), selects the pane as it lands; the
+    PC header's `.machine-shell` button (`MachineHeader.tsx`, hover-shown beside `.machine-new`, `Machines.css`) and
+    the PC menu's *Shell at home* (`MachineSidebar.tsx`) call it.
+  - **Close pane on a row** (0.8.3): `AppActions.closePaneOf` closes one pane outright; `Sidebar.tsx`'s session-row
+    menu offers it for a pane of a split tab (a tab of one pane keeps *Close tab*).
+  - **No close questions** (0.8.3): `PaneCanvas.tsx` (`requestClose`, `closeTabNow`) and `TabStrip.tsx`
+    (`requestClose`) close at once; the ConfirmDialogs and their strings are gone, as is the
+    `TabStrip.closeConfirm` test. The workspace row's *Close workspace* still confirms.
+  - **No prefix note** (0.8.3): `useHerdrPrefixKeys` keeps no armed state and the header shows nothing for a held
+    prefix.
   - **The session card reads the chat** (0.8.2): `SessionPeek.tsx` asks `fetchPaneConversation(pane, machine, {
     prompts: 2 })` for an agent's row and draws the turns through `src/lib/sessionPeek.ts` (`conversationPeekRows`:
     the prompt in one breath, the agent's text through `plainText`, a tool call as its summary with ✗ or …;

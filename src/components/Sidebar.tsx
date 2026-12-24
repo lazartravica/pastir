@@ -552,9 +552,13 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     if (!pane) return [];
     const target = { machineId, paneId: pane.pane_id };
     const tabLocked = snapshot?.panes.some((candidate) => candidate.tab_id === pane.tab_id && paneLocked(candidate.pane_id)) === true;
-    const { renameTabOf, closeTabOf } = actions;
+    const { renameTabOf, closeTabOf, closePaneOf } = actions;
     const own = agentOwnItems?.(pane.pane_id) ?? [];
-    return [...own, ...agentTabMenuItems({
+    const tabPanes = snapshot?.panes.filter((candidate) => candidate.tab_id === pane.tab_id).length ?? 1;
+    // Pastir: one pane of a split tab closes on its own, no question asked; a tab of one pane has Close tab for that
+    const closePaneItem: RowMenuItem[] = closePaneOf && tabPanes > 1 && !watching && !paneLocked(pane.pane_id)
+      ? [{ id: "close-pane", label: t("Close pane"), icon: X, danger: true, divider: true, run: () => closePaneOf(target) }] : [];
+    return [...own, ...closePaneItem, ...agentTabMenuItems({
       // the menu closes before an item runs: the second level reopens it from the state it had, as the tab row's does
       move: agentMoveTargets(pane).length === 0 ? null : () => setAgentMenu({ ...state, workspaces: true }),
       newTab: () => {
@@ -563,9 +567,9 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
       },
       rename: renameTabOf === null || !renameOffered ? null : () => renameTabOf(target),
       close: closeTabOf === null || tabLocked ? null : () => closeTabOf(target),
-      panes: snapshot?.panes.filter((candidate) => candidate.tab_id === pane.tab_id).length ?? 1,
+      panes: tabPanes,
       watching,
-      divided: own.length > 0,
+      divided: own.length > 0 || closePaneItem.length > 0,
       t,
     })];
   };

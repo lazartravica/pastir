@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { SHORTCUTS, bindingDisplayKeys, closePaneKeyStep, isAppShortcut, shortcutEventKey, isMacPlatform, matchShortcut, type ShortcutEventLike, keepsArrowsForText, keepsKeyForText, settingsCommaHere, shortcutConflict, shortcutDisplayKeys, shortcutKeys } from "./shortcuts.ts";
+import { SHORTCUTS, TAP_DEFAULTS, bindingDisplayKeys, tapShortcut, closePaneKeyStep, isAppShortcut, shortcutEventKey, isMacPlatform, matchShortcut, type ShortcutEventLike, keepsArrowsForText, keepsKeyForText, settingsCommaHere, shortcutConflict, shortcutDisplayKeys, shortcutKeys } from "./shortcuts.ts";
 import { isReservedShortcutKey, sanitizeShortcutOverrides } from "./shortcutBindings.ts";
 import { sanitizeSettings } from "./settings.ts";
 
@@ -572,5 +572,26 @@ describe("Pastir's session keys", () => {
     expect(matchShortcut(keyEvent("g", { ctrlKey: true }), false)).toBe("new-worktree");
     expect(matchShortcut(keyEvent("G", { metaKey: true }), true)).toBe("new-worktree");
     expect(shortcutDisplayKeys("open-worktree", {})).toEqual([]);
+  });
+});
+
+describe("tapShortcut", () => {
+  it("binds Jump in the sidebar to a lone Alt, shown as such, and to no chord", () => {
+    expect(TAP_DEFAULTS["focus-tree"]).toBe("alt");
+    expect(tapShortcut("alt", {})).toBe("focus-tree");
+    expect(tapShortcut("ctrl", {})).toBeNull();
+    expect(shortcutDisplayKeys("focus-tree", {})).toEqual(["Alt"]);
+    expect(shortcutKeys("focus-tree", {})).toEqual([]);
+    expect(matchShortcut(keyEvent("s", { ctrlKey: true }), false)).toBeNull();
+    expect(matchShortcut(keyEvent("Alt", { altKey: true, shiftKey: false }), false)).toBeNull();
+  });
+
+  it("gives the tap up when the shortcut is bound to a chord, or to nothing", () => {
+    const chord = sanitizeShortcutOverrides({ "focus-tree": "s" }, false);
+    expect(tapShortcut("alt", chord)).toBeNull();
+    expect(matchShortcut(keyEvent("s", { ctrlKey: true }), false, chord)).toBe("focus-tree");
+    expect(shortcutDisplayKeys("focus-tree", chord)).toEqual(["Mod", "Shift", "S"]);
+    expect(tapShortcut("alt", { "focus-tree": null })).toBeNull();
+    expect(shortcutDisplayKeys("focus-tree", { "focus-tree": null })).toEqual([]);
   });
 });

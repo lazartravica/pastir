@@ -289,6 +289,8 @@ export function MachineSidebar(props: Props) {
   useEffect(() => {
     if (treeRequest === lastTreeRequest.current) return;
     lastTreeRequest.current = treeRequest;
+    // the shortcut again, with the cursor in the tree, hands the keyboard back (a lone Alt leaves a menu as it opened it)
+    if (treeOnRef.current) { leaveTree(true); return; }
     enterTree.current = true;
     setTreeOn(true);
   }, [treeRequest]);

@@ -5,6 +5,20 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.8.2] - 2026-12-24
+
+### Changed
+- *Jump in the sidebar* is a lone Alt by default — pressed and released on its own, the way a Windows program's menus
+  open; a second tap hands the keyboard back. Alt with another key is untouched (herdr's Alt+arrows, Alt+Enter), and
+  a click, Alt+Tab or the page hiding is no tap. The Settings row shows it as Alt and still takes any chord instead;
+  Mod+Shift+S is no longer bound.
+- The line over the tree naming the shortcut is gone: nothing is written on the sidebar while the keyboard is
+  elsewhere. The letters stay underlined, and the line with what the keys do appears only while the cursor is in
+  the tree.
+- The session card beside a row shows an agent's conversation as the chat reads it — the last prompt on the right,
+  the agent's words as text, each tool call as its summary line — instead of its terminal screen. A shell, and an
+  agent whose conversation the chat cannot read, still show the screen's last lines.
+
 ## [0.8.1] - 2026-12-24
 
 ### Changed

@@ -1,15 +1,13 @@
 /**
  * The keyboard's way through the sidebar tree (lib/treeNav.ts; MachineSidebar.tsx holds the mode, the rows in
  * Sidebar.tsx wear it): while it is on, every row on screen carries the letter that jumps to it, as a chip at
- * its head and underlined in its name, and the shell says what the keys do.
+ * its head and underlined in its name, and a line over the tree says what the keys do.
  */
 import { createContext, useContext } from "react";
 
 import "./TreeNav.css";
 
 import { useT } from "../lib/i18n.ts";
-import { useSettings } from "../lib/settings.ts";
-import { formatKeys, shortcutDisplayKeys } from "../lib/shortcuts.ts";
 
 /** What a row's keyboard peek needs: the row element, for the card's place beside it */
 export type PeekOpener = (row: HTMLElement) => void;
@@ -54,18 +52,10 @@ export function TreeLabel({ id, text }: { id: string; text: string }) {
   return <>{text.slice(0, at)}<span className="tree-key-letter">{text.slice(at, at + 1)}</span>{text.slice(at + 1)}</>;
 }
 
-/** The line over the tree: the way in while the keyboard is elsewhere (the shortcut, as bound), the keys while it is in */
+/** The line over the tree while the keyboard is in it: what the keys do. Nothing while it is elsewhere. */
 export function TreeNavHint({ on }: { on: boolean }) {
   const t = useT();
-  const { settings } = useSettings();
-  if (!on) {
-    const keys = formatKeys(shortcutDisplayKeys("focus-tree", settings.shortcutOverrides));
-    if (keys.length === 0) return null;
-    return <p className="tree-nav-hint is-off">
-      <span>{keys.map((key) => <kbd className="kbd" key={key}>{key}</kbd>)}</span>
-      <span>{t("or Tab in: keys walk the tree, an underlined letter jumps")}</span>
-    </p>;
-  }
+  if (!on) return null;
   return <p className="tree-nav-hint" role="status">
     <span>{t("↑↓ ←→ move")}</span>
     <span>{t("letter jumps · Shift+letter peeks")}</span>

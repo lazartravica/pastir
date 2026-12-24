@@ -32,7 +32,7 @@ export const SETTINGS_JA: Record<string, string> = {
   "Time worked on each row": "各行に作業時間",
   "Session preview on hover": "ホバーでセッションをプレビュー",
   "On this device, an agent's row in the sidebar says how long the agent has worked, as the hub added it up from its working stretches, when the sidebar is wide enough for the figure.": "このデバイスでは、サイドバーが十分に広いとき、エージェントの行にそのエージェントの作業時間（ハブが作業中の区間を合計したもの）を表示します。",
-  "On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last lines on its screen, read from the PC as the card opens.": "このデバイスでは、セッションの行にマウスを置くと、その場所、作業時間、画面の最後の数行をカードで表示します。カードを開くときに PC から読み取ります。",
+  "On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last of its conversation — a shell's last lines on its screen — read from the PC as the card opens.": "このデバイスでは、セッションの行にマウスを置くと、その場所、作業時間、会話の最後の部分（シェルなら画面の最後の数行）をカードで表示します。カードを開くときに PC から読み取ります。",
   "Every PC": "すべての PC",
   "This workspace": "このワークスペース",
   "Walks": "対象",

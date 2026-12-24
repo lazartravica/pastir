@@ -32,7 +32,7 @@ export const SETTINGS_ZH: Record<string, string> = {
   "Time worked on each row": "每行显示工作时长",
   "Session preview on hover": "悬停预览会话",
   "On this device, an agent's row in the sidebar says how long the agent has worked, as the hub added it up from its working stretches, when the sidebar is wide enough for the figure.": "在此设备上，当侧边栏足够宽时，代理的行会显示其工作时长，由中枢按工作时段累计。",
-  "On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last lines on its screen, read from the PC as the card opens.": "在此设备上，把鼠标停在会话行上会显示一张卡片：会话所在位置、已工作时长，以及屏幕上的最后几行，在卡片打开时从 PC 读取。",
+  "On this device, resting the mouse on a session's row shows a card with where it is, how long it has worked and the last of its conversation — a shell's last lines on its screen — read from the PC as the card opens.": "在此设备上，把鼠标停在会话行上会显示一张卡片：会话所在位置、已工作时长，以及对话的最后部分（shell 则是屏幕上的最后几行），在卡片打开时从 PC 读取。",
   "Every PC": "所有 PC",
   "This workspace": "此工作区",
   "Walks": "范围",

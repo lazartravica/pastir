@@ -9,6 +9,7 @@ import type { TelemetryAction } from "../../shared/telemetry.ts";
 import { tally } from "./usageCounters.ts";
 import { closePickedAgents } from "./agentPicks.ts";
 import { heldModifiersOf } from "./recentSwitcher.ts";
+import { ModifierTap, type TapModifier } from "./modifierTap.ts";
 
 export const SHORTCUTS = [
   { id: "palette", label: "Command palette", keys: ["Mod", "Shift", "K"] },
@@ -20,8 +21,9 @@ export const SHORTCUTS = [
   { id: "scroll-down", label: "Scroll pane down", keys: ["Mod", "Shift", "PageDown"] },
   { id: "toggle-sidebar", label: "Toggle sidebar", keys: ["Mod", "Shift", "B"] },
   // Pastir: the keyboard into the sidebar tree (lib/treeNav.ts): the cursor on the session shown, arrows walk the
-  // rows, a letter jumps to the row wearing it, Enter opens, Esc comes back
-  { id: "focus-tree", label: "Jump in the sidebar", keys: ["Mod", "Shift", "S"] },
+  // rows, a letter jumps to the row wearing it, Enter opens, Esc comes back. Bound to a lone Alt — pressed and
+  // released on its own, as a Windows program's menus open (TAP_DEFAULTS, lib/modifierTap.ts); an override is a chord
+  { id: "focus-tree", label: "Jump in the sidebar", keys: ["Alt"] },
   // Mod+Shift+N keeps working where the browser lets it through (the installed app), but Chrome
   // keeps Ctrl+Shift+N for a new incognito window in a tab: O is the one shown, and works in both
   { id: "new-session", label: "New workspace", keys: ["Mod", "Shift", "O"] },
@@ -70,6 +72,22 @@ export const DEFAULT_CHORDS: Partial<Record<ShortcutId, string>> = {
   "close-tab": "ctrl+q",
 };
 
+/**
+ * Defaults that are a modifier tapped on its own (lib/modifierTap.ts), not a chord. A tap is nothing the recorder
+ * can take, so an override of such a shortcut is a chord in its place, and the tap is gone with it.
+ */
+export const TAP_DEFAULTS: Partial<Record<ShortcutId, TapModifier>> = {
+  "focus-tree": "alt",
+};
+
+/** The shortcut a lone tap of this modifier runs, or null: none by default, or the user bound a chord or nothing */
+export function tapShortcut(modifier: TapModifier, overrides: ShortcutOverrides): ShortcutId | null {
+  for (const shortcut of SHORTCUTS) {
+    if (TAP_DEFAULTS[shortcut.id] === modifier && !Object.hasOwn(overrides, shortcut.id)) return shortcut.id;
+  }
+  return null;
+}
+
 export function resolveChord(value: string, platformIsMac: boolean): string {
   return value.replace(/^mod\+/, platformIsMac ? "meta+" : "ctrl+");
 }
@@ -108,7 +126,6 @@ const KEY_TO_ID: Readonly<Record<string, ShortcutId>> = {
   PageUp: "scroll-up",
   PageDown: "scroll-down",
   b: "toggle-sidebar",
-  s: "focus-tree",
   n: "new-session",
   o: "new-session",
   g: "new-worktree",
@@ -145,7 +162,7 @@ export function shortcutKeys(id: ShortcutId, overrides: ShortcutOverrides, setti
   return id === "settings" && settingsComma ? [...keys, "meta+,"] : keys;
 }
 
-const NEWER_DEFAULTS: ReadonlySet<ShortcutId> = new Set(["quote-chat", "previous-tab", "next-tab", "close-tab", "focus-tree"]);
+const NEWER_DEFAULTS: ReadonlySet<ShortcutId> = new Set(["quote-chat", "previous-tab", "next-tab", "close-tab"]);
 
 export function shortcutDisplayKeys(id: ShortcutId, overrides: ShortcutOverrides): string[] {
   const shortcut = SHORTCUTS.find((candidate) => candidate.id === id)!;
@@ -343,8 +360,21 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
     if (!enabled) return;
     loadKeyboardLayout();
     const platformIsMac = isMacPlatform();
+    // a modifier tapped on its own (lib/modifierTap.ts): the keydown is prevented so the browser's lone-Alt menu stays
+    // away, the keyup runs the shortcut; a pointer press, the window blurring (Alt+Tab) or the page hiding ends it
+    const tap = new ModifierTap((modifier) => !recordingShortcut && tapShortcut(modifier, settings.shortcutOverrides) !== null);
+    const cancelTap = (): void => tap.cancel();
+    const onKeyUp = (event: KeyboardEvent): void => {
+      const done = tap.keyup(event);
+      if (done === null) return;
+      const shortcut = tapShortcut(done, settings.shortcutOverrides);
+      if (shortcut === null || modalOpenBesides(null)) return;
+      event.preventDefault();
+      run(shortcut);
+    };
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (recordingShortcut) return;
+      if (recordingShortcut) { tap.cancel(); return; }
+      if (tap.keydown(event)) { event.preventDefault(); return; }
       const shortcut = matchShortcut(event, platformIsMac, settings.shortcutOverrides);
       if (shortcut === null || shortcut === "quote-chat") return;
       if (keepsKeyForText(event, shortcut)) return;
@@ -358,6 +388,9 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
         actions.switchRecent(shortcut === "recent-next" ? 1 : -1, heldModifiersOf(event));
         return;
       }
+      run(shortcut);
+    };
+    function run(shortcut: ShortcutId): void {
       const counted = SHORTCUT_ACTIONS[shortcut];
       if (counted) tally(() => actions.counted?.(counted, "shortcut"));
       switch (shortcut) {
@@ -444,7 +477,7 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
           actions.openSettings();
           break;
       }
-    };
+    }
     // Pastir for Mac's Settings… menu item (app/mac WebPage.swift): Settings opens whatever key it has, or none
     const onSettingsMenu = (event: Event): void => {
       event.preventDefault();
@@ -452,9 +485,17 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
       actions.openSettings();
     };
     window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+    window.addEventListener("blur", cancelTap);
+    window.addEventListener("pointerdown", cancelTap, true);
+    document.addEventListener("visibilitychange", cancelTap);
     window.addEventListener(SETTINGS_MENU_EVENT, onSettingsMenu);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+      window.removeEventListener("blur", cancelTap);
+      window.removeEventListener("pointerdown", cancelTap, true);
+      document.removeEventListener("visibilitychange", cancelTap);
       window.removeEventListener(SETTINGS_MENU_EVENT, onSettingsMenu);
     };
   }, [actions, enabled, settings.shortcutOverrides]);

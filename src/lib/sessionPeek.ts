@@ -54,7 +54,8 @@ export function peekTail(rows: readonly PeekRow[], lines: number, columns = PEEK
  */
 export function conversationPeek(turns: readonly ConversationTurn[], lines: number): PeekRow[] {
   const rows = conversationPeekRows(turns);
-  const prompt = rows.findLastIndex((row) => row.role === "user");
+  let prompt = rows.length - 1;
+  while (prompt >= 0 && rows[prompt]!.role !== "user") prompt--;
   if (prompt < 0) return peekTail(rows, lines);
   const promptRow = rows[prompt]!;
   const promptLines = linesOf(promptRow.text, PEEK_COLUMNS);

@@ -6,7 +6,7 @@ import { Bell, ChevronDown, Eye, Plus, CircleHelp, Ellipsis, FolderOpen, Globe, 
 
 import type { HerdrPane, PaneDirection } from "../shared/protocol.ts";
 import { OPENCODE_LAST_SEEN_SOURCE } from "../shared/opencode-session.ts";
-import { authenticate, createTab, declinePendingKey, movePaneBeside, moveTabToWorkspace, moveWorkspace, paneSessionKey, shareSeen, swapPaneWith } from "./lib/api.ts";
+import { ApiError, authenticate, closePane as closePaneOnPc, createTab, createWorkspace, declinePendingKey, movePaneBeside, moveTabToWorkspace, moveWorkspace, paneSessionKey, shareSeen, swapPaneWith } from "./lib/api.ts";
 import { openGroupItems, useGroupClosedWhenEmpty, useMoreMenu } from "./lib/moreMenu.ts";
 import { layoutActions } from "./lib/layoutActions.ts";
 import { displayPaneTitle, storedBackgroundFolded, storedWorktreeCollapsed, tabPaneTitle } from "./components/Sidebar.tsx";
@@ -714,6 +714,23 @@ export function App() {
         ahead?.handTo(found.machineId, created.pane_id, still);
         if (still) selectTargetRef.current(found.machineId, created.pane_id);
       },
+      // Pastir: a shell at the PC's home folder, from the sidebar's PC header or menu (the server expands ~ on that PC)
+      openHomeShell: async (machineId) => {
+        const asked = selectionRef.current;
+        const ahead = catchTypeAhead();
+        let created: Awaited<ReturnType<typeof createWorkspace>>;
+        try {
+          created = await createWorkspace({ cwd: "~", label: null, agent: null }, machineId);
+        } catch (reason) {
+          ahead?.drop();
+          setLayoutNotice(t("New terminal failed: {reason}", { reason: reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason) }));
+          return;
+        }
+        void load();
+        const still = selectionStill(asked, selectionRef.current);
+        ahead?.handTo(machineId, created.pane_id, still);
+        if (still) selectTargetRef.current(machineId, created.pane_id);
+      },
       moveTabToWorkspace: async ({ machineId, tabId, workspaceId, notice }) => {
         const roster = machinesRef.current.find((m) => m.id === machineId)?.snapshot;
         const from = roster?.panes.find((pane) => pane.tab_id === tabId)?.pane_id ?? null;
@@ -819,12 +836,16 @@ export function App() {
       // the row's menu offers Rename only on a PC whose layout renames, and the tab row checks that and the lock again, as for the palette
       renameTabOf: auth?.role === "watch" || guideShown ? null : askTabOf(requestRename),
       closeTabOf: auth?.role === "watch" || guideShown ? null : askTabOf(requestCloseTab),
+      // Pastir: the row's Close pane closes that one pane, no question asked
+      closePaneOf: auth?.role === "watch" || guideShown ? null : ({ machineId, paneId }) => {
+        closePaneOnPc(paneId, machineId).then(() => void load(), (reason: unknown) => setLayoutNotice(t("Close failed: {reason}", { reason: reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason) })));
+      },
     }),
     [closeOffered, tabCloseOffered, requestCloseTab, requestRename, auth?.role, guideShown, revealFiles, canReopenPanel, reopenClosedPanel, selectPane, selectTarget, selectedPaneId, selectedPane?.own_tab, selectedMachineId, appLayout, reorderCoordinator, tabStripMounted, setView, view, terminalPeek, endPeek, updateSettings, resolvedTheme, canSignOut, lock, bell.run, enableNotifications, load, layoutRefused, moveRefused, lenses, openSidebarFilter, selectedSearchable, requestSearch, split, soloSlot, settings.webLinks, settings.sidebarBackgroundWorkspaces, openWebPage, switcher.step, setNewPrefill],
   );
 
   useShortcuts(actions, locked === false);
-  const herdrPrefixWaiting = useHerdrPrefixKeys(actions, locked === false, setLayoutNotice);
+  useHerdrPrefixKeys(actions, locked === false, setLayoutNotice);
 
   useMachineGone({ machines, pendingLink, pendingFile, pendingCreate, selectedMachineRef, linkSince, selectionSince, rosterSeq, setLinkLanded, setHeaderNote, selectTargetRef, rosterTick, linkTick });
   const singlePcLogoutWarning = sidebarMachines.length === 1 ? machineLogoutWarning(selectedMachine) : undefined;
@@ -1122,6 +1143,10 @@ export function App() {
           {wideScreen && !sidebarCollapsed && settings.sidebarRows !== "two" && <button type="button" className="icon-button new-workspace-button" disabled={viewOnly(selectedMachineId) || selectedMachine?.state !== "connected"} aria-label={t("New workspace")} title={viewOnly(selectedMachineId) ? `${t("New workspace")} · ${t("View only")}` : t("New workspace")} onClick={() => { actions.counted?.("new_workspace", "button"); actions.openNewSession(); }}>
             <Plus aria-hidden="true" />
           </button>}
+          {/* Pastir: a shell at the selected PC's home folder, beside the +, where one PC's page draws no PC header */}
+          {wideScreen && !sidebarCollapsed && settings.sidebarRows !== "two" && actions.openHomeShell !== undefined && <button type="button" className="icon-button new-shell-button" disabled={viewOnly(selectedMachineId) || selectedMachine?.state !== "connected"} aria-label={t("Shell at home")} title={viewOnly(selectedMachineId) ? `${t("Shell at home")} · ${t("View only")}` : t("Shell at home")} onClick={() => { void actions.openHomeShell?.(selectedMachineId); }}>
+            <SquareTerminal aria-hidden="true" />
+          </button>}
           <button type="button" className="icon-button palette-button" aria-label={t("Command palette")} title={shortcutTitle(t("Command palette"), "palette")} onClick={() => openPalette()}>
             <Search />
           </button>
@@ -1138,7 +1163,7 @@ export function App() {
             <PanelLeft />
           </button>
         </div>
-        <HeaderNote note={herdrPrefixWaiting ? t("herdr prefix: press a key") : note} />
+        <HeaderNote note={note} />
         {stripInHeader ? (
           <div className={`header-tabs${phoneTabRow ? " is-phone" : ""}`}>
             <RenderBoundary resetKey={`${selectedMachineId}:${selectedPane.pane_id}`} fallback={(retry) => <RegionCrash message={t("This pane can't be shown.")} retry={retry} />}>

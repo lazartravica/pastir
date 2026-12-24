@@ -266,10 +266,8 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
 
   const closeButtons = () => [...page.container.querySelectorAll<HTMLButtonElement>('button[class="icon-button pane-frame-close"]')];
   const headButtons = (id: string) => [...frameOf(id).querySelectorAll("button")].map((button) => button.className);
-  let pressedFocus = 0;
   async function pressClose(drawn: SessionSnapshot, id: string, detail = 1): Promise<unknown[]> {
     await draw(TUI, drawn);
-    pressedFocus = 0;
     const bodies: unknown[] = [];
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (input: string | URL | Request, init?: RequestInit) => {
       if (String(input).endsWith("/pane/close") && typeof init?.body === "string") bodies.push(JSON.parse(init.body));
@@ -277,11 +275,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     }, { preconnect: globalThis.fetch.preconnect }));
     try {
       const button = closeButtons()[drawn.panes.findIndex((item) => item.pane_id === id)]!;
-      const focus = spyOn(button, "focus");
-      try { await click(button, detail); } finally {
-        pressedFocus = focus.mock.calls.length;
-        focus.mockRestore();
-      }
+      await click(button, detail);
     } finally {
       fetch.mockRestore();
     }
@@ -303,13 +297,11 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     expect(asking()).toHaveLength(0);
   });
 
-  it("asks before the title's Close stops a working or blocked agent, as the menu's Close does", async () => {
+  it("closes a working or blocked agent's pane from its title's Close at once, as the menu's Close does: Pastir asks nothing", async () => {
     for (const agent_status of ["working", "blocked"] as const) {
       const busy: SessionSnapshot = { ...snapshot, panes: [snapshot.panes[0]!, { ...snapshot.panes[1]!, agent_status }] };
-      expect(await pressClose(busy, "p2")).toEqual([]);
-      expect(asking()).toHaveLength(1);
-      // the pressed Close holds the focus before the confirmation opens, so Cancel hands it back there (Safari focuses no clicked button)
-      expect(pressedFocus).toBe(1);
+      expect(await pressClose(busy, "p2")).toEqual([{ pane_id: "p2" }]);
+      expect(asking()).toHaveLength(0);
       await page.render(null);
     }
   });
@@ -319,7 +311,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     expect(asking()).toHaveLength(0);
   });
 
-  it("closes no second pane of a workspace until the roster has dropped the first, then asks for its last one (#3286)", async () => {
+  it("closes no second pane of a workspace until the roster has dropped the first, then closes its last one outright (#3286; Pastir asks nothing)", async () => {
     await draw(TUI);
     const bodies: unknown[] = [];
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (input: string | URL | Request, init?: RequestInit) => {
@@ -337,8 +329,8 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
       await page.render(createElement(SettingsProvider, null, createElement(AppLayoutContext.Provider, { value: TUI },
         createElement(PaneCanvas, { snapshot: after, pane: after.panes[0] as HerdrPane, selectedPaneId: "p1", onSelect: () => {}, onChanged: () => {}, renderPane: () => null, actionsRef }))));
       await act(async () => { actions(after.panes[0]!).find((item) => item.id === "close")!.run(); });
-      expect(bodies).toEqual([{ pane_id: "p2" }]);
-      expect(asking()).toHaveLength(1);
+      expect(bodies).toEqual([{ pane_id: "p2" }, { pane_id: "p1" }]);
+      expect(asking()).toHaveLength(0);
     } finally {
       fetch.mockRestore();
     }

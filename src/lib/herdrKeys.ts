@@ -5,7 +5,7 @@
  */
 import { tally } from "./usageCounters.ts";
 import type { TelemetryAction } from "../../shared/telemetry.ts";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { bindingChords, parseHerdrBinding, type HerdrChord, type HerdrKeys, type HerdrPrefixAction } from "../../shared/herdr-keys.ts";
 import type { AppActions } from "./actions.ts";
 import { ApiError } from "./api.ts";
@@ -158,17 +158,15 @@ function keepsKeys(target: EventTarget | null): boolean {
   return target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']") !== null;
 }
 
-export function useHerdrPrefixKeys(actions: AppActions, enabled: boolean, notice: (text: string) => void): boolean {
+export function useHerdrPrefixKeys(actions: AppActions, enabled: boolean, notice: (text: string) => void): void {
   const { settings } = useSettings();
   const t = useT();
   const on = enabled && settings.herdrPrefixKeys;
-  const [armed, setArmed] = useState(false);
   useEffect(() => {
-    setArmed(false);
     if (!on) return;
     void loadHerdrUi();
     let waiting = false;
-    const disarm = (): void => { waiting = false; setArmed(false); };
+    const disarm = (): void => { waiting = false; };
     const onKeyDown = (event: KeyboardEvent): void => {
       const keys = herdrKeys();
       const map = keys === null ? null : compileHerdrKeys(keys);
@@ -180,7 +178,7 @@ export function useHerdrPrefixKeys(actions: AppActions, enabled: boolean, notice
       event.preventDefault();
       event.stopPropagation();
       if (step.kind === "hold") return;
-      if (step.kind === "arm") { waiting = true; setArmed(true); return; }
+      if (step.kind === "arm") { waiting = true; return; }
       disarm();
       if (step.kind === "run") runHerdrAction(actions, step.action, step.index, (reason) => notice(t("New terminal failed: {reason}", { reason: reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason) })));
     };
@@ -195,5 +193,4 @@ export function useHerdrPrefixKeys(actions: AppActions, enabled: boolean, notice
       document.removeEventListener("visibilitychange", disarm);
     };
   }, [on, actions, notice, t, settings.shortcutOverrides]);
-  return armed;
 }

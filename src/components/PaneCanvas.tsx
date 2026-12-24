@@ -33,7 +33,6 @@ import { sidebarPinKey } from "../lib/sidebarPins.ts";
 import { AgentMark } from "./AgentMark.tsx";
 import { displayPaneTitle } from "./Sidebar.tsx";
 import { RowMenu, type RowMenuItem } from "./RowMenu.tsx";
-import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import "./PaneCanvas.css";
 
 type PaneLayoutSplit = PaneLayoutSnapshot["splits"][number];
@@ -116,8 +115,6 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
   const renameDrafts = useRef(new Map<string, string>());
   const [movingTab, setMovingTab] = useState<{ tab: HerdrTab; anchor: HTMLElement } | null>(null);
   const [bringing, setBringing] = useState<{ target: HerdrPane; anchor: HTMLElement; point?: { x: number; y: number } } | null>(null);
-  const [closingTab, setClosingTab] = useState<HerdrTab | null>(null);
-  const [closing, setClosing] = useState<HerdrPane | null>(null);
   const [error, setError] = useState<UserError | null>(null);
   const [findOpenPanes, setFindOpenPanes] = useState<ReadonlySet<string>>(() => new Set());
   const reportFindBar = useCallback((paneId: string, open: boolean): void => {
@@ -131,8 +128,6 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
   }, []);
   const paneLocked = usePaneLocked(machineId);
   const tabLocked = (tabId: string): boolean => snapshot?.panes.some((item) => item.tab_id === tabId && paneLocked(item.pane_id)) === true;
-  if (closing && paneLocked(closing.pane_id)) setClosing(null);
-  if (closingTab && tabLocked(closingTab.tab_id)) setClosingTab(null);
   const previousPane = useRef(pane);
   if (pane) previousPane.current = pane;
   const previousTab = previousPane.current?.tab_id;
@@ -171,7 +166,7 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
     return () => { alive.current = false; cancelDrag(); };
   }, []);
   useEffect(() => { cancelDrag(); }, [topology]);
-  useEffect(() => { setMenu(null); setRenaming(null); setRenamingTab(null); setMovingTab(null); setBringing(null); setClosingTab(null); setClosing(null); setError(null); renameDrafts.current.clear(); }, [presented?.tab_id]);
+  useEffect(() => { setMenu(null); setRenaming(null); setRenamingTab(null); setMovingTab(null); setBringing(null); setError(null); renameDrafts.current.clear(); }, [presented?.tab_id]);
   useLayoutEffect(() => {
     if (renameRequest === null || !loneRowHidden || !appLayout.rename || !presented) return;
     const tab = snapshot?.tabs.find((entry) => entry.tab_id === presented.tab_id);
@@ -228,12 +223,16 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
       throw reason;
     }
   };
+  // Pastir: a close closes, a working agent's pane and a workspace's last pane alike; nothing asks first
   const requestClose = (target: HerdrPane): void => {
     if (closingIn.current.has(target.workspace_id)) return;
-    const inWorkspace = snapshot?.panes.filter((item) => item.workspace_id === target.workspace_id).length ?? 1;
-    if (inWorkspace === 1 || target.agent_status === "working" || target.agent_status === "blocked") setClosing(target);
-    else run(() => closePane(target));
+    run(() => closePane(target));
   };
+  const closeTabNow = (tab: HerdrTab): void => run(async () => {
+    await api.closeTab(tab.tab_id);
+    const active = document.activeElement;
+    if (!active || active === document.body || canvas.current?.contains(active)) focusWorkspaceListToggle();
+  });
   const zoom = (target: HerdrPane): void => run(async () => {
     const tabId = latest.current.tabId;
     const selection = latest.current.selection;
@@ -319,7 +318,7 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
           } }] : []),
         ...(onNewTab && !tabsInHeader && !headInMore ? [{ id: "new-agent-tab", label: t("New tab with agent…"), icon: Bot, disabled: watching, run: onNewTab }] : []),
         ...(!appLayout.rename || !tab ? [] : [{ id: "rename-tab", label: t("Rename tab"), icon: Pencil, disabled: watching, run: () => setRenamingTab(tab) }]),
-        ...(tab && !tabLocked(tab.tab_id) ? [{ id: "close-tab", label: t("Close tab"), icon: X, danger: true, disabled: watching, run: () => setClosingTab(tab) }] : []),
+        ...(tab && !tabLocked(tab.tab_id) ? [{ id: "close-tab", label: t("Close tab"), icon: X, danger: true, disabled: watching, run: () => closeTabNow(tab) }] : []),
       ],
     };
   };
@@ -397,8 +396,6 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
     flush(current);
   };
   const cells = layout ? layoutCells(layout) : pane ? [{ paneId: pane.pane_id, left: 0, top: 0, width: 100, height: 100, focused: true }] : [];
-  const closingTabPanes = closingTab ? snapshot?.panes.filter((item) => item.tab_id === closingTab.tab_id) ?? [] : [];
-  const closingTabWhat = closingTabPanes.length === 1 && closingTabPanes[0] ? displayPaneTitle(closingTabPanes[0]) : t("{n} panes", { n: closingTabPanes.length });
   const alone = soloPane(layout, cells.map((cell) => cell.paneId), selectedPaneId, narrow);
   const stacked = alone !== null && !layout?.zoomed;
   const zoomable = appLayout.arrange && !narrow && cells.length > 1;
@@ -543,17 +540,6 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
         id: `bring:${item.pane_id}`, label: displayPaneTitle(item), hint: placeOf(item, bringing.target), icon: Terminal,
         glyph: item.agent ? <AgentMark agent={item.agent} size={16} /> : undefined, run: () => bring(item, bringing.target),
       }))} />}
-    {closingTab && <ConfirmDialog title={t("Close tab {name}?", { name: tabLabel(closingTab, t, 1) })}
-      body={t("Closes {name}. It is the last tab of {workspace}: the workspace closes with it, and the agents and shells in it stop.", { name: closingTabWhat, workspace: snapshot?.workspaces.find((entry) => entry.workspace_id === closingTab.workspace_id)?.label ?? "" })}
-      confirmLabel={t("Close tab")} onClose={() => setClosingTab(null)}
-      onConfirm={async () => {
-        await api.closeTab(closingTab.tab_id); setClosingTab(null); onChanged();
-        const active = document.activeElement;
-        if (!active || active === document.body || canvas.current?.contains(active) || active.closest(".confirm-dialog")) focusWorkspaceListToggle();
-      }} />}
-    {closing && <ConfirmDialog title={t("Close pane {name}?", { name: displayPaneTitle(closing) })}
-      body={t("The pane's running processes will stop. Closing its last pane also closes the workspace.")}
-      confirmLabel={t("Close pane")} onClose={() => setClosing(null)} onConfirm={async () => { await closePane(closing); setClosing(null); onChanged(); }} />}
   </div></PaneFindContext.Provider></PaneSubmitContext.Provider>;
 }
 

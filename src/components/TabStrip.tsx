@@ -26,12 +26,11 @@ import { usePaneLocked } from "../lib/paneLocks.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
 import { SHEET_QUERY } from "../lib/sheets.ts";
 import { useTabReorder } from "../lib/useTabReorder.ts";
-import { knownStatus, paneStatus, rollupStatus, STATUS_WORD, type KnownStatus } from "../lib/status.ts";
+import { rollupStatus, STATUS_WORD, type KnownStatus } from "../lib/status.ts";
 import { StatusMark } from "./StatusMark.tsx";
 import { useSidebarActivity } from "../lib/sidebarActivity.tsx";
 import { useSettings } from "../lib/settings.ts";
 import { AgentMark } from "./AgentMark.tsx";
-import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { displayPaneTitle } from "./Sidebar.tsx";
 import { RowMenu, type RowMenuItem } from "./RowMenu.tsx";
 import { paneDrag } from "../lib/paneDrag.ts";
@@ -110,7 +109,6 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
   };
   const [editing, setEditing] = useState<{ tabId: string; value: string } | null>(null);
   const [sent, setSent] = useState<{ tabId: string; label: string } | null>(null);
-  const [confirm, setConfirm] = useState<{ tab: HerdrTab; title: string; body: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [room, setRoom] = useState<{ width: number; add: number; open: number; gap: number } | null>(null);
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
@@ -161,7 +159,7 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
     // a press held across the change (an alert opening another PC) would open the previous PC's tab menu over this one's
     cancelLongPress();
     // Native IDs can repeat on another PC. A pending dialog never changes its target PC.
-    setPicker(null); setEditing(null); setConfirm(null); setSent(null); setError(null);
+    setPicker(null); setEditing(null); setSent(null); setError(null);
     refocus.current = null; closed.current = null;
   }, [owner]);
   const panes = rosterPanes(snapshot.panes.filter((pane) => pane.workspace_id === workspace.workspace_id), selectedPane.pane_id);
@@ -262,7 +260,6 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
     const here = (tabId: string): boolean => tabs.some((tab) => tab.tab_id === tabId);
     if (picker && !here(picker.tab.tab_id)) setPicker(null);
     if (editing && !here(editing.tabId)) setEditing(null);
-    if (confirm && !here(confirm.tab.tab_id)) setConfirm(null);
     if (sent && tabs.find((tab) => tab.tab_id === sent.tabId)?.label.trim() === sent.label) setSent(null);
   });
   useLayoutEffect(() => {
@@ -525,28 +522,11 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
   };
   // every pane of the tab by id, the ones the strip leaves out of its list (a DAG viewer's) included
   const tabLocked = (tab: HerdrTab): boolean => snapshot.panes.some((pane) => pane.tab_id === tab.tab_id && paneLocked(pane.pane_id));
-  // a lock that lands while the confirmation is open (from another browser) takes the confirmation with it
-  if (confirm && tabLocked(confirm.tab)) setConfirm(null);
+  // Pastir: a close closes, a tab at work and a workspace's last tab alike; nothing asks first
   const requestClose = (tab: HerdrTab): void => {
     if (tabLocked(tab)) return;
     setError(null);
-    const own = snapshot.panes.filter((pane) => pane.tab_id === tab.tab_id);
-    const what = own.length === 1 && own[0] ? displayPaneTitle(own[0]) : t("{n} panes", { n: own.length });
-    // a turn that waits on its background work would lose that work too
-    // also one the strip draws at work while herdr still reads it at rest: the tab's own mark says it is
-    const atWork = (status: KnownStatus): boolean => status === "working" || status === "blocked" || status === "waiting";
-    const busy = panesOf(tab).some((pane) => atWork(paneStatus(pane as HerdrPane)) || atWork(knownStatus(activity.status(machineId, pane as HerdrPane))));
-    if (tabs.length > 1 && !busy) {
-      void close(tab).catch((reason: unknown) => setError(t("Close failed: {reason}", { reason: said(reason) })));
-      return;
-    }
-    setConfirm({
-      tab,
-      title: t("Close tab {name}?", { name: nameOf(tab) }),
-      body: tabs.length > 1
-        ? t("Closes {name}. An agent in it is still at work, and stops with the tab.", { name: what })
-        : t("Closes {name}. It is the last tab of {workspace}: the workspace closes with it, and the agents and shells in it stop.", { name: what, workspace: workspace.label }),
-    });
+    void close(tab).catch((reason: unknown) => setError(t("Close failed: {reason}", { reason: said(reason) })));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -840,7 +820,6 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
         items={picker.workspaces ? workspaceItems(pickedTab) : pickerItems(pickedTab, picker.touch, picker.typing === true)} align="start" onClose={() => setPicker(null)} />}
       {moreAnchor && leftOut.length > 0 && <RowMenu anchor={moreAnchor} restoreFocusTo={moreAnchor} title={t("More tabs")} items={leftOut.map(tabItem)} align="start" onClose={() => setMoreAnchor(null)} />}
       {sheet && onSheetClose && <RowMenu anchor={sheet} title={t("Tabs of {workspace}", { workspace: workspace.label })} items={sheetItems()} onClose={onSheetClose} />}
-      {confirm && <ConfirmDialog title={confirm.title} body={confirm.body} confirmLabel={t("Close tab")} onConfirm={async () => { await close(confirm.tab); setConfirm(null); }} onClose={() => setConfirm(null)} />}
     </>
   );
 }

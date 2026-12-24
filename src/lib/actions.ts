@@ -36,6 +36,8 @@ export interface AppActions {
   openNewTab: (target?: { machineId: string; workspaceId: string }) => void;
   renameTab: () => void;
   openTerminalTab: (target?: { machineId: string; workspaceId: string }) => Promise<void>;
+  /** Pastir: a shell at the home folder on a PC, from its sidebar header or menu: no dialog, the pane selected as it lands */
+  openHomeShell?: (machineId: string) => Promise<void>;
   moveTabToWorkspace: (target: { machineId: string; tabId: string; workspaceId: string; notice?: boolean }) => Promise<void>;
   openSessionHistory: (target?: { machineId: string; workspaceId: string; agent?: string | null; scope?: "pane" | "workspace"; paneId?: string }) => void;
   openWorktree?: (mode: "create" | "open", options?: WorktreeOptions) => void;
@@ -97,4 +99,6 @@ export interface AppActions {
    */
   renameTabOf: ((target: { machineId: string; paneId: string }) => void) | null;
   closeTabOf: ((target: { machineId: string; paneId: string }) => void) | null;
+  /** Pastir: a sidebar session row's Close pane: the one pane, not its tab, closed outright; null where closing cannot be asked */
+  closePaneOf?: ((target: { machineId: string; paneId: string }) => void) | null;
 }

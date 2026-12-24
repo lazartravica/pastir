@@ -169,6 +169,7 @@ const BASE: Record<string, string> = {
   "↑↓ ←→ move": "↑↓ ←→ 이동",
   "letter jumps · Shift+letter peeks": "글자로 이동 · Shift+글자로 미리보기",
   "Enter opens · Esc back": "Enter 열기 · Esc 돌아가기",
+  "or Tab in: keys walk the tree, an underlined letter jumps": "또는 Tab으로 진입: 키로 트리를 이동하고, 밑줄 글자로 바로 이동",
   "Recent sessions": "최근 세션",
   "Recent sessions (hold, press again to walk)": "최근 세션 (누른 채로 다시 눌러 이동)",
   "Recent sessions, backwards": "최근 세션, 역순",

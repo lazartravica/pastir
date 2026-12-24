@@ -29,7 +29,7 @@ import { relayFailureText } from "./relayFailureText.ts";
 import { nameTails, tailedName } from "../lib/pcNames.ts";
 import { RowMenu, rowMenuAnchor, type RowMenuItem } from "./RowMenu.tsx";
 import { assignMnemonics, isTreeKey, stepTree, type TreeRow } from "../lib/treeNav.ts";
-import { OFF_TREE_NAV, TreeNavContext, TreeNavHint, type PeekOpener, type TreeNavView } from "./TreeNav.tsx";
+import { TreeNavContext, TreeNavHint, type PeekOpener, type TreeNavView } from "./TreeNav.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { sidebarAgents } from "../lib/sidebarAgents.ts";
 import { useEdgeFades } from "../lib/useEdgeFades.ts";
@@ -245,7 +245,7 @@ export function MachineSidebar(props: Props) {
     if (treeOn && !insideSidebar(event.relatedTarget)) {
       // a row the keys were on, gone (its session ended) or a click elsewhere: the mode goes with the focus
       if (event.relatedTarget !== null) leaveTree(false);
-      else requestAnimationFrame(() => { if (!insideSidebar(document.activeElement)) leaveTree(false); });
+      else window.requestAnimationFrame(() => { if (!insideSidebar(document.activeElement)) leaveTree(false); });
     }
     if (!closable || query !== "" || pressedInside.current) return;
     const next = event.relatedTarget;
@@ -257,29 +257,30 @@ export function MachineSidebar(props: Props) {
   const drawerOpen = props.drawerOpen === true;
 
   /*
-   * The keyboard in the tree (lib/treeNav.ts, TreeNav.tsx): on while `treeKeys` holds the letters. The rows are
-   * read off the document each time — what is on screen is what the keys walk — and the letters follow them
-   * through an observer, since agents come and go while the mode is on.
+   * The keyboard in the tree (lib/treeNav.ts, TreeNav.tsx). The rows are read off the document each time — what is
+   * on screen is what the keys walk — and the letters follow them through an observer, since agents come and go.
+   * The letters are kept whether or not the mode is on: a row's name wears its letter underlined all the time, so
+   * the way in can be read off the sidebar before the shortcut is pressed; the chips and the keys are the mode's.
    */
-  const [treeKeys, setTreeKeys] = useState<ReadonlyMap<string, string> | null>(null);
-  const treeOn = treeKeys !== null;
+  const [treeKeys, setTreeKeys] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [treeOn, setTreeOn] = useState(false);
   const treeOnRef = useRef(false);
   treeOnRef.current = treeOn;
   const peekers = useRef<Map<string, PeekOpener>>(new Map());
   const peekEnders = useRef<Set<() => void>>(new Set());
   const endPeeks = (): void => { for (const end of peekEnders.current) end(); };
-  const treeView = useMemo<TreeNavView>(() => treeKeys === null ? OFF_TREE_NAV : { on: true, keys: treeKeys, peekers: peekers.current, peekEnders: peekEnders.current }, [treeKeys]);
+  const treeView = useMemo<TreeNavView>(() => ({ on: treeOn, keys: treeKeys, peekers: peekers.current, peekEnders: peekEnders.current }), [treeOn, treeKeys]);
   const treeRows = (): { row: TreeRow; element: HTMLElement }[] => [...(shell.current?.querySelectorAll<HTMLElement>("[data-tree-row]") ?? [])]
     .filter((element) => !element.matches(":disabled") && element.closest("[hidden], [inert]") === null && element.getClientRects().length > 0)
     .map((element) => ({ element, row: { id: element.dataset["treeId"] ?? "", name: element.dataset["treeName"] ?? "", depth: Number(element.dataset["treeDepth"] ?? 1), expanded: element.getAttribute("aria-expanded") === null ? null : element.getAttribute("aria-expanded") === "true" } }));
   const refreshTreeKeys = useCallback((): void => {
     const keys = assignMnemonics(treeRows().map(({ row }) => row));
-    setTreeKeys((current) => current !== null && current.size === keys.size && [...keys].every(([id, key]) => current.get(id) === key) ? current : keys);
+    setTreeKeys((current) => current.size === keys.size && [...keys].every(([id, key]) => current.get(id) === key) ? current : keys);
   }, []);
   const leaveTree = (toPane: boolean): void => {
     if (!treeOnRef.current) return;
     endPeeks();
-    setTreeKeys(null);
+    setTreeOn(false);
     if (toPane) props.actions.focusInput();
   };
   const treeRequest = props.treeRequest ?? 0;
@@ -289,7 +290,7 @@ export function MachineSidebar(props: Props) {
     if (treeRequest === lastTreeRequest.current) return;
     lastTreeRequest.current = treeRequest;
     enterTree.current = true;
-    setTreeKeys(new Map());
+    setTreeOn(true);
   }, [treeRequest]);
   // the cursor lands on the session shown (the deepest row marked current), else the first row; a request with
   // nothing to walk is let go
@@ -298,20 +299,31 @@ export function MachineSidebar(props: Props) {
     enterTree.current = false;
     const rows = treeRows();
     const start = rows.filter(({ element }) => element.getAttribute("aria-current") === "true").at(-1) ?? rows[0];
-    if (start === undefined) { setTreeKeys(null); return; }
+    if (start === undefined) { setTreeOn(false); return; }
     start.element.focus();
     refreshTreeKeys();
   }, [treeOn, refreshTreeKeys]);
   useEffect(() => {
-    if (!treeOn || shell.current === null) return;
+    if (shell.current === null) return;
+    refreshTreeKeys();
+    // through the window: a test page holds the DOM's classes on its window alone
+    if (typeof window.MutationObserver !== "function") return;
     let frame = 0;
-    const observer = new MutationObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(refreshTreeKeys);
+    const observer = new window.MutationObserver(() => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(refreshTreeKeys);
     });
     observer.observe(shell.current, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-expanded", "hidden", "disabled", "data-tree-name"] });
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [treeOn, refreshTreeKeys]);
+    return () => { observer.disconnect(); window.cancelAnimationFrame(frame); };
+  }, [refreshTreeKeys]);
+  // Tab into a row is the other way in: a row the keyboard lands on turns the mode on where it is (a pointer's
+  // focus does not: a click on a row opens its session)
+  const pointerFocus = useRef(false);
+  const onShellPointerDown = (): void => { pointerFocus.current = true; window.requestAnimationFrame(() => { pointerFocus.current = false; }); };
+  const onShellFocus = (event: FocusEvent<HTMLDivElement>): void => {
+    if (treeOnRef.current || pointerFocus.current) return;
+    if ((event.target as HTMLElement).matches("[data-tree-row]")) setTreeOn(true);
+  };
   // a session opened — by Enter, a letter or a click — ends the walk, and the keyboard goes to the pane
   const lastSelected = useRef(`${props.selectedMachineId}\n${props.selectedPaneId ?? ""}`);
   useEffect(() => {
@@ -495,7 +507,7 @@ export function MachineSidebar(props: Props) {
   ];
   const listChoices = [["all", t("All")], ["workspaces", t("Workspaces|sidebar lists")], ["agents", t("Agents")]] as const;
   const agentList = <AgentSidebar key="agents" foldRequest={agentsFold} listId={agentsListId} machines={props.machines} selectedMachineId={props.selectedMachineId} selectedPaneId={props.selectedPaneId} stateWord={(machine) => pcWordText(machineRow(machine).word, t)} watching={props.watching} onSelect={props.onSelect} tabActions={props.actions} appLayout={props.appLayout} alone={agentsOnly} />;
-  return <SidebarActivityProvider value={activity}><SidebarFilterProvider value={filterView}><TreeNavContext.Provider value={treeView}><div ref={shell} className={`sidebar-shell${treeOn ? " is-tree-nav" : ""}${agentsOnly ? " is-agents-only" : workspacesOnly ? " is-workspaces-only" : order === "agents" ? " is-agents-first" : ""}${hideAgentsList ? " is-agents-list-hidden" : ""}`} onBlur={onSidebarBlur} onKeyDown={(event) => { treeNavKeys(event); if (!event.defaultPrevented) stepRows(event); }}>
+  return <SidebarActivityProvider value={activity}><SidebarFilterProvider value={filterView}><TreeNavContext.Provider value={treeView}><div ref={shell} className={`sidebar-shell${treeOn ? " is-tree-nav" : ""}${agentsOnly ? " is-agents-only" : workspacesOnly ? " is-workspaces-only" : order === "agents" ? " is-agents-first" : ""}${hideAgentsList ? " is-agents-list-hidden" : ""}`} onBlur={onSidebarBlur} onFocus={onShellFocus} onPointerDownCapture={onShellPointerDown} onKeyDown={(event) => { treeNavKeys(event); if (!event.defaultPrevented) stepRows(event); }}>
     {lists !== null && <div className="sidebar-lists">
       <div className="sidebar-lists-options" role="group" aria-label={t("Sidebar lists")}>
         {listChoices.map(([value, label]) => <button key={value} type="button" className="sidebar-lists-option" title={label} aria-pressed={lists === value} onClick={() => { setAgentsFold(null); updateSettings({ sidebarLists: value }); }}>
@@ -507,7 +519,7 @@ export function MachineSidebar(props: Props) {
       <button type="button" className="sidebar-row-action sidebar-lists-new" disabled={newAgentBlocked} aria-label={t("New tab with agent…")} title={t("New tab with agent…")}
         onClick={() => { tally(() => props.actions.counted?.("new_tab", "button")); if (openPane) props.actions.openNewTab({ machineId: props.selectedMachineId, workspaceId: openPane.workspace_id }); }}><Plus aria-hidden="true" /></button>
     </div>}
-    {treeOn && <TreeNavHint />}
+    <TreeNavHint on={treeOn} />
     {filterShown && <div className="sidebar-filter" role="search" aria-label={t("Filter workspaces and agents")}>
       <Search className="sidebar-filter-glass" aria-hidden="true" />
       <input ref={filterInput} id={filterId} className="input sidebar-filter-input" type="search" value={query} aria-label={t("Filter workspaces and agents")} placeholder={t("Filter workspaces and agents")} list={suggestionsId} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" onChange={(event) => setQuery(event.target.value)} onKeyDown={onFilterKeyDown} />

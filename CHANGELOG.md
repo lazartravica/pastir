@@ -5,6 +5,16 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.8.1] - 2026-12-24
+
+### Changed
+- Every row in the sidebar tree wears its letter underlined all the time, not only once the keyboard is in the
+  tree, so the way to a row can be read off the sidebar before the shortcut is pressed; the chips and the colour
+  come with the mode.
+- The way in is said: a line over the tree names the shortcut as bound, and Tab onto a row turns the mode on where
+  the keyboard lands. *Jump in the sidebar* is in the command palette too.
+- The switcher's, the palette's and the tree cursor's row wear the accent tint alone, without the bar at the edge.
+
 ## [0.8.0] - 2026-12-24
 
 ### Added

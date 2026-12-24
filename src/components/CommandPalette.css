@@ -428,3 +428,16 @@
   margin-left: var(--space-2);
   color: var(--text-dim);
 }
+
+/* the row the keys are on (see RecentSwitcher.css): the amber tint and a bar at its edge, not the hover tone alone */
+.palette-results .menu-item[aria-selected="true"] {
+  background: var(--accent-tint);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+@media (forced-colors: active) {
+  .palette-results .menu-item[aria-selected="true"] {
+    box-shadow: none;
+    border-inline-start: 3px solid Highlight;
+  }
+}

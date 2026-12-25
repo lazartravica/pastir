@@ -101,4 +101,6 @@ export interface AppActions {
   closeTabOf: ((target: { machineId: string; paneId: string }) => void) | null;
   /** Pastir: a sidebar session row's Close pane: the one pane, not its tab, closed outright; null where closing cannot be asked */
   closePaneOf?: ((target: { machineId: string; paneId: string }) => void) | null;
+  /** Pastir: the sessions marked in the sidebar (lib/sessionMarks.ts) closed together: whole tabs as tabs, the rest as panes, no question asked */
+  closeSessionsOf?: ((target: { machineId: string; tabIds: readonly string[]; paneIds: readonly string[] }) => void) | null;
 }

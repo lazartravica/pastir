@@ -20,7 +20,6 @@ export const SETTINGS_ACCESS_ZH: Record<string, string> = {
   "Agents & motion": "Agent 与动效",
   "Open map": "打开拓扑图",
   "Direct": "直连",
-  "Clear selection": "清除选择",
   "Click a node to highlight · Esc to close": "点击节点以高亮 · 按 Esc 关闭",
   "{connected} of {total} connected": "已连接 {connected}/{total}",
   "+{n} more": "另有 {n} 个",

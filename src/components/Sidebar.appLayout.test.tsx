@@ -823,6 +823,63 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
     }
   });
 
+  it("marks sessions with Ctrl+click, closes them together from a marked row's menu, and a plain click drops the marks (fork)", async () => {
+    page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
+    const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));
+    try {
+      const api: WorkspaceInfo = { ...workspace("api"), active_tab_id: "api:t1", tab_count: 3, pane_count: 4 };
+      const snapshot: SessionSnapshot = {
+        protocol: 22, version: "test", workspaces: [api], layouts: [], agents: [],
+        tabs: [
+          { tab_id: "api:t1", workspace_id: "api", label: "1", number: 1, pane_count: 1, focused: true, agent_status: "idle" },
+          { tab_id: "api:t2", workspace_id: "api", label: "2", number: 2, pane_count: 1, focused: false, agent_status: "idle" },
+          { tab_id: "api:t3", workspace_id: "api", label: "3", number: 3, pane_count: 2, focused: false, agent_status: "idle" },
+        ],
+        panes: [
+          { pane_id: "api:a", workspace_id: "api", tab_id: "api:t1", terminal_id: "t1", revision: 1, focused: true, agent: "claude", agent_status: "idle", title: "A" },
+          { pane_id: "api:b", workspace_id: "api", tab_id: "api:t2", terminal_id: "t2", revision: 1, focused: false, agent: "claude", agent_status: "idle", title: "B" },
+          { pane_id: "api:c", workspace_id: "api", tab_id: "api:t3", terminal_id: "t3", revision: 1, focused: false, agent: "codex", agent_status: "idle", title: "C" },
+          { pane_id: "api:d", workspace_id: "api", tab_id: "api:t3", terminal_id: "t4", revision: 1, focused: false, agent_status: "idle", title: "zsh" },
+        ],
+      };
+      const selected: string[] = [];
+      const closed: unknown[] = [];
+      const spying = new Proxy({}, { get: (_, name) => name === "selectPane" ? (id: string) => selected.push(id) : name === "closeSessionsOf" ? (target: unknown) => closed.push(target) : () => {} }) as AppActions;
+      await draw(snapshot, TUI, true, { actions: spying, selectedPaneId: "api:a" });
+      const rowButton = (id: string) => page.one<HTMLButtonElement>(`li[data-agent-pane="${id}"] > .workspace-agent-select`);
+      const ctrlClick = () => new window.MouseEvent("click", { bubbles: true, ctrlKey: true });
+      const markedRows = () => [...page.container.querySelectorAll(".is-marked")].map((row) => row.getAttribute("data-agent-pane") ?? row.getAttribute("data-session-tab"));
+      // Ctrl+click on B marks it beside the pane shown, A; nothing is selected by it
+      await act(async () => { rowButton("api:b").dispatchEvent(ctrlClick()); });
+      expect(markedRows()).toEqual(["api:a", "api:b"]);
+      expect(selected).toEqual([]);
+      // Ctrl+click on a pane of the split tab marks that pane alone; the split row is marked once every pane of it is
+      await act(async () => { rowButton("api:c").dispatchEvent(ctrlClick()); });
+      expect(markedRows()).toEqual(["api:a", "api:b", "api:c"]);
+      await act(async () => { rowButton("api:d").dispatchEvent(ctrlClick()); });
+      expect(markedRows()).toEqual(["api:a", "api:b", "api:t3", "api:c", "api:d"]);
+      // Ctrl+click on a marked row takes it out again
+      await act(async () => { rowButton("api:b").dispatchEvent(ctrlClick()); });
+      expect(markedRows()).toEqual(["api:a", "api:t3", "api:c", "api:d"]);
+      // a marked row's menu acts for the marks: the whole tab closes as a tab, and the pane shown alone
+      expect(await menuOf("A")).toEqual(["unmark", "close-marked"]);
+      expect(menuItem("close-marked").textContent).toContain("Close 3 sessions");
+      await pressMenu("close-marked");
+      expect(closed).toEqual([{ machineId: "local", tabIds: ["api:t1", "api:t3"], paneIds: [] }]);
+      expect(markedRows()).toEqual([]);
+      // marks again, then a plain click selects and drops them
+      await act(async () => { rowButton("api:b").dispatchEvent(ctrlClick()); });
+      expect(markedRows()).toEqual(["api:a", "api:b"]);
+      await act(async () => { rowButton("api:c").click(); });
+      expect(selected).toEqual(["api:c"]);
+      expect(markedRows()).toEqual([]);
+      // an unmarked row's menu is its own
+      expect(await menuOf("B")).toContain("close-tab");
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it("groups a split tab's panes under one row named for the tab, which opens the pane in view (fork)", async () => {
     page.window.localStorage.setItem("pastir:sidebar-agent-tree", "true");
     const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => Response.json({ error: "not_found" }, { status: 404 }), { preconnect: globalThis.fetch.preconnect }));

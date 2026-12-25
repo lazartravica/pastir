@@ -5,6 +5,16 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.8.4] - 2026-12-25
+
+### Added
+- Several sessions at once in the sidebar: Ctrl+click (Cmd+click on a Mac) marks a session row, or a split tab's
+  row, beside the one shown, and again takes it out. A marked row's menu then acts for all of them — *Close N
+  sessions* (whole tabs as tabs, a marked pane of a split tab on its own), *Move N sessions to workspace…*, *Clear
+  selection* — and Ctrl+Q closes the marked set. Dragging a marked row lifts them all: dropped on a session row
+  they land together before or after it, in the order they had; dropped on a workspace row they move into it. A
+  plain click, or Escape in the sidebar, drops the marks.
+
 ## [0.8.3] - 2026-12-24
 
 ### Added

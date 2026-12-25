@@ -6,7 +6,7 @@ import { Bell, ChevronDown, Eye, Plus, CircleHelp, Ellipsis, FolderOpen, Globe, 
 
 import type { HerdrPane, PaneDirection } from "../shared/protocol.ts";
 import { OPENCODE_LAST_SEEN_SOURCE } from "../shared/opencode-session.ts";
-import { ApiError, authenticate, closePane as closePaneOnPc, createTab, createWorkspace, declinePendingKey, movePaneBeside, moveTabToWorkspace, moveWorkspace, paneSessionKey, shareSeen, swapPaneWith } from "./lib/api.ts";
+import { ApiError, authenticate, closePane as closePaneOnPc, closeTab as closeTabOnPc, createTab, createWorkspace, declinePendingKey, movePaneBeside, moveTabToWorkspace, moveWorkspace, paneSessionKey, shareSeen, swapPaneWith } from "./lib/api.ts";
 import { openGroupItems, useGroupClosedWhenEmpty, useMoreMenu } from "./lib/moreMenu.ts";
 import { layoutActions } from "./lib/layoutActions.ts";
 import { displayPaneTitle, storedBackgroundFolded, storedWorktreeCollapsed, tabPaneTitle } from "./components/Sidebar.tsx";
@@ -163,6 +163,7 @@ import { alertsBell } from "./lib/alertsBell.ts";
 import { Droplet } from "./components/Droplet.tsx";
 import { MarkdownLinkMenu } from "./components/MarkdownLinkMenu.tsx";
 import { paneDragData, PANE_DRAG_TYPE, slotSide, type SplitSlot, type SplitTarget } from "./lib/split.ts";
+import { closePlan, sessionMarks } from "./lib/sessionMarks.ts";
 import { paneMoveNotice, useLayoutNotice, useLayoutRefused, useMoveRefused } from "./lib/useLayoutNotice.ts";
 import { PaneFollowContext, PanePressContext } from "./lib/paneSubmitContext.ts";
 import { SplitDividers } from "./components/SplitDividers.tsx";
@@ -601,6 +602,26 @@ export function App() {
   // terminal takes the focus in its own effects (PaneTerminal.tsx), and a tab the pick changes drops what its canvas
   // opened (PaneCanvas.tsx): the request comes a frame later, as a double-click's second press does on a tab its first
   // press opened, so the field or the confirmation stays
+  // Pastir: several sessions closed at once (lib/sessionMarks.ts), tabs first, then the panes closing alone, each refused one named
+  const closeSessions = useCallback(async (machineId: string, tabIds: readonly string[], paneIds: readonly string[]): Promise<void> => {
+    try {
+      for (const tabId of tabIds) await closeTabOnPc(tabId, machineId);
+      for (const paneId of paneIds) await closePaneOnPc(paneId, machineId);
+    } catch (reason: unknown) {
+      setLayoutNotice(t("Close failed: {reason}", { reason: reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason) }));
+    }
+    void load();
+  }, [load, setLayoutNotice, t]);
+  // the marked sessions closed by the Close tab or Close pane shortcut; false when none are marked on a PC still listed
+  const closeMarkedSessions = useCallback((): boolean => {
+    const marks = sessionMarks.snapshot();
+    const roster = marks === null ? undefined : machinesRef.current.find((machine) => machine.id === marks.machineId)?.snapshot;
+    if (marks === null || !roster || auth?.role === "watch") return false;
+    const plan = closePlan(roster.panes, new Set(marks.paneIds));
+    sessionMarks.clear();
+    void closeSessions(marks.machineId, plan.tabs, plan.panes);
+    return true;
+  }, [closeSessions, machinesRef, auth?.role]);
   const askTabOf = (ask: (machineId: string, paneId: string) => void) => ({ machineId, paneId }: { machineId: string; paneId: string }): void => {
     const snapshot = machinesRef.current.find((machine) => machine.id === machineId)?.snapshot;
     const tabId = snapshot?.panes.find((pane) => pane.pane_id === paneId)?.tab_id;
@@ -829,10 +850,15 @@ export function App() {
       searchConversation: selectedSearchable && selectedPaneId !== null ? () => requestSearch(split ? split.active : soloSlot, selectedMachineId, selectedPaneId) : null,
       ...layoutActions({ selectedPaneId, offer: appLayout, paneSplits: !selectedPane?.own_tab, selection: selectionRef, roster: snapshotRef, load, selectPane, layoutRefused }),
       closePane: !closeOffered ? null : () => {
+        if (closeMarkedSessions()) return;
         const target = snapshotRef.current?.panes.find((pane) => pane.pane_id === selectionRef.current.paneId);
         if (target) closeFromPaneMenu(paneActionsRef.current, target);
       },
-      closeTab: !tabCloseOffered ? null : () => requestCloseTab(selectedMachineId, selectedPaneId!),
+      closeTab: !tabCloseOffered ? null : () => {
+        // Pastir: with sessions marked in the sidebar (lib/sessionMarks.ts), Close tab closes them all
+        if (closeMarkedSessions()) return;
+        requestCloseTab(selectedMachineId, selectedPaneId!);
+      },
       // the row's menu offers Rename only on a PC whose layout renames, and the tab row checks that and the lock again, as for the palette
       renameTabOf: auth?.role === "watch" || guideShown ? null : askTabOf(requestRename),
       closeTabOf: auth?.role === "watch" || guideShown ? null : askTabOf(requestCloseTab),
@@ -840,8 +866,9 @@ export function App() {
       closePaneOf: auth?.role === "watch" || guideShown ? null : ({ machineId, paneId }) => {
         closePaneOnPc(paneId, machineId).then(() => void load(), (reason: unknown) => setLayoutNotice(t("Close failed: {reason}", { reason: reason instanceof ApiError ? reason.detail : reason instanceof Error ? reason.message : String(reason) })));
       },
+      closeSessionsOf: auth?.role === "watch" || guideShown ? null : (target) => { void closeSessions(target.machineId, target.tabIds, target.paneIds); },
     }),
-    [closeOffered, tabCloseOffered, requestCloseTab, requestRename, auth?.role, guideShown, revealFiles, canReopenPanel, reopenClosedPanel, selectPane, selectTarget, selectedPaneId, selectedPane?.own_tab, selectedMachineId, appLayout, reorderCoordinator, tabStripMounted, setView, view, terminalPeek, endPeek, updateSettings, resolvedTheme, canSignOut, lock, bell.run, enableNotifications, load, layoutRefused, moveRefused, lenses, openSidebarFilter, selectedSearchable, requestSearch, split, soloSlot, settings.webLinks, settings.sidebarBackgroundWorkspaces, openWebPage, switcher.step, setNewPrefill],
+    [closeSessions, closeMarkedSessions, closeOffered, tabCloseOffered, requestCloseTab, requestRename, auth?.role, guideShown, revealFiles, canReopenPanel, reopenClosedPanel, selectPane, selectTarget, selectedPaneId, selectedPane?.own_tab, selectedMachineId, appLayout, reorderCoordinator, tabStripMounted, setView, view, terminalPeek, endPeek, updateSettings, resolvedTheme, canSignOut, lock, bell.run, enableNotifications, load, layoutRefused, moveRefused, lenses, openSidebarFilter, selectedSearchable, requestSearch, split, soloSlot, settings.webLinks, settings.sidebarBackgroundWorkspaces, openWebPage, switcher.step, setNewPrefill],
   );
 
   useShortcuts(actions, locked === false);

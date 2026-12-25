@@ -20,7 +20,6 @@ export const SETTINGS_ACCESS_KO: Record<string, string> = {
   "Agents & motion": "에이전트와 움직임",
   "Open map": "맵 열기",
   "Direct": "직접 연결",
-  "Clear selection": "선택 해제",
   "Click a node to highlight · Esc to close": "노드를 클릭해 강조 · Esc로 닫기",
   "{connected} of {total} connected": "{total}대 중 {connected}대 연결됨",
   "+{n} more": "+{n}개 더",

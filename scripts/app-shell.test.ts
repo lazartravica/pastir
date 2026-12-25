@@ -7,7 +7,7 @@ import { packShell, SHELL_ASSETS } from "../app/scripts/bundled-shell.ts";
 import { appHome, appOrigin, writeNativeOrigin } from "../app/scripts/hosted-origin.ts";
 import { pretendardCss } from "../app/scripts/pretendard.ts";
 // @ts-expect-error app/web is plain JavaScript the app carries as is, without types
-import { APP_HOME, APP_ORIGIN, homeHost, knownLogins, listedProviders, loopbackHost, openFailure, parseAddress, relayLink, sshDetails, sshOrAddress, savedPcLabel, tabPcs, tailnetHost } from "../app/web/shell.js";
+import { APP_HOME, APP_ORIGIN, homeHost, knownLogins, listedProviders, loopbackHost, openFailure, pairLink, parseAddress, relayLink, scopeOf, sshDetails, sshOrAddress, savedPcLabel, tabPcs, tailnetHost } from "../app/web/shell.js";
 import { exportPublicKey, generateKeyPair } from "../shared/relay-e2ee.ts";
 import { SHELL_META, shellHeaders, shellPolicies } from "./shell-build.ts";
 import { encodeOffer } from "../shared/relay-offer.ts";
@@ -171,6 +171,43 @@ describe("the SSH tab's one field", () => {
     for (const text of ["https://my-pc.example.com", "https://my-pc.tailnet.ts.net", "http://me@my-pc:7317", "my-pc.local", "me@host:70000", "me@host/path", "demo"]) {
       expect(sshOrAddress(text)).toEqual({ address: text });
     }
+  });
+});
+
+describe("a PC behind a sign-in", () => {
+  it("scopes a PC served under a path to that path, and leaves a PC at its origin's root by its origin", () => {
+    expect(scopeOf(parseAddress("https://shed.example/pastir/"))).toBe("https://shed.example/pastir/");
+    expect(scopeOf(parseAddress("https://shed.example/pastir/?machine=local&pane=w1%3Ap1"))).toBe("https://shed.example/pastir/");
+    expect(scopeOf(parseAddress("https://shed.example/pastir/index.html"))).toBe("https://shed.example/pastir/");
+    expect(scopeOf(parseAddress("https://shed.example/a/b/"))).toBe("https://shed.example/a/b/");
+    for (const root of ["https://my-pc.example.com", "https://my-pc.example.com/", "http://100.101.12.7:7317/?pair=123456", "https://nas.ts.net/index.html"]) expect(scopeOf(parseAddress(root))).toBeNull();
+  });
+
+  it("reads a pairing link: the PC's https address, the sign-in's cookie, a name when given", () => {
+    const link = "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=gatekeeper_session%3Dabc.def.ghi&name=Shed";
+    expect(pairLink(link)).toEqual({ url: "https://shed.example/pastir/", cookie: "gatekeeper_session=abc.def.ghi", name: "Shed" });
+    expect(pairLink("pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt")).toEqual({ url: "https://shed.example/pastir/", cookie: "s=t" });
+  });
+
+  it("takes no other link, no plain http address and no cookie that is not one name=value pair", () => {
+    for (const bad of [
+      "https://shed.example/pastir/",
+      "pastir://account/callback?code=1",
+      "pastir://pair",
+      "pastir://pair?url=http%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt",
+      "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F",
+      "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=nopair",
+      "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt%3B%20Path%3D%2F",
+      "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Da%20b",
+      "pastir://pair?url=ftp%3A%2F%2Fshed.example%2F&cookie=s%3Dt",
+      "pastir://pair?url=&cookie=s%3Dt",
+      "not a link",
+    ]) expect(pairLink(bad)).toBeNull();
+  });
+
+  it("lists a PC saved under a path on the SSH tab as an address, named by its host", () => {
+    expect(tabPcs(["https://shed.example/pastir/"], "ssh", {}, {})).toEqual([{ origin: "https://shed.example/pastir/", label: "shed.example", way: "address" }]);
+    expect(savedPcLabel("https://shed.example/pastir/", { "https://shed.example/pastir/": "Shed" }, {})).toBe("Shed");
   });
 });
 

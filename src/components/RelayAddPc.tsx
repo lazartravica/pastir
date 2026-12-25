@@ -7,6 +7,7 @@ import { useT, type Translate } from "../lib/i18n.ts";
 import { callNative, hasNativeMethod, hasNativePlugin } from "../lib/nativeApp.ts";
 import { ACCOUNT_PROVIDERS } from "../lib/account/store.ts";
 import { isLoopbackHost, tailnetHost } from "../lib/phone.ts";
+import { scopeOf } from "../lib/pcScope.ts";
 import { serverIdOfPath, serverScopePath } from "../lib/shellMode.ts";
 import { confirmOffline, navigatorOffline } from "../lib/useOffline.ts";
 
@@ -297,7 +298,9 @@ export function useAddressOpen(view = "page") {
       stopAttempt();
       void confirmOffline().then((offline) => setOutcome(offline ? { view, kind: "error", text: offlineOpenText(t) } : { view, kind: "error", text: openFailureText(t, url, "timeout", ""), ...more }));
     }, OPEN_WAIT_MS);
-    void callNative(SHELL, "open", { url: url.href, check: true }).then(() => undefined, async (cause: unknown) => {
+    // a PC under a path of its origin is saved under that path (lib/pcScope.ts), as the app's own page does it
+    const scope = scopeOf(url);
+    void callNative(SHELL, "open", { url: url.href, check: true, ...(scope === null ? {} : { scope }) }).then(() => undefined, async (cause: unknown) => {
       if (attempt?.id !== id) return;
       const code = typeof (cause as { code?: unknown } | null)?.code === "string" ? (cause as { code: string }).code : undefined;
       if (code === "cancelled") return;

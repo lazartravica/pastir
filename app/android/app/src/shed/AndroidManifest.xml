@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shed build (build type "shed", docs/native-app.md "A PC behind a sign-in"): Pastir behind one sign-in proxy
+     at one host, kept connected off screen. The page of a PC with no push to carry its alerts is held alive by
+     HoldService, a foreground service with a wake lock, while the app is in the background, and its alerts are the
+     phone's notifications (PageAlerts). Every https link into the PC's path on that host opens in the app, so the
+     proxy's own pages can send a person to a pane. No store build declares any of this. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application>
+        <activity android:name=".MainActivity">
+            <!-- the PC's pages on the shed's host (PASTIR_SHED_HOST, PASTIR_SHED_PATH in build.gradle): a link to one,
+                 from the proxy's own pages or a notification of another app there, lands in the app (MainActivity's
+                 app link, PCStore.savedKeyOf), on the PC saved under that path -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${shedHost}" android:pathPrefix="${shedPath}" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".HoldService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the PC's page and its socket connected while the app is in the background, so an agent's alerts arrive" />
+        </service>
+    </application>
+</manifest>

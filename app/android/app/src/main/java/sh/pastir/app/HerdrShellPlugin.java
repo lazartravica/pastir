@@ -130,16 +130,34 @@ public class HerdrShellPlugin extends Plugin {
             }
         }
         String name = call.getString("name");
+        // a pairing link's cookie (PCStore.pairLink: a PC behind a sign-in), set for the address before it opens so
+        // the sign-in lets the PC's pages through. Only the app's own page hands one over, with the address it came
+        // with: a PC's page has this bridge too, and must not set a cookie for another origin
+        String cookie = call.getString("cookie");
+        android.webkit.CookieManager cookies = android.webkit.CookieManager.getInstance();
+        if (cookie != null) {
+            if (!showingConnectScreen()) {
+                call.reject("Only the app's own pages hand a PC a cookie.");
+                return;
+            }
+            String header = PCStore.cookieHeader(cookie, text);
+            if (header == null) {
+                call.reject("That is not a cookie for an https address.");
+                return;
+            }
+            cookies.setAcceptCookie(true);
+            cookies.setCookie(key, header);
+            cookies.flush();
+        }
         int mine = openings.start();
         if (!Boolean.TRUE.equals(call.getBoolean("check", false))) {
             openChecked(call, key, text, name, mine, 0, false);
             return;
         }
         String pc = key;
-        android.webkit.CookieManager cookies = android.webkit.CookieManager.getInstance();
         long answerBy = android.os.SystemClock.elapsedRealtime() + PCStore.ANSWER_SECONDS * 1000L;
         new Thread(() -> {
-            PCStore.Check found = PCStore.check(text, cookies::getCookie, PCStore.ANSWER_SECONDS * 1000L);
+            PCStore.Check found = PCStore.check(text, scope == null ? null : pc, cookies::getCookie, PCStore.ANSWER_SECONDS * 1000L);
             if (found.opens()) openChecked(call, pc, text, name, mine, answerBy, found.unverified);
             else call.reject(found.detail == null ? found.kind : found.detail, found.kind);
         }, "pastir-check").start();
@@ -171,6 +189,30 @@ public class HerdrShellPlugin extends Plugin {
             call.resolve();
             activity.reopen();
         });
+    }
+
+    /**
+     * An alert of the PC's page shown as the phone's own notification (src/lib/notifications.ts show), for an app
+     * without a push to carry it: the page is kept alive off screen by the shed build (HoldService), and an agent
+     * that stops or needs an answer is a notification whose tap brings its pane up (PageAlerts). `title`, `body`,
+     * `tag` (one notification per pane, the newer replacing the older), `pane_id`, `machine_id`, `workspace_id`.
+     */
+    @PluginMethod
+    public void notify(PluginCall call) {
+        if (showingConnectScreen()) {
+            call.reject("Only a PC's page shows alerts.");
+            return;
+        }
+        PageAlerts.show(
+            getContext(),
+            Home.capped(call.getString("title", ""), 120),
+            Home.capped(call.getString("body", ""), 1000),
+            Home.capped(call.getString("tag", ""), 200),
+            call.getString("pane_id"),
+            call.getString("machine_id"),
+            call.getString("workspace_id")
+        );
+        call.resolve();
     }
 
     @PluginMethod

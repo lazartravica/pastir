@@ -84,6 +84,12 @@ describe("the shell's page", () => {
     }
   });
 
+  it("takes the manifest link as Vite hands it under a relative base (./manifest.webmanifest) too", () => {
+    const html = shellIndexHtml('<!doctype html><html><head>\n<link rel="manifest" href="./manifest.webmanifest?v=2" crossorigin="use-credentials" /></head><body></body></html>');
+    expect(html).toContain('<link rel="manifest" href="manifest.webmanifest?v=2" crossorigin="use-credentials" />');
+    expect(html).not.toContain('href="./manifest.webmanifest');
+  });
+
   it("links its manifest relative to the page, so a PC's scope installs its own", () => {
     const html = shellIndexHtml(indexHtml);
     expect(html).toMatch(/<link rel="manifest" href="manifest\.webmanifest\?v=\d+" crossorigin="use-credentials" \/>/);

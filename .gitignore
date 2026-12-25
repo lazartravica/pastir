@@ -47,3 +47,6 @@ upload.properties
 # a telemetry report written at the root by mistake (scripts/telemetry-report.ts): not for the tree
 /telemetry-report*.md
 /telemetry-report*.html
+
+# the shed build's keystore and its properties (app/android/shed.sh), never committed
+app/android/local/

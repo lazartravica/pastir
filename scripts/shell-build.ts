@@ -23,7 +23,9 @@ export const SHELL_OUT_DIR = "dist-shell";
 
 export const SHELL_META = '<meta name="pastir-shell" content="relay" />';
 
-const MANIFEST_LINK = /<link rel="manifest" href="\/manifest\.webmanifest(\?[^"]*)?"/;
+// `/manifest.webmanifest` as index.html writes it, or `./manifest.webmanifest` as Vite hands it to a post transform
+// under `base: "./"` (vite.config.ts): either becomes the page-relative `manifest.webmanifest`
+const MANIFEST_LINK = /<link rel="manifest" href="(?:\.\/|\/)manifest\.webmanifest(\?[^"]*)?"/;
 
 /**
  * The account metas the shell is built with: `pastir-account-service`, account.pastir.invalid unless

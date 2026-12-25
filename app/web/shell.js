@@ -203,6 +203,38 @@ export function parseAddress(text) {
   return url;
 }
 
+/**
+ * A PC served under a path of its origin (`https://shed.example/pastir/`: Pastir behind a reverse proxy that routes
+ * by path, as the Toolshed's gatekeeper does): the scope the app saves it under, its origin plus the directory of its
+ * path, as a relay PC is saved under `/s/<id>/`. Null for a PC at its origin's root, saved by the origin alone as
+ * before. A path that names a file (`/pastir/index.html`) scopes to its folder.
+ */
+export function scopeOf(url) {
+  const dir = url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1);
+  return dir === "" || dir === "/" ? null : url.origin + dir;
+}
+
+/** one cookie, `name=value`, as a Set-Cookie starts: no `;`, no `,`, no whitespace (RFC 6265 cookie-octets, loosely) */
+const COOKIE_PAIR = /^[!#$%&'*+\-.0-9A-Z^_`a-z|~]+=[^\s;,]*$/;
+
+/**
+ * A pairing link for a PC behind a sign-in, `pastir://pair?url=<the PC's https address>&cookie=<name=value>[&name=<label>]`:
+ * a page the person is signed in to (the Toolshed's /pastir-android) mints a session for this phone and hands it over
+ * as the cookie the sign-in reads, so the app sets it for that address and opens the PC as the browser would reach it,
+ * no password typed on the phone. `{ url, cookie, name }`, or null for any other link, an http address (a cookie over
+ * plain http is no secret), or a cookie that is not one name=value pair.
+ */
+export function pairLink(text) {
+  let link;
+  try { link = new URL(String(text)); } catch { return null; }
+  if (link.protocol !== "pastir:" || link.host !== "pair") return null;
+  const pc = parseAddress(link.searchParams.get("url") ?? "");
+  const cookie = link.searchParams.get("cookie") ?? "";
+  const name = (link.searchParams.get("name") ?? "").trim().slice(0, 64);
+  if (pc === null || pc.protocol !== "https:" || !COOKIE_PAIR.test(cookie)) return null;
+  return { url: pc.href, cookie, ...(name ? { name } : {}) };
+}
+
 const SSH_TARGET = /^(?:ssh:\/\/)?([^\s@/:]+)@([^\s@/:[\]]+|\[[0-9a-f:.]+\])(?::(\d{1,5}))?\/?$/i;
 
 /**

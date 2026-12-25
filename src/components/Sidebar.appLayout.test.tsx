@@ -875,6 +875,16 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       expect(markedRows()).toEqual([]);
       // an unmarked row's menu is its own
       expect(await menuOf("B")).toContain("close-tab");
+      // Shift+click marks from the row last clicked (C) down to D's split row, every pane of it; another from the same anchor redoes the range
+      const shiftClick = () => new window.MouseEvent("click", { bubbles: true, shiftKey: true });
+      await act(async () => { rowButton("api:d").dispatchEvent(shiftClick()); });
+      expect(markedRows()).toEqual(["api:t3", "api:c", "api:d"]);
+      await act(async () => { rowButton("api:a").dispatchEvent(shiftClick()); });
+      expect(markedRows()).toEqual(["api:a", "api:b", "api:c"]);
+      // Ctrl+click moves the anchor and the base the next range is laid over
+      await act(async () => { rowButton("api:b").dispatchEvent(ctrlClick()); });
+      await act(async () => { rowButton("api:d").dispatchEvent(shiftClick()); });
+      expect(markedRows()).toEqual(["api:a", "api:b", "api:t3", "api:c", "api:d"]);
     } finally {
       fetch.mockRestore();
     }

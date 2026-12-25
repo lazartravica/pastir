@@ -5,6 +5,15 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.8.5] - 2026-12-25
+
+### Added
+- Shift+click marks a range of sessions in the sidebar: from the row last clicked (plainly or with Ctrl) to the one
+  clicked, over the rows as drawn, a split tab's panes whole; another Shift+click redoes the range from the same row.
+
+### Changed
+- A marked row is tinted and nothing more: the accent bar at its start is gone.
+
 ## [0.8.4] - 2026-12-25
 
 ### Added

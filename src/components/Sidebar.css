@@ -1302,11 +1302,17 @@ button.sidebar-section-label:focus-visible { outline-offset: calc(var(--ring-off
 .sidebar-alone-pc { flex: none; --machine-indent: var(--side-gutter); }
 .sidebar-alone-pc-name { margin: var(--space-2) var(--side-gutter) var(--space-1); color: var(--text-dim); font-size: var(--fs-sm); }
 
-/* Pastir: rows marked with Ctrl+click (lib/sessionMarks.ts) wear the accent at their start, over the selection's tint or not */
+/* Pastir: rows marked with Ctrl+click or Shift+click (lib/sessionMarks.ts) are tinted, nothing more: no bar at the edge */
 .workspace-agent.is-marked,
 .workspace-session.is-marked > .workspace-session-select {
-  background: color-mix(in srgb, var(--accent) 14%, var(--side-selected, transparent));
-  box-shadow: inset calc(2 * var(--hairline)) 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--side-selected, transparent));
+}
+/* the pointer over a marked row deepens the tint rather than trading it for the hover grey (that rule is more specific) */
+@media (hover: hover) {
+  .workspace-agent.is-marked:has(> .workspace-agent-select:enabled):hover,
+  .workspace-session.is-marked > .workspace-session-select:enabled:hover {
+    background: color-mix(in srgb, var(--accent) 22%, var(--side-selected, transparent));
+  }
 }
 .workspace-agent.is-marked .workspace-agent-title,
 .workspace-session.is-marked > .workspace-session-select .workspace-session-title { color: var(--text-strong); }

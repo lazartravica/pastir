@@ -98,6 +98,10 @@ how one Pastir shows many machines, and it involves no third party.
     the keyup; `TAP_DEFAULTS` in `shortcuts.ts` binds `focus-tree` to `alt`, `tapShortcut` names the one a modifier
     runs, and an override — a chord, or nothing — replaces the tap (the recorder cannot take a bare modifier). The
     desktop app already keeps its menu bar away from a lone Alt (`keepMenuBarHidden` in `app/electron/src/main.ts`).
+  - **Shift+click ranges** (0.8.5): `rangedMarks` in `sessionMarks.ts` lays the range between the anchor and the
+    clicked row's panes over the base; `Sidebar.tsx` keeps the anchor and base in `rangeAnchor` (set by a plain or
+    Ctrl click, read over `drawnPaneOrder()`, the `li[data-agent-pane]` rows in DOM order). Marked rows are a tint
+    alone, no edge bar (the owner's rule).
   - **Several sessions at once** (0.8.4): `src/lib/sessionMarks.ts` is the store of the marked panes (one PC at a
     time, outside React so App.tsx's Close tab and Close pane shortcuts see it) and the pure rules — `toggledMarks`
     (the first Ctrl+click seeds with the pane shown), `prunedMarks`, `closePlan` (a tab whose every pane is marked

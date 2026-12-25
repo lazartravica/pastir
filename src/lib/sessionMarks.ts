@@ -39,6 +39,18 @@ export function toggledMarks(current: SessionMarks | null, machineId: string, pa
   return next.length === 0 ? null : { machineId, paneIds: next };
 }
 
+/**
+ * The marks after Shift+click: `base` (the marks as they stood when the anchor was set) plus every pane of `order`
+ * (the rows as drawn, top to bottom) between the anchor and the clicked row's panes, both ends in. An anchor not
+ * drawn any more makes the clicked row the whole range.
+ */
+export function rangedMarks(machineId: string, base: readonly string[], order: readonly string[], anchor: string | null, targets: readonly string[]): SessionMarks | null {
+  const ends = [anchor, ...targets].map((id) => id === null ? -1 : order.indexOf(id)).filter((index) => index >= 0);
+  const span = ends.length === 0 ? [] : order.slice(Math.min(...ends), Math.max(...ends) + 1);
+  const next = [...base, ...span.filter((id) => !base.includes(id))];
+  return next.length === 0 ? null : { machineId, paneIds: next };
+}
+
 /** the marks without panes the PC no longer lists; null when none are left */
 export function prunedMarks(current: SessionMarks | null, machineId: string, panes: readonly Pick<PaneInfo, "pane_id">[]): SessionMarks | null {
   if (current === null || current.machineId !== machineId) return current;

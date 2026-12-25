@@ -1,7 +1,7 @@
 import type { AlertPrefs } from "../../shared/notify-policy.ts";
 import { ApiError, fetchPushKey, registerPushSubscription, sendTestPush, unregisterPushSubscription } from "./api.ts";
 import { callNative, hasNativePlugin, inDesktopApp, PUSH_PLUGIN } from "./nativeApp.ts";
-import { notificationState } from "./notifications.ts";
+import { notificationState, pageAlertsOnly } from "./notifications.ts";
 import { recordConfirmation, recordTestFailure } from "./pushConfirm.ts";
 
 /**
@@ -20,7 +20,8 @@ interface AppSubscription {
   keys: { p256dh: string; auth: string };
 }
 
-const appPush = (): boolean => hasNativePlugin(PUSH_PLUGIN);
+// an app that shows the page's alerts itself and has no push (pageAlertsOnly) is a page with no push manager
+const appPush = (): boolean => hasNativePlugin(PUSH_PLUGIN) && !pageAlertsOnly();
 
 async function appSubscription(): Promise<AppSubscription | null> {
   return (await callNative<{ subscription: AppSubscription | null }>(PUSH_PLUGIN, "getSubscription")).subscription;
@@ -31,6 +32,7 @@ async function appSubscription(): Promise<AppSubscription | null> {
  * subscribe always fails.
  */
 export function pushSupported(): boolean {
+  if (pageAlertsOnly()) return false;
   return appPush() || (typeof navigator !== "undefined" && "serviceWorker" in navigator && typeof globalThis.PushManager !== "undefined" && !inDesktopApp());
 }
 

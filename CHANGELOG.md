@@ -5,6 +5,19 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
+## [0.8.6] - 2026-12-25
+
+### Added
+- The Android app opens a Pastir behind a sign-in proxy: a PC served under a path of its origin
+  (`https://shed.example/pastir/`) is saved under that path and checked there, a `pastir://pair` link from a page the
+  person is signed in to hands the app the sign-in's cookie, and the new shed build (`assembleShed`,
+  `app/android/shed.sh`) holds such a PC's page alive off screen with a foreground service, shows the page's alerts as
+  the phone's notifications (`HerdrShell.notify`, `pageAlertsOnly`) and opens every link into the PC's path on its
+  host. The store app and the Nightly are unchanged.
+
+### Fixed
+- The shell build (`bun run build:shell`) takes the manifest link as Vite hands it under the relative base.
+
 ## [0.8.5] - 2026-12-25
 
 ### Added

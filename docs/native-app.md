@@ -68,9 +68,13 @@ app, with three things added for it (2026-12-25):
   `src/lib/notifications.ts` hands a hidden page's alert to it (`appNotifies`) instead of a Web Notification, which a
   WebView has not: the permission is the app's (the push plugin's `checkPermissions`, `POST_NOTIFICATIONS`), one
   notification per pane by its tag, and a tap selects the pane on the page that is up or opens the PC at it
-  (`PageAlerts`, `MainActivity.openPageAlert`), with the same proof a push's alert carries. The alerts switch in the
-  page turns them on as it does in a browser; the push subscription it also tries fails as `unavailable` and the
-  page's own alerts stand.
+  (`PageAlerts`, `MainActivity.openPageAlert`), with the same proof a push's alert carries. The shed build registers
+  `ShedShellPlugin`, HerdrShell with one more method, `pageAlertsOnly`, whose presence tells the page that this app
+  shows its alerts itself and has no push: `pushSupported()` is false there, no subscription is asked of the push
+  plugin (which has no Firebase in this build), and the alerts count as on once the app may notify, as the desktop
+  app's do. For a PC page older than that client, behind the Toolshed's carrier, the build also defines
+  `window.PastirAndroid.notify` on the PC's origin at document start, which the carrier's shim hands `Notification`
+  to, over an origin-held web message listener (`PastirNotify`).
 
 The version code of a shed release is this repository's commit count (`pastir-v<code>` on GitHub, never marked
 latest), so the proxy's download picks the newest. The keystore and its properties are `app/android/local/`, outside

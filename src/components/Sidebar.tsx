@@ -47,7 +47,7 @@ import { agentTabName, paneMark, sidebarAgents, workspaceAgentLabels, type Sideb
 import { tabLabel } from "../lib/tabName.ts";
 import { PANE_DRAG_TYPE, paneDragData } from "../lib/split.ts";
 import { paneDrag } from "../lib/paneDrag.ts";
-import { closePlan, markedTabs, readSessionsDrag, reorderPlan, SESSIONS_DRAG_TYPE, sessionMarks, sessionsDragData } from "../lib/sessionMarks.ts";
+import { closePlan, markedTabs, rangedMarks, readSessionsDrag, reorderPlan, SESSIONS_DRAG_TYPE, sessionMarks, sessionsDragData } from "../lib/sessionMarks.ts";
 import { isMacPlatform } from "../lib/shortcutBindings.ts";
 import { publishWorkspaceRows, workspaceRows } from "../lib/adjacentTarget.ts";
 import { currentSidebarPins, pinnedGroupIds, pinnedWorkspaceIds, pruneWorkspacePins, reorderWorkspacePins, setSidebarPins, splitPinnedGroups, subscribeSidebarPins, toggleSidebarPin, workspacePinKey, type WorkspaceGroup } from "../lib/sidebarPins.ts";
@@ -300,7 +300,25 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   const marked = useMemo(() => new Set(marksAll?.machineId === machineId ? marksAll.paneIds : []), [marksAll, machineId]);
   useEffect(() => { if (snapshot && online) sessionMarks.prune(machineId, snapshot.panes); }, [snapshot, online, machineId]);
   const multiKey = (event: { ctrlKey: boolean; metaKey: boolean }): boolean => isMacPlatform() ? event.metaKey : event.ctrlKey;
-  const markRows = (paneIds: readonly string[]): void => { if (!watching) sessionMarks.toggle(machineId, paneIds, selectedPaneId); };
+  // Shift+click marks from the anchor — the row last clicked plainly or with Ctrl, else the pane shown — to the row
+  // clicked, over the rows as drawn; another Shift+click redoes the range from the same anchor over the same base
+  const rangeAnchor = useRef<{ paneId: string; base: readonly string[] } | null>(null);
+  const drawnPaneOrder = (): string[] => [...(workspaceRoot.current?.querySelectorAll<HTMLElement>("li[data-agent-pane]") ?? [])].map((row) => row.dataset["agentPane"] ?? "").filter(Boolean);
+  const markRows = (paneIds: readonly string[], range: boolean): void => {
+    if (watching) return;
+    if (range) {
+      const anchor = rangeAnchor.current ?? { paneId: selectedPaneId ?? paneIds[0] ?? "", base: [] };
+      rangeAnchor.current = anchor;
+      sessionMarks.set(rangedMarks(machineId, anchor.base, drawnPaneOrder(), anchor.paneId, paneIds));
+      return;
+    }
+    sessionMarks.toggle(machineId, paneIds, selectedPaneId);
+    rangeAnchor.current = { paneId: paneIds[0] ?? "", base: sessionMarks.snapshot()?.machineId === machineId ? sessionMarks.snapshot()!.paneIds : [] };
+  };
+  const plainClick = (paneId: string): void => {
+    if (marked.size > 0) sessionMarks.clear();
+    rangeAnchor.current = { paneId, base: [] };
+  };
   const [rowDrop, setRowDrop] = useState<{ tabId: string; side: "before" | "after" } | null>(null);
   const [sessionsOver, setSessionsOver] = useState<string | null>(null);
   const draggedSessions = useRef<readonly string[] | null>(null);
@@ -965,7 +983,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const isMarked = marked.has(pane.pane_id);
     return <li key={pane.pane_id} className={`workspace-agent${selected ? " is-selected" : ""}${isMarked ? " is-marked" : ""}${context ? " is-filter-context" : ""}`} data-agent-pane={pane.pane_id}
       data-drop={!inSplit && rowDrop?.tabId === pane.tab_id ? rowDrop.side : undefined}
-      onMouseDownCapture={(event) => { if (online && (event.button === 2 || (event.button === 0 && (event.ctrlKey || event.metaKey)))) event.preventDefault(); }}
+      onMouseDownCapture={(event) => { if (online && (event.button === 2 || (event.button === 0 && (event.ctrlKey || event.metaKey || event.shiftKey)))) event.preventDefault(); }}
       onContextMenu={online ? (event) => onRowContextMenu(event, toggleAgentMenu) : undefined}
       {...(inSplit ? {} : rowDragHandlers(pane.tab_id, pane.workspace_id))}>
       <button type="button" className="workspace-agent-select" disabled={!online} aria-current={selected ? "true" : undefined}
@@ -991,8 +1009,8 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
         } : undefined}
         onPointerLeave={peekOn ? endPeek : undefined}
         onClick={(event) => {
-          if (multiKey(event)) { markRows([pane.pane_id]); return; }
-          if (marked.size > 0) sessionMarks.clear();
+          if (multiKey(event) || event.shiftKey) { markRows([pane.pane_id], event.shiftKey && !multiKey(event)); return; }
+          plainClick(pane.pane_id);
           actions.selectPane(pane.pane_id);
         }}
       >
@@ -1039,12 +1057,12 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const groupMarked = groupIds.every((id) => marked.has(id));
     return <li key={`split:${tabId}`} className={`workspace-session${selectedIn ? " has-selected-agent" : ""}${groupMarked ? " is-marked" : ""}`} data-session-tab={tabId}
       data-drop={rowDrop?.tabId === tabId ? rowDrop.side : undefined}
-      onMouseDownCapture={(event) => { if (online && event.button === 0 && (event.ctrlKey || event.metaKey)) event.preventDefault(); }}
+      onMouseDownCapture={(event) => { if (online && event.button === 0 && (event.ctrlKey || event.metaKey || event.shiftKey)) event.preventDefault(); }}
       {...rowDragHandlers(tabId, workspaceId)}>
       <button type="button" className="workspace-session-select" disabled={!online} title={[label, ...group.map((entry) => displayPaneTitle(entry.pane))].join(" — ")}
         onClick={(event) => {
-          if (multiKey(event)) { markRows(groupIds); return; }
-          if (marked.size > 0) sessionMarks.clear();
+          if (multiKey(event) || event.shiftKey) { markRows(groupIds, event.shiftKey && !multiKey(event)); return; }
+          plainClick(lead.pane.pane_id);
           actions.selectPane(lead.pane.pane_id);
         }}
         draggable={online && !coarsePointer}

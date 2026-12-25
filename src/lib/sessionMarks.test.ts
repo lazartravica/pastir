@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { closePlan, markedTabs, prunedMarks, readSessionsDrag, reorderPlan, sessionsDragData, toggledMarks } from "./sessionMarks.ts";
+import { closePlan, markedTabs, prunedMarks, rangedMarks, readSessionsDrag, reorderPlan, sessionsDragData, toggledMarks } from "./sessionMarks.ts";
 
 const pane = (pane_id: string, tab_id: string) => ({ pane_id, tab_id });
 
@@ -13,6 +13,17 @@ describe("session marks", () => {
     expect(toggledMarks(null, "m", ["a"], "a")).toEqual({ machineId: "m", paneIds: ["a"] });
     expect(toggledMarks({ machineId: "m", paneIds: ["a"] }, "m", ["a"], "a")).toBeNull();
     expect(toggledMarks(first, "other", ["x"], null)).toEqual({ machineId: "other", paneIds: ["x"] });
+  });
+
+  it("marks the range between the anchor and the clicked row, over what the base already had", () => {
+    const order = ["a", "b", "c", "d", "e"];
+    expect(rangedMarks("m", [], order, "b", ["d"])).toEqual({ machineId: "m", paneIds: ["b", "c", "d"] });
+    expect(rangedMarks("m", [], order, "d", ["b"])).toEqual({ machineId: "m", paneIds: ["b", "c", "d"] });
+    // a split row's panes stretch the range to cover them all; the base stays whatever the range was redone from
+    expect(rangedMarks("m", ["e"], order, "a", ["b", "c"])).toEqual({ machineId: "m", paneIds: ["e", "a", "b", "c"] });
+    expect(rangedMarks("m", [], order, null, ["c"])).toEqual({ machineId: "m", paneIds: ["c"] });
+    expect(rangedMarks("m", [], order, "gone", ["c"])).toEqual({ machineId: "m", paneIds: ["c"] });
+    expect(rangedMarks("m", [], order, null, ["gone"])).toBeNull();
   });
 
   it("prunes marks to the panes the PC still lists", () => {

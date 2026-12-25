@@ -1,6 +1,6 @@
 import { tally, usageCounters } from "../lib/usageCounters.ts";
 import { Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
-import { Bot, ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen, GitBranch, History, Layers, ListChecks, Pencil, Pin, PinOff, Plus, SquareSplitHorizontal, Terminal, Trash2, TriangleAlert, X } from "lucide-react";
+import { Bot, ChevronDown, ChevronRight, Ellipsis, Folder, FolderInput, FolderOpen, GitBranch, History, Layers, ListChecks, Pencil, Pin, PinOff, Plus, SquareDashed, SquareSplitHorizontal, Terminal, Trash2, TriangleAlert, X } from "lucide-react";
 
 import "./Sidebar.css";
 
@@ -47,6 +47,8 @@ import { agentTabName, paneMark, sidebarAgents, workspaceAgentLabels, type Sideb
 import { tabLabel } from "../lib/tabName.ts";
 import { PANE_DRAG_TYPE, paneDragData } from "../lib/split.ts";
 import { paneDrag } from "../lib/paneDrag.ts";
+import { closePlan, markedTabs, readSessionsDrag, reorderPlan, SESSIONS_DRAG_TYPE, sessionMarks, sessionsDragData } from "../lib/sessionMarks.ts";
+import { isMacPlatform } from "../lib/shortcutBindings.ts";
 import { publishWorkspaceRows, workspaceRows } from "../lib/adjacentTarget.ts";
 import { currentSidebarPins, pinnedGroupIds, pinnedWorkspaceIds, pruneWorkspacePins, reorderWorkspacePins, setSidebarPins, splitPinnedGroups, subscribeSidebarPins, toggleSidebarPin, workspacePinKey, type WorkspaceGroup } from "../lib/sidebarPins.ts";
 
@@ -262,7 +264,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   // renames and reorders them only where Pastir keeps its layout
   const { rename: renameOffered, move: moveOffered, arrange, worktrees: worktreesOffered } = useAppLayout();
   const activity = useSidebarActivity();
-  const { closeWorkspace, listWorktrees, moveWorkspace, readWorktreeInventory, removeWorktree, renameWorkspace } = useMachineApi();
+  const { closeWorkspace, listWorktrees, moveTab, moveWorkspace, readWorktreeInventory, removeWorktree, renameWorkspace } = useMachineApi();
   const historyOffered = useSessionHistoryOffered(online);
   const loadingWords = useAnnouncedText(snapshot ? null : t("Loading workspaces…"));
   const { repositoryWorkspaces, notCheckout } = useRepositoryWorkspaces({ machineId, snapshot, online, watching, offered: worktreesOffered, listWorktrees, readWorktreeInventory });
@@ -292,6 +294,16 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   // a workspace holding a locked pinned agent (lib/paneLocks.ts) is closed or deleted from no menu here
   const paneLocked = usePaneLocked(machineId);
+  // Pastir: the sessions marked with Ctrl+click, Cmd on a Mac (lib/sessionMarks.ts): closed together from any marked
+  // row's menu or Ctrl+Q, moved together onto a workspace row, reordered together onto a session row
+  const marksAll = useSyncExternalStore(sessionMarks.subscribe, sessionMarks.snapshot, sessionMarks.snapshot);
+  const marked = useMemo(() => new Set(marksAll?.machineId === machineId ? marksAll.paneIds : []), [marksAll, machineId]);
+  useEffect(() => { if (snapshot && online) sessionMarks.prune(machineId, snapshot.panes); }, [snapshot, online, machineId]);
+  const multiKey = (event: { ctrlKey: boolean; metaKey: boolean }): boolean => isMacPlatform() ? event.metaKey : event.ctrlKey;
+  const markRows = (paneIds: readonly string[]): void => { if (!watching) sessionMarks.toggle(machineId, paneIds, selectedPaneId); };
+  const [rowDrop, setRowDrop] = useState<{ tabId: string; side: "before" | "after" } | null>(null);
+  const [sessionsOver, setSessionsOver] = useState<string | null>(null);
+  const draggedSessions = useRef<readonly string[] | null>(null);
   const holdsLock = (workspaceIds: readonly string[]): boolean => snapshot?.panes.some((pane) => workspaceIds.includes(pane.workspace_id) && paneLocked(pane.pane_id)) === true;
   // a close goes only over what the user agreed to: read again at each render, the one a confirm's click lands
   // in too, and any workspace or pane come or gone, or a lock landed (from another browser), takes the
@@ -550,6 +562,15 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   const agentMenuItems = (state: AgentMenuState): RowMenuItem[] => {
     const pane = snapshot?.panes.find((candidate) => candidate.pane_id === state.paneId);
     if (!pane) return [];
+    // Pastir: a marked row's menu acts for every marked row
+    if (marked.has(pane.pane_id) && marked.size > 1) {
+      const n = marked.size;
+      return [
+        ...(markedMoveTargets().length === 0 || watching ? [] : [{ id: "move-marked", label: t("Move {n} sessions to workspace…", { n }), icon: FolderInput, run: () => setAgentMenu({ ...state, workspaces: true }) }]),
+        { id: "unmark", label: t("Clear selection"), icon: SquareDashed, run: () => sessionMarks.clear() },
+        ...(watching ? [] : [{ id: "close-marked", label: t("Close {n} sessions", { n }), icon: X, danger: true, divider: true, run: closeMarked }]),
+      ];
+    }
     const target = { machineId, paneId: pane.pane_id };
     const tabLocked = snapshot?.panes.some((candidate) => candidate.tab_id === pane.tab_id && paneLocked(candidate.pane_id)) === true;
     const { renameTabOf, closeTabOf, closePaneOf } = actions;
@@ -575,6 +596,9 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   };
   const agentMenuMoves = (state: AgentMenuState): RowMenuItem[] => {
     const pane = snapshot?.panes.find((candidate) => candidate.pane_id === state.paneId);
+    if (pane !== undefined && marked.has(pane.pane_id) && marked.size > 1) {
+      return agentTabMoveItems(markedMoveTargets(), (workspaceId) => { void dropSessions([...marked], workspaceId, null); });
+    }
     return pane === undefined ? [] : agentTabMoveItems(agentMoveTargets(pane), (workspaceId) => {
       void actions.moveTabToWorkspace({ machineId, tabId: pane.tab_id, workspaceId, notice: true }).catch(() => undefined);
     });
@@ -584,6 +608,70 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     if (snapshot === null || !moveOffered || snapshot.panes.filter((candidate) => candidate.tab_id === pane.tab_id).length !== 1) return [];
     return moveDestinations(snapshot.workspaces, pane, pane.workspace_id);
   };
+
+  // Pastir: what the marked rows do together (lib/sessionMarks.ts); a locked pane stays out of a close, as its own menu leaves Close out
+  const closeMarked = (): void => {
+    const plan = closePlan(snapshot?.panes ?? [], new Set([...marked].filter((id) => !paneLocked(id))));
+    sessionMarks.clear();
+    actions.closeSessionsOf?.({ machineId, tabIds: plan.tabs, paneIds: plan.panes });
+  };
+  // the workspaces every marked tab can go to: one-pane tabs only, as herdr moves a tab as its one pane
+  const markedMoveTargets = (): WorkspaceInfo[] => {
+    if (snapshot === null || !moveOffered) return [];
+    const panes = snapshot.panes.filter((pane) => marked.has(pane.pane_id));
+    if (panes.some((pane) => snapshot.panes.filter((candidate) => candidate.tab_id === pane.tab_id).length !== 1)) return [];
+    return snapshot.workspaces.filter((workspace) => panes.every((pane) => moveDestinations(snapshot.workspaces, pane, pane.workspace_id).some((entry) => entry.workspace_id === workspace.workspace_id)));
+  };
+  // rows dropped on a workspace row, or on a session row (`at`): the tabs of other workspaces move there, one by one,
+  // and the tabs already there are put together before or after the row they landed on, in herdr's tab order
+  const dropSessions = async (paneIds: readonly string[], workspaceId: string, at: { tabId: string; side: "before" | "after" } | null): Promise<void> => {
+    if (snapshot === null) return;
+    const tabs = markedTabs(snapshot.panes, new Set(paneIds));
+    sessionMarks.clear();
+    const here = tabs.filter((tabId) => tabById.get(tabId)?.workspace_id === workspaceId);
+    const away = moveOffered ? tabs.filter((tabId) => !here.includes(tabId) && snapshot.panes.filter((pane) => pane.tab_id === tabId).length === 1) : [];
+    for (const tabId of away) await actions.moveTabToWorkspace({ machineId, tabId, workspaceId, notice: true }).catch(() => undefined);
+    if (at === null || here.length === 0 || !arrange) return;
+    const order = snapshot.tabs.filter((tab) => tab.workspace_id === workspaceId).map((tab) => tab.tab_id);
+    try {
+      for (const move of reorderPlan(order, here, at.tabId, at.side)) await moveTab(move.tabId, move.insertIndex);
+    } catch (reason: unknown) {
+      const failure = userErrorMessage(reason);
+      noteError(t("Reorder failed: {reason}", { reason: failure.message }), workspaceId, failure.detail);
+    }
+  };
+  const sessionDropOk = (event: DragEvent<HTMLElement>): boolean => online && !watching && filtered === null && event.dataTransfer.types.includes(SESSIONS_DRAG_TYPE);
+  // a session row as a drop target: the half of the row the pointer is in says before or after; a row being dragged takes nothing
+  const rowDragHandlers = (tabId: string, workspaceId: string) => ({
+    onDragOver: (event: DragEvent<HTMLElement>): void => {
+      if (!sessionDropOk(event)) return;
+      event.stopPropagation();
+      if (!arrange || (draggedSessions.current !== null && markedTabs(snapshot?.panes ?? [], new Set(draggedSessions.current)).includes(tabId))) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      const box = event.currentTarget.getBoundingClientRect();
+      const side: "before" | "after" = event.clientY < box.top + box.height / 2 ? "before" : "after";
+      setRowDrop((current) => current?.tabId === tabId && current.side === side ? current : { tabId, side });
+    },
+    onDragLeave: (): void => setRowDrop((current) => current?.tabId === tabId ? null : current),
+    onDrop: (event: DragEvent<HTMLElement>): void => {
+      if (!sessionDropOk(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const side = rowDrop?.tabId === tabId ? rowDrop.side : "after";
+      setRowDrop(null);
+      const drag = readSessionsDrag(event.dataTransfer.getData(SESSIONS_DRAG_TYPE));
+      if (drag !== null && drag.machineId === machineId) void dropSessions(drag.paneIds, workspaceId, { tabId, side });
+    },
+  });
+  // a drag lifts every marked row when it starts on one of them; on an unmarked row it drops the marks and lifts that row alone
+  const beginSessionsDrag = (event: DragEvent<HTMLElement>, paneIds: readonly string[]): void => {
+    const lifted = paneIds.some((id) => marked.has(id)) ? [...marked] : paneIds;
+    if (lifted !== paneIds) { /* the marks go along */ } else if (marked.size > 0) sessionMarks.clear();
+    event.dataTransfer.setData(SESSIONS_DRAG_TYPE, sessionsDragData({ machineId, paneIds: lifted }));
+    draggedSessions.current = lifted;
+  };
+  const endSessionsDrag = (): void => { draggedSessions.current = null; setRowDrop(null); setSessionsOver(null); };
 
   // A close takes the workspace with it, so it asks first, as herdr's ui.confirm_close does.
   const leave = async (close: () => Promise<void>): Promise<void> => {
@@ -721,8 +809,17 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
   };
 
   const onDrop = (event: DragEvent<HTMLElement>, targetWorkspaceId: string): void => {
+    setSessionsOver(null);
     // a move waits until the filter is cleared, also one dragged in from another window; the Herdr app's order is its own
-    if (filtered !== null || !arrange) return;
+    if (filtered !== null) return;
+    // Pastir: session rows dropped on a workspace row move their tabs into it (lib/sessionMarks.ts)
+    if (event.dataTransfer.types.includes(SESSIONS_DRAG_TYPE)) {
+      event.preventDefault();
+      const drag = readSessionsDrag(event.dataTransfer.getData(SESSIONS_DRAG_TYPE));
+      if (drag !== null && drag.machineId === machineId && online && !watching) void dropSessions(drag.paneIds, targetWorkspaceId, null);
+      return;
+    }
+    if (!arrange) return;
     event.preventDefault();
     let payload: { machine_id?: string; workspace_id?: string };
     try { payload = JSON.parse(event.dataTransfer.getData("application/x-herdr-workspace")); } catch { return; }
@@ -865,9 +962,12 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
       setPeek(peekTarget(row));
       setPeekByKey(true);
     });
-    return <li key={pane.pane_id} className={`workspace-agent${selected ? " is-selected" : ""}${context ? " is-filter-context" : ""}`} data-agent-pane={pane.pane_id}
-      onMouseDownCapture={(event) => { if (online && (event.button === 2 || (event.button === 0 && event.ctrlKey))) event.preventDefault(); }}
-      onContextMenu={online ? (event) => onRowContextMenu(event, toggleAgentMenu) : undefined}>
+    const isMarked = marked.has(pane.pane_id);
+    return <li key={pane.pane_id} className={`workspace-agent${selected ? " is-selected" : ""}${isMarked ? " is-marked" : ""}${context ? " is-filter-context" : ""}`} data-agent-pane={pane.pane_id}
+      data-drop={!inSplit && rowDrop?.tabId === pane.tab_id ? rowDrop.side : undefined}
+      onMouseDownCapture={(event) => { if (online && (event.button === 2 || (event.button === 0 && (event.ctrlKey || event.metaKey)))) event.preventDefault(); }}
+      onContextMenu={online ? (event) => onRowContextMenu(event, toggleAgentMenu) : undefined}
+      {...(inSplit ? {} : rowDragHandlers(pane.tab_id, pane.workspace_id))}>
       <button type="button" className="workspace-agent-select" disabled={!online} aria-current={selected ? "true" : undefined}
         data-tree-row="pane" data-tree-id={treeId} data-tree-name={title} data-tree-depth={depth} data-tree-pane={pane.pane_id}
         title={peekOn ? undefined : [...new Set([title, kind, name, tabName, pane.cwd].filter(Boolean))].join(" — ")}
@@ -875,8 +975,10 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
         onDragStart={(event) => {
           event.dataTransfer.effectAllowed = "move";
           event.dataTransfer.setData(PANE_DRAG_TYPE, paneDragData({ machineId, paneId: pane.pane_id }));
+          beginSessionsDrag(event, [pane.pane_id]);
         }}
-        onPointerDown={(event) => { endPeek(); if (event.button === 0 && !event.ctrlKey && !selected && pane.agent != null) pressPane?.(machineId, pane.pane_id); }}
+        onDragEnd={endSessionsDrag}
+        onPointerDown={(event) => { endPeek(); if (event.button === 0 && !event.ctrlKey && !event.metaKey && !selected && pane.agent != null) pressPane?.(machineId, pane.pane_id); }}
         onPointerEnter={peekOn ? (event) => {
           if (event.pointerType !== "mouse") return;
           const row = event.currentTarget;
@@ -888,7 +990,11 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
           }, PEEK_DELAY_MS);
         } : undefined}
         onPointerLeave={peekOn ? endPeek : undefined}
-        onClick={() => actions.selectPane(pane.pane_id)}
+        onClick={(event) => {
+          if (multiKey(event)) { markRows([pane.pane_id]); return; }
+          if (marked.size > 0) sessionMarks.clear();
+          actions.selectPane(pane.pane_id);
+        }}
       >
         <span className="sidebar-mark" aria-hidden="true">{mark !== null ? <AgentMark agent={mark} size={18} /> : <Terminal />}</span>
         <TreeKey id={treeId} />
@@ -929,8 +1035,25 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const agentsIn = group.filter((entry) => agentByPane.has(entry.pane.pane_id));
     const label = t("{name}: {count} panes side by side", { name, count: group.length });
     const treeId = `tab:${machineId}:${tabId}`;
-    return <li key={`split:${tabId}`} className={`workspace-session${selectedIn ? " has-selected-agent" : ""}`} data-session-tab={tabId}>
-      <button type="button" className="workspace-session-select" disabled={!online} title={[label, ...group.map((entry) => displayPaneTitle(entry.pane))].join(" — ")} onClick={() => actions.selectPane(lead.pane.pane_id)}
+    const groupIds = group.map((entry) => entry.pane.pane_id);
+    const groupMarked = groupIds.every((id) => marked.has(id));
+    return <li key={`split:${tabId}`} className={`workspace-session${selectedIn ? " has-selected-agent" : ""}${groupMarked ? " is-marked" : ""}`} data-session-tab={tabId}
+      data-drop={rowDrop?.tabId === tabId ? rowDrop.side : undefined}
+      onMouseDownCapture={(event) => { if (online && event.button === 0 && (event.ctrlKey || event.metaKey)) event.preventDefault(); }}
+      {...rowDragHandlers(tabId, workspaceId)}>
+      <button type="button" className="workspace-session-select" disabled={!online} title={[label, ...group.map((entry) => displayPaneTitle(entry.pane))].join(" — ")}
+        onClick={(event) => {
+          if (multiKey(event)) { markRows(groupIds); return; }
+          if (marked.size > 0) sessionMarks.clear();
+          actions.selectPane(lead.pane.pane_id);
+        }}
+        draggable={online && !coarsePointer}
+        onDragStart={(event) => {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData(PANE_DRAG_TYPE, paneDragData({ machineId, paneId: lead.pane.pane_id }));
+          beginSessionsDrag(event, groupIds);
+        }}
+        onDragEnd={endSessionsDrag}
         data-tree-row="session" data-tree-id={treeId} data-tree-name={name} data-tree-depth={depth} data-tree-pane={lead.pane.pane_id}>
         <span className="sidebar-mark" aria-hidden="true"><SquareSplitHorizontal /></span>
         <TreeKey id={treeId} />
@@ -1041,7 +1164,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
     const unfolded = children.length > 0 && repoKey !== undefined && !collapsed;
     const face = <WorkspaceFavicon root={workspace.worktree?.checkout_path ?? pane.cwd ?? null} fallback={<span className="sidebar-mark workspace-folder" aria-hidden="true">{unfolded ? <FolderOpen /> : <Folder />}</span>} />;
     const toggleMenu = (anchor: HTMLElement, point?: { x: number; y: number }, previousFocus?: HTMLElement | null): void => setMenu(menuOpen ? null : { anchor, point, previousFocus, workspace, title: rowTitle, place: [branchNote, ...paths].filter(Boolean).join(" · ") || workspace.label });
-    const tabDrop = online && !watching && tabDropWorkspaceId === workspace.workspace_id;
+    const tabDrop = online && !watching && (tabDropWorkspaceId === workspace.workspace_id || sessionsOver === workspace.workspace_id);
     const treeDepth = nested ? 2 : 1;
     const treeId = `ws:${machineId}:${workspace.workspace_id}`;
     return <li
@@ -1050,7 +1173,12 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
       data-workspace={workspace.workspace_id}
       data-branch={branchTitle ?? undefined}
       data-drop={drop}
-      onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "move"; }}
+      onDragOver={(event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        if (event.dataTransfer.types.includes(SESSIONS_DRAG_TYPE)) setSessionsOver(workspace.workspace_id);
+      }}
+      onDragLeave={() => setSessionsOver((current) => current === workspace.workspace_id ? null : current)}
       onDrop={(event) => onDrop(event, workspace.workspace_id)}
     >
       <div className="workspace-header"
@@ -1175,7 +1303,7 @@ export function Sidebar({ snapshot, online, selectedPaneId, actions, watching = 
 
   return (
     <div className={`machine-workspaces${twoLine ? " is-two-line" : ""}`} data-machine={online && !watching ? machineId : undefined} data-tree-machine={machineId} ref={workspaceRoot}>
-      <nav className="sidebar-list" aria-label={t("Herdr workspaces")}>
+      <nav className="sidebar-list" aria-label={t("Herdr workspaces")} onKeyDown={(event) => { if (event.key === "Escape" && marked.size > 0) sessionMarks.clear(); }}>
         <>
           <p className={loadingWords === null ? "visually-hidden" : "tree-state"} role="status">{loadingWords}</p>
           {snapshot && snapshot.workspaces.length === 0 && (

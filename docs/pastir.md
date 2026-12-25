@@ -98,6 +98,17 @@ how one Pastir shows many machines, and it involves no third party.
     the keyup; `TAP_DEFAULTS` in `shortcuts.ts` binds `focus-tree` to `alt`, `tapShortcut` names the one a modifier
     runs, and an override — a chord, or nothing — replaces the tap (the recorder cannot take a bare modifier). The
     desktop app already keeps its menu bar away from a lone Alt (`keepMenuBarHidden` in `app/electron/src/main.ts`).
+  - **Several sessions at once** (0.8.4): `src/lib/sessionMarks.ts` is the store of the marked panes (one PC at a
+    time, outside React so App.tsx's Close tab and Close pane shortcuts see it) and the pure rules — `toggledMarks`
+    (the first Ctrl+click seeds with the pane shown), `prunedMarks`, `closePlan` (a tab whose every pane is marked
+    closes as a tab, the rest as panes), `markedTabs`, `reorderPlan` (the sequence of herdr `tab.move` calls that
+    puts the marked tabs together before or after a target, each index against the order the move before left) and
+    the `SESSIONS_DRAG_TYPE` payload. `Sidebar.tsx` marks rows (`.is-marked`, Cmd on a Mac via `isMacPlatform`),
+    gives a marked row's menu the group items, carries the marks on a drag (`beginSessionsDrag`; an unmarked row
+    drags alone and drops the marks), takes a drop on a session row (`rowDragHandlers`, `data-drop` before/after)
+    or a workspace row (`onDrop`, the `is-tab-drop` tint) into `dropSessions`, which moves tabs of other workspaces
+    with `moveTabToWorkspace` and reorders with `moveTab`. `AppActions.closeSessionsOf` closes tabs then panes;
+    `closeMarkedSessions` in App.tsx makes Ctrl+Q and the Close pane shortcut close the marks first.
   - **Shell at home** (0.8.3): `AppActions.openHomeShell(machineId)` in App.tsx creates a workspace on that PC with
     `cwd: "~"` and no agent (the PC's server expands `~` in `expandedDirectory`), selects the pane as it lands; the
     PC header's `.machine-shell` button (`MachineHeader.tsx`, hover-shown beside `.machine-new`, `Machines.css`) and

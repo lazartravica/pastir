@@ -20,7 +20,6 @@ export const SETTINGS_ACCESS_JA: Record<string, string> = {
   "Agents & motion": "エージェントと動き",
   "Open map": "マップを開く",
   "Direct": "直接接続",
-  "Clear selection": "選択を解除",
   "Click a node to highlight · Esc to close": "ノードをクリックして強調 · Esc で閉じる",
   "{connected} of {total} connected": "{total}台のうち{connected}台が接続中",
   "+{n} more": "ほか {n}件",

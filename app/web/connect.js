@@ -1,6 +1,6 @@
 // The app's own page. Opening a PC goes through the native HerdrShell plugin, which makes the PC's address the WebView's
 // first page: navigating there from this page would cost every launch about 1.5 s (docs/native-app.md, Spike results).
-import { ACCOUNT_SERVICE, ACCOUNT_SIGN_IN, APP_HOME, APP_ORIGIN, barsForScreen, followScheme, knownLogins, listedProviders, localize, openFailure, parseAddress, publicHttp, relayLink, shell, savedPcLabel, sshDetails, sshOrAddress, t, tabPcs, tailnetHost } from "./shell.js";
+import { ACCOUNT_SERVICE, ACCOUNT_SIGN_IN, APP_HOME, APP_ORIGIN, barsForScreen, followScheme, knownLogins, listedProviders, localize, openFailure, pairLink, parseAddress, publicHttp, relayLink, scopeOf, shell, savedPcLabel, sshDetails, sshOrAddress, t, tabPcs, tailnetHost } from "./shell.js";
 
 /**
  * Which of index.html's layouts this page is. Where the hosted Connect a PC screen is the app's home (a hosted-home
@@ -95,7 +95,11 @@ const relayErrors = {
   ),
 };
 
-async function open(text) {
+/**
+ * Opens `text` as a PC. `pair`: a pairing link's cookie and name (pairLink), which the app sets for the address before
+ * it opens it; only this page may hand one over, and only with the address it came with.
+ */
+async function open(text, pair = null) {
   stopPending();
   // the bundled demo (build-web.ts), for a store review without a PC: the address "demo" opens it, with no button for it.
   // Where this page stands in for the hosted screen the app opens it (HerdrShell openDemo), so leaving the demo comes
@@ -154,10 +158,13 @@ async function open(text) {
   }
   // the Android app first asks the address whether it is Pastir (PCStore.check), for up to 20 s:
   // until it answers the screen says what it opens, with Cancel. The iOS app opens it at once.
+  // A PC under a path of its origin is saved under that path (scopeOf), so its next start lands on it, not on
+  // whatever its origin's root is (the sign-in's own pages, a library of other tools)
   error.textContent = "";
   const mine = ++attempt;
+  const scope = scopeOf(url);
   showStatus(t(`Opening ${url.host}…`, `${url.host} 여는 중…`));
-  try { await shell("open", { url: url.href, check: true }); }
+  try { await shell("open", { url: url.href, check: true, ...(scope ? { scope } : {}), ...(pair ? { cookie: pair.cookie, ...(pair.name ? { name: pair.name } : {}) } : {}) }); }
   catch (err) { if (mine === attempt) error.textContent = openFailure(url, err?.code, String(err?.message ?? err)); }
   finally { if (mine === attempt) showStatus(""); }
 }
@@ -690,19 +697,22 @@ async function load() {
 void load();
 
 // a PC's link on the app's origin tapped outside the app (a message, the camera reading the PC's QR
-// code), which Android hands to the app (MainActivity's app link): opened as a scanned QR code is
+// code), which Android hands to the app (MainActivity's app link): opened as a scanned QR code is.
+// A pairing link for a PC behind a sign-in (pastir://pair, pairLink) opens its address with the cookie it brought
 async function openAppLink() {
   if (window.Capacitor?.getPlatform?.() !== "android") return;
   const { url } = await shell("takeLink");
   if (!url) return;
+  const pair = pairLink(url);
+  const address = pair ? pair.url : url;
   if (COLUMN) {
-    webInput.value = url;
+    webInput.value = address;
     feedbackAt(addressForm, webInput);
   } else {
     pick("ssh");
-    showAddressForm(true, url);
+    showAddressForm(true, address);
   }
-  await open(url);
+  await open(address, pair);
 }
 
 void openAppLink();

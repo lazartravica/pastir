@@ -45,7 +45,9 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.WebViewListener;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
+import android.webkit.RenderProcessGoneDetail;
 import java.io.ByteArrayInputStream;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -59,6 +61,20 @@ import sh.pastir.push.AlertProof;
 import sh.pastir.push.PastirMessagingService;
 
 public class MainActivity extends BridgeActivity {
+    /** The activity on screen or held (HoldService's Disconnect closes it); null between them. */
+    private static WeakReference<MainActivity> shown = new WeakReference<>(null);
+
+    /** The notification's Disconnect (HoldService): the page closed, which ends the hold. */
+    static void closeIfOpen() {
+        MainActivity activity = shown.get();
+        if (activity != null) activity.finish();
+    }
+
+    /** An intent that brings the app up as it is: the page it shows, nothing opened anew. */
+    static Intent showIntent(android.content.Context context) {
+        return new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
     private static final String BAR_COLOR_SCRIPT =
         "(() => {" +
         "  if (window !== window.top) return;" +
@@ -185,6 +201,21 @@ public class MainActivity extends BridgeActivity {
 
     private String openingLabel;
     private String openingHost;
+
+    /**
+     * For a PC's page older than the client that calls HerdrShell.notify (src/lib/notifications.ts appNotifies), behind
+     * the Toolshed's carrier: that carrier's shim gives the page a `Notification` that calls
+     * `window.PastirAndroid.notify(title, body)` when something of that name is there (pastir/server/proxy.mjs in the
+     * toolshed). The shed build puts that name there, at document start and on the PC's origin alone, as a message to
+     * the PastirNotify listener below — a web message listener is held to its origin, which a JavaScript interface
+     * is not — so an older Pastir's alerts reach the phone the same way (PageAlerts). Once the page's client calls
+     * HerdrShell.notify itself, this is never reached: the page's Notification stays undefined and the shim does nothing.
+     */
+    private static final String NOTIFY_BRIDGE_SCRIPT =
+        "(() => {" +
+        "  if (window !== window.top || window.PastirAndroid) return;" +
+        "  window.PastirAndroid = { notify(title, body) { if (window.PastirNotify) PastirNotify.postMessage(JSON.stringify({ title: String(title ?? ''), body: String(body ?? '') })); } };" +
+        "})();";
 
     /** Whether the app gave up on the first page: the load it dropped may still report its end. */
     private boolean gaveUp;
@@ -364,9 +395,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SaveImagePlugin.class);
         registerPlugin(PastirDirectPlugin.class);
         registerPlugin(PastirSshPlugin.class);
+        shown = new WeakReference<>(this);
         String link = takeAppLink(getIntent(), savedInstanceState == null);
         if (link != null) openAppLink(link);
-        else if (!openAlert(getIntent(), savedInstanceState == null)) openRing(getIntent(), savedInstanceState == null);
+        else if (!openAlert(getIntent(), savedInstanceState == null) && !openPageAlert(getIntent(), savedInstanceState == null)) openRing(getIntent(), savedInstanceState == null);
         // choosing another way (PCStore.choosing): the connect screen, the current PC kept for Back
         String saved = PCStore.choosing ? null : PastirSshPlugin.opening(this, PCStore.link != null ? null : PCStore.current(this));
         screen = Home.screen(BuildConfig.HOME_HOSTED, saved != null && PCStore.origin(saved) != null, PCStore.demo, PCStore.bundledAsked(), PCStore.homeFailed);
@@ -418,6 +450,9 @@ public class MainActivity extends BridgeActivity {
                 // any other origin, another port on the PC's host included, go to the browser
                 // (shouldOverrideUrlLoading below).
                 .setErrorPath("error.html")
+                // the shed build names itself on every request (PastirAndroid/<version>), so the sign-in proxy in
+                // front of the PC can serve the app bare: no dock of its own tools over the PC's page
+                .setAppendedUserAgentString(BuildConfig.USER_AGENT_TAG.isEmpty() ? null : BuildConfig.USER_AGENT_TAG + "/" + BuildConfig.VERSION_NAME)
                 .setBackgroundColor(pageColor())
                 .setWebContentsDebuggingEnabled(debuggable)
                 // Capacitor's log has "Loading app at" with a pairing link's code, and every plugin
@@ -466,6 +501,7 @@ public class MainActivity extends BridgeActivity {
             );
         }
         followThemeColor(pageHost == null ? Collections.singleton(appOrigin) : new HashSet<>(Arrays.asList(appOrigin, origin)));
+        if (pageHost != null && BuildConfig.HOLD_IN_BACKGROUND && !hostedOrigin) bridgeOlderAlerts(origin);
         if (pageHost != null) {
             // CapacitorCookies is off (not in the plugins configuration), yet its load() still adds a
             // JavaScript interface whose setCookie writes a cookie for any origin, open to every page
@@ -663,6 +699,19 @@ public class MainActivity extends BridgeActivity {
                         if (url != null && PCStore.belongs(url, pc)) answerTimer.post(MainActivity.this::pollPage);
                         // the hosted screen's cover lifts over the hosted screen alone, never over a page that failed
                         else if (home == null || home == Home.Phase.PC) hideOpening();
+                    }
+
+                    // Android took the renderer (low memory, most often while the page was off screen). Capacitor's
+                    // default lets the app die with it; the same screen again is the answer, and a page the shed build
+                    // holds comes back to where it was
+                    @Override
+                    public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
+                        if (webView != bridge.getWebView()) return false;
+                        if (!leaving) {
+                            leaving = true;
+                            restart();
+                        }
+                        return true;
                     }
 
                     @Override
@@ -942,6 +991,22 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        // on screen again: the page needs no holding
+        if (BuildConfig.HOLD_IN_BACKGROUND) HoldService.stop(this);
+    }
+
+    /**
+     * Whether the page is one the shed build holds alive off screen (HoldService): a PC's own page, in an activity
+     * that stays. Not the connect screen, the hosted screen or the demo, and not an activity on its way out (a reopen,
+     * the window closed), which would start a hold nothing ends.
+     */
+    private boolean holdsPage() {
+        return BuildConfig.HOLD_IN_BACKGROUND && !isFinishing() && !leaving && screen == Home.Screen.PC && home == null;
+    }
+
+    @Override
     public void onStart() {
         super.onStart();
         if (openingView != null && watch != null) {
@@ -1013,10 +1078,37 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onDestroy() {
         answerTimer.removeCallbacksAndMessages(null);
+        if (BuildConfig.HOLD_IN_BACKGROUND) HoldService.stop(this);
+        if (shown.get() == this) shown = new WeakReference<>(null);
         super.onDestroy();
     }
 
-        private void followThemeColor(Set<String> origins) {
+        /** The shed build's bridge for an older PC page's alerts (NOTIFY_BRIDGE_SCRIPT), on the PC's origin alone. */
+    private void bridgeOlderAlerts(String origin) {
+        if (
+            !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
+            !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        ) return;
+        try {
+            WebViewCompat.addWebMessageListener(
+                bridge.getWebView(),
+                "PastirNotify",
+                Collections.singleton(origin),
+                (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                    if (!isMainFrame || message.getData() == null) return;
+                    try {
+                        org.json.JSONObject alert = new org.json.JSONObject(message.getData());
+                        PageAlerts.show(this, Home.capped(alert.optString("title", ""), 120), Home.capped(alert.optString("body", ""), 1000), "", null, null, null);
+                    } catch (org.json.JSONException unreadable) {
+                    }
+                }
+            );
+            WebViewCompat.addDocumentStartJavaScript(bridge.getWebView(), NOTIFY_BRIDGE_SCRIPT, Collections.singleton(origin));
+        } catch (IllegalArgumentException rejectedOrigin) {
+        }
+    }
+
+    private void followThemeColor(Set<String> origins) {
         if (
             !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
@@ -1101,6 +1193,16 @@ public class MainActivity extends BridgeActivity {
         // WebView writes cookies to disk on its own schedule: a paired device's sign-in set a moment
         // ago would be lost if the app were swiped away now
         CookieManager.getInstance().flush();
+        // the shed build holds the page up while the app is away. Started here, not in onStop: Android 12 and later
+        // refuse a foreground service started once the app has left the foreground, and onPause is the last callback
+        // where it has not. A refusal leaves the page where it is, merely unprotected until the next return
+        if (holdsPage()) {
+            try {
+                HoldService.start(this, openingLabel == null || openingLabel.isEmpty() ? getString(R.string.app_name) : openingLabel);
+            } catch (RuntimeException refused) {
+                // Android would not have it (the app had already left the foreground)
+            }
+        }
     }
 
     /**
@@ -1165,7 +1267,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         String link = takeAppLink(intent, true);
-        if ((link != null && openAppLink(link)) || openAlert(intent, true) || openRing(intent, true)) {
+        if ((link != null && openAppLink(link)) || openAlert(intent, true) || openPageAlert(intent, true) || openRing(intent, true)) {
             reopen();
             return;
         }
@@ -1179,6 +1281,20 @@ public class MainActivity extends BridgeActivity {
      * saved, as the browser would have; for any other PC the app has nothing to show.
      */
     private boolean openAppLink(String link) {
+        // a pairing link for a PC behind a sign-in: the connect screen opens it, with the cookie it brought
+        if (PCStore.pairLink(link) != null) {
+            PCStore.link = link;
+            return true;
+        }
+        // a view of a PC saved under a path of its origin (the shed build's https links): that PC, at that view
+        String saved = PCStore.savedKeyOf(link, PCStore.saved(this));
+        if (saved != null) {
+            PCStore.link = null;
+            PCStore.open(this, saved, link);
+            PCStore.fail(null, null);
+            PCStore.redirects = 0;
+            return true;
+        }
         if (PCStore.pairingLink(link)) {
             if (PCStore.showsHostedShell(PCStore.current(this), BuildConfig.APP_ORIGIN)) {
                 PCStore.open(this, PCStore.appScope(link, BuildConfig.APP_ORIGIN), link);
@@ -1203,10 +1319,10 @@ public class MainActivity extends BridgeActivity {
      * link the system hands back with the activity restored or started again from Recents, which the
      * user opened before.
      */
-    private static String takeAppLink(Intent intent, boolean fresh) {
+    private String takeAppLink(Intent intent, boolean fresh) {
         if (intent == null) return null;
         Uri data = intent.getData();
-        String link = PCStore.appLink(intent.getAction(), data == null ? null : data.toString(), BuildConfig.APP_ORIGIN);
+        String link = PCStore.appLink(intent.getAction(), data == null ? null : data.toString(), BuildConfig.APP_ORIGIN, PCStore.saved(this));
         if (link == null) return null;
         intent.setData(null);
         boolean fromRecents = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
@@ -1256,6 +1372,29 @@ public class MainActivity extends BridgeActivity {
         }
         PCStore.link = null;
         PCStore.open(this, alert.pc, alert.address);
+        PCStore.fail(null, null);
+        PCStore.redirects = 0;
+        return true;
+    }
+
+    /**
+     * A tap on a page's alert (PageAlerts, the shed build): the page that showed it is told to select the pane when it
+     * is on screen (false: nothing to reopen); an app that has to open the PC first opens it at that pane (true), as a
+     * push's alert does (openAlert). A tap that names no pane brings the app up as it is.
+     */
+    private boolean openPageAlert(Intent intent, boolean fresh) {
+        if (!ownTap(intent, PageAlerts.ACTION_OPEN, fresh)) return false;
+        String selection = PageAlerts.selection(intent);
+        String current = PCStore.current(this);
+        if (selection == null || current == null) return false;
+        WebView view = bridge == null ? null : bridge.getWebView();
+        String url = view == null ? null : view.getUrl();
+        if (view != null && openingView == null && url != null && !url.equals(bridge.getErrorUrl()) && PCStore.belongs(url, current) && PCStore.appPage(url, current)) {
+            view.evaluateJavascript(PCStore.selectionScript(selection), null);
+            return false;
+        }
+        PCStore.link = null;
+        PCStore.open(this, current, (PCStore.scoped(current) ? current : current + "/") + "?" + PageAlerts.query(intent));
         PCStore.fail(null, null);
         PCStore.redirects = 0;
         return true;

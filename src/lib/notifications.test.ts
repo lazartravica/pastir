@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import type { AgentStatus } from "../../shared/protocol.ts";
 import { paneStorageId } from "../../shared/machines.ts";
 import { alertKindAllowed, parseAlerts } from "../../shared/notify-policy.ts";
-import { alertPcAllowed, alertStatus, alertsAllow, dismissedAlertStatus, dismissPaneNotifications, paneAlertsMuted, shouldNotifyStatus, showPaneEndedNotification, showPaneStatusNotification } from "./notifications.ts";
+import { alertPcAllowed, alertStatus, alertsAllow, dismissedAlertStatus, dismissPaneNotifications, pageNotifications, paneAlertsMuted, refreshNotificationState, shouldNotifyStatus, showPaneEndedNotification, showPaneStatusNotification, showTestNotification } from "./notifications.ts";
 
 describe("alertStatus", () => {
   it("takes a pane at rest that waits on its turn's background work for working, and leaves the rest as they are", () => {
@@ -214,5 +214,63 @@ describe("dismissedAlertStatus", () => {
     expect(dismissedAlertStatus("working", "done")).toBeUndefined();
     expect(dismissedAlertStatus("blocked", "blocked")).toBeUndefined();
     expect(dismissedAlertStatus(undefined, "working")).toBeUndefined();
+  });
+});
+
+describe("the phone app's own alerts (HerdrShell.notify)", () => {
+  const saved = { Notification: globalThis.Notification, document: Object.getOwnPropertyDescriptor(globalThis, "document"), Capacitor: Object.getOwnPropertyDescriptor(globalThis, "Capacitor") };
+  afterEach(() => {
+    (globalThis as { Notification?: unknown }).Notification = saved.Notification;
+    for (const key of ["document", "Capacitor"] as const) {
+      const descriptor = saved[key];
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete (globalThis as Record<string, unknown>)[key];
+    }
+  });
+
+  /** an Android web view: no Notification, the push plugin that reads the permission, and an app that shows a page's alerts */
+  function appWithNotify(permission: string): Array<{ plugin: string; method: string; options: Record<string, unknown> | undefined }> {
+    const calls: Array<{ plugin: string; method: string; options: Record<string, unknown> | undefined }> = [];
+    delete (globalThis as { Notification?: unknown }).Notification;
+    Object.defineProperty(globalThis, "document", { configurable: true, value: { hidden: true } });
+    Object.defineProperty(globalThis, "Capacitor", {
+      configurable: true,
+      value: {
+        isNativePlatform: () => true,
+        getPlatform: () => "android",
+        PluginHeaders: [{ name: "PastirPush", methods: [{ name: "checkPermissions" }] }, { name: "HerdrShell", methods: [{ name: "open" }, { name: "notify" }] }],
+        nativePromise: async (plugin: string, method: string, options?: Record<string, unknown>) => {
+          calls.push({ plugin, method, options });
+          return plugin === "PastirPush" && method === "checkPermissions" ? { notifications: permission } : {};
+        },
+      },
+    });
+    return calls;
+  }
+
+  it("hands a hidden page's alert to the app with the pane it names, once the app's permission is granted", async () => {
+    const calls = appWithNotify("granted");
+    expect(await refreshNotificationState()).toBe("granted");
+    await showPaneStatusNotification("w2:p1", "Mac · codex", "blocked", undefined, "pc-2", "w2");
+    await showPaneEndedNotification("w1:p9", "Mac · claude", undefined, "local");
+    expect(calls.filter((call) => call.method === "notify").map((call) => call.options)).toEqual([
+      { title: "Mac · codex", body: "waiting for your input", tag: "herdr-remote-pc-2-w2%3Ap1", pane_id: "w2:p1", machine_id: "pc-2", workspace_id: "w2" },
+      { title: "Mac · claude", body: "terminal ended", tag: "herdr-pane-w1:p9", pane_id: "w1:p9", machine_id: "local" },
+    ]);
+    expect(pageNotifications()).toBe(true);
+    expect(await showTestNotification("Pastir", "A test")).toBe(true);
+  });
+
+  it("shows nothing through an app whose notifications are off, and nothing while the page is in view", async () => {
+    const calls = appWithNotify("denied");
+    expect(await refreshNotificationState()).toBe("denied");
+    await showPaneStatusNotification("w2:p1", "Mac · codex", "blocked");
+    expect(calls.some((call) => call.method === "notify")).toBe(false);
+    expect(await showTestNotification("Pastir", "A test")).toBe(false);
+    const shown = appWithNotify("granted");
+    await refreshNotificationState();
+    Object.defineProperty(globalThis, "document", { configurable: true, value: { hidden: false } });
+    await showPaneStatusNotification("w2:p1", "Mac · codex", "blocked");
+    expect(shown.some((call) => call.method === "notify")).toBe(false);
   });
 });

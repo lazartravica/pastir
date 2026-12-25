@@ -4,4 +4,11 @@
     <string name="title_activity_main">Pastir</string>
     <string name="package_name">sh.pastir.app</string>
     <string name="custom_url_scheme">sh.pastir.app</string>
+    <!-- the shed build's hold (HoldService) and page alerts (PageAlerts) -->
+    <string name="hold_channel">Kept connected</string>
+    <string name="hold_channel_description">The quiet line that holds the PC\'s page up while the app is in the background</string>
+    <string name="hold_text">Kept connected in the background</string>
+    <string name="hold_disconnect">Disconnect</string>
+    <string name="hold_allow_background">Allow in battery settings</string>
+    <string name="page_alerts_channel">Alerts</string>
 </resources>

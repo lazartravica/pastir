@@ -82,6 +82,21 @@ if (nightlyVersionCode == null && System.getenv("GITHUB_ACTIONS") == "true") {
     }
 }
 
+// The shed build (assembleShed; docs/native-app.md, "A PC behind a sign-in"): the app for one Pastir behind a sign-in
+// proxy at one host, the Toolshed's gatekeeper by default. An app of its own beside the store one (PASTIR_SHED_APPLICATION_ID,
+// so a store install and a shed install sit side by side), numbered by PASTIR_SHED_VERSION_CODE (the pastir repository's
+// commit count in app/android/shed.sh), signed with PASTIR_UPLOAD_PROPERTIES' key when given, else the debug key. It
+// holds a PC's page alive off screen (HoldService) and shows the page's alerts (PageAlerts), tags its user agent so
+// the proxy can serve it bare, and opens every https link into the PC's path on PASTIR_SHED_HOST (src/shed/AndroidManifest.xml).
+def shedHost = System.getenv("PASTIR_SHED_HOST") ?: "zdzb.xyz"
+def shedPath = System.getenv("PASTIR_SHED_PATH") ?: "/pastir"
+def shedApplicationId = System.getenv("PASTIR_SHED_APPLICATION_ID") ?: "xyz.zdzb.pastir"
+def shedVersionCodeText = System.getenv("PASTIR_SHED_VERSION_CODE") ?: ""
+def shedVersionCode = shedVersionCodeText ? shedVersionCodeText.toInteger() : null
+if (!(shedHost ==~ /[a-z0-9.-]+/) || !(shedPath ==~ /\/[A-Za-z0-9._~-]+/)) {
+    throw new GradleException("PASTIR_SHED_HOST must be a DNS name and PASTIR_SHED_PATH one path segment: ${shedHost} ${shedPath}")
+}
+
 android {
     namespace = "sh.pastir.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -95,6 +110,9 @@ android {
         versionCode 20
         versionName "1.0.12"
         buildConfigField "String", "PREVIEW_FEED", '""'
+        // the shed build's two switches (MainActivity): a PC's page held alive off screen, and a tag on the user agent
+        buildConfigField "boolean", "HOLD_IN_BACKGROUND", "false"
+        buildConfigField "String", "USER_AGENT_TAG", '""'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "APP_ORIGIN", "\"${appOrigin}\""
         buildConfigField "boolean", "HOME_HOSTED", "${homeHosted}"
@@ -136,7 +154,7 @@ android {
     }
     if (uploadProblem) {
         gradle.taskGraph.whenReady { graph ->
-            if (graph.allTasks.any { it.project == project && it.name.toLowerCase().contains("release") }) {
+            if (graph.allTasks.any { it.project == project && (it.name.toLowerCase().contains("release") || it.name.toLowerCase().contains("shed")) }) {
                 throw new GradleException("PASTIR_UPLOAD_PROPERTIES: ${uploadProblem}")
             }
         }
@@ -163,6 +181,20 @@ android {
         // The nightly APK of main (beta.yml's android job), for anyone to try: an app of its own beside the store one,
         // CI builds it unsigned for the Nightly signing job; local builds keep their debug key. Its version name carries
         // its version code, so About tells the running Nightly from the one it offers.
+        // The shed build (above): the store app's code with the hold, the page alerts and the user agent tag on, as an
+        // app of its own. Signed with the upload key when PASTIR_UPLOAD_PROPERTIES names one (the shed's own keystore,
+        // app/android/shed.sh), else with the debug key, so a check build installs on an emulator.
+        shed {
+            initWith release
+            signingConfig = uploadProperties && !uploadProblem ? signingConfigs.release : signingConfigs.debug
+            versionNameSuffix shedVersionCode == null ? "-shed" : "-shed.${shedVersionCode}"
+            matchingFallbacks = ['release']
+            buildConfigField "boolean", "HOLD_IN_BACKGROUND", "true"
+            buildConfigField "String", "USER_AGENT_TAG", '"PastirAndroid"'
+            manifestPlaceholders = [shedHost: shedHost, shedPath: shedPath]
+            // a check build on an emulator (PASTIR_SHED_DEBUGGABLE=1): chrome://inspect reaches the WebView; never a release
+            debuggable System.getenv("PASTIR_SHED_DEBUGGABLE") == "1"
+        }
         nightly {
             initWith release
             signingConfig = nightlyVersionCode == null ? signingConfigs.debug : null
@@ -180,6 +212,10 @@ androidComponents {
     }
     onVariants(selector().withBuildType("nightly")) { variant ->
         if (nightlyVersionCode != null) variant.outputs.each { it.versionCode.set(nightlyVersionCode) }
+    }
+    onVariants(selector().withBuildType("shed")) { variant ->
+        variant.applicationId.set(shedApplicationId)
+        if (shedVersionCode != null) variant.outputs.each { it.versionCode.set(shedVersionCode) }
     }
     // The store app never updates itself: a release build whose merged manifest may install packages, or that names a
     // feed, fails before it is packaged

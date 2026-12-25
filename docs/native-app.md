@@ -36,6 +36,46 @@ Native push notifications route through `push-relay/` and `server/push.ts`, deli
 
 The native wrappers lack Web Push service workers, so `src/lib/push.ts` and `src/lib/notifications.ts` ask the Capacitor `PastirPush` plugin for a `PushSubscription.toJSON()`-shaped registration and hand it to `server/push.ts` unchanged.
 
+## A PC behind a sign-in (the shed build, Android)
+
+A Pastir served under a path of a host that signs its visitors in first — the Toolshed's gatekeeper at
+`https://zdzb.xyz/pastir/`, a reverse proxy that routes by path and holds the session — is a PC like any other to the
+app, with three things added for it (2026-12-25):
+
+- **A PC under a path is saved under that path.** The connect screen scopes an address with a directory in its path
+  (`scopeOf` in `app/web/shell.js`: `https://shed.example/pastir/`) and the app saves the PC under that scope, as a
+  relay PC is saved under `/s/<id>/`, so its next start lands on the PC and not on whatever the origin's root is
+  (the sign-in's own pages, a library of other tools). `PCStore.check` asks the health under the scope
+  (`<scope>api/health`), where the proxy routes to Pastir. A sign-in page the proxy answers with instead stays in the
+  WebView, as any sign-in in front of a PC does, and its cookie lands in the WebView's store.
+- **A pairing link hands the app the sign-in's cookie.** `pastir://pair?url=<the PC's https address>&cookie=<name=value>[&name=<label>]`
+  (`PCStore.pairLink`, `pairLink` in `shell.js`) is what a page the person is already signed in to offers (the
+  Toolshed's `/pastir-android`): a session minted for this phone, as the cookie the proxy reads. The app hands it to
+  the connect screen like an app link, which opens the address with it; `HerdrShell.open` sets the cookie for the
+  address's origin (https only, `Path=/`, `HttpOnly`) before the check — and only from the app's own page, with the
+  address the link came with, since a PC's page has the bridge too. No password is typed on the phone; when the
+  session dies the proxy's sign-in page shows in the WebView, and a sign-in there works as well as a new pairing.
+- **The shed build type** (`assembleShed`, `app/android/shed.sh`) is that PC's app: the store app's code as an app of
+  its own (`PASTIR_SHED_APPLICATION_ID`, `xyz.zdzb.pastir`), with `BuildConfig.HOLD_IN_BACKGROUND` on — `HoldService`,
+  a foreground service with a partial wake lock, holds a PC's page alive from `onPause` to the next `onResume`, with
+  *Disconnect* and the battery exemption on its notice — and a user agent tagged `PastirAndroid/<version>`, so the
+  proxy can serve the app bare. `src/shed/AndroidManifest.xml` adds the permissions, the service and an https intent
+  filter for the PC's path on `PASTIR_SHED_HOST`, so a link to a pane from the proxy's own pages lands in the app
+  (`PCStore.savedKeyOf`: a view of a PC saved under a path). Only the shed build declares any of this; the store app
+  and the Nightly are unchanged.
+- **The page's alerts are the phone's notifications there.** A PC with no push to carry its alerts (no relay, no FCM in
+  the build) would go silent exactly where the app exists to listen. The Android app offers `HerdrShell.notify`, and
+  `src/lib/notifications.ts` hands a hidden page's alert to it (`appNotifies`) instead of a Web Notification, which a
+  WebView has not: the permission is the app's (the push plugin's `checkPermissions`, `POST_NOTIFICATIONS`), one
+  notification per pane by its tag, and a tap selects the pane on the page that is up or opens the PC at it
+  (`PageAlerts`, `MainActivity.openPageAlert`), with the same proof a push's alert carries. The alerts switch in the
+  page turns them on as it does in a browser; the push subscription it also tries fails as `unavailable` and the
+  page's own alerts stand.
+
+The version code of a shed release is this repository's commit count (`pastir-v<code>` on GitHub, never marked
+latest), so the proxy's download picks the newest. The keystore and its properties are `app/android/local/`, outside
+the repository: back them up, since an APK signed otherwise does not install over the one on the phone.
+
 ## Nightly Android APK (GitHub)
 
 Daily signed Android APKs of `main` (`sh.pastir.app.nightly`, **Pastir Nightly**) are built and signed by `.github/workflows/beta.yml` (using the `nightly-signing` environment, separate from Google Play's upload key) and published on the `android-nightly` GitHub prerelease. Direct download and Obtainium tracking instructions live in [guide.md](guide.md#android-apk-without-google-play).

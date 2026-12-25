@@ -120,6 +120,83 @@ public class PCStoreTest {
         return PCStore.check(url, request -> null, PCStore.ANSWER_SECONDS * 1000L);
     }
 
+    @Test
+    public void aPcUnderAPathIsScopedToItAndCheckedThere() throws IOException {
+        // the sign-in proxy's root answers nothing of Pastir's; the PC's health is under its path
+        String origin = listen((line, out) -> {
+            boolean pastir = line.startsWith("GET /pastir/api/health");
+            byte[] bytes = (pastir ? PASTIR : "<html>sign in</html>").getBytes(StandardCharsets.UTF_8);
+            out.write(("HTTP/1.1 " + (pastir ? "200" : line.startsWith("GET /api/") ? "404" : "200") + " Test\r\nContent-Length: " + bytes.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            out.write(bytes);
+        });
+        String scope = origin + "/pastir/";
+        assertEquals(scope, PCStore.scopeOf(scope));
+        assertEquals(scope, PCStore.scopeOf(scope + "?machine=local&pane=w1%3Ap1"));
+        assertEquals(scope, PCStore.scopeOf(scope + "index.html"));
+        assertNull(PCStore.scopeOf(origin));
+        assertNull(PCStore.scopeOf(origin + "/"));
+        assertNull(PCStore.scopeOf(origin + "/index.html"));
+        assertNull(PCStore.scopeOf(origin + "/pastir/../other/"));
+        assertEquals("pastir", PCStore.check(scope, scope, request -> null, PCStore.ANSWER_SECONDS * 1000L).kind);
+        assertEquals("not-pastir", PCStore.check(scope, null, request -> null, PCStore.ANSWER_SECONDS * 1000L).kind);
+        assertTrue(PCStore.scoped(scope));
+        assertTrue(PCStore.belongs(scope + "?pane=w1", scope));
+        assertFalse(PCStore.belongs(origin + "/login?next=%2Fpastir%2F", scope));
+    }
+
+    @Test
+    public void aPairingLinkNamesAnHttpsPcAndOneCookie() {
+        PCStore.Pair pair = PCStore.pairLink("pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=gatekeeper_session%3Dabc.def.ghi&name=Shed");
+        assertNotNull(pair);
+        assertEquals("https://shed.example/pastir/", pair.url);
+        assertEquals("gatekeeper_session=abc.def.ghi", pair.cookie);
+        assertEquals("Shed", pair.name);
+        assertNull(PCStore.pairLink("pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt").name);
+        for (String bad : new String[] {
+            null,
+            "https://shed.example/pastir/",
+            "pastir://account/callback?code=1",
+            "pastir://pair",
+            "pastir://pair?url=http%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt",
+            "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F",
+            "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=nopair",
+            "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt%3B%20Path%3D%2F",
+            "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Da%20b",
+            "pastir://pair?url=ftp%3A%2F%2Fshed.example%2F&cookie=s%3Dt",
+            "pastir://pair?url=&cookie=s%3Dt",
+        }) assertNull(bad, PCStore.pairLink(bad));
+        assertEquals("s=t; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax", PCStore.cookieHeader("s=t", "https://shed.example/pastir/"));
+        assertNull(PCStore.cookieHeader("s=t", "http://shed.example/pastir/"));
+        assertNull(PCStore.cookieHeader("s=t; HttpOnly", "https://shed.example/pastir/"));
+    }
+
+    @Test
+    public void anAppLinkOpensAPairingLinkAndAViewOfAPcSavedUnderAPath() {
+        List<String> saved = java.util.Arrays.asList("https://shed.example/pastir/", "https://nas.ts.net", STORE + "/s/0123456789abcdef0123456789abcdef/");
+        String pair = "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt";
+        assertEquals(pair, PCStore.appLink("android.intent.action.VIEW", pair, STORE, saved));
+        String view = "https://shed.example/pastir/?machine=local&pane=w1%3Ap1&view=chat";
+        assertEquals(view, PCStore.appLink("android.intent.action.VIEW", view, STORE, saved));
+        assertEquals("https://shed.example/pastir/", PCStore.savedKeyOf(view, saved));
+        // the scope without its slash is the scope, as a relay PC's is (belongs): the proxy sends it on to the slash
+        assertEquals("https://shed.example/pastir/", PCStore.savedKeyOf("https://shed.example/pastir", saved));
+        // the proxy's own pages are nobody's, and a PC saved by its origin alone is never found by a link to its host
+        for (String other : new String[] {
+            "https://shed.example/login?next=%2Fpastir%2F",
+            "https://shed.example/",
+            "https://shed.example/pastirx/",
+            "https://nas.ts.net/?pane=w1",
+            "https://shed.example/pastir/../login",
+        }) {
+            assertNull(other, PCStore.savedKeyOf(other, saved));
+            assertNull(other, PCStore.appLink("android.intent.action.VIEW", other, STORE, saved));
+        }
+        assertNull(PCStore.appLink("android.intent.action.MAIN", pair, STORE, saved));
+        // the hosted shell's PCs are found as before, not through the saved list
+        assertEquals(STORE + "/s/0123456789abcdef0123456789abcdef/?pane=w1", PCStore.appLink("android.intent.action.VIEW", STORE + "/s/0123456789abcdef0123456789abcdef/?pane=w1", STORE, saved));
+        assertNull(PCStore.savedKeyOf(STORE + "/s/0123456789abcdef0123456789abcdef/?pane=w1", saved));
+    }
+
     @After
     public void stop() throws IOException {
         for (ServerSocket server : servers) server.close();

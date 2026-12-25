@@ -32,6 +32,16 @@
                 <data android:scheme="pastir" android:host="account" android:path="/callback" />
             </intent-filter>
 
+            <!-- a pairing link for a PC behind a sign-in, pastir://pair?url=…&cookie=… (PCStore.pairLink): the page
+                 the person is signed in to hands the app a session for the PC's address, and the connect screen opens
+                 it with that cookie set (MainActivity.takeAppLink, connect.js openAppLink) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pastir" android:host="pair" />
+            </intent-filter>
+
             <!-- a PC's page on the hosted shell (a relay pairing link, or its QR code read by the
                  camera) opens in the app: verified against app.pastir.invalid/.well-known/assetlinks.json
                  (scripts/shell-build.ts), and handed to the connect screen (MainActivity.takeAppLink).

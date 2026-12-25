@@ -2,7 +2,7 @@ import { withBase } from "./basePath.ts";
 import type { AgentStatus } from "../../shared/protocol.ts";
 import { alertBodyIn, ENDED_NOTIFICATION_BODY, paneNotificationTag, pcNotificationTag, statusNotificationBody, TERMINALS_LOST_NOTIFICATION_BODY, type AlertKind } from "../../shared/notify-policy.ts";
 import { currentLanguage } from "./i18n.ts";
-import { callNative, hasNativePlugin, PUSH_PLUGIN } from "./nativeApp.ts";
+import { callNative, hasNativeMethod, hasNativePlugin, PUSH_PLUGIN } from "./nativeApp.ts";
 
 /**
  * Tab alerts: Web Notifications for pane status transitions while this page is open
@@ -12,8 +12,19 @@ import { callNative, hasNativePlugin, PUSH_PLUGIN } from "./nativeApp.ts";
  * there switches only the in-app alerts.
  *
  * The phone app's web view has no Notification either: there the permission is the app's, asked
- * through its push plugin (lib/nativeApp.ts), and the app shows the server's pushes itself.
+ * through its push plugin (lib/nativeApp.ts), and the app shows the server's pushes itself. An Android
+ * app that offers `HerdrShell.notify` (the shed build: a PC whose alerts no push carries, its page kept
+ * alive off screen) shows the page's own alerts as the phone's notifications through that call instead.
  */
+
+/** The app's plugin method that shows a page's alert as the phone's notification (HerdrShellPlugin.notify on Android). */
+export const APP_NOTIFY_PLUGIN = "HerdrShell";
+export const APP_NOTIFY_METHOD = "notify";
+
+/** Whether the app around this page shows its alerts itself: the page's Web Notification, which a web view has not. */
+export function appNotifies(): boolean {
+  return hasNativeMethod(APP_NOTIFY_PLUGIN, APP_NOTIFY_METHOD);
+}
 
 export { alertPcAllowed, alertStatus, alertsAllow, paneAlertsMuted, shouldNotifyStatus } from "../../shared/notify-policy.ts";
 
@@ -129,10 +140,20 @@ export async function dismissPaneNotifications(paneId: string, machineId: string
  * pane. The constructor is the fallback for a page without a worker.
  */
 async function show(paneId: string | null, title: string, notice: { body: string; kind?: AlertKind }, onClick?: () => void, machineId = "local", workspaceId?: string): Promise<void> {
-  if (typeof globalThis.Notification === "undefined") return;
-  if (globalThis.Notification.permission !== "granted") return;
   if (typeof document !== "undefined" && !document.hidden) return;
   const tag = paneId === null ? pcNotificationTag(machineId) : paneNotificationTag(paneId, machineId);
+  // the phone app shows it (appNotifies): the permission is the app's (notificationState), and the tap lands on the
+  // pane through the app (MainActivity.openPageAlert), never through onClick, which belongs to a page's Notification
+  if (appNotifies()) {
+    if (notificationState() !== "granted") return;
+    try {
+      await callNative(APP_NOTIFY_PLUGIN, APP_NOTIFY_METHOD, { title, body: notice.body, tag, ...(paneId === null ? {} : { pane_id: paneId }), machine_id: machineId, ...(workspaceId ? { workspace_id: workspaceId } : {}) });
+    } catch {
+    }
+    return;
+  }
+  if (typeof globalThis.Notification === "undefined") return;
+  if (globalThis.Notification.permission !== "granted") return;
   const alertId = crypto.randomUUID();
   const options: NotificationOptions = { body: notice.body, tag, data: { pane_id: paneId, machine_id: machineId, ...(workspaceId ? { workspace_id: workspaceId } : {}), alert_id: alertId, ...(notice.kind ? { kind: notice.kind } : {}) }, icon: withBase("/icons/icon-192.png?v=mono1") };
   try {
@@ -167,12 +188,24 @@ async function show(paneId: string | null, title: string, notice: { body: string
   }
 }
 
-/** The page can show its own notifications here: a browser's, not the phone app's web view (the app shows only the server's pushes). */
+/**
+ * The page can show its own notifications here: a browser's, or an app that shows the page's alerts itself
+ * (appNotifies), not the phone app's web view otherwise (that app shows only the server's pushes).
+ */
 export function pageNotifications(): boolean {
-  return !hasNativePlugin(PUSH_PLUGIN) && typeof globalThis.Notification !== "undefined";
+  return appNotifies() || (!hasNativePlugin(PUSH_PLUGIN) && typeof globalThis.Notification !== "undefined");
 }
 
 export async function showTestNotification(title: string, body: string): Promise<boolean> {
+  if (appNotifies()) {
+    if (notificationState() !== "granted") return false;
+    try {
+      await callNative(APP_NOTIFY_PLUGIN, APP_NOTIFY_METHOD, { title, body, tag: "pastir-test" });
+      return true;
+    } catch {
+      return false;
+    }
+  }
   if (typeof globalThis.Notification === "undefined" || globalThis.Notification.permission !== "granted") return false;
   const options: NotificationOptions = { body, tag: "pastir-test", icon: withBase("/icons/icon-192.png?v=mono1") };
   try {

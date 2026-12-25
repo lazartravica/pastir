@@ -141,6 +141,102 @@ final class PCStore {
         return appScope(data, appOrigin) == null ? null : data;
     }
 
+    /**
+     * `data` when an intent of `action` is a link this app opens, else null: a view of a PC on the hosted shell
+     * (above), a pairing link for a PC behind a sign-in (pairLink), or a view of a PC saved under a path of its origin
+     * (`saved`, savedKeyOf: the shed build's https links). A link to a page of none of them is not taken, so it does
+     * not close the page that is open.
+     */
+    static String appLink(String action, String data, String appOrigin, List<String> saved) {
+        if (appLink(action, data, appOrigin) != null) return data;
+        if (!"android.intent.action.VIEW".equals(action) || data == null) return null;
+        return pairLink(data) != null || savedKeyOf(data, saved) != null ? data : null;
+    }
+
+    /**
+     * The saved PC `link` is a page of, when that PC is saved under a path of its origin (scopeOf: a PC behind a
+     * reverse proxy, `https://shed.example/pastir/`), else null. A PC saved by its origin alone is never found here:
+     * every page of that origin would be its, the sign-in's own pages included, and the hosted shell's PCs have
+     * appScope.
+     */
+    static String savedKeyOf(String link, List<String> saved) {
+        if (link == null || origin(link) == null || saved == null) return null;
+        for (String key : saved) {
+            if (scoped(key) && !PC_SCOPE.matcher(rawPath(key)).matches() && belongs(link, key)) return key;
+        }
+        return null;
+    }
+
+    /**
+     * A PC served under a path of its origin: the scope it is saved under, its origin plus the directory of its path
+     * (`https://shed.example/pastir/`), as app/web/shell.js scopeOf gives it. Null for a PC at its origin's root, which
+     * is saved by its origin alone, and for a path a browser would not load as written (cleanPath).
+     */
+    static String scopeOf(String url) {
+        String origin = origin(url);
+        if (origin == null) return null;
+        String path = rawPath(url);
+        String dir = path.substring(0, path.lastIndexOf('/') + 1);
+        if (dir.isEmpty() || dir.equals("/") || cleanPath(dir) == null) return null;
+        return origin + dir;
+    }
+
+    /** A pairing link for a PC behind a sign-in (pairLink): the PC's https address, the sign-in's cookie, a name or null. */
+    static final class Pair {
+        final String url;
+        final String cookie;
+        final String name;
+
+        Pair(String url, String cookie, String name) {
+            this.url = url;
+            this.cookie = cookie;
+            this.name = name;
+        }
+    }
+
+    /** one cookie, `name=value`, as a Set-Cookie starts: no `;`, `,` or whitespace (app/web/shell.js COOKIE_PAIR) */
+    private static final Pattern COOKIE_PAIR = Pattern.compile("[!#$%&'*+\\-.0-9A-Z^_`a-z|~]+=[^\\s;,]*");
+
+    /**
+     * `pastir://pair?url=<the PC's https address>&cookie=<name=value>[&name=<label>]`, the link a page the person is
+     * signed in to offers for a PC behind that sign-in (the Toolshed's /pastir-android): the cookie is a session minted
+     * for this phone, set for the address before the PC opens (HerdrShellPlugin.open), so the PC opens as the browser
+     * reaches it. Null for any other link, an http address or a cookie that is not one name=value pair, as
+     * app/web/shell.js pairLink reads it.
+     */
+    static Pair pairLink(String data) {
+        if (data == null) return null;
+        URI uri;
+        try {
+            uri = new URI(data);
+        } catch (URISyntaxException notAnAddress) {
+            return null;
+        }
+        if (!"pastir".equalsIgnoreCase(uri.getScheme()) || !"pair".equalsIgnoreCase(String.valueOf(uri.getHost()))) return null;
+        String url = queryValue(uri.getRawQuery(), "url");
+        String cookie = queryValue(uri.getRawQuery(), "cookie");
+        String name = queryValue(uri.getRawQuery(), "name");
+        String origin = origin(url);
+        if (origin == null || !origin.startsWith("https://") || cookie == null || !COOKIE_PAIR.matcher(cookie).matches()) return null;
+        String label = name == null ? "" : Home.capped(name.trim(), 64);
+        return new Pair(url, cookie, label.isEmpty() ? null : label);
+    }
+
+    /** How long the pairing cookie is kept before the sign-in says otherwise: a sign-in that slides its session replaces it on the first page. */
+    static final long COOKIE_DAYS = 30;
+
+    /**
+     * The cookie of a pairing link as the WebView's store takes it for `url`'s origin: for every path of the origin
+     * (the sign-in reads it on its own pages too), over https only, out of the page's reach, sent on the navigations
+     * a browser would send it on, and kept across the app's restarts (a cookie with no age is a session's, which a
+     * killed process loses before the sign-in had a page to slide it on). Null when `url` is not https.
+     */
+    static String cookieHeader(String cookie, String url) {
+        String origin = origin(url);
+        if (origin == null || !origin.startsWith("https://") || cookie == null || !COOKIE_PAIR.matcher(cookie).matches()) return null;
+        return cookie + "; Path=/; Max-Age=" + (COOKIE_DAYS * 24 * 60 * 60) + "; Secure; HttpOnly; SameSite=Lax";
+    }
+
     /** Whether the page the app shows (`current`, a saved key) is the hosted shell's at `appOrigin`: its own list, or one of its PCs. */
     static boolean showsHostedShell(String current, String appOrigin) {
         return sameOrigin(current, appOrigin);
@@ -694,12 +790,21 @@ final class PCStore {
      * pairing link's code). `cookiesFor` looks up the WebView's cookies for each request's URL.
      */
     static Check check(String url, Function<String, String> cookiesFor, long budgetMs) {
+        return check(url, null, cookiesFor, budgetMs);
+    }
+
+    /**
+     * As above, for a PC saved under `scope`, a path of its origin (scopeOf): its health is at the scope
+     * (`<scope>api/health`), where a reverse proxy routes to it, not at its origin's root, which is the proxy's own.
+     */
+    static Check check(String url, String scope, Function<String, String> cookiesFor, long budgetMs) {
         String origin = origin(url);
         if (origin == null) return new Check("no-answer", "not an http or https address");
+        String base = scope != null && scoped(scope) && belongs(url, scope) ? scope.substring(0, scope.length() - 1) : origin;
         long deadline = System.nanoTime() + budgetMs * 1_000_000L;
         Answer health;
         try {
-            health = fetch(origin + "/api/health?scope=bridge", cookiesFor, deadline);
+            health = fetch(base + "/api/health?scope=bridge", cookiesFor, deadline);
         } catch (IOException failed) {
             return new Check(failureKind(failed, deadline), String.valueOf(failed.getMessage()));
         }

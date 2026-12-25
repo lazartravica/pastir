@@ -16,4 +16,9 @@ public final class AlertProof {
     public static boolean own(Context context, Intent intent) {
         return PushStore.provesAlert(context, intent.getStringExtra(EXTRA));
     }
+
+    /** The proof for a PendingIntent this app makes (a push's alert here, a page's alert in the app: PageAlerts). */
+    public static String mint(Context context) {
+        return PushStore.alertProof(context);
+    }
 }

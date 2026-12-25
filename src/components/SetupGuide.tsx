@@ -16,7 +16,7 @@ import { recentDirectories } from "../lib/recent-directories.ts";
 import { useSettings, type Settings } from "../lib/settings.ts";
 import { useAlertFilters } from "../lib/alertFilters.ts";
 import { alertMeWhenChips } from "./AlertChips.tsx";
-import { pageNotifications, showTestNotification, type NotificationState } from "../lib/notifications.ts";
+import { pageAlertsOnly, pageNotifications, showTestNotification, type NotificationState } from "../lib/notifications.ts";
 import { refreshPushHealth, usePushHealth, type PushActionResult } from "../lib/pushHealth.ts";
 import { pickTheme, rowFor, THEME_IDS, type Mode, type ThemeId } from "../lib/themes.ts";
 import { useMediaQuery } from "../lib/useMediaQuery.ts";
@@ -379,7 +379,7 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
   const alertFilters = useAlertFilters();
   const alertKinds = alertMeWhenChips(t, settings, alertFilters, update, true).filter((chip) => chip.on && !(settings.alertDone === "always" && chip.label === t("Long turn finished"))).map((chip) => chip.label);
   const { health, checked, delivered } = usePushHealth();
-  const alerts = alertsHere({ alertsOn: settings.alertsOn, notifications, desktop: desktopUpdateBridge() !== null, pushSupported: pushSupported(), pushOn, push: { checked, problem: health.problem, delivered }, confirmed: confirmation(registeredPushEndpoint()) });
+  const alerts = alertsHere({ alertsOn: settings.alertsOn, notifications, desktop: desktopUpdateBridge() !== null || pageAlertsOnly(), pushSupported: pushSupported(), pushOn, push: { checked, problem: health.problem, delivered }, confirmed: confirmation(registeredPushEndpoint()) });
   const uncheckable = useLongerThan(alerts === "checking", ALERTS_CHECK_GIVE_UP_MS);
   const alertsDone = alertsSurfaces(alerts).done;
   const alertsSummary = alertsDone === "done" && alertKinds.length > 0 ? alertKinds.join(", ") : null;

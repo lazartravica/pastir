@@ -389,7 +389,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(HerdrShellPlugin.class);
+        // the shed build's HerdrShell has one more method, pageAlertsOnly, which the page reads as "this app shows my
+        // alerts itself and has no push" (ShedShellPlugin)
+        registerPlugin(BuildConfig.HOLD_IN_BACKGROUND ? ShedShellPlugin.class : HerdrShellPlugin.class);
         registerPlugin(PastirAuthPlugin.class);
         registerPlugin(PastirClipboardPlugin.class);
         registerPlugin(SaveImagePlugin.class);

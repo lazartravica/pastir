@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import type { AgentStatus } from "../../shared/protocol.ts";
 import { paneStorageId } from "../../shared/machines.ts";
 import { alertKindAllowed, parseAlerts } from "../../shared/notify-policy.ts";
-import { alertPcAllowed, alertStatus, alertsAllow, dismissedAlertStatus, dismissPaneNotifications, pageNotifications, paneAlertsMuted, refreshNotificationState, shouldNotifyStatus, showPaneEndedNotification, showPaneStatusNotification, showTestNotification } from "./notifications.ts";
+import { alertPcAllowed, alertStatus, alertsAllow, dismissedAlertStatus, dismissPaneNotifications, pageAlertsOnly, pageNotifications, paneAlertsMuted, refreshNotificationState, shouldNotifyStatus, showPaneEndedNotification, showPaneStatusNotification, showTestNotification } from "./notifications.ts";
 
 describe("alertStatus", () => {
   it("takes a pane at rest that waits on its turn's background work for working, and leaves the rest as they are", () => {
@@ -259,6 +259,10 @@ describe("the phone app's own alerts (HerdrShell.notify)", () => {
     ]);
     expect(pageNotifications()).toBe(true);
     expect(await showTestNotification("Pastir", "A test")).toBe(true);
+    // the store app's HerdrShell has notify alone; the shed build's also says it has no push (ShedShellPlugin)
+    expect(pageAlertsOnly()).toBe(false);
+    (globalThis as unknown as { Capacitor: { PluginHeaders: Array<{ name: string; methods: Array<{ name: string }> }> } }).Capacitor.PluginHeaders[1]!.methods.push({ name: "pageAlertsOnly" });
+    expect(pageAlertsOnly()).toBe(true);
   });
 
   it("shows nothing through an app whose notifications are off, and nothing while the page is in view", async () => {

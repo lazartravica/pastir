@@ -26,6 +26,15 @@ export function appNotifies(): boolean {
   return hasNativeMethod(APP_NOTIFY_PLUGIN, APP_NOTIFY_METHOD);
 }
 
+/**
+ * Whether the app around this page shows the page's alerts and has no push of its own to carry them (the shed build,
+ * ShedShellPlugin on Android: no relay, no FCM). Its alerts are then on once the app may notify, as the desktop app's
+ * are, and no push subscription is asked for (lib/push.ts): the page is kept alive off screen by that app instead.
+ */
+export function pageAlertsOnly(): boolean {
+  return appNotifies() && hasNativeMethod(APP_NOTIFY_PLUGIN, "pageAlertsOnly");
+}
+
 export { alertPcAllowed, alertStatus, alertsAllow, paneAlertsMuted, shouldNotifyStatus } from "../../shared/notify-policy.ts";
 
 export type NotificationState = "unsupported" | "default" | "granted" | "denied";

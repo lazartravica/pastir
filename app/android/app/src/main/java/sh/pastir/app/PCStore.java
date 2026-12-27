@@ -143,14 +143,14 @@ final class PCStore {
 
     /**
      * `data` when an intent of `action` is a link this app opens, else null: a view of a PC on the hosted shell
-     * (above), a pairing link for a PC behind a sign-in (pairLink), or a view of a PC saved under a path of its origin
+     * (above), a pairing link for a PC behind a sign-in on `pairOrigin` (pairLink), or a view of a PC saved under a path of its origin
      * (`saved`, savedKeyOf: the shed build's https links). A link to a page of none of them is not taken, so it does
      * not close the page that is open.
      */
-    static String appLink(String action, String data, String appOrigin, List<String> saved) {
+    static String appLink(String action, String data, String appOrigin, List<String> saved, String pairOrigin) {
         if (appLink(action, data, appOrigin) != null) return data;
         if (!"android.intent.action.VIEW".equals(action) || data == null) return null;
-        return pairLink(data) != null || savedKeyOf(data, saved) != null ? data : null;
+        return pairLink(data, pairOrigin) != null || savedKeyOf(data, saved) != null ? data : null;
     }
 
     /**
@@ -220,6 +220,32 @@ final class PCStore {
         if (origin == null || !origin.startsWith("https://") || cookie == null || !COOKIE_PAIR.matcher(cookie).matches()) return null;
         String label = name == null ? "" : Home.capped(name.trim(), 64);
         return new Pair(url, cookie, label.isEmpty() ? null : label);
+    }
+
+    /**
+     * `pairLink(data)` when its address is on `only`, the one origin this build pairs with (BuildConfig.PAIR_ORIGIN: the
+     * shed build's PASTIR_SHED_HOST), else null; every link is refused where `only` is empty (the store builds, which
+     * have no sign-in to pair with). Without it any app on the phone, or one tap on a page, could open a stranger's
+     * server in the app with a cookie of its choosing, and a PC's page holds the app's bridge.
+     */
+    static Pair pairLink(String data, String only) {
+        Pair pair = pairLink(data);
+        return pair != null && pairAllowed(pair.url, only) ? pair : null;
+    }
+
+    /** Whether `url` is on `only`, the origin this build pairs with (pairLink above); never when `only` is empty. */
+    static boolean pairAllowed(String url, String only) {
+        String origin = origin(url);
+        return only != null && !only.isEmpty() && origin != null && origin.equalsIgnoreCase(only);
+    }
+
+    /**
+     * Whether `path` is one of Capacitor's own (`/_capacitor_file_/`, `/_capacitor_content_/`, its HTTP interceptor):
+     * its local server answers the first with any file the app may read, on whatever origin the bridge was opened at,
+     * so on a PC's origin it is refused (MainActivity) — the client asks for none of them.
+     */
+    static boolean capacitorPath(String path) {
+        return path != null && path.startsWith("/_capacitor_");
     }
 
     /** How long the pairing cookie is kept before the sign-in says otherwise: a sign-in that slides its session replaces it on the first page. */

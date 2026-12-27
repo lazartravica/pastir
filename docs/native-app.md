@@ -55,6 +55,16 @@ app, with three things added for it (2026-12-25):
   address's origin (https only, `Path=/`, `HttpOnly`) before the check — and only from the app's own page, with the
   address the link came with, since a PC's page has the bridge too. No password is typed on the phone; when the
   session dies the proxy's sign-in page shows in the WebView, and a sign-in there works as well as a new pairing.
+  **Only the shed's own origin pairs** (`BuildConfig.PAIR_ORIGIN`, `https://<PASTIR_SHED_HOST>`; empty, so no link
+  at all, in every other build): any app on the phone can send `pastir://pair` with no tap, and the page it opened
+  would hold the app's bridge, so `PCStore.pairLink(data, only)`, `appLink` and `HerdrShell.open` refuse an address on
+  any other origin.
+- **Capacitor's own paths are refused on a PC's origin.** Capacitor's local server answers
+  `/_capacitor_file_/<path>` on whatever origin `server.url` names with any file the app can read — the WebView's
+  cookie store with the sign-in among it, the SSH vault — and that is same-origin to the PC's page. `pageRequest`
+  in `MainActivity` and the app's own service-worker client (`beforeFirstPage`; Capacitor's is switched off with
+  `setResolveServiceWorkerRequests(false)`) answer any `/_capacitor_…` path (`PCStore.capacitorPath`) with a 404, as
+  `BundledShell.route` already did for the hosted origin. The client asks for none of them.
 - **The shed build type** (`assembleShed`, `app/android/shed.sh`) is that PC's app: the store app's code as an app of
   its own (`PASTIR_SHED_APPLICATION_ID`, `com.example.pastir`), with `BuildConfig.HOLD_IN_BACKGROUND` on — `HoldService`,
   a foreground service with a partial wake lock, holds a PC's page alive from `onPause` to the next `onResume`, with

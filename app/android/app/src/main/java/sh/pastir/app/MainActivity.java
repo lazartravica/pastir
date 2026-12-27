@@ -443,9 +443,9 @@ public class MainActivity extends BridgeActivity {
             config = new CapConfig.Builder(this)
                 .setServerUrl(origin)
                 .setStartPath(booting ? BundledShell.bootStart(start) : start)
-                // Capacitor's own client for a worker's fetches would take the network for the hosted origin: the
-                // bundled shell sets its own (beforeFirstPage)
-                .setResolveServiceWorkerRequests(shell == null)
+                // Capacitor's own client for a worker's fetches would take the network for the hosted origin, and would
+                // answer a PC's worker `/_capacitor_file_/` with the app's files: beforeFirstPage sets the app's own
+                .setResolveServiceWorkerRequests(false)
                 // No allowNavigation: the PC's own pages stay in the WebView already, and Capacitor
                 // turns each entry into another bridge origin rule (https://host, or a host starting
                 // with "http" as is: invalid, which again drops the bridge's origin check). Links to
@@ -627,6 +627,12 @@ public class MainActivity extends BridgeActivity {
 
                     private WebResourceResponse pageRequest(WebView view, WebResourceRequest request) {
                         Uri url = request.getUrl();
+                        // Capacitor's own paths on the PC's origin: its local server answers `/_capacitor_file_/<path>`
+                        // with any file the app may read (the WebView's cookie store, the SSH vault), same-origin to
+                        // the PC's page. The client asks for none of them (BundledShell.route refuses them as well)
+                        if (PCStore.capacitorPath(url.getPath())) {
+                            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+                        }
                         // an SSH PC's host at another port would get that PC's gate cookie (SshPcs.otherLoopbackPort)
                         if (SshPcs.otherLoopbackPort(url.toString())) {
                             return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", null, new ByteArrayInputStream(new byte[0]));
@@ -754,7 +760,21 @@ public class MainActivity extends BridgeActivity {
      */
     void beforeFirstPage(Bridge bridge) {
         BundledShell served = shell;
-        if (served == null) return;
+        if (served == null) {
+            // a PC's worker asks Capacitor's local server, as Capacitor's own client would, but never for one of its paths
+            ServiceWorkerController.getInstance().setServiceWorkerClient(
+                new ServiceWorkerClient() {
+                    @Override
+                    public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                        if (PCStore.capacitorPath(request.getUrl().getPath())) {
+                            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+                        }
+                        return bridge.getLocalServer().shouldInterceptRequest(request);
+                    }
+                }
+            );
+            return;
+        }
         // Capacitor asks for the first page as it loads it, before this activity's own client is in place (onCreate, which
         // answers the hosted origin the same way): until then this one keeps that request off the network
         bridge.setWebViewClient(
@@ -1284,7 +1304,7 @@ public class MainActivity extends BridgeActivity {
      */
     private boolean openAppLink(String link) {
         // a pairing link for a PC behind a sign-in: the connect screen opens it, with the cookie it brought
-        if (PCStore.pairLink(link) != null) {
+        if (PCStore.pairLink(link, BuildConfig.PAIR_ORIGIN) != null) {
             PCStore.link = link;
             return true;
         }
@@ -1324,7 +1344,7 @@ public class MainActivity extends BridgeActivity {
     private String takeAppLink(Intent intent, boolean fresh) {
         if (intent == null) return null;
         Uri data = intent.getData();
-        String link = PCStore.appLink(intent.getAction(), data == null ? null : data.toString(), BuildConfig.APP_ORIGIN, PCStore.saved(this));
+        String link = PCStore.appLink(intent.getAction(), data == null ? null : data.toString(), BuildConfig.APP_ORIGIN, PCStore.saved(this), BuildConfig.PAIR_ORIGIN);
         if (link == null) return null;
         intent.setData(null);
         boolean fromRecents = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;

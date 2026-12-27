@@ -704,6 +704,12 @@ async function openAppLink() {
   const { url } = await shell("takeLink");
   if (!url) return;
   const pair = pairLink(url);
+  // a pairing link opens whatever address it names, with the cookie it brought, and any app on the phone can send
+  // one with no tap: the person is shown the address and asked first — the page it opens holds the app's bridge
+  if (pair && !window.confirm(t(
+    `Pair with ${new URL(pair.url).origin}?\n\nThe page that sent this link will sign this app in there. Only continue if you asked for it.`,
+    `${new URL(pair.url).origin}에 연결할까요?\n\n이 링크를 보낸 페이지가 그곳에 이 앱을 로그인시킵니다. 직접 요청한 경우에만 계속하세요.`,
+  ))) return;
   const address = pair ? pair.url : url;
   if (COLUMN) {
     webInput.value = address;

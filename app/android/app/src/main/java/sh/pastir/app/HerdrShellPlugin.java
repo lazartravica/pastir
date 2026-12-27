@@ -140,10 +140,6 @@ public class HerdrShellPlugin extends Plugin {
                 call.reject("Only the app's own pages hand a PC a cookie.");
                 return;
             }
-            if (!PCStore.pairAllowed(text, BuildConfig.PAIR_ORIGIN)) {
-                call.reject("This app pairs with no PC at that address.");
-                return;
-            }
             String header = PCStore.cookieHeader(cookie, text);
             if (header == null) {
                 call.reject("That is not a cookie for an https address.");

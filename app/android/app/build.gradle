@@ -83,7 +83,8 @@ if (nightlyVersionCode == null && System.getenv("GITHUB_ACTIONS") == "true") {
 }
 
 // The shed build (assembleShed; docs/native-app.md, "A PC behind a sign-in"): the app for one Pastir behind a sign-in
-// proxy at one host, the Toolshed's gatekeeper by default. An app of its own beside the store one (PASTIR_SHED_APPLICATION_ID,
+// proxy at one host (PASTIR_SHED_HOST and PASTIR_SHED_PATH, from app/android/local/shed.env; the placeholders below
+// stand in for every other variant, which reads neither). An app of its own beside the store one (PASTIR_SHED_APPLICATION_ID,
 // so a store install and a shed install sit side by side), numbered by PASTIR_SHED_VERSION_CODE (the pastir repository's
 // commit count in app/android/shed.sh), signed with PASTIR_UPLOAD_PROPERTIES' key when given, else the debug key. It
 // holds a PC's page alive off screen (HoldService) and shows the page's alerts (PageAlerts), tags its user agent so
@@ -113,8 +114,6 @@ android {
         // the shed build's two switches (MainActivity): a PC's page held alive off screen, and a tag on the user agent
         buildConfigField "boolean", "HOLD_IN_BACKGROUND", "false"
         buildConfigField "String", "USER_AGENT_TAG", '""'
-        // the one origin a pastir://pair link may open (PCStore.pairLink): none outside the shed build
-        buildConfigField "String", "PAIR_ORIGIN", '""'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "APP_ORIGIN", "\"${appOrigin}\""
         buildConfigField "boolean", "HOME_HOSTED", "${homeHosted}"
@@ -193,7 +192,6 @@ android {
             matchingFallbacks = ['release']
             buildConfigField "boolean", "HOLD_IN_BACKGROUND", "true"
             buildConfigField "String", "USER_AGENT_TAG", '"PastirAndroid"'
-            buildConfigField "String", "PAIR_ORIGIN", "\"https://${shedHost}\""
             manifestPlaceholders = [shedHost: shedHost, shedPath: shedPath]
             // a check build on an emulator (PASTIR_SHED_DEBUGGABLE=1): chrome://inspect reaches the WebView; never a release
             debuggable System.getenv("PASTIR_SHED_DEBUGGABLE") == "1"

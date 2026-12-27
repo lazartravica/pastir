@@ -1304,7 +1304,7 @@ public class MainActivity extends BridgeActivity {
      */
     private boolean openAppLink(String link) {
         // a pairing link for a PC behind a sign-in: the connect screen opens it, with the cookie it brought
-        if (PCStore.pairLink(link, BuildConfig.PAIR_ORIGIN) != null) {
+        if (PCStore.pairLink(link) != null) {
             PCStore.link = link;
             return true;
         }
@@ -1344,7 +1344,7 @@ public class MainActivity extends BridgeActivity {
     private String takeAppLink(Intent intent, boolean fresh) {
         if (intent == null) return null;
         Uri data = intent.getData();
-        String link = PCStore.appLink(intent.getAction(), data == null ? null : data.toString(), BuildConfig.APP_ORIGIN, PCStore.saved(this), BuildConfig.PAIR_ORIGIN);
+        String link = PCStore.appLink(intent.getAction(), data == null ? null : data.toString(), BuildConfig.APP_ORIGIN, PCStore.saved(this));
         if (link == null) return null;
         intent.setData(null);
         boolean fromRecents = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;

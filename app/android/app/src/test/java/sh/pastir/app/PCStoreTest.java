@@ -145,24 +145,6 @@ public class PCStoreTest {
     }
 
     @Test
-    public void aPairingLinkOpensOnlyTheOriginTheBuildPairsWith() {
-        String shed = "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt";
-        assertNotNull(PCStore.pairLink(shed, "https://shed.example"));
-        assertNull(PCStore.pairLink(shed, ""));
-        assertNull(PCStore.pairLink(shed, null));
-        for (String stranger : new String[] {
-            "https%3A%2F%2Fevil.example%2Fpastir%2F",
-            "https%3A%2F%2Fshed.example.evil.example%2F",
-            "https%3A%2F%2Fshed.example%40evil.example%2F",
-            "https%3A%2F%2Fshed.example%3A8443%2F",
-            "https%3A%2F%2Fevil.example%2F%3Fshed.example",
-        }) assertNull(stranger, PCStore.pairLink("pastir://pair?url=" + stranger + "&cookie=s%3Dt", "https://shed.example"));
-        assertTrue(PCStore.pairAllowed("https://shed.example/pastir/", "https://shed.example"));
-        assertFalse(PCStore.pairAllowed("https://evil.example/", "https://shed.example"));
-        assertFalse(PCStore.pairAllowed("https://shed.example/", ""));
-    }
-
-    @Test
     public void capacitorsOwnPathsAreKnown() {
         assertTrue(PCStore.capacitorPath("/_capacitor_file_/data/user/0/com.example.pastir/app_webview/Default/Cookies"));
         assertTrue(PCStore.capacitorPath("/_capacitor_content_/x"));
@@ -202,9 +184,9 @@ public class PCStoreTest {
     public void anAppLinkOpensAPairingLinkAndAViewOfAPcSavedUnderAPath() {
         List<String> saved = java.util.Arrays.asList("https://shed.example/pastir/", "https://nas.ts.net", STORE + "/s/0123456789abcdef0123456789abcdef/");
         String pair = "pastir://pair?url=https%3A%2F%2Fshed.example%2Fpastir%2F&cookie=s%3Dt";
-        assertEquals(pair, PCStore.appLink("android.intent.action.VIEW", pair, STORE, saved, "https://shed.example"));
+        assertEquals(pair, PCStore.appLink("android.intent.action.VIEW", pair, STORE, saved));
         String view = "https://shed.example/pastir/?machine=local&pane=w1%3Ap1&view=chat";
-        assertEquals(view, PCStore.appLink("android.intent.action.VIEW", view, STORE, saved, "https://shed.example"));
+        assertEquals(view, PCStore.appLink("android.intent.action.VIEW", view, STORE, saved));
         assertEquals("https://shed.example/pastir/", PCStore.savedKeyOf(view, saved));
         // the scope without its slash is the scope, as a relay PC's is (belongs): the proxy sends it on to the slash
         assertEquals("https://shed.example/pastir/", PCStore.savedKeyOf("https://shed.example/pastir", saved));
@@ -217,14 +199,11 @@ public class PCStoreTest {
             "https://shed.example/pastir/../login",
         }) {
             assertNull(other, PCStore.savedKeyOf(other, saved));
-            assertNull(other, PCStore.appLink("android.intent.action.VIEW", other, STORE, saved, "https://shed.example"));
+            assertNull(other, PCStore.appLink("android.intent.action.VIEW", other, STORE, saved));
         }
-        assertNull(PCStore.appLink("android.intent.action.MAIN", pair, STORE, saved, "https://shed.example"));
-        // a build that pairs with no origin, or with another, does not take it
-        assertNull(PCStore.appLink("android.intent.action.VIEW", pair, STORE, saved, ""));
-        assertNull(PCStore.appLink("android.intent.action.VIEW", pair, STORE, saved, "https://other.example"));
+        assertNull(PCStore.appLink("android.intent.action.MAIN", pair, STORE, saved));
         // the hosted shell's PCs are found as before, not through the saved list
-        assertEquals(STORE + "/s/0123456789abcdef0123456789abcdef/?pane=w1", PCStore.appLink("android.intent.action.VIEW", STORE + "/s/0123456789abcdef0123456789abcdef/?pane=w1", STORE, saved, "https://shed.example"));
+        assertEquals(STORE + "/s/0123456789abcdef0123456789abcdef/?pane=w1", PCStore.appLink("android.intent.action.VIEW", STORE + "/s/0123456789abcdef0123456789abcdef/?pane=w1", STORE, saved));
         assertNull(PCStore.savedKeyOf(STORE + "/s/0123456789abcdef0123456789abcdef/?pane=w1", saved));
     }
 

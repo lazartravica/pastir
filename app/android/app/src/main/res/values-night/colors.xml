@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- values/colors.xml's page colours in the Codex theme's dark block -->
-    <color name="pastir_background">#181818</color>
+    <color name="pastir_background">#2E3A59</color>
     <color name="pastir_page">#181818</color>
     <color name="pastir_text">#ECECEC</color>
     <color name="pastir_strong">#FFFFFF</color>

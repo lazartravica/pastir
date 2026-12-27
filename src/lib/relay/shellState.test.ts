@@ -327,34 +327,23 @@ describe("the start screen while the shell loads", () => {
     }
   });
 
-  it("keeps the loading ring and its words until the sheep is drawn, then puts the sheep in its place", async () => {
+  it("puts Pastir's mark in its badge where the loading ring was, at once", () => {
     const { root, boot, ring } = page();
-    const drawn: string[] = [];
-    const loaded = Promise.withResolvers<void>();
-    const shown = showStart(root as unknown as ParentNode, async () => {
-      await loaded.promise;
-      return { SMALL_BELOW_PX: 96, playMascot: (_host: HTMLElement, state: string) => { drawn.push(state); return () => {}; } } as never;
-    });
-    expect(boot.children).toEqual([ring]);
-    expect(boot.classList.names.has("relay-start")).toBe(false);
-    loaded.resolve();
-    await shown;
+    showStart(root as unknown as ParentNode);
     expect(ring.isConnected).toBe(false);
-    expect(boot.children.map((child) => child.className)).toEqual(["sheep-badge sheep-badge-112"]);
+    expect(boot.children.map((child) => child.className)).toEqual(["pairing-badge pairing-badge-112"]);
+    const mark = boot.children[0]!.children[0] as Node & { innerHTML?: string };
+    expect(mark.className).toBe("pairing-mark pairing-mark-112");
+    expect(mark.innerHTML).toContain("<svg");
     expect(boot.classList.names.has("relay-start")).toBe(true);
-    expect(drawn).toEqual(["hello"]);
   });
 
-  it("leaves the page alone when the shell's first screen took it before the sheep loaded", async () => {
+  it("leaves the page alone when the shell's first screen took it already", () => {
     const { root, boot, ring } = page();
-    const drawn: string[] = [];
-    await showStart(root as unknown as ParentNode, async () => {
-      ring.isConnected = false;
-      return { SMALL_BELOW_PX: 96, playMascot: (_host: HTMLElement, state: string) => { drawn.push(state); return () => {}; } } as never;
-    });
+    ring.isConnected = false;
+    showStart(root as unknown as ParentNode);
     expect(boot.children).toEqual([ring]);
     expect(boot.classList.names.has("relay-start")).toBe(false);
-    expect(drawn).toEqual([]);
   });
 });
 

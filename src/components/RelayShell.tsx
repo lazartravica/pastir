@@ -29,7 +29,7 @@ import { ADD_PC_FROM_KEY } from "./MachineSidebar.tsx";
 import { canScanQr, OpenState, OtherWayButton, scanQr, useAddressOpen, useConnectScreen } from "./RelayAddPc.tsx";
 import { INSTALLER_COMMAND, PcApprovalWait, type PlainReason, PLUGIN_COMMANDS, RelayShellCardContent, TypedDigits } from "./RelayShellScreens.tsx";
 import { RelayStepFrame, type RelayStepBack } from "./RelayStepFrame.tsx";
-import { SheepMascot } from "./SheepMascot.tsx";
+import { BrandMark } from "./BrandMark.tsx";
 import { UnconfirmedPcNotices } from "./UnconfirmedPcNotices.tsx";
 
 export { INSTALLER_COMMAND, PLUGIN_COMMANDS, TypedDigits };
@@ -433,7 +433,7 @@ export function RelayShell(props: RelayShellProps) {
   return (
     <main className={plain ? "relay-shell-screen relay-shell-plain" : "relay-shell-screen"} data-relay-state={stateName} {...(account ? { "data-account-state": account.kind } : {})}>
       <div className={plain ? "relay-shell relay-shell-signin" : "relay-shell"}>
-        {plain ? <SheepMascot screen="header" size={80} /> : <img src="/icons/icon-192.png?v=mono1" alt="" width="44" height="44" className="relay-shell-mark" />}
+        {plain ? <BrandMark size={80} /> : <img src="/icons/icon-192.png?v=mono1" alt="" width="44" height="44" className="relay-shell-mark" />}
         {noneOnline}
         {content}
         {otherSaved && <OpenState open={scan} />}

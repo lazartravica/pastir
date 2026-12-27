@@ -28,7 +28,7 @@
   border-radius: 0;
 }
 
-.relay-shell-signin > .sheep-mascot {
+.relay-shell-signin > .pairing-mark {
   align-self: center;
   margin-bottom: var(--space-4);
 }
@@ -103,7 +103,7 @@
   color: var(--text-dim);
 }
 
-/* the connect screens (ConnectStart.tsx: My PCs, Add a PC): the sheep, then the title centred, Back at its start and the
+/* the connect screens (ConnectStart.tsx: My PCs, Add a PC): the mark, then the title centred, Back at its start and the
    account's ⋮ menu at its end */
 .my-pcs,
 .connect-add {
@@ -111,8 +111,8 @@
   flex-direction: column;
 }
 
-.my-pcs > .sheep-mascot,
-.connect-add > .sheep-mascot {
+.my-pcs > .pairing-mark,
+.connect-add > .pairing-mark {
   align-self: center;
   margin-bottom: var(--space-2);
 }

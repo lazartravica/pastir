@@ -1738,7 +1738,36 @@ body {
   font-size: var(--fs-sm);
 }
 
-/* the hosted relay app's start (lib/relay/boot.ts): the mascot in its badge and nothing else, its
+/* Pastir's mark on the pairing screens (BrandMark.tsx) and on the hosted relay app's start (lib/relay/boot.ts,
+   which draws it before React loads, so the rules live here and not beside the component) */
+.pairing-mark {
+  display: block;
+  flex: none;
+}
+
+.pairing-mark > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pairing-mark-56 { width: 56px; height: 56px; }
+.pairing-mark-80 { width: 80px; height: 80px; }
+.pairing-mark-112 { width: 112px; height: 112px; }
+
+.pairing-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-panel);
+}
+
+.pairing-badge-56 { width: 80px; height: 80px; }
+.pairing-badge-112 { width: 152px; height: 152px; }
+
+/* the hosted relay app's start (lib/relay/boot.ts): the mark in its badge and nothing else, its
    words read out only */
 .boot.relay-start > .visually-hidden {
   top: auto;

@@ -18,7 +18,7 @@ import { StartScreenAccountMenu } from "./AccountHead.tsx";
 import { followUnlessOffline, useOffline } from "../lib/useOffline.ts";
 import { AddressForm, atDots, canScanQr, clearOutcome, offlineOpenText, OpenError, OpenStatus, OtherWayButton, scanQr, sshHandoff, TailscaleOff, tailscaleOn, useAddressOpen, Way, type AddressOpen, type SavedPc } from "./RelayAddPc.tsx";
 import { codeFailureText, type TypedCodeFailure } from "./codeFailureText.ts";
-import { SheepMascot } from "./SheepMascot.tsx";
+import { BrandMark } from "./BrandMark.tsx";
 import { nameTails, tailedName } from "../lib/pcNames.ts";
 import { pcWordText } from "./relayPcState.tsx";
 import { StatusDot } from "./StatusDot.tsx";
@@ -341,8 +341,8 @@ function BackButton({ onBack, label }: { readonly onBack: () => void; readonly l
 }
 
 /**
- * A connect screen's sheep and title, Back at its start and the account's menu at its end where they apply; `side`: the
- * panel beside My PCs on a wide screen, under the page's own title, so no sheep and a heading one level down; `focus`:
+ * A connect screen's mark and title, Back at its start and the account's menu at its end where they apply; `side`: the
+ * panel beside My PCs on a wide screen, under the page's own title, so no mark and a heading one level down; `focus`:
  * counts the times the screen replaced the control that had the focus (Add PC opened it), each moving the focus to its
  * title so a keyboard keeps its place; a resize that only shows it again moves nothing.
  */
@@ -352,7 +352,7 @@ function ConnectHead({ title, onBack, backLabel, menu, side = false, focus = 0 }
   useEffect(() => { if (focus > 0) heading.current?.focus(); }, [focus]);
   return (
     <>
-      {!side && <SheepMascot screen="header" size={56} />}
+      {!side && <BrandMark size={56} />}
       <div className="connect-start-head">
         {onBack && <BackButton onBack={onBack} label={backLabel} />}
         <Title className="relay-shell-title connect-start-title" ref={heading} tabIndex={-1}>{title}</Title>

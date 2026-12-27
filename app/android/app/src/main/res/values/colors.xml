@@ -2,7 +2,7 @@
 <resources>
     <!-- the launch screen's background behind the app's icon (Android 12 and later), the page's colour below: the
          start does not flash dark before a light first page -->
-    <color name="pastir_background">#FFFFFF</color>
+    <color name="pastir_background">#2E3A59</color>
     <!-- The hosted Connect a PC screen's colours (the Codex theme of src/styles.css, as app/web/shell.css copies them),
          light here and dark in values-night: behind the web view before a page paints, and on the native covers
          (MainActivity showOpening) -->

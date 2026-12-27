@@ -20,7 +20,7 @@ import { approveOnLine } from "./approveOnLine.ts";
 import { relayFailureText, reachFailure } from "./relayFailureText.ts";
 import { CodeEntry, ReadyCheckpoint, type RelayShellProps } from "./RelayShell.tsx";
 import { canScanQr } from "./RelayAddPc.tsx";
-import { SheepMascot } from "./SheepMascot.tsx";
+import { BrandMark } from "./BrandMark.tsx";
 
 /** Why the plain screen is up (#16): what the person does next on the PC, or why nothing goes on. */
 export type PlainReason = "allow" | "type" | "off" | "declined" | "refused" | "unanswered" | "removed";
@@ -187,7 +187,7 @@ function PairConfirm({ state, pc, onPair }: { state: Extract<RelayShellProps["st
   const said = checking ? state.pressed : state.account ?? "own";
   return (
     <>
-      <SheepMascot screen="header" size={56} badge />
+      <BrandMark size={56} badge />
       <h1 className="relay-shell-title">{said === "unlisted" ? t("Add {name} to your account?", { name: pc }) : t("Pair with {name}?", { name: pc })}</h1>
       {said === "unlisted" && <p className="relay-shell-copy">{t("Pairing adds this PC to your Pastir account, so every device of your account can open it. Pair only with a PC you are setting up yourself.")}</p>}
       {said === "listed" && <p className="relay-shell-copy">{t("This device joins {name} with your account's key. The PC lists it under Settings → PCs & devices, where it can be removed.", { name: pc })}</p>}
@@ -288,7 +288,7 @@ export function RelayShellCardContent({ props, other = null }: RelayShellCardCon
       {/* the frame's Back cancels a connecting pairing */}
       {state.kind === "connecting" && state.pairing && (
         <>
-          <SheepMascot screen="connecting" size={56} badge />
+          <BrandMark size={56} badge />
           <h1 className="relay-shell-title">{t("Connecting to {name}…", { name: pc })}</h1>
           {state.approved && <p className="relay-shell-copy">{t("Approved. {name} opens in a moment.", { name: pc })}</p>}
           {state.keyFingerprint === undefined ? <PcCard name={pc} /> : <KeyFingerprintWait pc={pc} fingerprint={state.keyFingerprint} />}
@@ -313,7 +313,7 @@ export function RelayShellCardContent({ props, other = null }: RelayShellCardCon
       {/* until this phone says the numbers match the pairing waits on its press; after it, only on the PC's approval */}
       {state.kind === "compare" && !(state.typed && !state.confirmed) && (
         <>
-          <SheepMascot screen="waiting" size={56} badge />
+          <BrandMark size={56} badge />
           <h1 className="relay-shell-title" ref={pressedTitle} tabIndex={-1}>{state.approveOn !== undefined ? approveOnLine(t, state.approveOn) : state.confirmed ? t("Approve on the PC if it shows the same number") : t("Does {name} show this number?", { name: pc })}</h1>
           {!state.confirmed && <p className="relay-shell-copy">{t("If they match, approve this device on {name}.", { name: pc })}</p>}
           <div className="relay-step-cards">
@@ -339,7 +339,7 @@ export function RelayShellCardContent({ props, other = null }: RelayShellCardCon
       )}
       {state.kind === "failed" && failure !== null && pairSignIn === undefined && (
         <>
-          {state.pairing && <SheepMascot screen="refused" size={56} badge />}
+          {state.pairing && <BrandMark size={56} badge />}
           <h1 className="relay-shell-title">{failure.title}</h1>
           {failure.copy && <p className="relay-shell-copy">{failure.copy}</p>}
           {failure.detail !== null && <p className="relay-shell-detail"><code>{failure.detail}</code></p>}

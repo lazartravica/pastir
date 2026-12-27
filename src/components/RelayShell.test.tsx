@@ -356,17 +356,17 @@ describe("the hosted front page", () => {
         expect(stepOf()).toBeNull();
       });
 
-      it("keeps a saved PC opening again on the card: no steps, no sheep, its own Cancel", async () => {
+      it("keeps a saved PC opening again on the card: no steps, no mark, its own Cancel", async () => {
         let cancelled = 0;
         await mount({ ...props({ kind: "connecting", name: "Desk" }), onCancel: () => { cancelled++; } });
         expect(all('[class="relay-step"]')).toEqual([]);
-        expect(all("span").filter((node) => String(node.className).startsWith("sheep-"))).toEqual([]);
+        expect(all("span").filter((node) => String(node.className).startsWith("pairing-"))).toEqual([]);
         await act(async () => { button("Cancel").click(); });
         expect(cancelled).toBe(1);
         await browser.render(null);
         await mount(props({ kind: "failed", failure: "pc-offline", name: "Desk", detail: null, server_id: EXPECTED }));
         expect(all('[class="relay-step"]')).toEqual([]);
-        expect(all("span").filter((node) => String(node.className).startsWith("sheep-"))).toEqual([]);
+        expect(all("span").filter((node) => String(node.className).startsWith("pairing-"))).toEqual([]);
       });
     });
 
